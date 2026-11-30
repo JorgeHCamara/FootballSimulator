@@ -11,7 +11,7 @@ export function LanguageSwitcher() {
   const locale = useLocale();
   const pathname = usePathname();
   return (
-    <nav aria-label={t("language")} className="flex gap-1 text-xs font-semibold">
+    <nav aria-label={t("language")} className="flex gap-0.5 text-xs font-bold">
       {routing.locales.map((l) => (
         <Link
           key={l}
@@ -19,7 +19,7 @@ export function LanguageSwitcher() {
           locale={l}
           hrefLang={l}
           aria-current={l === locale ? "true" : undefined}
-          className={`rounded px-1.5 py-1 ${l === locale ? "bg-white text-pitch-900" : "text-white hover:bg-white/10"}`}
+          className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 ${l === locale ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"}`}
         >
           {LABELS[l]}
         </Link>

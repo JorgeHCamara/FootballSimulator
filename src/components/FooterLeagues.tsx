@@ -15,7 +15,7 @@ export type FooterLeague = readonly [string, string, string, FlagCode];
  */
 export function FooterLeagues({ leagues, sprite }: { leagues: readonly FooterLeague[]; sprite: string }) {
   return (
-    <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
       {leagues.map(([code, slug, name, flag]) => (
         <li key={code}>
           {/* Fifty competitions on every page: prefetched on intent only (src/components/IntentLink.tsx). */}
