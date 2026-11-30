@@ -11,3 +11,7 @@ next-env.d.ts
 .DS_Store
 # npm run backtest:season output
 backtest-results/
+
+# Home redesign reference and screenshots (local only)
+design-reference/
+redesign-screens/

@@ -144,7 +144,7 @@ describe("the sitemap", () => {
     assert.equal(new Set(clubs.map((e) => e.url)).size, clubs.length, "no duplicates");
   });
 
-  it("lists the chance pages: each league's outcomes, and each club's only while still open for it", async () => {
+  it("lists each league's chance pages, and no club's (they're noindex: src/lib/indexPolicy.ts)", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
     for (const locale of ["en", "pt", "es"]) {
@@ -154,10 +154,9 @@ describe("the sitemap", () => {
     }
     assert.ok(!urls.some((u) => /\/premier-league\/chances\/(promotion|playoffs)$/.test(u)), "only the outcomes a league has");
     assert.ok(!urls.some((u) => /\/champions-league\/.*chances/.test(u)), "domestic leagues only");
-    const clubChances = urls.filter((u) => /\/en\/premier-league\/team\/[a-z0-9-]+\/chances\/(title|relegation)$/.test(u));
-    assert.ok(clubChances.length > 0, "club chance pages");
-    // Not every club's every outcome: only those still open for it in the latest snapshot.
-    assert.ok(clubChances.length < 2 * league("PL").teams, `${clubChances.length} of ${2 * league("PL").teams}`);
+    // A club's chance pages are out of search: none in any piece, in any language; the club pages still are.
+    assert.deepEqual(urls.filter((u) => /\/team\/[^/]+\/chances(\/|$)/.test(u)), [], "no club chance page");
+    for (const locale of ["en", "pt", "es"]) assert.ok(urls.some((u) => new RegExp(`/${locale}/premier-league/team/[a-z0-9-]+$`).test(u)), `${locale}: club pages`);
     const entry = entries.find((e) => e.url.endsWith("/en/premier-league/chances/title"))!;
     assert.equal(entry.changeFrequency, "daily");
     assert.deepEqual(Object.keys(entry.alternates!.languages!).sort(), ["en", "es", "pt-BR"]);

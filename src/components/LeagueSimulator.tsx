@@ -131,9 +131,14 @@ export function LeagueSimulator({
   const [tab, setTab] = useState<Tab>("table");
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Linked from the Past Winners page's "Chances" tab (#chances).
+  // Linked from the Past Winners page's "Chances" tab (#chances): on load, and when the address's hash becomes #chances later.
   useEffect(() => {
-    if (window.location.hash === "#chances") setTab("chances");
+    const open = () => {
+      if (window.location.hash === "#chances") setTab("chances");
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
   }, []);
 
   const stored = useSimStore((s) => (hydrated && !readOnly ? s.seasons[seasonKey] : undefined) ?? emptySeason);
@@ -795,7 +800,7 @@ export function LeagueSimulator({
         )}
 
         {!readOnly && (
-        <div className="min-w-0 lg:col-start-3 lg:row-start-2" data-testid="fixtures">
+        <div id="fixtures" className="min-w-0 scroll-mt-20 lg:col-start-3 lg:row-start-2" data-testid="fixtures">
           <FixtureList
             matchday={matchday}
             matchdays={matchdays}
