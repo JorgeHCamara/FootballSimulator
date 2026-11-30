@@ -7,7 +7,13 @@
   --color-pitch-600: #15803d;
   --color-pitch-700: #166534;
   --color-pitch-900: #0b3b20;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-pitch-800: #14532d;
+  --color-pitch-950: #052e16;
+  --color-page: #f6f8f7;
+  --color-night: #0b1410;
+  /* Inter and Inter Tight from next/font (src/lib/fonts.ts), the system fonts until they load. */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -15,7 +21,7 @@
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-page text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
 
 /*
@@ -27,7 +33,7 @@ body {
 @layer components {
   /* The footer's competition links (src/components/SiteFooter.tsx). */
   .footer-league {
-    @apply flex items-center gap-1.5 text-zinc-600 hover:text-pitch-700 dark:text-zinc-400 dark:hover:text-pitch-100;
+    @apply flex items-center gap-1.5 text-[#a7c4b5] hover:text-white hover:underline;
   }
   /* Zone tints (src/components/zones.ts: a zone's `row`), on every row and cell of the tables. */
   .zone-blue {
@@ -95,6 +101,12 @@ body {
     width: 24px;
     height: 24px;
   }
+  .crest-26 {
+    flex-shrink: 0;
+    object-fit: contain;
+    width: 26px;
+    height: 26px;
+  }
   .crest-28 {
     flex-shrink: 0;
     object-fit: contain;
@@ -149,6 +161,11 @@ body {
     width: 24px;
     height: 24px;
     font-size: 8.64px;
+  }
+  .disc-26 {
+    width: 26px;
+    height: 26px;
+    font-size: 9.36px;
   }
   .disc-28 {
     width: 28px;
@@ -391,5 +408,153 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .home-pulse,
   .home-bar {
     animation: none;
+  }
+}
+
+/*
+ * The home page (src/app/[locale]/page.tsx, "Matchday Hub") and the shared
+ * header, footer and tab bar.
+ */
+
+/* A band as wide as the window behind a block that stays in the page's column (no horizontal scroll), its bottom line too. */
+.full-bleed {
+  box-shadow: 0 0 0 100vmax var(--bleed, #fff);
+  clip-path: inset(0 -100vmax);
+}
+.full-bleed-line {
+  border-bottom: 1px solid;
+  border-image: linear-gradient(var(--line), var(--line)) 0 0 1 0 / 0 0 1px 0 / 0 100vmax;
+}
+
+/* The footer's list of every competition: a <details> that phones open on demand; always open from md. */
+@media (min-width: 768px) {
+  .footer-all > summary {
+    display: none;
+  }
+  .footer-all::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+}
+
+/* A row that scrolls sideways without a visible scrollbar (the competition chips). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The hero's dark simulator card: near-black green with a soft glow at the top right. */
+.sim-card {
+  background-color: #0b1410;
+  background-image: radial-gradient(600px 220px at 85% -10%, rgb(34 197 94 / 0.22), transparent 60%);
+}
+
+/* The My World card: deep greens, and a faint centre circle and halfway line. */
+.world-card {
+  background-image: linear-gradient(135deg, #052e16 0%, #14532d 55%, #166534 100%);
+}
+.world-card-pitch {
+  position: absolute;
+  right: -40px;
+  top: -30px;
+  width: 340px;
+  height: 340px;
+  border: 2px solid rgb(255 255 255 / 0.08);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.world-card-pitch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -60px;
+  bottom: -60px;
+  border-left: 2px solid rgb(255 255 255 / 0.08);
+}
+
+/* A row the simulation changed flashes once. */
+@keyframes row-flash {
+  from {
+    background-color: rgb(34 197 94 / 0.25);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.row-flash {
+  animation: row-flash 0.7s ease-out;
+}
+
+/* The mobile tab bar sits over the bottom of the page: the footer keeps clear of it (and of the home indicator). */
+.tabbar-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar-clearance {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .tabbar-clearance {
+    padding-bottom: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-flash {
+    animation: none;
+  }
+}
+
+/* The home page's H1: 38px on phones, 58px on desktops, fluid in between (Inter Tight 800). */
+.hub-h1 {
+  font-size: clamp(2.375rem, 1.6rem + 2.6vw, 3.625rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+/* The sections' H2: 23px on phones, 28px from md. */
+.hub-h2 {
+  font-size: 1.4375rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 768px) {
+  .hub-h2 {
+    font-size: 1.75rem;
+  }
+}
+
+/* The home page's competitions (src/components/CompetitionBrowser.tsx): a card the filter hides. */
+[data-hide] {
+  display: none !important;
+}
+/* Phones: an open region's first six until "Show the other N" (every match while filtering). */
+@media (max-width: 767.98px) {
+  .comp-region:not([data-expanded]) .comp-extra-phone {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-extra-phone {
+    display: block;
+  }
+  .comp-browser[data-filtering] .comp-more {
+    display: none;
+  }
+}
+/* From md, the regions are tabs: only the chosen one shows (every one while filtering), its first twelve until "Show the other N". */
+@media (min-width: 768px) {
+  .comp-region:not([data-selected]) {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-region {
+    display: block;
+  }
+  .comp-region:not([data-expanded]) .comp-extra {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-extra {
+    display: block;
+  }
+  .comp-browser[data-filtering] .comp-more {
+    display: none;
   }
 }

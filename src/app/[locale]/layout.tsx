@@ -10,6 +10,7 @@ import { SiteHeader } from "../../components/SiteHeader.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
 import { LAYOUT_SCOPE, pickMessages } from "../../i18n/clientMessages.ts";
 import { routing } from "../../i18n/routing.ts";
+import { fontVariables } from "../../lib/fonts.ts";
 import { ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../lib/site.ts";
 import "../globals.css";
 
@@ -57,7 +58,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const clientMessages = pickMessages(await getMessages(), LAYOUT_SCOPE);
 
   return (
-    <html lang={HREFLANG[locale]}>
+    <html lang={HREFLANG[locale]} className={fontVariables}>
       <body className="min-h-screen">
         <NextIntlClientProvider messages={clientMessages}>
           <SiteHeader />
