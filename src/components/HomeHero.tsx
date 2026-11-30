@@ -4,8 +4,9 @@ import { Link } from "../i18n/navigation.ts";
 import { percent } from "../lib/clubText.ts";
 import { competitionCount, heroLinks, type TitleCard } from "../lib/homeHero.ts";
 import type { HeroTab } from "../lib/homeHub.ts";
+import { packCrest } from "../lib/packCrest.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
-import { HeroSimulator, type HeroLabels, type HeroTabData } from "./HeroSimulator.tsx";
+import { HeroSimulator, type HeroLabels, type HeroRowData, type HeroTabData } from "./HeroSimulator.tsx";
 import { Icon } from "./Icon.tsx";
 import { zoneHex } from "./zones.ts";
 
@@ -43,17 +44,22 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
     flag: tab.league.flag,
     status: status(tab, tab.card),
     href: `/${tab.league.slug}`,
-    rows: (tab.card?.rows ?? []).map((row) => ({
-      team: { id: row.team.id, name: row.team.name, shortName: row.team.shortName, tla: row.team.tla, ...(row.team.crest ? { crest: row.team.crest } : {}) },
-      position: row.position,
-      ...(row.played !== undefined ? { played: row.played } : {}),
-      ...(row.goalDifference !== undefined ? { goalDifference: row.goalDifference } : {}),
-      points: row.points,
-      ...(row.chance !== undefined ? { chance: percent(row.chance, locale) } : {}),
-      // The bar is the chance itself; a sliver keeps a tiny chance visible.
-      bar: row.chance ? Math.max(2, Math.round(row.chance * 100)) : 0,
-      ...(stripe(row.zone) ? { stripe: stripe(row.zone) } : {}),
-    })),
+    rows: (tab.card?.rows ?? []).map(
+      (row): HeroRowData => [
+        row.team.id,
+        row.team.shortName,
+        row.team.tla,
+        packCrest(row.team.id, row.team.crest),
+        row.position,
+        row.played ?? -1,
+        row.goalDifference ?? null,
+        row.points,
+        row.chance !== undefined ? percent(row.chance, locale) : "",
+        // The bar is the chance itself; a sliver keeps a tiny chance visible.
+        row.chance ? Math.max(2, Math.round(row.chance * 100)) : 0,
+        stripe(row.zone) ?? "",
+      ],
+    ),
     ...(tab.sim ? { sim: tab.sim } : {}),
   }));
 

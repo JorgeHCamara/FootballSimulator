@@ -26,7 +26,7 @@ export function MobileTabBar() {
     { key: "quiz", href: "/quiz", icon: "circle-help", label: t("quiz") },
   ];
   return (
-    <nav aria-label={t("mainNav")} className="tabbar-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-950" data-testid="tab-bar">
+    <nav aria-label={t("mainNav")} className="tabbar-safe fixed inset-x-0 z-30 border-t border-slate-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-950" data-testid="tab-bar">
       <ul className="flex">
         {tabs.map((tab) => {
           const current = here === tab.key;

@@ -14,11 +14,14 @@ export const foldText = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** What the filter matches a competition on: its name, what people also call it and its simulator's name, in the page's language (each word once). */
-export function searchText(c: CompetitionConfig, locale: SiteLocale): string {
-  const words = foldText([c.name, c.aka[locale], c.simulatorName[locale]].join(" ")).split(/\s+/).filter(Boolean);
+/** What the filter matches a competition on: its name and what people also call it (each word once), worked out in the browser from the card's own words. */
+export function cardSearchText(name: string, aka: string): string {
+  const words = foldText([name, aka].join(" ")).split(/\s+/).filter(Boolean);
   return [...new Set(words)].join(" ");
 }
+
+/** A competition's search text in the page's language. */
+export const searchText = (c: CompetitionConfig, locale: SiteLocale): string => cardSearchText(c.name, c.aka[locale]);
 
 /** Does a competition's search text match what was typed (every word, anywhere)? */
 export function matchesQuery(text: string, query: string): boolean {

@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { FlagCode } from "../config/leagues.ts";
+import { cardSearchText, matchesQuery } from "../lib/competitionSearch.ts";
 import { COMPETITIONS_ANCHOR, FILTER_INPUT_ID } from "../lib/homeAnchors.ts";
-import { matchesQuery } from "../lib/competitionSearch.ts";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
 
-/** A competition card: [slug, name, flag, its line ("20 teams", a cup's country), its simulator's name, what the filter matches]. */
-export type CompetitionCard = readonly [slug: string, name: string, flag: FlagCode, sub: string, title: string, search: string];
+/** A competition card: [slug, name, flag, its line ("20 teams", a cup's country), what people also call it]. */
+export type CompetitionCard = readonly [slug: string, name: string, flag: FlagCode, sub: string, aka: string];
 
 /** A region's cards shown before "Show the other N": twelve on desktop, six on phones. */
 const DESKTOP_CARDS = 12;
 const PHONE_CARDS = 6;
+
+/** How far below the screen the section starts drawing its cards. */
+const DRAW_AHEAD = "900px";
 
 export interface RegionData {
   key: string;
@@ -22,18 +25,21 @@ export interface RegionData {
 }
 
 /**
- * The home page's competitions, every one a link (drawn from a compact list:
- * forty-nine cards would otherwise be sent twice, as HTML and as RSC data). Phones: a <details> per region,
- * Europe open, a region's first six and "Show the other N". From md: the
- * regions as tabs, a region's first twelve and "Show the other N". The filter (a region's name, a competition's name, what
- * people also call it, its simulator's name: src/lib/homeHub.ts's searchText)
- * shows every match across the regions; the header's search and "/" focus it.
+ * The home page's competitions, every one a link to its simulator. The cards
+ * come as a compact list and are drawn once the section is near the screen
+ * (it's far down the page; every competition is also linked from the footer's
+ * server-rendered list), so the page's HTML doesn't carry forty-nine cards.
+ * Phones: a <details> per region, Europe open, a region's first six and "Show
+ * the other N". From md: the regions as tabs, a region's first twelve and
+ * "Show the other N". The filter (a competition's name, what people also call
+ * it, its simulator's name) shows every match across the regions; the
+ * header's search and "/" focus it.
  */
 export function CompetitionBrowser({ regions, sprite, labels }: { regions: RegionData[]; sprite: string; labels: { regions: string; filter: string; none: string; showOthers: string } }) {
   const [selected, setSelected] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<number | null>(null);
+  const [near, setNear] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const details = useRef<(HTMLDetailsElement | null)[]>([]);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -45,18 +51,24 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
     if (window.location.hash === `#${COMPETITIONS_ANCHOR}`) document.getElementById(FILTER_INPUT_ID)?.focus({ preventScroll: true });
   }, []);
 
-  // The filter: every card's data-search against the words typed; all regions open while filtering.
+  // Draw the cards once the section comes near the screen.
   useEffect(() => {
-    const cards = root.current?.querySelectorAll<HTMLElement>("[data-search]") ?? [];
-    const filtering = query.trim().length > 0;
-    let shown = 0;
-    for (const card of cards) {
-      const hit = !filtering || matchesQuery(card.dataset.search ?? "", query);
-      if (hit) {
-        card.removeAttribute("data-hide");
-        shown++;
-      } else card.setAttribute("data-hide", "");
-    }
+    const el = root.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") return setNear(true);
+    const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: `${DRAW_AHEAD} 0px` });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [near]);
+
+  const search = useMemo(() => regions.map((r) => r.cards.map(([, name, , , aka]) => cardSearchText(name, aka))), [regions]);
+  const filtering = query.trim().length > 0;
+  const hits = filtering ? search.map((texts) => texts.map((text) => matchesQuery(text, query))) : null;
+  const matches = hits ? hits.flat().filter(Boolean).length : null;
+  const draw = near || filtering;
+
+  // While filtering, every region is open (phones); afterwards, as it was.
+  useEffect(() => {
     if (filtering) {
       openBefore.current ??= details.current.map((d) => Boolean(d?.open));
       for (const d of details.current) if (d) d.open = true;
@@ -64,8 +76,7 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
       details.current.forEach((d, i) => d && (d.open = openBefore.current![i]!));
       openBefore.current = null;
     }
-    setMatches(filtering ? shown : null);
-  }, [query]);
+  }, [filtering]);
 
   const select = (index: number) => {
     setSelected(index);
@@ -82,7 +93,7 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
   };
 
   return (
-    <div ref={root} className="comp-browser" data-filtering={matches !== null ? "" : undefined}>
+    <div ref={root} className="comp-browser" data-filtering={filtering ? "" : undefined}>
       <div className="mb-3.5 flex flex-wrap items-center gap-1.5">
         <div role="tablist" aria-label={labels.regions} className="hidden flex-wrap gap-1.5 md:flex" onKeyDown={onTabKey}>
           {regions.map((r, i) => (
@@ -98,9 +109,7 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
               aria-controls={`region-${r.key}`}
               tabIndex={i === selected ? 0 : -1}
               onClick={() => select(i)}
-              className={`h-9 rounded-full border px-3.5 text-sm font-semibold transition ${
-                i === selected ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
-              }`}
+              className={i === selected ? "region-tab region-tab-on" : "region-tab"}
               data-testid="region-tab"
             >
               {r.label} · {r.count}
@@ -127,16 +136,16 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
       </p>
       {matches === 0 && <p className="rounded-[14px] border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-zinc-700 dark:text-zinc-400">{labels.none.replace("{query}", query.trim())}</p>}
       <div className="space-y-2 md:space-y-0">
-        {regions.map((r, i) => (
+        {regions.map((r, ri) => (
           <details
             key={r.key}
             ref={(el) => {
-              details.current[i] = el;
+              details.current[ri] = el;
             }}
             id={`region-${r.key}`}
-            open={i === 0}
+            open={ri === 0}
             className="comp-region group rounded-[14px] border border-slate-200 bg-white md:rounded-none md:border-0 md:bg-transparent dark:border-zinc-800 dark:bg-zinc-900 md:dark:bg-transparent"
-            data-selected={i === selected ? "" : undefined}
+            data-selected={ri === selected ? "" : undefined}
             data-expanded={expanded[r.key] ? "" : undefined}
             data-testid="region"
           >
@@ -147,20 +156,22 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
               <Icon name="chevron-down" size={18} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
             </summary>
             <div className="px-2.5 pb-2.5 md:p-0" role="tabpanel" aria-labelledby={`region-tab-${r.key}`}>
-              <ul className="grid grid-cols-2 gap-2 md:gap-2.5 lg:grid-cols-4 [&>li]:min-w-0">
-                {r.cards.map(([slug, name, flag, sub, title, search], i) => (
-                  <li key={slug} className={`${i >= PHONE_CARDS ? "comp-extra-phone" : ""}${i >= DESKTOP_CARDS ? " comp-extra" : ""}` || undefined} data-search={search}>
-                    <IntentLink href={`/${slug}`} title={title} className="comp-card" data-testid="competition-card">
-                      <svg viewBox="0 0 30 20" width={26} height={18} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">
-                        <use href={`${sprite}#${flag}`} />
-                      </svg>
-                      <span>
-                        <b>{name}</b>
-                        <small>{sub}</small>
-                      </span>
-                    </IntentLink>
-                  </li>
-                ))}
+              {/* Until drawn, the grid keeps its first rows' height (nothing moves when the cards arrive). */}
+              <ul className={draw ? "comp-grid" : "comp-grid comp-grid-pending"}>
+                {draw &&
+                  r.cards.map(([slug, name, flag, sub], i) => (
+                    <li key={slug} className={`${i >= PHONE_CARDS ? "comp-extra-phone" : ""}${i >= DESKTOP_CARDS ? " comp-extra" : ""}` || undefined} data-hide={hits && !hits[ri]![i] ? "" : undefined}>
+                      <IntentLink href={`/${slug}`} className="comp-card" data-testid="competition-card">
+                        <svg viewBox="0 0 30 20" width={26} height={18} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">
+                          <use href={`${sprite}#${flag}`} />
+                        </svg>
+                        <span>
+                          <b>{name}</b>
+                          <small>{sub}</small>
+                        </span>
+                      </IntentLink>
+                    </li>
+                  ))}
               </ul>
               {!expanded[r.key] &&
                 ([
@@ -169,13 +180,7 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
                 ] as const).map(
                   ([count, shown]) =>
                     count > 0 && (
-                      <button
-                        key={shown}
-                        type="button"
-                        onClick={() => setExpanded((e) => ({ ...e, [r.key]: true }))}
-                        className={`comp-more mt-2 h-11 w-full items-center justify-center rounded-[14px] border border-slate-200 bg-white text-sm font-bold text-pitch-600 hover:border-pitch-500 md:mt-2.5 md:h-12 dark:border-zinc-800 dark:bg-zinc-900 dark:text-green-400 ${shown}`}
-                        data-testid="region-more"
-                      >
+                      <button key={shown} type="button" onClick={() => setExpanded((e) => ({ ...e, [r.key]: true }))} className={`comp-more ${shown}`} data-testid="region-more">
                         {labels.showOthers.replace("{count}", String(count))}
                       </button>
                     ),
