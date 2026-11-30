@@ -5,19 +5,11 @@ import type { FlagCode } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import type { SimPack, SimRow } from "../lib/homeSim.ts";
-import { unpackCrest } from "../lib/packCrest.ts";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 
-/**
- * A row as the server sends it, compact: [club id, short name, code, crest
- * (packed: src/lib/homeSim.ts), place, played (-1: none), goal difference
- * (null: none), points, title chance shown ("" for none), bar width, stripe colour ("" for none)].
- */
-export type HeroRowData = readonly [id: number, name: string, tla: string, crest: string, position: number, played: number, gd: number | null, points: number, chance: string, bar: number, stripe: string];
-
-/** A row of the card. */
-interface HeroRow {
+/** A row of the card as the server draws it. */
+export interface HeroRow {
   team: Pick<Team, "id" | "name" | "shortName" | "tla" | "crest">;
   position: number;
   played?: number;
@@ -37,11 +29,14 @@ export interface HeroTabData {
   flag: FlagCode;
   /** "After Matchday 12", "Pre-season favourites", "2026 final table"; `live` adds the green dot. */
   status: { text: string; live: boolean };
-  rows: readonly HeroRowData[];
+  rows: HeroRow[];
   /** The league's page, without the locale. */
   href: string;
-  /** What "Simulate rest of season" plays (none: the season is over, or the league page has to do it). */
-  sim?: SimPack;
+  /**
+   * Whether "Simulate rest of season" can play it (none: the season is over, or the league page has to do it).
+   * What it plays (a SimPack) is fetched on the first press, from /api/home-sim/{code}: it isn't in the page.
+   */
+  sim?: true;
 }
 
 export interface HeroLabels {
@@ -83,6 +78,8 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
   const [selected, setSelected] = useState(0);
   const [results, setResults] = useState<Record<string, { rows: SimRow[]; run: number }>>({});
   const [loading, setLoading] = useState(false);
+  /** Each league's SimPack, once fetched (null: the route had none). */
+  const packs = useRef<Record<string, SimPack | null>>({});
   const [announcement, setAnnouncement] = useState("");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tab = tabs[selected]!;
@@ -104,10 +101,18 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
     if (!tab.sim || loading) return;
     setLoading(true);
     try {
-      // The engine only now: nothing of it loads with the page.
-      const [{ playRest }, { createRng, randomSeed }] = await Promise.all([import("../lib/homeSim.ts"), import("../engine/rng.ts")]);
-      const rows = playRest(tab.sim, createRng(randomSeed()));
-      setResults((r) => ({ ...r, [tab.code]: { rows, run: (r[tab.code]?.run ?? 0) + 1 } }));
+      // The engine and the league's pack only now: nothing of either loads with the page. A pack the route didn't
+      // give (offline, an error) isn't kept: the next press asks again.
+      const code = tab.code;
+      const fetchPack = () =>
+        fetch(`/api/home-sim/${code}`)
+          .then((r) => (r.ok ? (r.json() as Promise<SimPack | null>) : undefined))
+          .catch(() => undefined);
+      const [{ playRest }, { createRng, randomSeed }, pack] = await Promise.all([import("../lib/homeSim.ts"), import("../engine/rng.ts"), code in packs.current ? packs.current[code] : fetchPack()]);
+      if (pack !== undefined) packs.current[code] = pack;
+      if (!pack) return;
+      const rows = playRest(pack, createRng(randomSeed()));
+      setResults((r) => ({ ...r, [code]: { rows, run: (r[code]?.run ?? 0) + 1 } }));
       setAnnouncement(labels.announce.replace("{club}", rows[0]!.name));
     } finally {
       setLoading(false);
@@ -119,19 +124,7 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
   };
 
   // The rows shown: the real table, or the simulated one (a row whose club moved flashes).
-  const real = tab.rows.map(
-    ([id, name, tla, crest, position, played, gd, points, chance, bar, stripe]): HeroRow => ({
-      team: { id, name, shortName: name, tla, ...(unpackCrest(id, crest) ? { crest: unpackCrest(id, crest)! } : {}) },
-      position,
-      ...(played >= 0 ? { played } : {}),
-      ...(gd !== null ? { goalDifference: gd } : {}),
-      points,
-      ...(chance ? { chance } : {}),
-      bar,
-      ...(stripe ? { stripe } : {}),
-    }),
-  );
-  const realIds = real.map((r) => r.team.id);
+  const realIds = tab.rows.map((r) => r.team.id);
   const rows: (HeroRow & { flash?: boolean })[] = result
     ? result.rows.slice(0, tab.rows.length).map((r, i) => ({
         team: { id: r.id, name: r.name, shortName: r.name, tla: r.tla, ...(r.crest ? { crest: r.crest } : {}) },
@@ -140,11 +133,11 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
         goalDifference: r.goalDifference,
         points: r.points,
         bar: 0,
-        ...(real[i]?.stripe ? { stripe: real[i]!.stripe } : {}),
+        ...(tab.rows[i]?.stripe ? { stripe: tab.rows[i]!.stripe } : {}),
         flash: realIds[i] !== r.id,
       }))
-    : real;
-  const showTable = real.some((r) => r.played !== undefined);
+    : tab.rows;
+  const showTable = tab.rows.some((r) => r.played !== undefined);
 
   return (
     <div className="sim-card relative overflow-hidden rounded-2xl p-3.5 text-[#e8f5ee] shadow-[0_30px_60px_-30px_rgba(5,46,22,0.55)] sm:rounded-[20px] sm:p-5" data-testid="hero-card">

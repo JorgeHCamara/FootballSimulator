@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { FlagCode } from "../config/leagues.ts";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
-import { IntentLink } from "./IntentLink.tsx";
-
-/** A chip: [slug, name, flag]. */
-export type ChipData = readonly [slug: string, name: string, flag: FlagCode];
 
 /**
- * The scrolling part of the home page's competition chips, drawn from compact
- * [slug, name, flag] data (a server component's markup would travel twice, as
- * HTML and as RSC data), with the server's flag sprite. A soft fade marks a clipped edge on every screen; from md up
+ * The scrolling part of the home page's competition chips: the chips
+ * themselves are the server's (children); this only knows whether there's more
+ * to either side. A soft fade marks a clipped edge on every screen; from md up
  * a chevron button there scrolls by about one visible width (smoothly, unless
  * the visitor asks for reduced motion), hidden when there's nothing more that
  * way. Phones swipe. Arrow keys (and Home, End) move between the chips, which
@@ -20,7 +15,7 @@ export type ChipData = readonly [slug: string, name: string, flag: FlagCode];
  * The first render assumes more to the right (the server's too): the fade and
  * the buttons sit over the strip, so measuring after mount moves nothing.
  */
-export function ChipStrip({ chips, sprite, prev, next }: { chips: readonly ChipData[]; sprite: string; prev: string; next: string }) {
+export function ChipStrip({ children, prev, next }: { children: ReactNode; prev: string; next: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: true });
 
@@ -66,18 +61,7 @@ export function ChipStrip({ chips, sprite, prev, next }: { chips: readonly ChipD
         <Icon name="chevron-left" size={18} />
       </button>
       <div ref={scroller} className="chip-scroll no-scrollbar" onKeyDown={onKeyDown}>
-        <ul className="flex gap-2" data-testid="home-chips">
-          {chips.map(([slug, name, flag]) => (
-            <li key={slug} className="shrink-0">
-              <IntentLink href={`/${slug}`} className="chip">
-                <svg viewBox="0 0 30 20" width={20} height={14} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">
-                  <use href={`${sprite}#${flag}`} />
-                </svg>
-                {name}
-              </IntentLink>
-            </li>
-          ))}
-        </ul>
+        {children}
       </div>
       <button type="button" className="chip-arrow chip-arrow-right" aria-label={next} title={next} onClick={() => scroll(1)} data-testid="chips-next">
         <Icon name="chevron-right" size={18} />

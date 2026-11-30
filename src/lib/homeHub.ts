@@ -6,7 +6,7 @@ import type { Team } from "../engine/types.ts";
 import { hasClubPages } from "./clubs.ts";
 import type { LeagueOutlook } from "./clubOutlook.ts";
 import { FEATURED_LEAGUE, titleCard, type TitleCard } from "./homeHero.ts";
-import { packCrest, packGames, simOrder, type SimPack, type SimTeam } from "./homeSim.ts";
+import { simOrder, type SimPack, type SimTeam } from "./homeSim.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { gameXg, preMatchModel } from "./matchPreview.ts";
 import { matchPath, matchSlug } from "./matchSlug.ts";
@@ -26,7 +26,7 @@ export { foldText, matchesQuery, searchText } from "./competitionSearch.ts";
  *   league first (FEATURED_LEAGUE), each its top seven (titleCard), the round
  *   it's after, and what "Simulate rest of season" needs (SimPack).
  * - "Next up" and "Biggest movers": src/lib/nextUpView.ts (moverRows here).
- * - "Latest odds across the world": the same three leagues' latest reports and leaders.
+ * - "Latest odds across the world": eight leagues' latest reports and leaders.
  * - The competitions by region, with what the filter matches.
  */
 
@@ -77,7 +77,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
   const clubs = outlook.order.map((id) => outlook.clubs.get(id)!).filter(Boolean);
   const index = new Map(clubs.map((c, i) => [c.team.id, i]));
   const left = data.fixtures.filter((f) => !f.result && index.has(f.homeId) && index.has(f.awayId));
-  if (!left.length || clubs.length > 36) return undefined;
+  if (!left.length) return undefined;
   const { model } = outlook;
   const teams = clubs.map((c): SimTeam => {
     const strength = model.strengths.get(c.team.id) ?? { attack: 1, defence: 1 };
@@ -85,7 +85,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
       c.team.id,
       c.team.shortName,
       c.team.tla,
-      packCrest(c.team.id, c.team.crest),
+      c.team.crest ?? "",
       c.row.played,
       c.row.won,
       c.row.goalDifference,
@@ -102,7 +102,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
     avgAway: round4(model.avgAwayGoals),
     rho: round4(model.rho ?? 0),
     teams,
-    games: packGames(left.map((f) => [index.get(f.homeId)!, index.get(f.awayId)!] as const)),
+    games: left.flatMap((f) => [index.get(f.homeId)!, index.get(f.awayId)!]),
     ...(neutral.length ? { neutral } : {}),
     order: simOrder(league.tiebreakers),
   };
@@ -163,6 +163,9 @@ export function moverRows(report: OddsReport, count = MOVER_ROWS): MoverRow[] {
   return all.filter((r) => !seen.has(r.teamId) && seen.add(r.teamId)).slice(0, count);
 }
 
+/** "Latest odds across the world": how many leagues. */
+export const ODDS_CARDS = 8;
+
 /** Leagues with odds reports (snapshots are taken of every league with club pages but the site's own first-party ones): the home page's first. */
 export function reportLeagues(): LeagueConfig[] {
   const all = LEAGUES.filter((l) => hasClubPages(l) && !l.firstParty);
@@ -192,17 +195,22 @@ export function oddsCard({ league, report, teams }: Pick<LoadedReport, "league" 
 }
 
 /**
- * "Latest odds across the world": the hero card's three leagues' latest
- * reports (HERO_LEAGUES, the language's featured league first), and no other
- * league's: each league read is a tag the page follows (its data's, its
- * snapshots'), so the page reads only leagues it already shows.
+ * The first `count` leagues' latest reports (HOME_LEAGUES first), read a few
+ * at a time so the page reads no more leagues than it shows.
  */
-export async function loadOddsCards(leagues: readonly LeagueConfig[]): Promise<OddsCard[]> {
-  const loaded = await Promise.all(leagues.map((l) => loadReport(l.slug).catch(() => undefined)));
-  return loaded.flatMap((report) => {
-    const card = report && report.teams.size ? oddsCard(report) : undefined;
-    return card && card.team ? [card] : [];
-  });
+export async function loadOddsCards(count = ODDS_CARDS): Promise<OddsCard[]> {
+  const candidates = reportLeagues();
+  const cards: OddsCard[] = [];
+  for (let i = 0; i < candidates.length && cards.length < count; ) {
+    const batch = candidates.slice(i, i + (count - cards.length));
+    i += batch.length;
+    const loaded = await Promise.all(batch.map((l) => loadReport(l.slug).catch(() => undefined)));
+    for (const report of loaded) {
+      const card = report && report.teams.size ? oddsCard(report) : undefined;
+      if (card && card.team) cards.push(card);
+    }
+  }
+  return cards.slice(0, count);
 }
 
 /** The competitions section's regions: the four continents' leagues, then the cups and continental competitions. */
@@ -221,3 +229,6 @@ export function chipCompetitions(locale: SiteLocale): CompetitionConfig[] {
   const codes = [FEATURED_LEAGUE[locale], ...HOME_LEAGUES, "UCL", "ARG"];
   return [...new Set(codes)].flatMap((code) => COMPETITIONS.filter((c) => c.code === code));
 }
+
+/** A club as the home page's compact lists draw it (src/components/HomeLists.tsx): [id, short name, code, crest]. */
+export const clubTuple = (team: Pick<Team, "id" | "shortName" | "tla" | "crest">): readonly [number, string, string, string] => [team.id, team.shortName, team.tla, team.crest ?? ""];

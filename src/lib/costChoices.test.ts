@@ -52,7 +52,7 @@ describe("the cost choices, as shipped", () => {
   });
 
   it("the pages the safety net covers carry the longer literal, so the entries they read set their clock (the outlook marker or pageClock)", () => {
-    const pages = ["[locale]/page.tsx", "[locale]/quiz/page.tsx", "[locale]/[league]/page.tsx", "[locale]/[league]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/page.tsx"];
+    const pages = ["[locale]/quiz/page.tsx", "[locale]/[league]/page.tsx", "[locale]/[league]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/page.tsx"];
     // The match page's literal is a settled game's 30 days (decision C, src/lib/settledMatch.ts); its live way reads
     // the same outlook marker as the others.
     assert.match(readFileSync(new URL("../app/[locale]/[league]/match/[matchSlug]/page.tsx", import.meta.url), "utf8"), /export const revalidate = 2592000;/);
@@ -61,12 +61,16 @@ describe("the cost choices, as shipped", () => {
       assert.match(source, new RegExp(`export const revalidate = ${LONG_SAFETY_NET_SECONDS};`), page);
     }
     // The outlook marker the league, club, chance and match pages read on every render is the net, and pageClock
-    // for the pages that may read none (a cup's or continental competition's page, the home page, the quiz).
+    // for the pages that may read none (a cup's or continental competition's page, the quiz).
     const outlook = readFileSync(new URL("./sharedOutlook.ts", import.meta.url), "utf8");
     assert.match(outlook, /\["league-pages", code\], \[outlookTag\(code\)\], safetyNetSeconds\(\)\)/);
     assert.match(outlook, /\["page-clock", code\], \[\], safetyNetSeconds\(\)\)/);
     const read = (page: string) => readFileSync(new URL(`../app/${page}`, import.meta.url), "utf8");
-    assert.match(read("[locale]/page.tsx"), /await pageClock\("home"\)/);
+    // The home page keeps its own 30-minute clock instead: it reads its leagues untracked (src/lib/untrackedRead.ts),
+    // so none of their tags or shorter clocks reach it.
+    assert.match(read("[locale]/page.tsx"), /export const revalidate = 1800;/);
+    assert.match(read("[locale]/page.tsx"), /await untracked\(\(\) =>/);
+    assert.doesNotMatch(read("[locale]/page.tsx"), /pageClock/);
     assert.match(read("[locale]/quiz/page.tsx"), /await pageClock\("quiz"\)/);
     assert.match(read("[locale]/[league]/page.tsx"), /if \(loaded\.kind === "cup" \|\| !hasClubPages\(loaded\.config\)\) await pageClock\(loaded\.config\.code\)/);
   });

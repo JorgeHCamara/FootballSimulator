@@ -5,9 +5,8 @@ import { percent } from "../lib/clubText.ts";
 import { flagSpriteUrl } from "../lib/flagSprite.tsx";
 import { competitionCount, heroLinks, type TitleCard } from "../lib/homeHero.ts";
 import type { HeroTab } from "../lib/homeHub.ts";
-import { packCrest } from "../lib/packCrest.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
-import { HeroSimulator, type HeroLabels, type HeroRowData, type HeroTabData } from "./HeroSimulator.tsx";
+import { HeroSimulator, type HeroLabels, type HeroTabData } from "./HeroSimulator.tsx";
 import { Icon } from "./Icon.tsx";
 import { zoneHex } from "./zones.ts";
 
@@ -45,23 +44,18 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
     flag: tab.league.flag,
     status: status(tab, tab.card),
     href: `/${tab.league.slug}`,
-    rows: (tab.card?.rows ?? []).map(
-      (row): HeroRowData => [
-        row.team.id,
-        row.team.shortName,
-        row.team.tla,
-        packCrest(row.team.id, row.team.crest),
-        row.position,
-        row.played ?? -1,
-        row.goalDifference ?? null,
-        row.points,
-        row.chance !== undefined ? percent(row.chance, locale) : "",
-        // The bar is the chance itself; a sliver keeps a tiny chance visible.
-        row.chance ? Math.max(2, Math.round(row.chance * 100)) : 0,
-        stripe(row.zone) ?? "",
-      ],
-    ),
-    ...(tab.sim ? { sim: tab.sim } : {}),
+    rows: (tab.card?.rows ?? []).map((row) => ({
+      team: { id: row.team.id, name: row.team.name, shortName: row.team.shortName, tla: row.team.tla, ...(row.team.crest ? { crest: row.team.crest } : {}) },
+      position: row.position,
+      ...(row.played !== undefined ? { played: row.played } : {}),
+      ...(row.goalDifference !== undefined ? { goalDifference: row.goalDifference } : {}),
+      points: row.points,
+      ...(row.chance !== undefined ? { chance: percent(row.chance, locale) } : {}),
+      // The bar is the chance itself; a sliver keeps a tiny chance visible.
+      bar: row.chance ? Math.max(2, Math.round(row.chance * 100)) : 0,
+      ...(stripe(row.zone) ? { stripe: stripe(row.zone) } : {}),
+    })),
+    ...(tab.sim ? { sim: true as const } : {}),
   }));
 
   const labels: HeroLabels = {
@@ -92,7 +86,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
   return (
     <section className="grid items-center gap-6 pt-2 lg:grid-cols-[1fr_1.18fr] lg:gap-9 lg:pt-4" data-testid="home-hero">
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.04em] sm:text-[12.5px] sm:tracking-[0.06em] text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300" data-testid="hero-badge">
+        <p className="hero-badge" data-testid="hero-badge">
           <span className="home-pulse h-[7px] w-[7px] rounded-full bg-pitch-500 shadow-[0_0_0_3px_rgba(22,163,74,0.25)]" aria-hidden />
           {t("trustUpdated")}
         </p>
@@ -109,9 +103,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
               key={link.testId}
               href={link.href}
               className={
-                link.kind === "primary"
-                  ? "flex h-[52px] items-center justify-center gap-2 rounded-xl bg-pitch-600 px-[22px] text-base font-bold text-white shadow-[0_8px_20px_-8px_rgba(21,128,61,0.7)] transition hover:bg-pitch-800"
-                  : "flex h-[52px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-[22px] text-base font-bold text-slate-900 transition hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                link.kind === "primary" ? "hero-cta hero-cta-main" : "hero-cta hero-cta-alt"
               }
               data-testid={link.testId}
             >

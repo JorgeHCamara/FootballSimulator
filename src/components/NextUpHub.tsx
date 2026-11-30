@@ -104,7 +104,7 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         <div className="nu-head">
           <div className="min-w-0">
             <p className="nu-kicker">{t("label")}</p>
-            <h2 id="next-up-title" className="hub-h2 sec-title truncate" data-testid="next-up-title">
+            <h2 id="next-up-title" className="hub-h2 hub-head truncate" data-testid="next-up-title">
               {view ? `${view.name} · ${view.round}` : loaded && "none" in loaded ? loaded.name : ""}
             </h2>
             {view && <RoundSub view={view} />}
@@ -118,7 +118,7 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
             <div className="nu-card nu-none" data-testid="next-up-fallback">
               <p>{loading || !loaded ? t("loading") : t("noData", { competition: "none" in loaded ? loaded.name : "" })}</p>
               {loaded && "none" in loaded && !loading && (
-                <IntentLink href={loaded.page} className="sec-more ml-0">
+                <IntentLink href={loaded.page} className="hub-more ml-0">
                   {t("goTo", { competition: loaded.name })}
                   <Icon name="arrow-right" size={16} />
                 </IntentLink>
@@ -144,7 +144,7 @@ function RoundSub({ view }: { view: NextUpView }) {
   const last = view.games.at(-1)?.[1];
   const range = zone === view.tz && view.initial ? view.initial.range : first && last ? dayRange(first, last, dateLocale(locale), zone) : "";
   return (
-    <p className="sec-sub" data-testid="next-up-sub">
+    <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400" data-testid="next-up-sub">
       {[t("matches", { count: view.total }), range, t("localTimes")].filter(Boolean).join(" · ")}
     </p>
   );
@@ -161,7 +161,7 @@ function RoundList({ view }: { view: NextUpView }) {
       {more && (
         <p className="nu-note" data-testid="next-up-cap">
           <span>{t("showing", { shown: view.games.length, total: view.total })}</span>
-          <IntentLink href={view.page} className="sec-more ml-0" data-testid="next-up-see-all">
+          <IntentLink href={view.page} className="hub-more ml-0" data-testid="next-up-see-all">
             {t("seeAll", { total: view.total })}
             <Icon name="arrow-right" size={16} />
           </IntentLink>
@@ -300,17 +300,17 @@ function MoversCard({ view }: { view: NextUpView }) {
 function MoverRow({ row }: { row: MoverRowData }) {
   const [club, line, chip, tone, title, now, before] = row;
   return (
-    <li className="mover" data-testid="mover-row">
+    <li className="mover-row" data-testid="mover-row">
       <TeamBadge team={team(club)} size={22} />
       <span className="min-w-0 flex-1">
-        <b>{club[1]}</b>
-        <span>{line}</span>
+        <b className="block truncate font-semibold text-slate-900 dark:text-white">{club[1]}</b>
+        <span className="block text-xs text-slate-600 dark:text-zinc-400">{line}</span>
         <span className="mv-bar" aria-hidden>
           <span className="mv-now" style={{ width: `${now}%` }} />
           {before >= 0 && <span className="mv-before" style={{ left: `${before}%` }} />}
         </span>
       </span>
-      <span className={tone > 0 ? "mover-chip mover-up" : tone < 0 ? "mover-chip mover-down" : "mover-chip mover-even"} title={title} data-good={tone > 0}>
+      <span className={tone > 0 ? "mover-chip mover-good" : tone < 0 ? "mover-chip mover-bad" : "mover-chip mover-even"} title={title} data-good={tone > 0}>
         {chip}
       </span>
     </li>

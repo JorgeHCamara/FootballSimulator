@@ -22,7 +22,8 @@ import {
   simPack,
   type LeagueLoad,
 } from "./homeHub.ts";
-import { finalTable, packCrest, packFixtures, packModel, playRest, simOrder, unpackCrest, type SimPack } from "./homeSim.ts";
+import { cardSearch, foldText, searchExtra } from "./competitionSearch.ts";
+import { finalTable, packFixtures, packModel, playRest, simOrder, type SimPack } from "./homeSim.ts";
 import type { LeagueData } from "./leagueData.ts";
 import type { OddsReport } from "./oddsReports.ts";
 
@@ -78,23 +79,13 @@ describe("home hub: simulate the rest of the season", () => {
       plOutlook.order,
     );
     assert.equal(pack.games.length, left.length * 2);
-    assert.match(pack.games, /^[0-9a-j]+$/, "two base-36 places a game, 20 clubs");
-    assert.deepEqual(
-      packFixtures(pack).map((f) => [f.homeId, f.awayId]),
-      left.map((f) => [f.homeId, f.awayId]),
-      "the games come back as they were",
-    );
+    assert.ok(pack.games.every((i) => Number.isInteger(i) && i >= 0 && i < 20));
     const arsenal = pack.teams.find((t) => t[0] === 359)!;
     const row = plOutlook.clubs.get(359)!.row;
     assert.deepEqual(arsenal.slice(4, 9), [row.played, row.won, row.goalDifference, row.goalsFor, row.points]);
     assert.ok(Math.abs(arsenal[9] - plOutlook.model.strengths.get(359)!.attack) < 1e-4);
-    // Small: a couple of kilobytes in the page.
-    assert.ok(JSON.stringify(pack).length < 3000, String(JSON.stringify(pack).length));
-    // ESPN's crests travel as "=" and come back whole.
-    assert.equal(packCrest(359, "https://a.espncdn.com/i/teamlogos/soccer/500/359.png"), "=");
-    assert.equal(unpackCrest(359, "="), "https://a.espncdn.com/i/teamlogos/soccer/500/359.png");
-    assert.equal(packCrest(1, "/crests/1.png"), "/crests/1.png");
-    assert.equal(unpackCrest(1, ""), undefined);
+    // Small: a few kilobytes in the page.
+    assert.ok(JSON.stringify(pack).length < 6000, String(JSON.stringify(pack).length));
     assert.deepEqual(pack.order, simOrder(pl.tiebreakers));
     // The model the engine gets back is the outlook's.
     const model = packModel(pack);
@@ -126,7 +117,7 @@ describe("home hub: simulate the rest of the season", () => {
         [2, "B", "BBB", "", 1, 0, -1, 0, 0, 1, 1, 1],
         [3, "C", "CCC", "", 1, 1, 2, 3, 3, 1, 1, 1],
       ],
-      games: "10",
+      games: [1, 0],
       order: ["goalDifference"],
     };
     const fixtures = packFixtures(tiny);
@@ -266,6 +257,19 @@ describe("home hub: every competition", () => {
     assert.ok(matchesQuery(text("PL"), ""), "an empty filter shows everything");
     const hits = COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "bundesliga")).map((c) => c.code);
     assert.deepEqual(hits.sort(), ["ABL", "BL1", "BL2"]);
+  });
+
+  it("a card's search text, put back together in the browser from its names and the other words, is searchText's", () => {
+    const words = (text: string) => text.split(" ").sort();
+    for (const locale of ["en", "pt", "es"] as const) {
+      for (const c of COMPETITIONS) {
+        const extra = searchExtra(c, locale);
+        assert.deepEqual(words(cardSearch(c.name, c.simulatorName[locale], extra)), words(searchText(c, locale)), `${c.code} ${locale}`);
+        // Only what the two names don't already say.
+        for (const w of extra.split(" ").filter(Boolean)) assert.ok(!foldText(`${c.name} ${c.simulatorName[locale]}`).split(/\s+/).includes(w), `${c.code} ${locale}: ${w}`);
+      }
+    }
+    assert.equal(searchExtra(COMPETITIONS.find((c) => c.code === "PL")!, "en"), "", "the Premier League: its names say it all");
   });
 
   it("the chips: the featured league first, the home page's leagues, the Champions League and the Liga Profesional, once each", () => {

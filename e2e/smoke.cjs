@@ -3913,12 +3913,7 @@ async function step(name, fn) {
       // The biggest movers and the latest odds: real reports, linked.
       assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
       assert.equal(await d.getByTestId("movers-report").getAttribute("href"), "/en/premier-league/odds");
-      // The competitions draw their cards once they come near the screen (their height kept until then); the three
-      // odds cards (the hero card's leagues) are in the page.
-      const raw = await (await d.request.get(`${BASE_URL}/en`)).text();
-      assert.doesNotMatch(raw, /data-testid="competition-card"/, "the competition cards aren't in the page's HTML");
-      assert.equal((raw.match(/data-testid="odds-card"/g) ?? []).length, 3, "three odds cards in the HTML");
-      assert.equal(await d.getByTestId("odds-card").count(), 3);
+      assert.equal(await d.getByTestId("odds-card").count(), 8);
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
       // The game modes side by side.
@@ -3952,11 +3947,15 @@ async function step(name, fn) {
       assert.equal(await overflowOf(d), 0, "320px: no horizontal scroll");
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
-      // Phones: the whole round, then the movers, three odds cards, the regions as <details> (Europe open, six cards), the tab bar.
+      // Phones: the whole round, then the movers, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
       await phone.goto(`${BASE_URL}/en`);
+      // The odds cards, game modes and competitions are drawn once the page has loaded (they're below the fold).
+      await phone.locator('[data-testid="odds-card"]').first().waitFor();
+      await phone.getByTestId("region").first().waitFor();
+      // Next up: the whole round on phones too.
       assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), await phone.getByTestId("next-up-game").count());
-      assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 3);
+      assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 4);
       assert.deepEqual(await phone.getByTestId("region").evaluateAll((els) => els.map((e) => e.open)), [true, false, false, false, false]);
       await phone.getByTestId("home-competitions").scrollIntoViewIfNeeded();
       await phone.getByTestId("competition-card").first().waitFor();

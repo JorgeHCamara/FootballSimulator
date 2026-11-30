@@ -20,19 +20,19 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * 192, club 65 / 157, match 41 / 89, league chance 28 / 75, club chance 32 / 76.
  * Odds reports (one per league, round and language, the heaviest pages kept): before their table and movers
  * took short classes (2026-11-30) the latest 111 / 229, a past round 114 / 232; then 92 / 190 and 94 / 192.
- * The home page (the Matchday Hub, 2026-11-30): 224–227 KB of HTML and 95–96 KB of RSC as first built, then
- * 150–152 / 61–62 once its lists travel as compact data (competition and odds cards drawn near the screen);
- * 152–154 / 59–60 with "Next up" showing the whole next round and its competition picker, "Latest odds" only
- * the hero card's three leagues (drawn at once) and lighter footer flags (2026-11-30).
  * The chance pages' were raised on 2026-11-30 for the new site-wide header (competitions search, nav pills),
  * footer (main competitions by region, every competition) and phones' tab bar: about 3 KB of HTML and 0.5 KB
  * of RSC on every page (drawn from compact lists and short classes), which these smallest pages had no room for.
+ * The home page (the Matchday Hub, rebuilt every 30 minutes in three languages) came to 224-227 KB of HTML and
+ * 95-96 KB of RSC; slimmed on 2026-11-30 (its rows drawn from compact lists, the sections below the fold drawn
+ * once the page has loaded, the simulator's data fetched on the first press) to 117-119 / 51-52. Its budget is
+ * the target it was slimmed to: 120 KB of HTML, and RSC cut in proportion.
  */
 const BUDGETS = {
+  home: { path: "/", rsc: 56_000, html: 120_000 },
   league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
   club: { path: "club", rsc: 72_000, html: 173_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
-  home: { path: "", rsc: 63_000, html: 157_000 },
   leagueChance: { path: "/premier-league/chances/title", rsc: 33_000, html: 88_000 },
   clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },
   oddsLatest: { path: "/premier-league/odds", rsc: 102_000, html: 210_000 },
@@ -60,9 +60,8 @@ const size = async (url, headers = {}) => {
   };
   const failures = [];
   for (const [kind, budget] of Object.entries(BUDGETS)) {
-    // "" is the home page ("/en"); a path starting with "/" is itself; any other is one found above.
-    const path = budget.path === "" || budget.path.startsWith("/") ? budget.path : found[budget.path];
-    assert.ok(path !== undefined, `no sample ${kind} page`);
+    const path = budget.path.startsWith("/") ? budget.path : found[budget.path];
+    assert.ok(path, `no sample ${kind} page`);
     for (const locale of ["en", "pt", "es"]) {
       const url = `${BASE_URL}/${locale}${path}`;
       const [rsc, html] = await Promise.all([size(url, { RSC: "1" }), size(url)]);
