@@ -795,7 +795,7 @@ export function LeagueSimulator({
         )}
 
         {!readOnly && (
-        <div className="min-w-0 lg:col-start-3 lg:row-start-2" data-testid="fixtures">
+        <div id="fixtures" className="min-w-0 scroll-mt-20 lg:col-start-3 lg:row-start-2" data-testid="fixtures">
           <FixtureList
             matchday={matchday}
             matchdays={matchdays}
