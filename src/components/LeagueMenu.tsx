@@ -61,10 +61,8 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
 
 type Panel = "leagues" | "cups";
 
-const pill = (active: boolean) =>
-  `flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${
-    active ? "bg-green-50 text-pitch-800 dark:bg-pitch-900/50 dark:text-pitch-100" : "text-slate-700 hover:bg-green-50 hover:text-pitch-800 dark:text-zinc-300 dark:hover:bg-pitch-900/40 dark:hover:text-pitch-100"
-  }`;
+/** A nav pill's classes (src/app/globals.css: .nav-pill, short on every page). */
+const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill");
 
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then

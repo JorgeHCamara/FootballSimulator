@@ -35,9 +35,7 @@ export function MobileTabBar() {
               <IntentLink
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10.5px] font-semibold leading-tight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 ${
-                  current ? "text-pitch-600 dark:text-pitch-500" : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
-                }`}
+                className="tab-link"
                 data-testid={`tab-${tab.key}`}
               >
                 <Icon name={tab.icon} size={22} />

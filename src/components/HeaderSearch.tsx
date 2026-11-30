@@ -51,12 +51,12 @@ export function HeaderSearch({ count, variant }: { count: number; variant: "fiel
       <Link
         href={href}
         onClick={onClick}
-        className="hidden h-10 min-w-0 max-w-[26rem] flex-1 items-center gap-2 rounded-full border border-slate-200 bg-slate-100/70 px-3.5 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white xl:flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700"
+        className="search-field hidden xl:flex"
         data-testid="header-search"
       >
         <Icon name="search" size={18} className="shrink-0" />
         <span className="min-w-0 truncate">{t("search", { count })}</span>
-        <kbd className="ml-auto rounded-md border border-slate-300 bg-white px-1.5 font-sans text-[11px] font-medium text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" aria-hidden>
+        <kbd className="ml-auto rounded-md border border-slate-300 bg-white px-1.5 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-800" aria-hidden>
           /
         </kbd>
       </Link>
@@ -66,7 +66,7 @@ export function HeaderSearch({ count, variant }: { count: number; variant: "fiel
         href={href}
         onClick={onClick}
         aria-label={t("searchLabel")}
-        className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 min-[360px]:flex xl:hidden dark:text-zinc-300 dark:hover:bg-zinc-800"
+        className="search-icon hidden min-[360px]:flex xl:hidden"
         data-testid="header-search-icon"
       >
         <Icon name="search" size={20} />

@@ -19,7 +19,7 @@ export function LanguageSwitcher() {
           locale={l}
           hrefLang={l}
           aria-current={l === locale ? "true" : undefined}
-          className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 ${l === locale ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"}`}
+          className="lang-pill"
         >
           {LABELS[l]}
         </Link>

@@ -18,13 +18,16 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * 58 / 114, league chance 60 / 114, club chance 56 / 107. When these budgets were set (2026-11-15, after the
  * footer, icons, club fixtures, chance race and projected history were drawn from compact data): league 63 /
  * 192, club 65 / 157, match 41 / 89, league chance 28 / 75, club chance 32 / 76.
+ * The chance pages' were raised on 2026-11-30 for the new site-wide header (competitions search, nav pills),
+ * footer (main competitions by region, every competition) and phones' tab bar: about 3 KB of HTML and 0.5 KB
+ * of RSC on every page (drawn from compact lists and short classes), which these smallest pages had no room for.
  */
 const BUDGETS = {
   league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
   club: { path: "club", rsc: 72_000, html: 173_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
-  leagueChance: { path: "/premier-league/chances/title", rsc: 32_000, html: 84_000 },
-  clubChance: { path: "clubChance", rsc: 36_000, html: 84_000 },
+  leagueChance: { path: "/premier-league/chances/title", rsc: 33_000, html: 88_000 },
+  clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },
 };
 
 const size = async (url, headers = {}) => {

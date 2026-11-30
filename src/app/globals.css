@@ -35,6 +35,37 @@ body {
   .footer-league {
     @apply flex items-center gap-1.5 text-[#a7c4b5] hover:text-white hover:underline;
   }
+  /* The header's nav pills (LeagueMenu), the tab bar's links (MobileTabBar), the footer's links and headings (SiteFooter): on every page. */
+  .nav-pill {
+    @apply flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700 transition hover:bg-green-50 hover:text-pitch-800 dark:text-zinc-300 dark:hover:bg-pitch-900/40 dark:hover:text-pitch-100;
+  }
+  .nav-pill-on {
+    @apply bg-green-50 text-pitch-800 dark:bg-pitch-900/50 dark:text-pitch-100;
+  }
+  .tab-link {
+    @apply flex h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10.5px] font-semibold leading-tight text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 dark:text-zinc-400 dark:hover:text-white;
+  }
+  .tab-link[aria-current] {
+    @apply text-pitch-600 dark:text-pitch-500;
+  }
+  .lang-pill {
+    @apply flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white;
+  }
+  .lang-pill[aria-current] {
+    @apply bg-slate-900 text-white hover:bg-slate-900 hover:text-white dark:bg-white dark:text-slate-900;
+  }
+  .search-field {
+    @apply h-10 min-w-0 max-w-[26rem] flex-1 items-center gap-2 rounded-full border border-slate-200 bg-slate-100/70 px-3.5 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700;
+  }
+  .search-icon {
+    @apply h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
+  }
+  .footer-link {
+    @apply hover:text-white hover:underline;
+  }
+  .footer-h {
+    @apply mb-2.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white;
+  }
   /* Zone tints (src/components/zones.ts: a zone's `row`), on every row and cell of the tables. */
   .zone-blue {
     @apply bg-blue-100 dark:bg-blue-900/45;
