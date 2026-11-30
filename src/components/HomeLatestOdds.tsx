@@ -42,25 +42,25 @@ export async function HomeLatestOdds({ cards, total, locale }: { cards: OddsCard
             <li key={card.league.code} className={`min-w-0 ${i >= PHONE_CARDS ? "max-md:hidden" : ""}`}>
               <IntentLink
                 href={latestReportPath(card.league)}
-                className="flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-3 transition hover:border-pitch-500 md:px-4 md:py-3.5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500"
+                className="odds-card"
                 data-testid="odds-card"
               >
-                <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <span className="odds-card-league">
                   <SpriteFlag code={card.league.flag} width={20} height={14} />
                   <span className="truncate">{card.league.name}</span>
                 </span>
-                <span className="mb-2.5 mt-0.5 text-xs text-slate-600 dark:text-zinc-400">
+                <span className="odds-card-round">
                   {odds("round", { n: card.round })} · {day(card.date)}
                 </span>
-                <span className="mt-auto flex min-w-0 items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                <span className="odds-card-leader">
                   {card.team && <TeamBadge team={card.team} size={26} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] leading-tight">{card.team?.shortName}</span>
-                    <small className="block truncate text-[11.5px] font-medium text-slate-600 dark:text-zinc-400">{race}</small>
+                    <small>{race}</small>
                   </span>
-                  <b className="shrink-0 font-display text-[17px] font-extrabold tabular-nums text-pitch-600 md:text-xl dark:text-green-400">{percent(card.chance, locale)}</b>
+                  <b className="odds-card-pct">{percent(card.chance, locale)}</b>
                 </span>
-                <span className="mt-2.5 block h-[5px] overflow-hidden rounded-full bg-[#eef2f1] dark:bg-zinc-800" aria-hidden>
+                <span className="odds-card-track" aria-hidden>
                   <span className="block h-full rounded-full bg-pitch-500" style={{ width: `${width}%` }} />
                 </span>
               </IntentLink>

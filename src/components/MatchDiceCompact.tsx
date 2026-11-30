@@ -39,12 +39,12 @@ export function MatchDiceCompact({ xg, rho, home, away, labels }: Props) {
   const scoreText = score ? `${score.home}–${score.away}` : "";
   return (
     <>
-      <div className="min-w-0 space-y-1 [grid-area:teams]">
+      <div className="nu-teams">
         {[home, away].map((club, i) => (
-          <p key={club.id} className="flex min-w-0 items-center gap-2.5 font-semibold text-slate-900 dark:text-zinc-100">
+          <p key={club.id} className="nu-club">
             <TeamBadge team={club} size={22} />
             <span className="min-w-0 truncate">{club.name}</span>
-            <span className="ml-auto min-w-5 text-center text-base font-extrabold tabular-nums text-pitch-600 dark:text-green-400" aria-hidden data-testid="dice-score">
+            <span className="nu-score" aria-hidden data-testid="dice-score">
               {score ? (i === 0 ? score.home : score.away) : ""}
             </span>
           </p>
@@ -56,7 +56,7 @@ export function MatchDiceCompact({ xg, rho, home, away, labels }: Props) {
       <button
         type="button"
         onClick={roll}
-        className="flex h-10 items-center justify-center gap-2 self-center whitespace-nowrap rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-900 transition hover:border-pitch-500 hover:text-pitch-800 [grid-area:dice] md:text-[13.5px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-pitch-500"
+        className="nu-dice"
         data-testid="match-dice"
         data-score={scoreText || undefined}
       >

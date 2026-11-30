@@ -60,6 +60,117 @@ body {
   .search-icon {
     @apply h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
   }
+  /* The home page's repeated cards and flags (CompetitionBrowser, SpriteFlag, the odds cards). */
+  .comp-card {
+    @apply flex h-full items-center gap-2.5 rounded-[14px] border border-slate-200 bg-white p-2.5 transition hover:border-pitch-500 md:gap-[11px] md:px-3.5 md:py-3 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
+  }
+  .sflag {
+    flex-shrink: 0;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  }
+  /* A competition card's name, its line, and a chevron drawn by CSS (no icon per card). */
+  .comp-card b {
+    @apply block truncate text-[13.5px] text-slate-900 md:text-[14.5px] dark:text-white;
+  }
+  .comp-card small {
+    @apply block truncate text-xs text-slate-600 dark:text-zinc-400;
+  }
+  .comp-card > span {
+    @apply min-w-0 flex-1;
+  }
+  @media (min-width: 768px) {
+    .comp-card::after {
+      content: "";
+      flex-shrink: 0;
+      width: 7px;
+      height: 7px;
+      margin-right: 4px;
+      border-right: 2px solid var(--color-slate-400);
+      border-bottom: 2px solid var(--color-slate-400);
+      transform: rotate(-45deg);
+    }
+  }
+  /* The odds cards (HomeLatestOdds). */
+  .odds-card {
+    @apply flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-3 transition hover:border-pitch-500 md:px-4 md:py-3.5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
+  }
+  .odds-card-league {
+    @apply flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white;
+  }
+  .odds-card-round {
+    @apply mb-2.5 mt-0.5 text-xs text-slate-600 dark:text-zinc-400;
+  }
+  .odds-card-leader {
+    @apply mt-auto flex min-w-0 items-center gap-2 font-semibold text-slate-900 dark:text-white;
+  }
+  .odds-card-leader small {
+    @apply block truncate text-[11.5px] font-medium text-slate-600 dark:text-zinc-400;
+  }
+  .odds-card-pct {
+    @apply shrink-0 font-display text-[17px] font-extrabold tabular-nums text-pitch-600 md:text-xl dark:text-green-400;
+  }
+  .odds-card-track {
+    @apply mt-2.5 block h-[5px] overflow-hidden rounded-full bg-[#eef2f1] dark:bg-zinc-800;
+  }
+  /* "Next up"'s rows (HomeNextUp, MatchDiceCompact): phones stack the day, the clubs with the dice, then the chances. */
+  .nu-row {
+    @apply grid items-center gap-x-3 gap-y-2.5 border-t border-slate-200 p-3.5 first:border-t-0 md:gap-x-4 md:px-[18px] dark:border-zinc-800;
+    grid-template-areas: "when when" "teams dice" "odds odds";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  @media (min-width: 768px) {
+    .nu-row {
+      grid-template-areas: "when teams odds dice";
+      grid-template-columns: 86px minmax(0, 1fr) minmax(0, 230px) 132px;
+    }
+  }
+  .nu-when {
+    @apply flex items-baseline gap-2 text-[12.5px] font-semibold leading-tight text-slate-600 md:block dark:text-zinc-400;
+    grid-area: when;
+  }
+  .nu-when b {
+    @apply block text-sm font-bold text-slate-900 dark:text-white;
+  }
+  .nu-teams {
+    @apply min-w-0 space-y-1;
+    grid-area: teams;
+  }
+  .nu-club {
+    @apply flex min-w-0 items-center gap-2.5 font-semibold text-slate-900 dark:text-zinc-100;
+  }
+  .nu-score {
+    @apply ml-auto min-w-5 text-center text-base font-extrabold tabular-nums text-pitch-600 dark:text-green-400;
+  }
+  .nu-dice {
+    @apply flex h-10 items-center justify-center gap-2 self-center whitespace-nowrap rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-900 transition hover:border-pitch-500 hover:text-pitch-800 md:text-[13.5px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-pitch-500;
+    grid-area: dice;
+  }
+  .nu-odds {
+    grid-area: odds;
+  }
+  .nu-odds-labels {
+    @apply mb-1.5 flex justify-between gap-2 text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400;
+  }
+  .nu-odds-labels b {
+    @apply text-slate-900 dark:text-white;
+  }
+  /* The hero card's rows (HeroSimulator). */
+  .hero-row {
+    @apply h-[37px] border-t border-white/[0.06];
+  }
+  .hero-pos {
+    @apply text-center font-semibold text-[#9fb8aa];
+  }
+  .hero-num {
+    @apply hidden text-right text-[#d5e6dc] sm:table-cell;
+  }
+  .hero-bar {
+    @apply h-1.5 w-11 overflow-hidden rounded-full bg-white/[0.08] sm:w-[86px];
+  }
+  .hero-bar > span {
+    @apply block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400;
+  }
   .footer-link {
     @apply hover:text-white hover:underline;
   }

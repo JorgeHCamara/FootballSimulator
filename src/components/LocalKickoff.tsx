@@ -45,7 +45,7 @@ export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false 
     const { day, time } = compactParts(iso, locale, own ?? timeZone);
     return (
       <time dateTime={iso} className="contents" data-testid="match-kickoff">
-        <b className="block text-sm font-bold text-slate-900 dark:text-white">{day}</b>
+        <b>{day}</b>
         <span className="block">{time}</span>
       </time>
     );

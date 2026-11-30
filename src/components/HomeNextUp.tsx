@@ -45,10 +45,10 @@ export async function HomeNextUp({ next, locale }: { next: NextUp; locale: SiteL
             return (
               <li
                 key={game.id}
-                className={`grid items-center gap-x-3 gap-y-2.5 border-t border-slate-200 p-3.5 [grid-template-areas:'when_when'_'teams_dice'_'odds_odds'] [grid-template-columns:minmax(0,1fr)_auto] first:border-t-0 md:gap-x-4 md:px-[18px] md:[grid-template-areas:'when_teams_odds_dice'] md:[grid-template-columns:86px_minmax(0,1fr)_minmax(0,230px)_132px] dark:border-zinc-800 ${i >= PHONE_GAMES ? "max-md:hidden" : ""}`}
+                className={i >= PHONE_GAMES ? "nu-row max-md:hidden" : "nu-row"}
                 data-testid="next-up-game"
               >
-                <div className="flex items-baseline gap-2 text-[12.5px] font-semibold leading-tight text-slate-600 [grid-area:when] md:block dark:text-zinc-400">
+                <div className="nu-when">
                   <LocalKickoff iso={game.kickoff} locale={dateLocale(locale)} timeZone={timeZone} yourTime={match("yourTime")} compact />
                 </div>
                 <MatchDiceCompact
@@ -58,7 +58,7 @@ export async function HomeNextUp({ next, locale }: { next: NextUp; locale: SiteL
                   away={game.away}
                   labels={{ button: match("diceButton"), again: match("diceAgain"), result: match("diceResult", { score: "{score}" }) }}
                 />
-                <div className="[grid-area:odds]">
+                <div className="nu-odds">
                   {game.href ? (
                     <IntentLink href={game.href} className="group block rounded-md" aria-label={`${t("matchPreviewOf", { home: game.home.name, away: game.away.name })}: ${t("oddsAria", pct)}`}>
                       <OddsBar labels={{ home: t("oddsHome"), draw: t("oddsDraw"), away: t("oddsAway") }} pct={pct} odds={game.odds} />
@@ -91,15 +91,15 @@ export async function HomeNextUp({ next, locale }: { next: NextUp; locale: SiteL
 function OddsBar({ labels, pct, odds }: { labels: { home: string; draw: string; away: string }; pct: { home: string; draw: string; away: string }; odds: { home: number; draw: number; away: number } }) {
   return (
     <span className="block" data-testid="next-up-odds">
-      <span className="mb-1.5 flex justify-between gap-2 text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
+      <span className="nu-odds-labels">
         <span>
-          {labels.home} <b className="text-slate-900 dark:text-white">{pct.home}</b>
+          {labels.home} <b>{pct.home}</b>
         </span>
         <span>
-          {labels.draw} <b className="text-slate-900 dark:text-white">{pct.draw}</b>
+          {labels.draw} <b>{pct.draw}</b>
         </span>
         <span>
-          {labels.away} <b className="text-slate-900 dark:text-white">{pct.away}</b>
+          {labels.away} <b>{pct.away}</b>
         </span>
       </span>
       <span className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>

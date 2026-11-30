@@ -1,30 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { FlagCode } from "../config/leagues.ts";
 import { COMPETITIONS_ANCHOR, FILTER_INPUT_ID } from "../lib/homeAnchors.ts";
 import { matchesQuery } from "../lib/competitionSearch.ts";
 import { Icon } from "./Icon.tsx";
+import { IntentLink } from "./IntentLink.tsx";
+
+/** A competition card: [slug, name, flag, its line ("20 teams", a cup's country), its simulator's name, what the filter matches]. */
+export type CompetitionCard = readonly [slug: string, name: string, flag: FlagCode, sub: string, title: string, search: string];
+
+/** A region's cards shown before "Show the other N": twelve on desktop, six on phones. */
+const DESKTOP_CARDS = 12;
+const PHONE_CARDS = 6;
 
 export interface RegionData {
   key: string;
   label: string;
   count: number;
-  /** Its competitions after the first twelve (desktop) and six (phones), shown with "Show the other N". */
-  extra: number;
-  extraPhone: number;
-  /** The region's cards, drawn by the server (each <li> carries data-search). */
-  panel: ReactNode;
+  cards: readonly CompetitionCard[];
 }
 
 /**
- * The home page's competitions, every one a link drawn by the server (the
- * panels): this island only arranges them. Phones: a <details> per region,
+ * The home page's competitions, every one a link (drawn from a compact list:
+ * forty-nine cards would otherwise be sent twice, as HTML and as RSC data). Phones: a <details> per region,
  * Europe open, a region's first six and "Show the other N". From md: the
  * regions as tabs, a region's first twelve and "Show the other N". The filter (a region's name, a competition's name, what
  * people also call it, its simulator's name: src/lib/homeHub.ts's searchText)
  * shows every match across the regions; the header's search and "/" focus it.
  */
-export function CompetitionBrowser({ regions, labels }: { regions: RegionData[]; labels: { regions: string; filter: string; none: string; showOthers: string } }) {
+export function CompetitionBrowser({ regions, sprite, labels }: { regions: RegionData[]; sprite: string; labels: { regions: string; filter: string; none: string; showOthers: string } }) {
   const [selected, setSelected] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
@@ -142,11 +147,25 @@ export function CompetitionBrowser({ regions, labels }: { regions: RegionData[];
               <Icon name="chevron-down" size={18} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
             </summary>
             <div className="px-2.5 pb-2.5 md:p-0" role="tabpanel" aria-labelledby={`region-tab-${r.key}`}>
-              {r.panel}
+              <ul className="grid grid-cols-2 gap-2 md:gap-2.5 lg:grid-cols-4 [&>li]:min-w-0">
+                {r.cards.map(([slug, name, flag, sub, title, search], i) => (
+                  <li key={slug} className={`${i >= PHONE_CARDS ? "comp-extra-phone" : ""}${i >= DESKTOP_CARDS ? " comp-extra" : ""}` || undefined} data-search={search}>
+                    <IntentLink href={`/${slug}`} title={title} className="comp-card" data-testid="competition-card">
+                      <svg viewBox="0 0 30 20" width={26} height={18} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">
+                        <use href={`${sprite}#${flag}`} />
+                      </svg>
+                      <span>
+                        <b>{name}</b>
+                        <small>{sub}</small>
+                      </span>
+                    </IntentLink>
+                  </li>
+                ))}
+              </ul>
               {!expanded[r.key] &&
                 ([
-                  [r.extraPhone, "flex md:hidden"],
-                  [r.extra, "hidden md:flex"],
+                  [r.cards.length - PHONE_CARDS, "flex md:hidden"],
+                  [r.cards.length - DESKTOP_CARDS, "hidden md:flex"],
                 ] as const).map(
                   ([count, shown]) =>
                     count > 0 && (

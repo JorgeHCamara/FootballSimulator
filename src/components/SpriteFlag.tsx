@@ -9,7 +9,7 @@ import { flagSpriteUrl } from "../lib/flagSprite.tsx";
  */
 export function SpriteFlag({ code, width, height = Math.round((width * 2) / 3), className = "" }: { code: FlagCode; width: number; height?: number; className?: string }) {
   return (
-    <svg viewBox="0 0 30 20" width={width} height={height} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className={`shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)] ${className}`}>
+    <svg viewBox="0 0 30 20" width={width} height={height} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className={className ? `sflag ${className}` : "sflag"}>
       <use href={`${flagSpriteUrl()}#${code}`} />
     </svg>
   );

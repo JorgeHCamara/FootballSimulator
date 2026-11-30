@@ -205,8 +205,8 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={`${result?.run ?? 0}-${row.team.id}`} className={`h-[37px] border-t border-white/[0.06] ${row.flash ? "row-flash" : ""}`} data-testid="hero-card-row">
-                <td className="text-center font-semibold text-[#9fb8aa]" style={row.stripe ? { boxShadow: `inset 3px 0 0 ${row.stripe}` } : undefined}>
+              <tr key={`${result?.run ?? 0}-${row.team.id}`} className={row.flash ? "hero-row row-flash" : "hero-row"} data-testid="hero-card-row">
+                <td className="hero-pos" style={row.stripe ? { boxShadow: `inset 3px 0 0 ${row.stripe}` } : undefined}>
                   {row.position}
                 </td>
                 <td className="max-w-0 pl-1.5">
@@ -219,8 +219,8 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
                 </td>
                 {showTable && (
                   <>
-                    <td className="hidden text-right text-[#d5e6dc] sm:table-cell">{row.played ?? "–"}</td>
-                    <td className="hidden text-right text-[#d5e6dc] sm:table-cell">{row.goalDifference === undefined ? "–" : signed(row.goalDifference)}</td>
+                    <td className="hero-num">{row.played ?? "–"}</td>
+                    <td className="hero-num">{row.goalDifference === undefined ? "–" : signed(row.goalDifference)}</td>
                   </>
                 )}
                 <td className="text-right font-extrabold text-white" data-testid="hero-card-points">
@@ -236,8 +236,8 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
                     ) : null
                   ) : (
                     <span className="flex items-center justify-end gap-2">
-                      <span className="h-1.5 w-11 overflow-hidden rounded-full bg-white/[0.08] sm:w-[86px]" aria-hidden>
-                        <span className="block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400" style={{ width: `${row.bar}%` }} />
+                      <span className="hero-bar" aria-hidden>
+                        <span style={{ width: `${row.bar}%` }} />
                       </span>
                       <b className="w-10 font-bold text-[#86efac]">{row.chance ?? "–"}</b>
                     </span>
