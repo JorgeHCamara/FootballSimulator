@@ -85,6 +85,20 @@ describe("odds reports", () => {
     assert.equal(buildReport(pl, season)!.snapshot.round, 9, "no round: the latest");
   });
 
+  it("a past round's report changes only in its list of rounds when a later round is published (why a publication expires past rounds)", () => {
+    // Round 8 before round 9's snapshot was published, and after.
+    const earlier = seasonReports(addSnapshots(undefined, "PL", data.seasonKey, data.season, [at(7), at(8)]), data.seasonKey)!;
+    const before = buildReport(pl, earlier, 8)!;
+    const after = buildReport(pl, season, 8)!;
+    // What the round says is the same: its table, changes, movers and race up to it.
+    assert.deepEqual(after.rows, before.rows);
+    assert.deepEqual(after.movers, before.movers);
+    assert.deepEqual(after.race, before.race);
+    // Its archive of rounds (OddsReportView's "odds-archive") gains the new one: the page has to be rebuilt to link to it.
+    assert.deepEqual(before.all.map((s) => s.round), [7, 8]);
+    assert.deepEqual(after.all.map((s) => s.round), [7, 8, 9]);
+  });
+
   it("a report across a model change: no changes, movers or result of the round, and the race marks the round", () => {
     assert.equal(at(9).modelVersion, SIM_VERSION, "a snapshot carries today's model");
     // Snapshots from before the field: model "1".

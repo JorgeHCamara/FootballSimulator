@@ -1,4 +1,4 @@
-// Page weight budget: a sample league, club, match and chance page's RSC payload and HTML stay under a
+// Page weight budget: a sample league, club, match, chance and odds report page's RSC payload and HTML stay under a
 // budget. Every byte of them is written to Vercel's page cache on each regeneration and read back on
 // each cache miss (ISR writes, ISR reads, Fast Origin Transfer), so a page that quietly grows (all of a
 // namespace's messages sent to the browser, a dataset passed whole to a client component, an inline SVG
@@ -18,6 +18,8 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * 58 / 114, league chance 60 / 114, club chance 56 / 107. When these budgets were set (2026-11-15, after the
  * footer, icons, club fixtures, chance race and projected history were drawn from compact data): league 63 /
  * 192, club 65 / 157, match 41 / 89, league chance 28 / 75, club chance 32 / 76.
+ * Odds reports (one per league, round and language, the heaviest pages kept): before their table and movers
+ * took short classes (2026-11-30) the latest 111 / 229, a past round 114 / 232; then 92 / 190 and 94 / 192.
  */
 const BUDGETS = {
   league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
@@ -25,6 +27,8 @@ const BUDGETS = {
   match: { path: "match", rsc: 46_000, html: 99_000 },
   leagueChance: { path: "/premier-league/chances/title", rsc: 32_000, html: 84_000 },
   clubChance: { path: "clubChance", rsc: 36_000, html: 84_000 },
+  oddsLatest: { path: "/premier-league/odds", rsc: 102_000, html: 210_000 },
+  oddsRound: { path: "oddsRound", rsc: 104_000, html: 212_000 },
 };
 
 const size = async (url, headers = {}) => {
@@ -43,6 +47,8 @@ const size = async (url, headers = {}) => {
     club: club.replace(/^\/en/, ""),
     match: clubLinks.find((h) => /^\/en\/premier-league\/match\//.test(h))?.replace(/^\/en/, ""),
     clubChance: clubLinks.find((h) => /\/team\/[^/]+\/chances\/title$/.test(h))?.replace(/^\/en/, ""),
+    // A past round's report: the latest report's archive links to every round (its own included).
+    oddsRound: (await hrefs("/en/premier-league/odds")).filter((h) => /^\/en\/premier-league\/odds\/matchday-\d+$/.test(h)).at(1)?.replace(/^\/en/, ""),
   };
   const failures = [];
   for (const [kind, budget] of Object.entries(BUDGETS)) {
