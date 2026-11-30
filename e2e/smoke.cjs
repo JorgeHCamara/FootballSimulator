@@ -3749,6 +3749,29 @@ async function step(name, fn) {
           await ctx.close();
         }
       }
+      // No console or page error (a hydration mismatch shows as one) in EN/PT/ES, whatever the visitor's time zone;
+      // the kick-off then shows the visitor's own time. The match page's kick-off too.
+      const matchHref = await (async () => {
+        const p = await browser.newPage();
+        await p.goto(`${BASE_URL}/en`);
+        const href = await p.locator('[data-testid="next-up-game"] a[href*="/match/"]').first().getAttribute("href");
+        await p.close();
+        return href;
+      })();
+      for (const timezoneId of ["UTC", "Asia/Tokyo", "America/Sao_Paulo", "Europe/London"]) {
+        const ctx = await browser.newContext({ timezoneId, viewport: { width: 1280, height: 900 } });
+        for (const path of ["/en", "/pt", "/es", matchHref]) {
+          const p = await ctx.newPage();
+          const seen = [];
+          p.on("pageerror", (e) => seen.push(e.message));
+          p.on("console", (m) => m.type() === "error" && !(m.location().url ?? "").includes("/_vercel/insights/") && seen.push(m.text()));
+          await p.goto(`${BASE_URL}${path}`, { waitUntil: "networkidle" });
+          assert.deepEqual(seen, [], `${path} in ${timezoneId}: browser errors`);
+          if (path === "/en" && timezoneId === "Asia/Tokyo") assert.match(await p.getByTestId("match-kickoff").first().innerText(), /\d{2}:\d{2} (GMT\+9|JST)/, "the visitor's own time after hydration");
+          await p.close();
+        }
+        await ctx.close();
+      }
       // Simulate the rest of the season (each tab), reset, the dice: on a desktop.
       const d = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       const engine = [];
