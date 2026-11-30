@@ -68,7 +68,7 @@ export function HomeChipList({
 }) {
   return chips.map(([slug, name, flag]) => (
     <li key={slug} className="shrink-0">
-      <IntentLink href={`/${slug}`} className="home-chip">
+      <IntentLink href={`/${slug}`} className="chip">
         <Flag sprite={sprite} code={flag} width={20} height={14} />
         {name}
       </IntentLink>

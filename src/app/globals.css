@@ -128,10 +128,6 @@ body {
   .how-icon {
     @apply mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-green-100 text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300;
   }
-  /* The home page's chips (src/components/HomeLists.tsx), under the header. */
-  .home-chip {
-    @apply flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full border border-slate-200 bg-white pl-2 pr-3 text-[13px] font-semibold text-slate-700 transition hover:border-pitch-500 hover:text-pitch-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200;
-  }
   /* The home page's biggest movers: a row, and its change's chip (good news for the club, or not). */
   .mover-row {
     @apply flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm dark:border-zinc-800;
@@ -224,6 +220,13 @@ body {
   }
   .hero-bar > span {
     @apply block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400;
+  }
+  /* The home page's competition chips (CompetitionChips). */
+  .chip {
+    @apply flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full border border-slate-200 bg-white pl-2 pr-3 text-[13px] font-semibold text-slate-700 transition hover:border-pitch-500 hover:text-pitch-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:text-white;
+  }
+  .chip-all {
+    @apply gap-1.5 border-slate-900 bg-slate-900 px-3 text-white hover:border-slate-700 hover:bg-slate-700 hover:text-white dark:border-white dark:bg-white dark:text-slate-900 dark:hover:bg-zinc-200 dark:hover:text-slate-900;
   }
   .footer-link {
     @apply hover:text-white hover:underline;
@@ -825,5 +828,97 @@ html[data-world-playing] .world-hero .world-hero-extra {
   }
   .comp-browser[data-filtering] .comp-more {
     display: none;
+  }
+}
+
+/*
+ * The competition chips' strip (ChipStrip): it scrolls sideways without a
+ * scrollbar; a fade in the band's colour marks a clipped edge, and from md up
+ * a chevron button sits over that edge. Both are laid over the strip, so
+ * showing or hiding them moves nothing.
+ */
+.chip-strip {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.chip-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* Room for the chips' focus ring, inside the strip (the fades cover its edges). */
+  padding: 2px;
+  margin: -2px 0;
+}
+.chip-strip::before,
+.chip-strip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 1;
+}
+.chip-strip::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bleed, #fff), transparent);
+}
+.chip-strip::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bleed, #fff), transparent);
+}
+.chip-strip[data-left]::before,
+.chip-strip[data-right]::after {
+  opacity: 1;
+}
+.chip-arrow {
+  display: none;
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  border: 1px solid var(--color-slate-200);
+  background: #fff;
+  color: var(--color-slate-700);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 0.12);
+}
+.chip-arrow:hover {
+  color: var(--color-pitch-800);
+  border-color: var(--color-pitch-500);
+}
+.chip-arrow:focus-visible {
+  outline: 2px solid var(--color-pitch-600);
+  outline-offset: 1px;
+}
+.chip-arrow-left {
+  left: 0;
+}
+.chip-arrow-right {
+  right: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .chip-arrow {
+    border-color: var(--color-zinc-700);
+    background: var(--color-zinc-900);
+    color: var(--color-zinc-200);
+  }
+}
+@media (min-width: 768px) {
+  .chip-strip[data-left] .chip-arrow-left,
+  .chip-strip[data-right] .chip-arrow-right {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-strip::before,
+  .chip-strip::after {
+    transition: none;
   }
 }
