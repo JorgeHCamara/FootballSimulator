@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import type { CompetitionConfig } from "../config/competitions.ts";
 import { isCacheOnly } from "./cacheOnly.ts";
-import { loadNextUpView, type NextUpView } from "./nextUpView.ts";
-import { NEXT_ROUND_CACHE, NO_DATA_CACHE, NOT_FOUND_CACHE, nextRoundResponse } from "./nextRoundRoute.ts";
+import type { NextUpView } from "./nextUpView.ts";
+
+// Next's server sets this before any of its storage modules load; a plain Node test has to (see untrackedRead.test.ts).
+(globalThis as { AsyncLocalStorage?: typeof AsyncLocalStorage }).AsyncLocalStorage ??= AsyncLocalStorage;
+const { workUnitAsyncStorage } = await import("next/dist/server/app-render/work-unit-async-storage.external.js");
+const { loadNextUpView } = await import("./nextUpView.ts");
+const { NEXT_ROUND_CACHE, NO_DATA_CACHE, NOT_FOUND_CACHE, nextRoundResponse } = await import("./nextRoundRoute.ts");
 
 /*
  * /api/next-round (src/lib/nextRoundRoute.ts) only reads what the
@@ -50,14 +56,20 @@ describe("/api/next-round", () => {
     assert.equal(loads, 0);
   });
 
-  it("reads inside cacheOnly and is kept by the CDN half an hour, then served stale while renewed", async () => {
+  it("reads inside cacheOnly, untracked, and is kept by the CDN half an hour, then served stale while renewed", async () => {
     let inside = false;
-    const res = await nextRoundResponse("pt", "premier-league", async (c: CompetitionConfig) => {
-      inside = isCacheOnly();
-      assert.equal(c.slug, "premier-league");
-      return view;
-    });
+    let store: unknown = "unset";
+    const outer = { type: "request", tags: [] } as never;
+    const res = await workUnitAsyncStorage.run(outer, () =>
+      nextRoundResponse("pt", "premier-league", async (c: CompetitionConfig) => {
+        inside = isCacheOnly();
+        store = workUnitAsyncStorage.getStore();
+        assert.equal(c.slug, "premier-league");
+        return view;
+      }),
+    );
     assert.equal(inside, true);
+    assert.equal(store, undefined, "untracked: outside the work-unit store, so no tags or clock are collected");
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("Cache-Control"), "public, s-maxage=1800, stale-while-revalidate=86400");
     assert.equal(NEXT_ROUND_CACHE, "public, s-maxage=1800, stale-while-revalidate=86400");
