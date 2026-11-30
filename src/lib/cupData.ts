@@ -13,6 +13,7 @@ import type { Fixture, Team, TeamId } from "../engine/types.ts";
 import { EspnError, espnFixtures, espnTeams, fetchEspnYear, type EspnCalendarEntry, type EspnEvent } from "./espn.ts";
 import { getLeagueData, noDataCache } from "./leagueData.ts";
 import { espnDataKey } from "./dataCacheKey.ts";
+import { isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
 
 export interface CupData {
@@ -75,6 +76,8 @@ export function eventRound<R extends { key: CupRoundKey; espnSlug: string }>(
 
 /** Same request sharing as getLeagueData. */
 export function getCupData(cup: CupConfig): Promise<CupData> {
+  // A cache-only read (src/lib/cacheOnly.ts) isn't shared: a page joining it would get its NotCached.
+  if (isCacheOnly()) return loadCupData(cup);
   const pending = inflight.get(cup.code);
   if (pending) return pending;
   const promise = loadCupData(cup);
@@ -91,6 +94,8 @@ async function loadCupData(cup: CupConfig): Promise<CupData> {
   try {
     return await loadEspnCup(cup);
   } catch (error) {
+    // A cache-only read that found nothing: no fallback either (src/lib/cacheOnly.ts).
+    if (isNotCached(error)) throw error;
     const reason = error instanceof EspnError ? `HTTP ${error.status}` : String(error);
     if (process.env.NODE_ENV === "production" && (!isBuildPhase() || process.env.VERCEL)) {
       throw new Error(`No real data for ${cup.code}: ESPN failed (${reason})`);

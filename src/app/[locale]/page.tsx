@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot } from "../../components/AdSlot.ts";
+import { ClientMessages } from "../../components/ClientMessages.tsx";
 import { CompetitionChips } from "../../components/CompetitionChips.tsx";
 import { Faq } from "../../components/Faq.tsx";
 import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
@@ -7,13 +8,14 @@ import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero } from "../../components/HomeHero.tsx";
 import { HomeHow } from "../../components/HomeHow.tsx";
 import { HomeLatestOdds } from "../../components/HomeLatestOdds.tsx";
-import { HomeMovers } from "../../components/HomeMovers.tsx";
-import { HomeNextUp } from "../../components/HomeNextUp.tsx";
+import { NextUpHub } from "../../components/NextUpHub.tsx";
 import { JsonLd } from "../../components/JsonLd.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
 import type { SiteLocale } from "../../config/leagues.ts";
+import { HOME_NEXT_UP_SCOPE } from "../../i18n/clientMessages.ts";
 import { featuredLeague } from "../../lib/homeHero.ts";
-import { firstNextUp, heroLeagues, heroTab, loadLeague, loadOddsCards, moverRows, reportLeagues } from "../../lib/homeHub.ts";
+import { heroLeagues, heroTab, loadLeague, loadOddsCards, reportLeagues } from "../../lib/homeHub.ts";
+import { homeNextUpView } from "../../lib/nextUpView.ts";
 import { loadReport } from "../../lib/oddsPage.ts";
 import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
@@ -21,8 +23,11 @@ import { untracked } from "../../lib/untrackedRead.ts";
 
 /**
  * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
- * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão)
- * and "Latest odds" eight leagues' latest reports, the same cached entries
+ * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão),
+ * "Next up" and "Biggest movers" the featured one's next round and latest
+ * report (src/lib/nextUpView.ts; another competition picked there comes from
+ * /api/next-round in the browser), and "Latest odds" eight leagues' latest
+ * reports, the same cached entries
  * their own pages read, but untracked (src/lib/untrackedRead.ts): the page
  * carries none of their tags, so a new result or a new round's snapshots in
  * any of those leagues doesn't rewrite it (in three languages). It's rebuilt
@@ -52,8 +57,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadReport(featured.slug).catch(() => undefined), loadOddsCards()]),
   );
   const tabs = loads.map((load) => heroTab(load));
-  const next = firstNextUp(loads);
-  const movers = report?.latest ? moverRows(report.report) : [];
+  // "Next up" and "Biggest movers": the featured league's next round and latest report (read above), or, in its
+  // off-season, the next hero league's round. Another competition picked there is read in the browser from
+  // /api/next-round (cache only, kept by the CDN), never here.
+  let nextUp = null;
+  for (const load of loads) if (!nextUp) nextUp = (await untracked(() => homeNextUpView(load, report, lang))) ?? null;
 
   return (
     <div className="space-y-7 md:space-y-10">
@@ -97,16 +105,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* The hero: the page's one H1, the buttons and the three leagues' simulator card. */}
       <HomeHero locale={lang} tabs={tabs} />
 
-      {/* "Next up" and, beside it on desktops, the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
-      {(next || movers.length > 0) && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          {next && <HomeNextUp next={next} locale={lang} />}
-          <aside className="flex flex-col gap-[18px] lg:sticky lg:top-[84px]">
-            <AdSlot kind="rail" />
-            {report && movers.length > 0 && <HomeMovers loaded={report} rows={movers} locale={lang} />}
-          </aside>
-        </div>
-      )}
+      {/* "Next up" and, beside it on desktops (below on phones), the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
+      <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
+        <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
+      </ClientMessages>
 
       <AdSlot kind="inContent" />
 

@@ -25,9 +25,7 @@ export { foldText, matchesQuery, searchText } from "./competitionSearch.ts";
  * - The hero's simulator card: three leagues in tabs, the language's featured
  *   league first (FEATURED_LEAGUE), each its top seven (titleCard), the round
  *   it's after, and what "Simulate rest of season" needs (SimPack).
- * - "Next up": the featured league's next games, with each one's home, draw
- *   and away chances from the match page's model.
- * - "Biggest movers": the featured league's latest odds report's.
+ * - "Next up" and "Biggest movers": src/lib/nextUpView.ts (moverRows here).
  * - "Latest odds across the world": eight leagues' latest reports and leaders.
  * - The competitions by region, with what the filter matches.
  */
@@ -126,63 +124,6 @@ export function heroTab({ league, data, outlook }: LeagueLoad, now = Date.now())
   const round = card?.kind === "live" && data ? roundPlayed(data, now) : undefined;
   const sim = data && outlook ? simPack(league, data, outlook) : undefined;
   return { league, ...(card ? { card } : {}), ...(round ? { round } : {}), ...(sim ? { sim } : {}) };
-}
-
-/** "Next up": how many of the next games. */
-export const NEXT_GAMES = 5;
-
-export interface NextGame {
-  id: number;
-  kickoff: string;
-  home: Team;
-  away: Team;
-  odds: OutcomeProbabilities;
-  /** Each club's expected goals, for the dice (one likely score, never a percentage). */
-  xg: ExpectedGoals;
-  /** The game's page, without the locale. */
-  href?: string;
-}
-
-export interface NextUp {
-  league: LeagueConfig;
-  /** The first game's round. */
-  round: number;
-  rho: number;
-  games: NextGame[];
-}
-
-/**
- * A league's next games: those not played yet and not yet kicked off, soonest
- * first, each with its home, draw and away chances from the model its match
- * page uses (preMatchModel: the outlook's, as no game has been played after it).
- */
-export function nextGames({ league, data, outlook }: LeagueLoad, now = Date.now(), count = NEXT_GAMES): NextUp | undefined {
-  if (!data || !outlook) return undefined;
-  const teams = new Map(data.teams.map((t) => [t.id, t]));
-  const upcoming = data.fixtures
-    .filter((f) => !f.result && Date.parse(f.utcDate) > now && teams.has(f.homeId) && teams.has(f.awayId))
-    .sort((a, b) => a.utcDate.localeCompare(b.utcDate) || a.id - b.id)
-    .slice(0, count);
-  if (!upcoming.length) return undefined;
-  const rho = outlook.model.rho ?? 0;
-  const games = upcoming.map((fixture): NextGame => {
-    const home = teams.get(fixture.homeId)!;
-    const away = teams.get(fixture.awayId)!;
-    const model = preMatchModel(league, data, fixture, outlook.model) ?? outlook.model;
-    const xg = gameXg(model, fixture);
-    const slug = matchSlug(league, fixture, home, away);
-    return { id: fixture.id, kickoff: fixture.utcDate, home, away, odds: outcomeProbabilities(xg, model.rho ?? rho), xg: { home: round4(xg.home), away: round4(xg.away) }, ...(slug && hasClubPages(league) ? { href: matchPath(league, slug) } : {}) };
-  });
-  return { league, round: upcoming[0]!.matchday, rho: round4(rho), games };
-}
-
-/** "Next up" from the first league (the featured one first) with games to come; none in an off-season everywhere. */
-export function firstNextUp(loads: readonly LeagueLoad[], now = Date.now()): NextUp | undefined {
-  for (const load of loads) {
-    const next = nextGames(load, now);
-    if (next) return next;
-  }
-  return undefined;
 }
 
 /** "Biggest movers": how many clubs. */

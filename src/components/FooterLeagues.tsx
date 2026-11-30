@@ -29,7 +29,7 @@ export function FooterLeagues({ leagues, sprite }: { leagues: readonly FooterLea
           {/* Fifty competitions on every page: prefetched on intent only (src/components/IntentLink.tsx). */}
           <IntentLink href={`/${slug}`} className="footer-league">
             {/* As <Flag code={flag} width={16} /> draws it, from the sprite (src/lib/flagSprite.tsx). */}
-            <svg viewBox="0 0 30 20" width={16} height={(16 * 2) / 3} aria-hidden="true" focusable="false" className="flag-16">
+            <svg viewBox="0 0 30 20" aria-hidden="true" className="flag-16">
               <use href={`${sprite}#${flag}`} />
             </svg>
             {name}
