@@ -15,11 +15,11 @@ export async function HomeHow() {
   ];
   return (
     <section aria-labelledby="how-title" data-testid="home-how">
-      <div className="mb-4 flex flex-wrap items-end gap-x-3.5 gap-y-1">
-        <h2 id="how-title" className="hub-h2 font-display font-extrabold text-slate-900 dark:text-white">
+      <div className="sec-head">
+        <h2 id="how-title" className="hub-h2 sec-title">
           {t("howTitle")}
         </h2>
-        <IntentLink href="/about" className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-pitch-600 hover:underline dark:text-green-400">
+        <IntentLink href="/about" className="sec-more">
           {t("aboutLink")}
           <Icon name="arrow-right" size={16} />
         </IntentLink>

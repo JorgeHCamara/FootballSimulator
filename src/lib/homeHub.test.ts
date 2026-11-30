@@ -25,7 +25,7 @@ import {
   simPack,
   type LeagueLoad,
 } from "./homeHub.ts";
-import { finalTable, packFixtures, packModel, playRest, simOrder, type SimPack } from "./homeSim.ts";
+import { finalTable, packCrest, packFixtures, packModel, playRest, simOrder, unpackCrest, type SimPack } from "./homeSim.ts";
 import type { LeagueData } from "./leagueData.ts";
 import type { OddsReport } from "./oddsReports.ts";
 
@@ -81,13 +81,23 @@ describe("home hub: simulate the rest of the season", () => {
       plOutlook.order,
     );
     assert.equal(pack.games.length, left.length * 2);
-    assert.ok(pack.games.every((i) => Number.isInteger(i) && i >= 0 && i < 20));
+    assert.match(pack.games, /^[0-9a-j]+$/, "two base-36 places a game, 20 clubs");
+    assert.deepEqual(
+      packFixtures(pack).map((f) => [f.homeId, f.awayId]),
+      left.map((f) => [f.homeId, f.awayId]),
+      "the games come back as they were",
+    );
     const arsenal = pack.teams.find((t) => t[0] === 359)!;
     const row = plOutlook.clubs.get(359)!.row;
     assert.deepEqual(arsenal.slice(4, 9), [row.played, row.won, row.goalDifference, row.goalsFor, row.points]);
     assert.ok(Math.abs(arsenal[9] - plOutlook.model.strengths.get(359)!.attack) < 1e-4);
-    // Small: a few kilobytes in the page.
-    assert.ok(JSON.stringify(pack).length < 6000, String(JSON.stringify(pack).length));
+    // Small: a couple of kilobytes in the page.
+    assert.ok(JSON.stringify(pack).length < 3000, String(JSON.stringify(pack).length));
+    // ESPN's crests travel as "=" and come back whole.
+    assert.equal(packCrest(359, "https://a.espncdn.com/i/teamlogos/soccer/500/359.png"), "=");
+    assert.equal(unpackCrest(359, "="), "https://a.espncdn.com/i/teamlogos/soccer/500/359.png");
+    assert.equal(packCrest(1, "/crests/1.png"), "/crests/1.png");
+    assert.equal(unpackCrest(1, ""), undefined);
     assert.deepEqual(pack.order, simOrder(pl.tiebreakers));
     // The model the engine gets back is the outlook's.
     const model = packModel(pack);
@@ -119,7 +129,7 @@ describe("home hub: simulate the rest of the season", () => {
         [2, "B", "BBB", "", 1, 0, -1, 0, 0, 1, 1, 1],
         [3, "C", "CCC", "", 1, 1, 2, 3, 3, 1, 1, 1],
       ],
-      games: [1, 0],
+      games: "10",
       order: ["goalDifference"],
     };
     const fixtures = packFixtures(tiny);

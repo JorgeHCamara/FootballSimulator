@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { COMPETITIONS, isCup } from "../config/competitions.ts";
 import type { SiteLocale } from "../config/leagues.ts";
-import { searchText } from "../lib/competitionSearch.ts";
 import { flagSpriteUrl } from "../lib/flagSprite.tsx";
 import { COMPETITIONS_ANCHOR } from "../lib/homeAnchors.ts";
 import { competitionRegions } from "../lib/homeHub.ts";
@@ -21,15 +20,15 @@ export async function HomeCompetitions({ locale }: { locale: SiteLocale }) {
     label: region === "cups" ? t("regionCups") : continents(region),
     count: competitions.length,
     // A league's number of clubs; a cup's country (or federation).
-    cards: competitions.map((c) => [c.slug, c.name, c.flag, isCup(c) ? countries(c.country) : t("teams", { count: c.teams }), c.simulatorName[locale], searchText(c, locale)] as const),
+    cards: competitions.map((c) => [c.slug, c.name, c.flag, isCup(c) ? countries(c.country) : t("teams", { count: c.teams }), c.aka[locale]] as const),
   }));
   return (
     <section id={COMPETITIONS_ANCHOR} aria-labelledby="competitions-title" className="scroll-mt-20" data-testid="home-competitions">
       <div className="mb-4">
-        <h2 id="competitions-title" className="hub-h2 font-display font-extrabold text-slate-900 dark:text-white">
+        <h2 id="competitions-title" className="hub-h2 sec-title">
           {t("compsTitle", { count: COMPETITIONS.length })}
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">{t("compsSub")}</p>
+        <p className="sec-sub">{t("compsSub")}</p>
       </div>
       <CompetitionBrowser
         regions={regions}

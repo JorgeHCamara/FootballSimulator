@@ -2,6 +2,9 @@ import { simulateFixtures } from "../engine/match.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
 import type { Rng } from "../engine/rng.ts";
 import type { Fixture, Score, Tiebreaker } from "../engine/types.ts";
+import { unpackCrest } from "./packCrest.ts";
+
+export { ESPN_CREST, packCrest, unpackCrest } from "./packCrest.ts";
 
 /*
  * The home page's "Simulate rest of season" (src/components/HeroSimulator.tsx):
@@ -13,7 +16,12 @@ import type { Fixture, Score, Tiebreaker } from "../engine/types.ts";
  * module and the engine load only when the button is pressed.
  */
 
-/** A club in the pack: [id, short name, code, crest ("" for none), played, won, goal difference, goals for, points, attack, defence, home factor]. */
+/**
+ * A club in the pack: [id, short name, code, crest, played, won, goal
+ * difference, goals for, points, attack, defence, home factor]. The crest is
+ * "" for none, "=" for ESPN's crest of that id (rebuilt here: ESPN_CREST), or
+ * its address.
+ */
 export type SimTeam = [id: number, name: string, tla: string, crest: string, played: number, won: number, gd: number, gf: number, points: number, attack: number, defence: number, home: number];
 
 /** The tiebreakers a table can apply from its totals alone (head-to-head needs every game, which the pack leaves out). */
@@ -26,8 +34,8 @@ export interface SimPack {
   rho: number;
   /** Every club, in table order now. */
   teams: SimTeam[];
-  /** The games left, two numbers each: the home and away clubs' places in `teams`. */
-  games: number[];
+  /** The games left, two characters each: the home and away clubs' places in `teams`, in base 36. */
+  games: string;
   /** Indexes (in game order) of the games on a neutral ground. */
   neutral?: number[];
   /** The league's tiebreakers after points, those the totals can apply. */
@@ -66,12 +74,17 @@ export function packModel(pack: SimPack): LeagueModel {
 export function packFixtures(pack: SimPack): Fixture[] {
   const neutral = new Set(pack.neutral ?? []);
   const out: Fixture[] = [];
+  const team = (i: number) => pack.teams[parseInt(pack.games[i]!, 36)]![0];
   for (let i = 0; i + 1 < pack.games.length; i += 2) {
     const index = i / 2;
-    out.push({ id: index + 1, matchday: 0, utcDate: "", homeId: pack.teams[pack.games[i]!]![0], awayId: pack.teams[pack.games[i + 1]!]![0], result: null, ...(neutral.has(index) ? { neutral: true } : {}) });
+    out.push({ id: index + 1, matchday: 0, utcDate: "", homeId: team(i), awayId: team(i + 1), result: null, ...(neutral.has(index) ? { neutral: true } : {}) });
   }
   return out;
 }
+
+/** The games as the pack carries them: two base-36 characters a game (a league of at most 36 clubs). */
+export const packGames = (pairs: readonly (readonly [number, number])[]): string => pairs.map(([h, a]) => h.toString(36) + a.toString(36)).join("");
+
 
 /**
  * The final table after the games left are played with these scores: each
@@ -79,7 +92,7 @@ export function packFixtures(pack: SimPack): Fixture[] {
  * points, then the pack's tiebreakers, then the table's order now.
  */
 export function finalTable(pack: SimPack, fixtures: readonly Fixture[], scores: Record<number, Score>): SimRow[] {
-  const rows = pack.teams.map(([id, name, tla, crest, played, won, gd, gf, points], index) => ({ id, name, tla, crest, played, won, gd, gf, points, index }));
+  const rows = pack.teams.map(([id, name, tla, crest, played, won, gd, gf, points], index) => ({ id, name, tla, crest: unpackCrest(id, crest), played, won, gd, gf, points, index }));
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const f of fixtures) {
     const s = scores[f.id];

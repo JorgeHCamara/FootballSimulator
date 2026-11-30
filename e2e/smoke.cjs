@@ -3827,6 +3827,11 @@ async function step(name, fn) {
       // The biggest movers and the latest odds: real reports, linked.
       assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
       assert.equal(await d.getByTestId("movers-report").getAttribute("href"), "/en/premier-league/odds");
+      // The odds and the competitions draw their cards once they come near the screen (their height kept until then).
+      const raw = await (await d.request.get(`${BASE_URL}/en`)).text();
+      assert.doesNotMatch(raw, /data-testid="(odds|competition)-card"/, "the cards aren't in the page's HTML");
+      await d.getByTestId("home-latest-odds").scrollIntoViewIfNeeded();
+      await d.getByTestId("odds-card").first().waitFor();
       assert.equal(await d.getByTestId("odds-card").count(), 8);
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
@@ -3836,6 +3841,8 @@ async function step(name, fn) {
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
       // Every competition: the regions as tabs, Europe's first twelve, the filter (also from "/").
       const cards = () => d.locator('[data-testid="competition-card"]:visible').count();
+      await d.getByTestId("home-competitions").scrollIntoViewIfNeeded();
+      await d.getByTestId("competition-card").first().waitFor();
       assert.equal(await cards(), 12);
       await d.locator('[data-testid="region-more"]:visible').click();
       assert.equal(await cards(), 20);
@@ -3863,8 +3870,12 @@ async function step(name, fn) {
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
       await phone.goto(`${BASE_URL}/en`);
       assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), 3);
+      await phone.getByTestId("home-latest-odds").scrollIntoViewIfNeeded();
+      await phone.getByTestId("odds-card").first().waitFor();
       assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 4);
       assert.deepEqual(await phone.getByTestId("region").evaluateAll((els) => els.map((e) => e.open)), [true, false, false, false, false]);
+      await phone.getByTestId("home-competitions").scrollIntoViewIfNeeded();
+      await phone.getByTestId("competition-card").first().waitFor();
       assert.equal(await phone.locator('[data-testid="competition-card"]:visible').count(), 6);
       const bar = phone.getByTestId("tab-bar");
       assert.ok(await bar.isVisible());

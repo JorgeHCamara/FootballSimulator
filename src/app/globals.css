@@ -113,6 +113,28 @@ body {
   .odds-card-track {
     @apply mt-2.5 block h-[5px] overflow-hidden rounded-full bg-[#eef2f1] dark:bg-zinc-800;
   }
+  .odds-card-track > span {
+    @apply block h-full rounded-full bg-pitch-500;
+  }
+  .odds-grid {
+    @apply grid grid-cols-2 gap-2.5 md:gap-3.5 lg:grid-cols-4;
+  }
+  .odds-grid > li {
+    @apply min-w-0;
+  }
+  .odds-grid-pending {
+    min-height: 16.125rem;
+  }
+  @media (min-width: 768px) {
+    .odds-grid-pending {
+      min-height: 36rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .odds-grid-pending {
+      min-height: 18.25rem;
+    }
+  }
   /* "Next up"'s rows (HomeNextUp, MatchDiceCompact): phones stack the day, the clubs with the dice, then the chances. */
   .nu-row {
     @apply grid items-center gap-x-3 gap-y-2.5 border-t border-slate-200 p-3.5 first:border-t-0 md:gap-x-4 md:px-[18px] dark:border-zinc-800;
@@ -152,6 +174,18 @@ body {
   .nu-odds-labels {
     @apply mb-1.5 flex justify-between gap-2 text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400;
   }
+  .nu-bar {
+    @apply flex h-2 gap-0.5 overflow-hidden rounded-full;
+  }
+  .nu-bar > span:nth-child(1) {
+    @apply bg-pitch-500;
+  }
+  .nu-bar > span:nth-child(2) {
+    @apply bg-slate-300 dark:bg-zinc-600;
+  }
+  .nu-bar > span:nth-child(3) {
+    @apply bg-slate-900 dark:bg-zinc-200;
+  }
   .nu-odds-labels b {
     @apply text-slate-900 dark:text-white;
   }
@@ -170,6 +204,71 @@ body {
   }
   .hero-bar > span {
     @apply block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400;
+  }
+  /* The home page's section headings: a title with its line, and a link on the right. */
+  .sec-head {
+    @apply mb-4 flex flex-wrap items-end gap-x-3.5 gap-y-1 md:flex-nowrap;
+  }
+  .sec-head > div {
+    @apply min-w-0 md:flex-1;
+  }
+  .sec-title {
+    @apply font-display font-extrabold text-slate-900 dark:text-white;
+  }
+  .sec-sub {
+    @apply mt-1 text-sm text-slate-600 dark:text-zinc-400;
+  }
+  .sec-more {
+    @apply ml-auto flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-pitch-600 hover:underline dark:text-green-400;
+  }
+  /* The competitions' grid, its region tabs and "Show the other N" (CompetitionBrowser). */
+  .comp-grid {
+    @apply grid grid-cols-2 gap-2 md:gap-2.5 lg:grid-cols-4;
+  }
+  .comp-grid > li {
+    @apply min-w-0;
+  }
+  .comp-grid-pending {
+    min-height: 11.9375rem;
+  }
+  @media (min-width: 768px) {
+    .comp-grid-pending {
+      min-height: 13.1875rem;
+    }
+  }
+  .region-tab {
+    @apply h-9 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300;
+  }
+  .region-tab-on {
+    @apply border-slate-900 bg-slate-900 text-white hover:border-slate-900 dark:border-white dark:bg-white dark:text-slate-900;
+  }
+  .comp-more {
+    @apply mt-2 h-11 w-full items-center justify-center rounded-[14px] border border-slate-200 bg-white text-sm font-bold text-pitch-600 hover:border-pitch-500 md:mt-2.5 md:h-12 dark:border-zinc-800 dark:bg-zinc-900 dark:text-green-400;
+  }
+  /* The competition chips (ChipList) and the biggest movers' rows (MoverList). */
+  .chip {
+    @apply flex h-8 items-center gap-[7px] whitespace-nowrap rounded-full border border-slate-200 bg-white pl-2 pr-3 text-[13px] font-semibold text-slate-700 transition hover:border-pitch-500 hover:text-pitch-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200;
+  }
+  .chip-all {
+    @apply border-slate-900 bg-slate-900 px-3 text-white hover:bg-slate-700 hover:text-white dark:border-white dark:bg-white dark:text-slate-900;
+  }
+  .mover {
+    @apply flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm dark:border-zinc-800;
+  }
+  .mover b {
+    @apply block truncate font-semibold text-slate-900 dark:text-white;
+  }
+  .mover span > span {
+    @apply block text-xs text-slate-600 dark:text-zinc-400;
+  }
+  .mover-chip {
+    @apply shrink-0 rounded-[7px] px-2 py-0.5 text-[13px] font-extrabold tabular-nums;
+  }
+  .mover-up {
+    @apply bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200;
+  }
+  .mover-down {
+    @apply bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-200;
   }
   .footer-link {
     @apply hover:text-white hover:underline;
@@ -691,11 +790,20 @@ html[data-world-playing] .world-hero .world-hero-extra {
 }
 
 /* The mobile tab bar sits over the bottom of the page: the footer keeps clear of it (and of the home indicator). */
+/*
+ * --anchor-ad: the height of a bottom anchor ad, should one ever be turned on
+ * (none is: the site is under AdSense review). The tab bar then sits right
+ * above it instead of under it, and the page's bottom padding grows with it.
+ */
+:root {
+  --anchor-ad: 0px;
+}
 .tabbar-safe {
+  bottom: var(--anchor-ad);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar-clearance {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom) + var(--anchor-ad));
 }
 @media (min-width: 768px) {
   .tabbar-clearance {

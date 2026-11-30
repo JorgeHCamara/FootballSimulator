@@ -6,7 +6,7 @@ import type { Team } from "../engine/types.ts";
 import { hasClubPages } from "./clubs.ts";
 import type { LeagueOutlook } from "./clubOutlook.ts";
 import { FEATURED_LEAGUE, titleCard, type TitleCard } from "./homeHero.ts";
-import { simOrder, type SimPack, type SimTeam } from "./homeSim.ts";
+import { packCrest, packGames, simOrder, type SimPack, type SimTeam } from "./homeSim.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { gameXg, preMatchModel } from "./matchPreview.ts";
 import { matchPath, matchSlug } from "./matchSlug.ts";
@@ -79,7 +79,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
   const clubs = outlook.order.map((id) => outlook.clubs.get(id)!).filter(Boolean);
   const index = new Map(clubs.map((c, i) => [c.team.id, i]));
   const left = data.fixtures.filter((f) => !f.result && index.has(f.homeId) && index.has(f.awayId));
-  if (!left.length) return undefined;
+  if (!left.length || clubs.length > 36) return undefined;
   const { model } = outlook;
   const teams = clubs.map((c): SimTeam => {
     const strength = model.strengths.get(c.team.id) ?? { attack: 1, defence: 1 };
@@ -87,7 +87,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
       c.team.id,
       c.team.shortName,
       c.team.tla,
-      c.team.crest ?? "",
+      packCrest(c.team.id, c.team.crest),
       c.row.played,
       c.row.won,
       c.row.goalDifference,
@@ -104,7 +104,7 @@ export function simPack(league: LeagueConfig, data: LeagueData, outlook: LeagueO
     avgAway: round4(model.avgAwayGoals),
     rho: round4(model.rho ?? 0),
     teams,
-    games: left.flatMap((f) => [index.get(f.homeId)!, index.get(f.awayId)!]),
+    games: packGames(left.map((f) => [index.get(f.homeId)!, index.get(f.awayId)!] as const)),
     ...(neutral.length ? { neutral } : {}),
     order: simOrder(league.tiebreakers),
   };
