@@ -3966,7 +3966,8 @@ async function step(name, fn) {
       assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
       assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Odds", "My World", "Quiz"]);
       const height = await phone.evaluate(() => document.documentElement.scrollHeight);
-      assert.ok(height <= 5600, `the phone page is ${height}px`);
+      // Raised from 5600 for "Next up"'s whole round on phones (ten rows and the movers under them, not three games).
+      assert.ok(height <= 6200, `the phone page is ${height}px`);
       // The footer is never under the tab bar.
       await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const [credits, barBox] = await Promise.all([phone.locator("footer p").last().boundingBox(), bar.boundingBox()]);
