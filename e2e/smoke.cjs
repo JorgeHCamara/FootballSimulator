@@ -51,14 +51,100 @@ async function step(name, fn) {
     let initialPoints = 0;
     let simulatedOrder = [];
 
-    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional, then all of them", async () => {
+    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional; the strip scrolls (arrows, fades, keys, swipe) and All competitions is always in view; EN/PT/ES, phone, tablet, desktop, light and dark", async () => {
       await page.goto(`${BASE_URL}/en`);
-      const chips = page.getByTestId("home-chips").locator("a");
-      const names = (await chips.allInnerTexts()).map((x) => x.trim());
-      assert.deepEqual(names.slice(0, -1), ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS", "Champions League", "Liga Profesional"]);
-      assert.equal(names.at(-1), "All 49 competitions");
-      assert.equal(await chips.first().getAttribute("href"), "/en/premier-league");
-      assert.equal(await chips.last().getAttribute("href"), "#competitions");
+      const names = (await page.getByTestId("home-chips").locator("a").allInnerTexts()).map((x) => x.trim());
+      assert.deepEqual(names, ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS", "Champions League", "Liga Profesional"]);
+      assert.equal(await page.getByTestId("home-chips").locator("a").first().getAttribute("href"), "/en/premier-league");
+
+      const inStrip = (p, name) =>
+        p.evaluate((text) => {
+          const strip = document.querySelector('[data-testid="chip-strip"]').getBoundingClientRect();
+          const chip = [...document.querySelectorAll('[data-testid="home-chips"] a')].find((a) => a.textContent.trim() === text).getBoundingClientRect();
+          // (the scroller keeps 2px of room around the chips for their focus ring)
+          return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
+        }, name);
+      const allLabels = { en: "All 49 competitions: the full list", pt: "Todas as 49 competições: a lista completa", es: "Las 49 competiciones: la lista completa" };
+      const arrowLabels = { en: ["Show the previous competitions", "Show more competitions"], pt: ["Mostrar as competições anteriores", "Mostrar mais competições"], es: ["Mostrar las competiciones anteriores", "Mostrar más competiciones"] };
+      for (const colorScheme of ["light", "dark"]) {
+        for (const locale of ["en", "pt", "es"]) {
+          const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme });
+          const p = await ctx.newPage();
+          const seen = [];
+          p.on("pageerror", (e) => seen.push(e.message));
+          p.on("console", (m) => m.type() === "error" && !(m.location().url ?? "").includes("/_vercel/insights/") && seen.push(m.text()));
+          await p.goto(`${BASE_URL}/${locale}`, { waitUntil: "networkidle" });
+          const tag = `${locale} ${colorScheme}`;
+          const strip = p.getByTestId("chip-strip");
+          const prev = p.getByTestId("chips-prev");
+          const next = p.getByTestId("chips-next");
+          // Desktop: more to the right than fits, so a right arrow (labelled) and no left one yet.
+          assert.ok(await next.isVisible(), `${tag}: the right arrow`);
+          assert.equal(await prev.isVisible(), false, `${tag}: no left arrow at the start`);
+          assert.equal(await next.getAttribute("aria-label"), arrowLabels[locale][1]);
+          assert.equal(await prev.getAttribute("aria-label"), arrowLabels[locale][0]);
+          assert.equal(await inStrip(p, "Liga Profesional"), false, `${tag}: the last chip is clipped at first`);
+          // The right arrow scrolls by about a width: the competitions after MLS come into view, the left arrow appears.
+          const before = await strip.locator(".chip-scroll").evaluate((el) => el.scrollLeft);
+          await next.click();
+          await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft > 0);
+          await p.waitForTimeout(600);
+          for (let i = 0; i < 3 && !(await inStrip(p, "Liga Profesional")) && (await next.isVisible()); i++) {
+            await next.click();
+            await p.waitForTimeout(600);
+          }
+          assert.ok((await strip.locator(".chip-scroll").evaluate((el) => el.scrollLeft)) > before, `${tag}: it scrolled`);
+          assert.ok(await inStrip(p, "Champions League"), `${tag}: Champions League (after MLS) in view`);
+          assert.ok(await inStrip(p, "Liga Profesional"), `${tag}: the last chip in view`);
+          assert.ok(await prev.isVisible(), `${tag}: the left arrow once scrolled`);
+          assert.equal(await next.isVisible(), false, `${tag}: no right arrow at the end`);
+          await prev.click();
+          await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft < 400);
+          // "All competitions": always in view, labelled, to the page's own list of every competition.
+          const all = p.getByTestId("chips-all");
+          assert.equal(await all.getAttribute("aria-label"), allLabels[locale], tag);
+          assert.equal(await all.getAttribute("href"), "#competitions");
+          await all.click();
+          await p.waitForURL(/#competitions$/);
+          const section = await p.getByTestId("home-competitions").boundingBox();
+          assert.ok(section.y >= 0 && section.y < 300, `${tag}: the list of every competition in view (${section.y})`);
+          assert.equal(await p.getByTestId("region-tab").count(), 5, `${tag}: every region`);
+          assert.deepEqual(seen, [], `${tag}: browser errors`);
+          await ctx.close();
+        }
+      }
+      // Keyboard: Tab reaches the chips, arrow keys move between them (scrolling them into view), and the buttons are reachable.
+      const k = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await k.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
+      await k.getByTestId("home-chips").locator("a").first().focus();
+      await k.keyboard.press("End");
+      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Liga Profesional");
+      assert.ok(await inStrip(k, "Liga Profesional"), "the focused chip scrolls into view");
+      await k.keyboard.press("ArrowLeft");
+      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Champions League");
+      await k.keyboard.press("Home");
+      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Premier League");
+      await k.getByTestId("chips-next").waitFor();
+      await k.getByTestId("chips-next").focus();
+      assert.equal(await k.evaluate(() => document.activeElement.dataset.testid), "chips-next", "the arrow takes the focus");
+      await k.keyboard.press("Enter");
+      await k.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft > 0);
+      await k.close();
+      // Phone (360) and tablet: swipe (no arrows on phones), the fade, "All" pinned in view; no sideways scroll of the page.
+      for (const [width, isMobile] of [[360, true], [768, false]]) {
+        const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile, hasTouch: isMobile });
+        const p = await ctx.newPage();
+        await p.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${width}px: no sideways scroll`);
+        const all = await p.getByTestId("chips-all").boundingBox();
+        assert.ok(all.x >= 0 && all.x + all.width <= width, `${width}px: All competitions in view`);
+        assert.equal(await p.getByTestId("chips-next").isVisible(), width >= 768, `${width}px: arrows only from md`);
+        assert.equal(await p.getByTestId("chip-strip").getAttribute("data-right"), "", `${width}px: the right fade`);
+        await p.getByTestId("chip-strip").locator(".chip-scroll").evaluate((el) => el.scrollBy(el.scrollWidth, 0));
+        await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"]').hasAttribute("data-left"));
+        assert.ok(await inStrip(p, "Liga Profesional"), `${width}px: swiped to the end`);
+        await ctx.close();
+      }
     });
 
     await step("league table renders 18 teams", async () => {
