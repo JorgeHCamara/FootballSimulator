@@ -3,7 +3,6 @@ import type { SiteLocale } from "../config/leagues.ts";
 import { leagueTimeZone } from "../config/timezones.ts";
 import { percent } from "../lib/clubText.ts";
 import type { NextUp } from "../lib/homeHub.ts";
-import { compactKickoff } from "../lib/kickoffText.ts";
 import { dateLocale } from "../lib/oddsText.ts";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
@@ -50,7 +49,7 @@ export async function HomeNextUp({ next, locale }: { next: NextUp; locale: SiteL
                 data-testid="next-up-game"
               >
                 <div className="nu-when">
-                  <LocalKickoff iso={game.kickoff} locale={dateLocale(locale)} timeZone={timeZone} yourTime={match("yourTime")} initial={compactKickoff(game.kickoff, dateLocale(locale), timeZone, "offset")} />
+                  <LocalKickoff iso={game.kickoff} locale={dateLocale(locale)} timeZone={timeZone} yourTime={match("yourTime")} compact />
                 </div>
                 <MatchDiceCompact
                   xg={game.xg}

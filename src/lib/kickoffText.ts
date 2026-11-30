@@ -1,41 +1,58 @@
 /*
- * A game's kick-off as text (src/components/LocalKickoff.tsx). The server's
- * text is the first thing the browser renders too (it hydrates against it), so
- * it is worked out on the server and passed down: Node's and a browser's time
- * zone data can name the same zone differently ("GMT" against "GMT+0") and
- * even spell a month differently, and any difference between the two renders
- * breaks hydration. Its zone label is the UTC offset, worked out from numbers
- * ("UTC", "UTC+1"), never Intl's zone name. The visitor's own time replaces it
- * once the page runs (after hydration, where Intl's names are safe).
+ * A game's date and kick-off as the match page shows it (src/components/LocalKickoff.tsx):
+ * "Saturday, 5 December 2026 · 20:00 GMT", in the league's time zone.
+ *
+ * Its zone label is FootSimu's own, from the zone's UTC offset at kick-off
+ * ("GMT", "GMT+1", "GMT-3", "GMT+5:30"), not ICU's short zone name: that one
+ * depends on the ICU data of whoever formats it (Node printed "20:00 GMT" for
+ * en-GB and es, "20:00 GMT+0" for pt, a browser "GMT+0" for all three), so the
+ * server's HTML and the browser's first render could disagree (React #418).
+ * The offset is worked out from the date's own numbers, the same everywhere.
  */
 
-/** "UTC", "UTC+1", "UTC−3", "UTC+5:30": a time zone's offset at a moment, from numbers alone. */
-export function utcOffsetLabel(date: Date, timeZone: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
-      .formatToParts(date)
-      .map((p) => [p.type, p.value]),
-  );
-  const local = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
-  const minutes = Math.round((local - Math.floor(date.getTime() / 60_000) * 60_000) / 60_000);
-  if (minutes === 0) return "UTC";
-  const abs = Math.abs(minutes);
-  const m = abs % 60;
-  return `UTC${minutes > 0 ? "+" : "−"}${Math.floor(abs / 60)}${m ? `:${String(m).padStart(2, "0")}` : ""}`;
+const DAY_OPTIONS = { weekday: "long", day: "numeric", month: "long", year: "numeric" } as const;
+const TIME_OPTIONS = { hour: "2-digit", minute: "2-digit" } as const;
+
+/** Minutes the time zone is ahead of UTC at that moment (negative behind it): 60 for Madrid in winter, -180 for São Paulo. */
+export function utcOffsetMinutes(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(date);
+  const n = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)!.value);
+  const wall = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+  const exact = Math.floor(date.getTime() / 1000) * 1000;
+  return Math.round((wall - exact) / 60_000);
 }
 
-/** The compact form ("Next up"): the day ("Tue 1 Dec") and the time with its zone ("20:00 GMT"). */
-export function compactKickoff(iso: string, locale: string, timeZone: string, zone: "offset" | "intl"): { day: string; time: string } {
-  const date = new Date(iso);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone }).format(date).replace(/[.,]/g, "");
-  const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone, ...(zone === "intl" ? { timeZoneName: "short" } : {}) }).format(date);
-  return { day, time: zone === "intl" ? clock : `${clock} ${utcOffsetLabel(date, timeZone)}` };
+/** "GMT" at UTC, else "GMT+1", "GMT-3", "GMT+5:30", "GMT-3:30". */
+export function zoneLabel(offsetMinutes: number): string {
+  if (offsetMinutes === 0) return "GMT";
+  const abs = Math.abs(offsetMinutes);
+  const minutes = abs % 60;
+  return `GMT${offsetMinutes > 0 ? "+" : "-"}${Math.floor(abs / 60)}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}`;
 }
 
-/** The long form (the match page): "Saturday, 29 November 2026 · 15:00", with its zone ("offset"), Intl's ("intl") or none. */
-export function longKickoff(iso: string, locale: string, timeZone: string, zone: "offset" | "intl" | "none"): string {
+/**
+ * "Saturday, 5 December 2026 · 20:00 GMT": the day and time in `timeZone` (the
+ * runtime's own without one), with its zone label when `withZone`.
+ */
+export function kickoffText(iso: string, locale: string, timeZone: string | undefined, withZone: boolean): string {
   const date = new Date(iso);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
-  const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone, ...(zone === "intl" ? { timeZoneName: "short" } : {}) }).format(date);
-  return `${day} · ${zone === "offset" ? `${clock} ${utcOffsetLabel(date, timeZone)}` : clock}`;
+  const zone = timeZone ? { timeZone } : {};
+  const day = new Intl.DateTimeFormat(locale, { ...DAY_OPTIONS, ...zone }).format(date);
+  const time = new Intl.DateTimeFormat(locale, { ...TIME_OPTIONS, ...zone }).format(date);
+  const label = withZone ? ` ${zoneLabel(utcOffsetMinutes(date, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))}` : "";
+  return `${day} · ${time}${label}`;
+}
+
+/**
+ * The compact form (the home page's "Next up"): the day ("Tue 1 Dec") and the
+ * time with FootSimu's zone label ("20:00 GMT"), in `timeZone` (the runtime's
+ * own without one). No ICU zone name either, so the server's and the browser's
+ * first render agree.
+ */
+export function compactKickoffText(iso: string, locale: string, timeZone: string | undefined): { day: string; time: string } {
+  const date = new Date(iso);
+  const zone = timeZone ? { timeZone } : {};
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", ...zone }).format(date).replace(/[.,]/g, "");
+  const time = new Intl.DateTimeFormat(locale, { ...TIME_OPTIONS, ...zone }).format(date);
+  return { day, time: `${time} ${zoneLabel(utcOffsetMinutes(date, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))}` };
 }

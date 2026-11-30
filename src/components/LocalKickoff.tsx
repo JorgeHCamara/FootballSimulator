@@ -1,38 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { compactKickoff, longKickoff } from "../lib/kickoffText.ts";
+import { compactKickoffText, kickoffText } from "../lib/kickoffText.ts";
 
 interface Props {
   /** Kick-off, as an ISO time. */
   iso: string;
   locale: string;
-  /** The league's time zone, the server's text's. */
+  /** The league's time zone, used on the server and until the visitor's own clock takes over. */
   timeZone: string;
   /** "your time". */
   yourTime: string;
   /**
-   * The text the server rendered (src/lib/kickoffText.ts): the first render
-   * shows exactly it, so hydration never compares two engines' Intl output.
-   * A string for the long form; the day and the time for the compact one.
+   * Two short lines (the home page's "Next up"): the day ("Tue 1 Dec") and the
+   * time with its zone ("20:00 GMT"), the visitor's own once the page runs.
    */
-  initial: string | { day: string; time: string };
+  compact?: boolean;
 }
 
-/**
- * A game's date and kick-off: the server's text first (the league's time, its
- * zone as a UTC offset), then, once the page runs, the visitor's own: the long
- * form adds "(your time)" when that's another zone; the compact one (the home
- * page's "Next up": two short lines, "Tue 1 Dec" and "20:00 GMT") shows the
- * visitor's zone name.
- */
-export function LocalKickoff({ iso, locale, timeZone, yourTime, initial }: Props) {
+/** A game's date and kick-off: in the league's time zone first, then in the visitor's own. */
+export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false }: Props) {
+  const [local, setLocal] = useState<string | null>(null);
   const [own, setOwn] = useState<string | null>(null);
   useEffect(() => {
-    setOwn(Intl.DateTimeFormat().resolvedOptions().timeZone || timeZone);
-  }, [timeZone]);
-  if (typeof initial !== "string") {
-    const { day, time } = own ? compactKickoff(iso, locale, own, "intl") : initial;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    setOwn(zone && zone !== timeZone ? zone : null);
+    setLocal(zone && zone !== timeZone ? `${kickoffText(iso, locale, zone, false)} (${yourTime})` : null);
+  }, [iso, locale, timeZone, yourTime]);
+  if (compact) {
+    // The server's paint and the browser's first render: the league's time (the same text, src/lib/kickoffText.ts); then the visitor's.
+    const { day, time } = compactKickoffText(iso, locale, own ?? timeZone);
     return (
       <time dateTime={iso} className="contents" data-testid="match-kickoff">
         <b>{day}</b>
@@ -40,10 +37,10 @@ export function LocalKickoff({ iso, locale, timeZone, yourTime, initial }: Props
       </time>
     );
   }
-  const text = !own ? initial : own === timeZone ? longKickoff(iso, locale, timeZone, "intl") : `${longKickoff(iso, locale, own, "none")} (${yourTime})`;
   return (
     <time dateTime={iso} data-testid="match-kickoff">
-      {text}
+      {/* The server's paint and the browser's first render: the same text (src/lib/kickoffText.ts). */}
+      {local ?? kickoffText(iso, locale, timeZone, true)}
     </time>
   );
 }

@@ -2691,8 +2691,9 @@ async function step(name, fn) {
       await p.waitForURL(/\/en\/quiz$/);
       const quiz = p.getByTestId("quiz");
       assert.equal(await quiz.getAttribute("data-date"), new Date().toISOString().slice(0, 10), "today's set (UTC)");
-      // The title arrives with the client-side navigation's metadata.
-      await p.waitForFunction(() => /quiz/i.test(document.title));
+      // The title arrives with the client-side navigation's metadata, and the previous page's alternates go a moment
+      // after it (Next swaps them one by one): wait for the head to hold the quiz page's alone.
+      await p.waitForFunction(() => /quiz/i.test(document.title) && document.querySelectorAll('link[rel="alternate"][hreflang="pt-BR"]').length === 1);
       assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/quiz");
       const question = p.getByTestId("quiz-question");
       await question.waitFor();
