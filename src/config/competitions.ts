@@ -18,6 +18,9 @@ export function getCompetitionBySlug(slug: string): Competition | undefined {
   return cup ? { kind: "cup", cup } : undefined;
 }
 
+/** A cup, or a continental competition (the Champions League, the Libertadores…): the Cups menu's, and the home page's "Cups & continental". */
+export const isCupLike = (competition: CompetitionConfig) => isCup(competition) || ("continental" in competition && Boolean(competition.continental));
+
 export interface CountryGroup {
   /** English country name, also the translation key (Countries.<country>). */
   country: string;
@@ -71,6 +74,9 @@ const CONTINENT_OF: Record<string, Continent> = {
   "Saudi Arabia": "Asia",
   Japan: "Asia",
 };
+
+/** A continental federation's group (UEFA, CONMEBOL), listed before the countries in the menus. */
+export const isFederation = (group: CountryGroup) => group.flag === "eu" || group.flag === "conmebol";
 
 export function continentOf(country: string): Continent {
   const continent = CONTINENT_OF[country];

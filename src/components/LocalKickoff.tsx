@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { kickoffText } from "../lib/kickoffText.ts";
+import { compactKickoffText, kickoffText } from "../lib/kickoffText.ts";
 
 interface Props {
   /** Kick-off, as an ISO time. */
@@ -11,19 +11,43 @@ interface Props {
   timeZone: string;
   /** "your time". */
   yourTime: string;
+  /**
+   * Two short lines (the home page's "Next up"): the day ("Tue 1 Dec") and the
+   * time with its zone ("20:00 GMT"), the visitor's own once the page runs.
+   */
+  compact?: boolean;
+  /**
+   * The server's text for the first render (kickoffText, or compactKickoffText
+   * when `compact`), worked out on the server and passed down: the browser's
+   * first render is then exactly the server's HTML, whatever its own date names.
+   * Without it, the same text is worked out here (no ICU zone name either way).
+   */
+  initial?: string | { day: string; time: string };
 }
 
 /** A game's date and kick-off: in the league's time zone first, then in the visitor's own. */
-export function LocalKickoff({ iso, locale, timeZone, yourTime }: Props) {
+export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false, initial }: Props) {
   const [local, setLocal] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
   useEffect(() => {
-    const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    setLocal(own && own !== timeZone ? `${kickoffText(iso, locale, own, false)} (${yourTime})` : null);
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    setOwn(zone && zone !== timeZone ? zone : null);
+    setLocal(zone && zone !== timeZone ? `${kickoffText(iso, locale, zone, false)} (${yourTime})` : null);
   }, [iso, locale, timeZone, yourTime]);
+  if (compact) {
+    // The server's paint and the browser's first render: the league's time (the same text, src/lib/kickoffText.ts); then the visitor's.
+    const { day, time } = own ? compactKickoffText(iso, locale, own) : typeof initial === "object" ? initial : compactKickoffText(iso, locale, timeZone);
+    return (
+      <time dateTime={iso} className="contents" data-testid="match-kickoff">
+        <b>{day}</b>
+        <span className="block">{time}</span>
+      </time>
+    );
+  }
   return (
     <time dateTime={iso} data-testid="match-kickoff">
       {/* The server's paint and the browser's first render: the same text (src/lib/kickoffText.ts). */}
-      {local ?? kickoffText(iso, locale, timeZone, true)}
+      {local ?? (typeof initial === "string" ? initial : kickoffText(iso, locale, timeZone, true))}
     </time>
   );
 }

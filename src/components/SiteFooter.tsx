@@ -1,39 +1,103 @@
 import { useTranslations } from "next-intl";
-import { COMPETITIONS } from "../config/competitions.ts";
+import { COMPETITIONS, continentOf, isCupLike, type CompetitionConfig } from "../config/competitions.ts";
 import { flagSpriteUrl } from "../lib/flagSprite.tsx";
+import { COMPETITIONS_ANCHOR } from "../lib/homeAnchors.ts";
+import { MY_WORLD_LISTED } from "../lib/site.ts";
+import { BrandMark } from "./BrandMark.tsx";
 import { FooterLeagues, type FooterLeague } from "./FooterLeagues.tsx";
-import { IntentLink } from "./IntentLink.tsx";
+import { FooterLinks, type FooterColumn } from "./FooterLinks.tsx";
+import { Icon } from "./Icon.tsx";
+import { MobileTabBar } from "./MobileTabBar.tsx";
 
+/** The competitions each column names first (the rest are counted, and all of them are listed below the columns). */
+const PICKS = {
+  europe: ["PL", "PD", "BL1", "SA", "FL1"],
+  americasAsia: ["BSA", "ARG", "MX", "MLS", "J1"],
+  cups: ["UCL", "UEL", "LIB", "FAC", "CDB"],
+} as const;
+
+const inEurope = (c: CompetitionConfig) => !isCupLike(c) && continentOf(c.country) === "Europe";
+const COLUMNS = {
+  europe: COMPETITIONS.filter(inEurope),
+  americasAsia: COMPETITIONS.filter((c) => !isCupLike(c) && !inEurope(c)),
+  cups: COMPETITIONS.filter(isCupLike),
+};
+
+/**
+ * The site's footer, every page: dark, the logo, its line and the disclaimer;
+ * columns of the main competitions (by region, then the cups; from md up) and
+ * the site's own pages; then every competition (FooterLeagues: all of them,
+ * every page, for visitors and crawlers alike; behind its heading on phones)
+ * and the data credits. Links are drawn from compact lists (FooterLinks,
+ * FooterLeagues): this is on every page. On phones the tab bar
+ * (MobileTabBar) sits over the page's bottom, and the footer leaves room for it.
+ */
 export function SiteFooter() {
   const t = useTranslations("Footer");
   const seo = useTranslations("Seo");
+  const nav = useTranslations("Nav");
+  const home = useTranslations("Home");
+  const tc = useTranslations("Continents");
+  const column = (key: keyof typeof PICKS, title: string): FooterColumn => {
+    const all = COLUMNS[key];
+    const picks = PICKS[key].flatMap((code) => all.filter((c) => c.code === code));
+    const links: (readonly [string, string])[] = picks.map((c) => [`/${c.slug}`, c.name]);
+    if (all.length > picks.length) links.push([`/#${COMPETITIONS_ANCHOR}`, t("more", { count: all.length - picks.length })]);
+    return [title, links];
+  };
+  const sections: (readonly [string, string])[] = [["/odds", nav("latestOdds")], ...(MY_WORLD_LISTED ? [["/my-world", nav("myWorld")] as const] : []), ["/quiz", home("quizTitle")]];
   return (
-    <footer className="mt-16 border-t border-zinc-200 py-8 text-xs text-zinc-500 dark:border-zinc-800">
-      <div className="mx-auto max-w-6xl px-4">
-        <nav aria-label={seo("otherLeagues")}>
-          <FooterLeagues leagues={COMPETITIONS.map((l): FooterLeague => [l.code, l.slug, l.name, l.flag])} sprite={flagSpriteUrl()} />
-        </nav>
-        <ul className="mt-6 flex justify-center gap-x-5 text-sm" data-testid="site-links">
-          {(["about", "privacy", "contact"] as const).map((page) => (
-            <li key={page}>
-              <IntentLink href={`/${page}`} className="text-zinc-600 hover:text-pitch-700 hover:underline dark:text-zinc-400 dark:hover:text-pitch-100">
-                {t(page)}
-              </IntentLink>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-center">{t("disclaimer")}</p>
-        <p className="mt-1 text-center text-[11px] text-zinc-400 dark:text-zinc-500">
-          © {new Date().getFullYear()} FootSimu ·{" "}
-          <a href="https://www.football-data.org/" className="hover:text-zinc-600 hover:underline dark:hover:text-zinc-300" rel="noopener">
-            {t("attribution")}
-          </a>{" "}
-          ·{" "}
-          <a href="https://www.thesportsdb.com/" className="hover:text-zinc-600 hover:underline dark:hover:text-zinc-300" rel="noopener">
-            {t("crestCredit")}
-          </a>
-        </p>
-      </div>
-    </footer>
+    <>
+      <footer className="tabbar-clearance mt-12 bg-night pt-10 text-[13.5px] text-[#a7c4b5]">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_repeat(4,1fr)]">
+            <div className="col-span-2 md:col-span-1">
+              <p className="flex items-center gap-2.5 font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">
+                <BrandMark size={34} />
+                FootSimu
+              </p>
+              <p className="mt-3 max-w-xs">{t("tagline")}</p>
+              <p className="mt-2 max-w-xs">{t("disclaimer")}</p>
+            </div>
+            {/* The main competitions by region (phones: the full list below has them all). */}
+            <FooterLinks columns={[column("europe", tc("Europe")), column("americasAsia", t("americasAsia")), column("cups", nav("cups"))]} className="max-md:hidden" />
+            <div className="col-span-2 space-y-1.5 md:col-span-1">
+              <FooterLinks
+                className=""
+                columns={[
+                  ["FootSimu", sections],
+                  [null, (["about", "privacy", "contact"] as const).map((page) => [`/${page}`, t(page)] as const), "site-links"],
+                ]}
+              />
+            </div>
+          </div>
+          {/* Every competition, every page: on phones behind its heading (still in the page), from md always open. */}
+          <nav aria-label={seo("otherLeagues")} className="mt-8 border-t border-white/10 pt-6">
+            <details className="footer-all group">
+              <summary className="footer-h flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+                {t("allCompetitions")}
+                <Icon name="chevron-down" size={18} className="transition group-open:rotate-180" />
+              </summary>
+              <h2 className="footer-h mb-3 max-md:hidden">{t("allCompetitions")}</h2>
+              <div className="max-md:mt-3">
+                <FooterLeagues leagues={COMPETITIONS.map((l): FooterLeague => [l.code, l.slug, l.name, l.flag])} sprite={flagSpriteUrl()} />
+              </div>
+            </details>
+          </nav>
+          <p className="mt-6 border-t border-white/10 py-5 text-xs text-[#8fae9f]">
+            © {new Date().getFullYear()} FootSimu ·{" "}
+            <a href="https://www.football-data.org/" className="footer-link" rel="noopener">
+              {t("attribution")}
+            </a>{" "}
+            ·{" "}
+            <a href="https://www.thesportsdb.com/" className="footer-link" rel="noopener">
+              {t("crestCredit")}
+            </a>
+          </p>
+        </div>
+      </footer>
+      {/* Phones: the tab bar, beside the footer (not in it), over the bottom of every page. */}
+      <MobileTabBar />
+    </>
   );
 }

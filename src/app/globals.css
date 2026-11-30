@@ -7,7 +7,13 @@
   --color-pitch-600: #15803d;
   --color-pitch-700: #166534;
   --color-pitch-900: #0b3b20;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-pitch-800: #14532d;
+  --color-pitch-950: #052e16;
+  --color-page: #f6f8f7;
+  --color-night: #0b1410;
+  /* Inter and Inter Tight from next/font (src/lib/fonts.ts), the system fonts until they load. */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -15,7 +21,7 @@
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-page text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
 }
 
 /*
@@ -27,7 +33,149 @@ body {
 @layer components {
   /* The footer's competition links (src/components/SiteFooter.tsx). */
   .footer-league {
-    @apply flex items-center gap-1.5 text-zinc-600 hover:text-pitch-700 dark:text-zinc-400 dark:hover:text-pitch-100;
+    @apply flex items-center gap-1.5 text-[#a7c4b5] hover:text-white hover:underline;
+  }
+  /* The header's nav pills (LeagueMenu), the tab bar's links (MobileTabBar), the footer's links and headings (SiteFooter): on every page. */
+  .nav-pill {
+    @apply flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-slate-700 transition hover:bg-green-50 hover:text-pitch-800 dark:text-zinc-300 dark:hover:bg-pitch-900/40 dark:hover:text-pitch-100;
+  }
+  .nav-pill-on {
+    @apply bg-green-50 text-pitch-800 dark:bg-pitch-900/50 dark:text-pitch-100;
+  }
+  .tab-link {
+    @apply flex h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10.5px] font-semibold leading-tight text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 dark:text-zinc-400 dark:hover:text-white;
+  }
+  .tab-link[aria-current] {
+    @apply text-pitch-600 dark:text-pitch-500;
+  }
+  .lang-pill {
+    @apply flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white;
+  }
+  .lang-pill[aria-current] {
+    @apply bg-slate-900 text-white hover:bg-slate-900 hover:text-white dark:bg-white dark:text-slate-900;
+  }
+  .search-field {
+    @apply h-10 min-w-0 max-w-[26rem] flex-1 items-center gap-2 rounded-full border border-slate-200 bg-slate-100/70 px-3.5 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700;
+  }
+  .search-icon {
+    @apply h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
+  }
+  /* The home page's repeated cards and flags (CompetitionBrowser, SpriteFlag, the odds cards). */
+  .comp-card {
+    @apply flex h-full items-center gap-2.5 rounded-[14px] border border-slate-200 bg-white p-2.5 transition hover:border-pitch-500 md:gap-[11px] md:px-3.5 md:py-3 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
+  }
+  .sflag {
+    flex-shrink: 0;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  }
+  /* A competition card's name, its line, and a chevron drawn by CSS (no icon per card). */
+  .comp-card b {
+    @apply block truncate text-[13.5px] text-slate-900 md:text-[14.5px] dark:text-white;
+  }
+  .comp-card small {
+    @apply block truncate text-xs text-slate-600 dark:text-zinc-400;
+  }
+  .comp-card > span {
+    @apply min-w-0 flex-1;
+  }
+  @media (min-width: 768px) {
+    .comp-card::after {
+      content: "";
+      flex-shrink: 0;
+      width: 7px;
+      height: 7px;
+      margin-right: 4px;
+      border-right: 2px solid var(--color-slate-400);
+      border-bottom: 2px solid var(--color-slate-400);
+      transform: rotate(-45deg);
+    }
+  }
+  /* The odds cards (HomeLatestOdds). */
+  .odds-card {
+    @apply flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-3 transition hover:border-pitch-500 md:px-4 md:py-3.5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
+  }
+  .odds-card-league {
+    @apply flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white;
+  }
+  .odds-card-round {
+    @apply mb-2.5 mt-0.5 text-xs text-slate-600 dark:text-zinc-400;
+  }
+  .odds-card-leader {
+    @apply mt-auto flex min-w-0 items-center gap-2 font-semibold text-slate-900 dark:text-white;
+  }
+  .odds-card-leader small {
+    @apply block truncate text-[11.5px] font-medium text-slate-600 dark:text-zinc-400;
+  }
+  .odds-card-pct {
+    @apply shrink-0 font-display text-[17px] font-extrabold tabular-nums text-pitch-600 md:text-xl dark:text-green-400;
+  }
+  .odds-card-track {
+    @apply mt-2.5 block h-[5px] overflow-hidden rounded-full bg-[#eef2f1] dark:bg-zinc-800;
+  }
+  /* "Next up"'s rows (HomeNextUp, MatchDiceCompact): phones stack the day, the clubs with the dice, then the chances. */
+  .nu-row {
+    @apply grid items-center gap-x-3 gap-y-2.5 border-t border-slate-200 p-3.5 first:border-t-0 md:gap-x-4 md:px-[18px] dark:border-zinc-800;
+    grid-template-areas: "when when" "teams dice" "odds odds";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  @media (min-width: 768px) {
+    .nu-row {
+      grid-template-areas: "when teams odds dice";
+      grid-template-columns: 86px minmax(0, 1fr) minmax(0, 230px) 132px;
+    }
+  }
+  .nu-when {
+    @apply flex items-baseline gap-2 text-[12.5px] font-semibold leading-tight text-slate-600 md:block dark:text-zinc-400;
+    grid-area: when;
+  }
+  .nu-when b {
+    @apply block text-sm font-bold text-slate-900 dark:text-white;
+  }
+  .nu-teams {
+    @apply min-w-0 space-y-1;
+    grid-area: teams;
+  }
+  .nu-club {
+    @apply flex min-w-0 items-center gap-2.5 font-semibold text-slate-900 dark:text-zinc-100;
+  }
+  .nu-score {
+    @apply ml-auto min-w-5 text-center text-base font-extrabold tabular-nums text-pitch-600 dark:text-green-400;
+  }
+  .nu-dice {
+    @apply flex h-10 items-center justify-center gap-2 self-center whitespace-nowrap rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-900 transition hover:border-pitch-500 hover:text-pitch-800 md:text-[13.5px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-pitch-500;
+    grid-area: dice;
+  }
+  .nu-odds {
+    grid-area: odds;
+  }
+  .nu-odds-labels {
+    @apply mb-1.5 flex justify-between gap-2 text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400;
+  }
+  .nu-odds-labels b {
+    @apply text-slate-900 dark:text-white;
+  }
+  /* The hero card's rows (HeroSimulator). */
+  .hero-row {
+    @apply h-[37px] border-t border-white/[0.06];
+  }
+  .hero-pos {
+    @apply text-center font-semibold text-[#9fb8aa];
+  }
+  .hero-num {
+    @apply hidden text-right text-[#d5e6dc] sm:table-cell;
+  }
+  .hero-bar {
+    @apply h-1.5 w-11 overflow-hidden rounded-full bg-white/[0.08] sm:w-[86px];
+  }
+  .hero-bar > span {
+    @apply block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400;
+  }
+  .footer-link {
+    @apply hover:text-white hover:underline;
+  }
+  .footer-h {
+    @apply mb-2.5 text-[13px] font-bold uppercase tracking-[0.06em] text-white;
   }
   /* Zone tints (src/components/zones.ts: a zone's `row`), on every row and cell of the tables. */
   .zone-blue {
@@ -95,6 +243,12 @@ body {
     width: 24px;
     height: 24px;
   }
+  .crest-26 {
+    flex-shrink: 0;
+    object-fit: contain;
+    width: 26px;
+    height: 26px;
+  }
   .crest-28 {
     flex-shrink: 0;
     object-fit: contain;
@@ -149,6 +303,11 @@ body {
     width: 24px;
     height: 24px;
     font-size: 8.64px;
+  }
+  .disc-26 {
+    width: 26px;
+    height: 26px;
+    font-size: 9.36px;
   }
   .disc-28 {
     width: 28px;
@@ -452,5 +611,153 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .home-pulse,
   .home-bar {
     animation: none;
+  }
+}
+
+/*
+ * The home page (src/app/[locale]/page.tsx, "Matchday Hub") and the shared
+ * header, footer and tab bar.
+ */
+
+/* A band as wide as the window behind a block that stays in the page's column (no horizontal scroll), its bottom line too. */
+.full-bleed {
+  box-shadow: 0 0 0 100vmax var(--bleed, #fff);
+  clip-path: inset(0 -100vmax);
+}
+.full-bleed-line {
+  border-bottom: 1px solid;
+  border-image: linear-gradient(var(--line), var(--line)) 0 0 1 0 / 0 0 1px 0 / 0 100vmax;
+}
+
+/* The footer's list of every competition: a <details> that phones open on demand; always open from md. */
+@media (min-width: 768px) {
+  .footer-all > summary {
+    display: none;
+  }
+  .footer-all::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+}
+
+/* A row that scrolls sideways without a visible scrollbar (the competition chips). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The hero's dark simulator card: near-black green with a soft glow at the top right. */
+.sim-card {
+  background-color: #0b1410;
+  background-image: radial-gradient(600px 220px at 85% -10%, rgb(34 197 94 / 0.22), transparent 60%);
+}
+
+/* The My World card: deep greens, and a faint centre circle and halfway line. */
+.world-card {
+  background-image: linear-gradient(135deg, #052e16 0%, #14532d 55%, #166534 100%);
+}
+.world-card-pitch {
+  position: absolute;
+  right: -40px;
+  top: -30px;
+  width: 340px;
+  height: 340px;
+  border: 2px solid rgb(255 255 255 / 0.08);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.world-card-pitch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -60px;
+  bottom: -60px;
+  border-left: 2px solid rgb(255 255 255 / 0.08);
+}
+
+/* A row the simulation changed flashes once. */
+@keyframes row-flash {
+  from {
+    background-color: rgb(34 197 94 / 0.25);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.row-flash {
+  animation: row-flash 0.7s ease-out;
+}
+
+/* The mobile tab bar sits over the bottom of the page: the footer keeps clear of it (and of the home indicator). */
+.tabbar-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar-clearance {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .tabbar-clearance {
+    padding-bottom: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-flash {
+    animation: none;
+  }
+}
+
+/* The home page's H1: 38px on phones, 58px on desktops, fluid in between (Inter Tight 800). */
+.hub-h1 {
+  font-size: clamp(2.375rem, 1.6rem + 2.6vw, 3.625rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+/* The sections' H2: 23px on phones, 28px from md. */
+.hub-h2 {
+  font-size: 1.4375rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 768px) {
+  .hub-h2 {
+    font-size: 1.75rem;
+  }
+}
+
+/* The home page's competitions (src/components/CompetitionBrowser.tsx): a card the filter hides. */
+[data-hide] {
+  display: none !important;
+}
+/* Phones: an open region's first six until "Show the other N" (every match while filtering). */
+@media (max-width: 767.98px) {
+  .comp-region:not([data-expanded]) .comp-extra-phone {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-extra-phone {
+    display: block;
+  }
+  .comp-browser[data-filtering] .comp-more {
+    display: none;
+  }
+}
+/* From md, the regions are tabs: only the chosen one shows (every one while filtering), its first twelve until "Show the other N". */
+@media (min-width: 768px) {
+  .comp-region:not([data-selected]) {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-region {
+    display: block;
+  }
+  .comp-region:not([data-expanded]) .comp-extra {
+    display: none;
+  }
+  .comp-browser[data-filtering] .comp-extra {
+    display: block;
+  }
+  .comp-browser[data-filtering] .comp-more {
+    display: none;
   }
 }

@@ -9,6 +9,12 @@ const { chromium } = require("playwright");
 const { fullSitemap } = require("./sitemap.cjs");
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+
+/** The header's Leagues menu at a continent: opens the menu if it's closed, then picks the continent. */
+const openContinent = async (menu, name) => {
+  if (!(await menu.getByRole("button", { name, exact: true }).isVisible())) await menu.getByTestId("menu-leagues-button").click();
+  await menu.getByRole("button", { name, exact: true }).click();
+};
 const LEAGUE = "colombia-primera-b";
 
 const ONLY = process.env.E2E_ONLY;
@@ -154,7 +160,7 @@ const thirdParty = (hosts) => [...new Set(hosts)].filter((h) => /espn|wiki|twimg
       const page = track(await browser.newPage({ viewport: { width: 1280, height: 900 } }));
       await page.goto(`${BASE_URL}/en`);
       const menu = page.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "South America" }).click();
+      await openContinent(menu, "South America");
       assert.ok((await menu.locator("#menu-co a").allInnerTexts()).map((x) => x.trim()).includes("Primera B"));
       const sitemap = await fullSitemap(BASE_URL);
       for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`, `/es/${LEAGUE}/team/envigado`]) assert.match(sitemap, new RegExp(path.replace(/\//g, "\\/")));

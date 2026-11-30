@@ -46,7 +46,7 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
-  "/[locale]/page": ["xg"],
+  "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/quiz/page": ["xg"],
   "/[locale]/my-world/page": ["history", "xg"],
   "/[locale]/odds/page": ["snapshots", "xg"],

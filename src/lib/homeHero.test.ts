@@ -37,7 +37,7 @@ describe("home hero: the featured league", () => {
 });
 
 describe("home hero: the title-chances card", () => {
-  it("live: the top five of the table now, in order, with the shared outlook's title chances", () => {
+  it("live: the top seven of the table now, in order, with the shared outlook's title chances, games played, goal difference and zones", () => {
     const card = titleCard(pl, plData, plOutlook)!;
     assert.equal(card.kind, "live");
     assert.equal(card.league.code, "PL");
@@ -45,7 +45,7 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.rows.length, CARD_ROWS);
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6, 7],
     );
     const byPosition = [...plOutlook.clubs.values()].sort((a, b) => a.row.position - b.row.position);
     for (const [i, row] of card.rows.entries()) {
@@ -54,9 +54,16 @@ describe("home hero: the title-chances card", () => {
       assert.ok(plData.teams.some((t) => t.id === row.team.id && t.name === row.team.name), "a real club of the data");
       assert.equal(row.points, club.row.points);
       assert.equal(row.chance, outcomeChance(club, "title")!.chance, "the same number as the league's chance page");
+      assert.equal(row.played, club.row.played);
+      assert.equal(row.goalDifference, club.row.goalDifference);
     }
+    // The Premier League's places (its config's zones): the stripes on the left.
+    assert.deepEqual(
+      card.rows.map((r) => r.zone ?? null),
+      ["championsLeague", "championsLeague", "championsLeague", "championsLeague", "europaLeague", "conferenceLeague", null],
+    );
     const total = card.rows.reduce((sum, r) => sum + r.chance!, 0);
-    assert.ok(total > 0.5 && total <= 1, `the top five hold most of the title: ${total}`);
+    assert.ok(total > 0.5 && total <= 1, `the top seven hold most of the title: ${total}`);
   });
 
   it("the same for the other languages' leagues", () => {
@@ -73,7 +80,7 @@ describe("home hero: the title-chances card", () => {
     }
   });
 
-  it("before the first game: the simulation's favourites, likeliest first, numbered 1–5", () => {
+  it("before the first game: the simulation's favourites, likeliest first, numbered 1–7, without table columns or zones", () => {
     const preseason: LeagueData = { ...plData, fixtures: plData.fixtures.map((f) => ({ ...f, result: null })) };
     const outlook = leagueOutlook(pl, preseason, 500)!;
     const card = titleCard(pl, preseason, outlook)!;
@@ -81,15 +88,15 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.rows.length, CARD_ROWS);
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6, 7],
     );
     const chances = card.rows.map((r) => r.chance!);
     assert.deepEqual(chances, [...chances].sort((a, b) => b - a), "likeliest first");
-    assert.ok(chances[0]! > chances[4]!);
-    assert.ok(card.rows.every((r) => r.points === 0));
+    assert.ok(chances[0]! > chances[6]!);
+    assert.ok(card.rows.every((r) => r.points === 0 && r.played === undefined && r.goalDifference === undefined && r.zone === undefined));
   });
 
-  it("once the season is over: its final top five", () => {
+  it("once the season is over: its final top seven", () => {
     const over: LeagueData = { ...plData, fixtures: plData.fixtures.map((f) => ({ ...f, result: f.result ?? { home: 1, away: 0 } })) };
     const outlook = leagueOutlook(pl, over, 200)!;
     assert.equal(outlook.complete, true);
@@ -97,13 +104,13 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.kind, "final");
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6, 7],
     );
     assert.equal(card.rows[0]!.chance, 1, "the champion");
     assert.equal(card.rows[1]!.chance, 0);
   });
 
-  it("without an outlook: last season's final top five from the history, never an empty card", () => {
+  it("without an outlook: last season's final top seven from the history, never an empty card", () => {
     const card = titleCard(pl, undefined, null)!;
     assert.equal(card.kind, "lastSeason");
     assert.match(card.season, /^\d{4}\/\d{2}$/);
@@ -146,19 +153,18 @@ describe("home hero: the buttons and the words", () => {
     assert.equal(heroLinks(getLeagueByCode("BSA")!, false)[0]!.href, "/brasileirao");
   });
 
-  it("one headline per language, with the badge, the buttons and the trust line", () => {
+  it("one headline per language (two lines), with the pill, the buttons and the trust line", () => {
     const expected: Record<SiteLocale, Record<string, string>> = {
-      en: { badge: "Free football simulator", headline: "The football simulator for every season", simulateFeatured: "Simulate the Premier League", startMyWorld: "Start My World", trustFree: "Free", trustNoSignup: "No sign-up", titleChances: "Title chances", simulating: "Simulating…" },
-      pt: { badge: "Simulador de futebol grátis", headline: "O simulador de futebol para todas as temporadas", simulateFeatured: "Simular o Brasileirão", startMyWorld: "Começar Meu Mundo", trustFree: "Grátis", trustNoSignup: "Sem cadastro", titleChances: "Chances de título", simulating: "Simulando…" },
-      es: { badge: "Simulador de fútbol gratis", headline: "El simulador de fútbol para todas las temporadas", simulateFeatured: "Simular LaLiga", startMyWorld: "Empezar Mi Mundo", trustFree: "Gratis", trustNoSignup: "Sin registro", titleChances: "Probabilidades de título", simulating: "Simulando…" },
+      en: { trustUpdated: "Real results, updated hourly", headlineA: "Predict the table.", headlineB: "Simulate the season.", simulateFeatured: "Simulate the Premier League", startMyWorld: "Start My World", trustFree: "Free", trustNoSignup: "No sign-up", colTitle: "Title chance", colChampion: "Champion" },
+      pt: { trustUpdated: "Resultados reais, atualizados a cada hora", headlineA: "Preveja a tabela.", headlineB: "Simule a temporada.", simulateFeatured: "Simular o Brasileirão", startMyWorld: "Começar Meu Mundo", trustFree: "Grátis", trustNoSignup: "Sem cadastro", colTitle: "Chance de título", colChampion: "Campeão" },
+      es: { trustUpdated: "Resultados reales, actualizados cada hora", headlineA: "Predice la tabla.", headlineB: "Simula la temporada.", simulateFeatured: "Simular LaLiga", startMyWorld: "Empezar Mi Mundo", trustFree: "Gratis", trustNoSignup: "Sin registro", colTitle: "Prob. de título", colChampion: "Campeón" },
     };
     for (const locale of ["en", "pt", "es"] as const) {
       const home = messages(locale).Home;
       for (const [key, value] of Object.entries(expected[locale])) assert.equal(home[key], value, `${locale}.Home.${key}`);
-      assert.match(home.trustCompetitions!, /^\{count\} /);
+      assert.match(home.lede!, /\{count\}.*\{season\}/);
       assert.match(home.finalTable!, /\{season\}/);
-      assert.equal(home.points, "{count} pts");
-      assert.ok(home.subheading!.length > 40, "the subtitle stays");
+      assert.match(home.afterRound!, /\{round\}/);
     }
   });
 });

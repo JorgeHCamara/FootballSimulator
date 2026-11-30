@@ -1,21 +1,33 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdSlot } from "../../components/AdSlot.ts";
+import { CompetitionChips } from "../../components/CompetitionChips.tsx";
 import { Faq } from "../../components/Faq.tsx";
-import { Flag } from "../../components/Flag.tsx";
+import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
+import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero } from "../../components/HomeHero.tsx";
-import { Icon } from "../../components/Icon.tsx";
+import { HomeHow } from "../../components/HomeHow.tsx";
+import { HomeLatestOdds } from "../../components/HomeLatestOdds.tsx";
+import { HomeMovers } from "../../components/HomeMovers.tsx";
+import { HomeNextUp } from "../../components/HomeNextUp.tsx";
 import { JsonLd } from "../../components/JsonLd.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
-import { HOME_LEAGUES, LEAGUES, type SiteLocale } from "../../config/leagues.ts";
-import { Link } from "../../i18n/navigation.ts";
-import { HREFLANG, MY_WORLD_LISTED, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
+import type { SiteLocale } from "../../config/leagues.ts";
+import { featuredLeague } from "../../lib/homeHero.ts";
+import { firstNextUp, heroLeagues, heroTab, loadLeague, loadOddsCards, moverRows, reportLeagues } from "../../lib/homeHub.ts";
+import { loadReport } from "../../lib/oddsPage.ts";
+import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
 import { pageClock } from "../../lib/sharedOutlook.ts";
 
 /**
- * The hero's card reads the featured league's data and outlook like its league
- * page, so the page carries that league's tags (src/lib/sharedOutlook.ts) and
- * is rebuilt when its results change (/api/revalidate/leagues). Nothing else
- * on it moves with time, so its own clock is only the safety net every page
+ * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
+ * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão)
+ * and "Latest odds" eight leagues' latest reports, all as their own pages read
+ * them, so the page carries those leagues' tags (src/lib/sharedOutlook.ts,
+ * src/lib/oddsPage.ts) and is rebuilt when their results change
+ * (/api/revalidate/leagues) or a new round's snapshots are published. Nothing
+ * else on it moves with time (the quiz card doesn't read today's quiz, which
+ * would make the page change daily), so its own clock is only the safety net every page
  * of the league has (six hours; the league's data is kept an hour without the
  * route, and the page with it: leagueDataKeepSeconds). Its own literal is the longest it may go (Next only takes a literal here): what it
  * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
@@ -33,20 +45,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   // The safety net whatever its leagues' data does (a render that loads none reads no other entry): see pageClock.
   await pageClock("home");
+  const lang = locale as SiteLocale;
   const t = await getTranslations("Home");
-  const worldT = await getTranslations("World");
   const meta = await getTranslations("Metadata");
   const faq = (await getTranslations("Faq")).raw("home") as FaqItem[];
-  const lang = locale as SiteLocale;
 
-  const features = [
-    { title: t("featurePredictTitle"), body: t("featurePredictBody") },
-    { title: t("featureSimulateTitle"), body: t("featureSimulateBody") },
-    { title: t("featureChancesTitle"), body: t("featureChancesBody") },
-  ];
+  // The hero's leagues (each once per render, shared with "Next up"), the featured league's latest report and the odds cards.
+  const featured = featuredLeague(lang);
+  const loads = await Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code)));
+  const [report, oddsCards] = await Promise.all([loadReport(featured.slug).catch(() => undefined), loadOddsCards()]);
+  const tabs = loads.map((load) => heroTab(load));
+  const next = firstNextUp(loads);
+  const movers = report?.latest ? moverRows(report.report) : [];
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-7 md:space-y-10">
       <JsonLd
         data={[
           {
@@ -81,68 +94,32 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         ]}
       />
 
-      {/* The hero: the page's one H1, the buttons and the featured league's live title-chances card. */}
-      <HomeHero locale={lang} subtitle={t("subheading")} />
+      {/* The most followed competitions, under the header. */}
+      <CompetitionChips locale={lang} />
 
-      {/* The game modes, by the main simulators: My World (a club's seasons up the English pyramid; unlisted for now, see MY_WORLD_LISTED) and the daily quiz. */}
-      <div className={`grid gap-3 ${MY_WORLD_LISTED ? "md:grid-cols-2" : ""}`}>
-        {[
-          ...(MY_WORLD_LISTED ? [{ href: "/my-world", icon: "globe" as const, title: worldT("homeTitle"), body: worldT("homeBody"), cta: worldT("homeCta"), testId: "home-my-world" }] : []),
-          { href: "/quiz", icon: "circle-help" as const, title: t("quizTitle"), body: t("quizBody"), cta: t("quizCta"), testId: "home-quiz" },
-        ].map((mode) => (
-          <Link
-            key={mode.href}
-            href={mode.href}
-            className="group flex flex-col gap-3 rounded-2xl border border-zinc-200/70 bg-white/70 p-4 shadow-sm backdrop-blur-md transition hover:border-pitch-500/60 hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:hover:border-pitch-500/60"
-            data-testid={mode.testId}
-          >
-            <span className="flex min-w-0 flex-1 items-start gap-3">
-              <Icon name={mode.icon} size={28} className="shrink-0 text-pitch-600 dark:text-pitch-100" />
-              <span className="min-w-0">
-                <span className="block font-bold">{mode.title}</span>
-                <span className="block text-sm text-zinc-600 dark:text-zinc-400">{mode.body}</span>
-              </span>
-            </span>
-            <span className="flex h-12 items-center justify-center gap-1.5 self-stretch rounded-xl bg-pitch-600 px-4 text-sm font-semibold text-white group-hover:bg-pitch-700 sm:self-start">
-              {mode.cta}
-              <Icon name="chevron-right" size={18} />
-            </span>
-          </Link>
-        ))}
-      </div>
+      {/* The hero: the page's one H1, the buttons and the three leagues' simulator card. */}
+      <HomeHero locale={lang} tabs={tabs} />
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {HOME_LEAGUES.flatMap((code) => LEAGUES.filter((l) => l.code === code)).map((l) => (
-          <li key={l.code} className="min-w-0">
-            <Link
-              href={`/${l.slug}`}
-              className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-pitch-500 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
-              title={l.simulatorName[lang]}
-            >
-              <Flag code={l.flag} width={42} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">{l.name}</span>
-                <span className="block truncate text-xs text-zinc-500">{l.aka[lang]}</span>
-                <span className="block text-xs text-zinc-500">{t("teams", { count: l.teams })}</span>
-              </span>
-              <span className="rounded-lg bg-pitch-600 px-3 py-1.5 text-sm font-semibold text-white group-hover:bg-pitch-700">
-                {t("open")}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {/* "Next up" and, beside it on desktops, the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
+      {(next || movers.length > 0) && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {next && <HomeNextUp next={next} locale={lang} />}
+          <aside className="flex flex-col gap-[18px] lg:sticky lg:top-[84px]">
+            <AdSlot kind="rail" />
+            {report && movers.length > 0 && <HomeMovers loaded={report} rows={movers} locale={lang} />}
+          </aside>
+        </div>
+      )}
 
-      <section className="space-y-4">
-        <ul className="grid gap-4 sm:grid-cols-3">
-          {features.map((f) => (
-            <li key={f.title} className="rounded-xl border-l-4 border-pitch-500 bg-pitch-50 p-4 dark:bg-pitch-900/30">
-              <h3 className="font-bold">{f.title}</h3>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{f.body}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <AdSlot kind="inContent" />
+
+      {oddsCards.length > 0 && <HomeLatestOdds cards={oddsCards} total={reportLeagues().length} locale={lang} />}
+
+      <HomeGameModes />
+
+      <HomeCompetitions locale={lang} />
+
+      <HomeHow />
 
       <Faq title={(await getTranslations("Seo"))("faqTitle")} items={faq} />
     </div>

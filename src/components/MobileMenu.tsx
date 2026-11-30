@@ -68,7 +68,7 @@ export function MobileMenu() {
         aria-controls="mobile-menu"
         aria-label={open ? nav("closeMenu") : nav("openMenu")}
         onClick={() => setOpen(!open)}
-        className="-ml-1 flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10"
+        className="-mr-1 flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
         data-testid="mobile-menu-button"
       >
         <Icon name={open ? "x" : "menu"} size={22} />
@@ -77,7 +77,7 @@ export function MobileMenu() {
         <nav
           id="mobile-menu"
           aria-label={nav("leagues")}
-          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-white text-zinc-900 shadow-xl dark:bg-zinc-900 dark:text-zinc-100"
+          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white text-zinc-900 shadow-xl dark:bg-zinc-900 dark:text-zinc-100"
           data-testid="mobile-menu"
         >
           <div className="mx-auto max-w-6xl px-4 py-2">

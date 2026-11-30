@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { kickoffText, utcOffsetMinutes, zoneLabel } from "./kickoffText.ts";
+import { compactKickoffText, kickoffText, utcOffsetMinutes, zoneLabel } from "./kickoffText.ts";
 
 /*
  * The match page's kick-off (src/components/LocalKickoff.tsx) is rendered on
@@ -59,5 +59,32 @@ describe("a match's kick-off text", () => {
       Intl.DateTimeFormat = Real;
     }
     assert.deepEqual(asked, []);
+  });
+
+  it("the compact form (the home page's Next up): the day, then the time with FootSimu's label", () => {
+    assert.deepEqual(compactKickoffText("2026-12-01T20:00:00Z", "en-GB", "Europe/London"), { day: "Tue 1 Dec", time: "20:00 GMT" });
+    assert.equal(compactKickoffText("2026-12-01T20:00:00Z", "es", "Europe/Madrid").time, "21:00 GMT+1");
+    assert.equal(compactKickoffText("2026-12-02T00:30:00Z", "pt", "America/Sao_Paulo").time, "21:30 GMT-3");
+    assert.equal(compactKickoffText("2026-12-01T20:00:00Z", "en-GB", "Asia/Tokyo").time, "05:00 GMT+9");
+  });
+
+  it("the compact form asks ICU for no zone name either, in EN, PT and ES", () => {
+    const Real = Intl.DateTimeFormat;
+    const asked: unknown[] = [];
+    const Spy = function (this: unknown, locale?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      if (options?.timeZoneName) asked.push(options.timeZoneName);
+      return new Real(locale, options);
+    } as unknown as typeof Intl.DateTimeFormat;
+    Object.assign(Spy, Real);
+    Intl.DateTimeFormat = Spy;
+    try {
+      for (const locale of ["en-GB", "pt", "es"]) for (const zone of ["Europe/London", "Europe/Madrid", "America/Sao_Paulo", "Asia/Kolkata"]) compactKickoffText("2026-11-30T20:00:00Z", locale, zone);
+    } finally {
+      Intl.DateTimeFormat = Real;
+    }
+    assert.deepEqual(asked, []);
+    // Half-hour zones and summer time, as the match page's form.
+    assert.equal(compactKickoffText("2026-11-30T20:00:00Z", "en-GB", "Asia/Kolkata").time, "01:30 GMT+5:30");
+    assert.equal(compactKickoffText("2026-07-30T20:00:00Z", "en-GB", "Europe/London").time, "21:00 GMT+1");
   });
 });

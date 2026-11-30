@@ -2,11 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { continents, type ContinentGroup, type CountryGroup } from "../config/competitions.ts";
+import { continents, isCup, isCupLike, isFederation, type ContinentGroup, type CountryGroup } from "../config/competitions.ts";
 import { Link, usePathname } from "../i18n/navigation.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
-import { Icon } from "./Icon.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
 
 const CLOSE_DELAY_MS = 150;
 
@@ -27,20 +27,18 @@ export function useContinentGroups(): ContinentGroup[] {
   );
 }
 
-/** A continental federation's group (UEFA, CONMEBOL), listed before the countries. */
-const isFederation = (group: CountryGroup) => group.flag === "eu" || group.flag === "conmebol";
 
-/** One country (or UEFA) and its competitions, as a column of a mega-menu panel. */
-export function CountryColumn({ group, onPick, large = false }: { group: CountryGroup; onPick: () => void; large?: boolean }) {
+/** One country (or UEFA) and its competitions, as a column of a menu panel. `idPrefix`: its list's id ("menu-gb-eng"). */
+export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" }: { group: CountryGroup; onPick: () => void; large?: boolean; idPrefix?: string }) {
   const t = useTranslations("Countries");
   const pathname = usePathname();
   return (
     <div>
-      <p className="flex items-center gap-2 px-2 pb-1 text-xs font-bold uppercase tracking-wide text-zinc-500">
+      <p className="flex items-center gap-2 px-2 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
         <Flag code={group.flag} width={18} />
         {t(group.country)}
       </p>
-      <ul id={`menu-${group.flag}`}>
+      <ul id={`${idPrefix}-${group.flag}`}>
         {group.leagues.map((league) => {
           const current = pathname === `/${league.slug}`;
           return (
@@ -61,23 +59,34 @@ export function CountryColumn({ group, onPick, large = false }: { group: Country
   );
 }
 
+type Panel = "leagues" | "cups";
+
+/** A nav pill's classes (src/app/globals.css: .nav-pill, short on every page). */
+const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill");
+
 /**
- * Header menu: one entry per continent, each opening a panel with a column
- * per country (and UEFA) listing its leagues and cups. Opens on mouse hover,
- * or on click/tap/Enter; closes on leaving, Esc, an outside click or choosing
- * a competition. Shown on wide screens; phones and small tablets use MobileMenu.
+ * The header's nav pills, from lg up: Leagues and Cups open their menus, then
+ * the latest odds, My World and the quiz. Leagues: the continents on the left,
+ * the chosen one's countries on the right, each with its leagues and cups (as
+ * the menu always listed them); Cups: the continental competitions and every
+ * domestic cup. A menu opens on mouse hover, or on click/tap/Enter; closes on
+ * leaving, Esc, an outside click or choosing a competition. Phones and small
+ * tablets use MobileMenu and the tab bar.
  */
 export function LeagueMenu() {
   const t = useTranslations("Continents");
   const nav = useTranslations("Nav");
+  const tc = useTranslations("Countries");
   const pathname = usePathname();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Panel | null>(null);
+  const groups = useContinentGroups();
+  // The current page's continent, else Europe.
+  const current = groups.find((g) => g.countries.some((c) => c.leagues.some((l) => pathname === `/${l.slug}`)))?.continent ?? groups[0]!.continent;
+  const [continent, setContinent] = useState(current);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The open panel came from hovering, so a click on its button shouldn't close it. */
   const openedByHover = useRef(false);
   const menuRef = useRef<HTMLUListElement>(null);
-
-  const groups = useContinentGroups();
 
   const cancelClose = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -103,103 +112,138 @@ export function LeagueMenu() {
     };
   }, [open]);
 
-  // Close after navigating to a competition.
+  // Close after navigating to a competition; each time Leagues opens, start from the page's continent.
   useEffect(() => setOpen(null), [pathname]);
+  useEffect(() => {
+    if (open === "leagues") setContinent(current);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const competitionPages = groups.flatMap((g) => g.countries.flatMap((c) => c.leagues));
+  const active: Record<Panel, boolean> = {
+    leagues: competitionPages.some((l) => !isCupLike(l) && pathname === `/${l.slug}`),
+    cups: competitionPages.some((l) => isCupLike(l) && pathname === `/${l.slug}`),
+  };
+
+  /** The Cups menu: the federations' competitions, then each country's cups. */
+  const federations = groups.flatMap((g) => g.countries.filter(isFederation));
+  const domestic = groups
+    .flatMap((g) => g.countries.filter((c) => !isFederation(c)))
+    .flatMap((c) => c.leagues.filter(isCup).map((cup) => ({ cup, country: c })));
+
+  const trigger = (panel: Panel, label: string, icon: IconName) => (
+    <li
+      // Hover only for real mice: a tap also fires pointer-enter, and would otherwise open the menu and then toggle it shut on the click.
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse") return;
+        cancelClose();
+        openedByHover.current = open !== panel;
+        setOpen(panel);
+      }}
+      onPointerLeave={(e) => e.pointerType === "mouse" && scheduleClose()}
+    >
+      <button
+        type="button"
+        aria-expanded={open === panel}
+        aria-controls={`menu-${panel}`}
+        onClick={() => {
+          setOpen(open === panel && !openedByHover.current ? null : panel);
+          openedByHover.current = false;
+        }}
+        className={pill(open === panel || active[panel])}
+        data-testid={`menu-${panel}-button`}
+      >
+        <Icon name={icon} size={18} />
+        {label}
+        <Icon name="chevron-down" size={14} className={`transition ${open === panel ? "rotate-180" : ""}`} />
+      </button>
+      {open === panel && (
+        <div
+          id={`menu-${panel}`}
+          data-testid="menu-panel"
+          className="absolute inset-x-4 top-full z-40 mt-1 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          onPointerEnter={cancelClose}
+        >
+          {panel === "leagues" ? (
+            <div className="flex gap-4">
+              <ul className="w-48 shrink-0 space-y-1 border-r border-slate-200 pr-3 dark:border-zinc-800" aria-label={nav("regions")}>
+                {groups.map((group) => {
+                  const shown = group.continent === continent;
+                  return (
+                    <li key={group.continent}>
+                      <button
+                        type="button"
+                        aria-pressed={shown}
+                        onClick={() => setContinent(group.continent)}
+                        onPointerEnter={(e) => e.pointerType === "mouse" && setContinent(group.continent)}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold ${shown ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"}`}
+                        data-testid="menu-continent"
+                      >
+                        {t(group.continent)}
+                        <Icon name="chevron-right" size={14} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="grid min-w-0 flex-1 grid-cols-4 gap-x-4 gap-y-3" data-continent={continent}>
+                {groups
+                  .find((g) => g.continent === continent)!
+                  .countries.map((country) => (
+                    <CountryColumn key={country.country} group={country} onPick={() => setOpen(null)} />
+                  ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-x-4 gap-y-3">
+              {federations.map((group) => (
+                <CountryColumn key={group.country} group={group} onPick={() => setOpen(null)} idPrefix="cups" />
+              ))}
+              <div className="col-span-2">
+                <p className="px-2 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-zinc-400">{nav("domesticCups")}</p>
+                <ul className="grid grid-cols-2" id="cups-domestic">
+                  {domestic.map(({ cup, country }) => (
+                    <li key={cup.code}>
+                      <Link
+                        href={`/${cup.slug}`}
+                        aria-current={pathname === `/${cup.slug}` ? "page" : undefined}
+                        onClick={() => setOpen(null)}
+                        title={tc(country.country)}
+                        className="flex items-center gap-2 whitespace-nowrap rounded-lg px-2 py-1.5 text-sm hover:bg-pitch-50 dark:hover:bg-pitch-900/40"
+                      >
+                        <Flag code={country.flag} width={18} />
+                        {cup.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+
+  const link = (href: string, label: string, icon: IconName, testId: string, here: boolean) => (
+    <li>
+      <Link href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
+        <Icon name={icon} size={18} />
+        {label}
+      </Link>
+    </li>
+  );
 
   return (
-    <nav aria-label={nav("leagues")} className="hidden border-t border-white/10 bg-pitch-900/40 lg:block">
-      <ul ref={menuRef} className="relative mx-auto flex max-w-6xl justify-center gap-x-1 px-2 py-1.5 text-sm" data-testid="league-menu">
-        {groups.map((group) => {
-          const isOpen = open === group.continent;
-          const active = group.countries.some((c) => c.leagues.some((l) => pathname === `/${l.slug}`));
-          const id = `menu-${group.continent.toLowerCase().replace(/\s+/g, "-")}`;
-          // A continent with several countries gets a wide panel centred under the
-          // bar; one with a single country a small one under its own button.
-          const wide = group.countries.length > 2;
-          const columns = Math.min(group.countries.length, 4);
-          return (
-            <li
-              key={group.continent}
-              className={wide ? "" : "relative"}
-              // Hover only for real mice: a tap also fires pointer-enter, and would
-              // otherwise open the menu and then toggle it shut on the click.
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return;
-                cancelClose();
-                openedByHover.current = open !== group.continent;
-                setOpen(group.continent);
-              }}
-              onPointerLeave={(e) => e.pointerType === "mouse" && scheduleClose()}
-            >
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={id}
-                onClick={() => {
-                  setOpen(isOpen && !openedByHover.current ? null : group.continent);
-                  openedByHover.current = false;
-                }}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium text-pitch-50 hover:bg-white/10 ${isOpen || active ? "bg-white/10" : ""}`}
-              >
-                {t(group.continent)}
-                <Icon name="chevron-down" size={14} className={`transition ${isOpen ? "rotate-180" : ""}`} />
-              </button>
-              {isOpen && (
-                <div
-                  id={id}
-                  data-testid="menu-panel"
-                  className={`absolute top-full z-30 mt-1 rounded-xl border border-zinc-200 bg-white p-3 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 ${wide ? "left-1/2 w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2" : "left-0 w-max min-w-52"}`}
-                  onPointerEnter={cancelClose}
-                >
-                  {/* Wide panels share their width in a grid; small ones size to their columns. */}
-                  <div className={wide ? `grid gap-4 ${columns === 4 ? "grid-cols-4" : "grid-cols-3"}` : "flex gap-6"}>
-                    {group.countries.map((country) => (
-                      <CountryColumn key={country.country} group={country} onPick={() => setOpen(null)} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
+    <nav aria-label={nav("mainNav")} className="hidden lg:ml-auto lg:block">
+      <ul ref={menuRef} className="flex items-center gap-0.5" data-testid="league-menu">
+        {trigger("leagues", nav("leagues"), "table-2")}
+        {trigger("cups", nav("cups"), "trophy")}
         {/* Every league's latest "what changed" report. */}
-        <li>
-          <Link
-            href="/odds"
-            aria-current={pathname === "/odds" ? "page" : undefined}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium text-pitch-50 hover:bg-white/10 ${pathname === "/odds" || pathname.endsWith("/odds") || pathname.includes("/odds/") ? "bg-white/10" : ""}`}
-            data-testid="nav-latest-odds"
-          >
-            <Icon name="trending-up" size={14} />
-            {nav("latestOdds")}
-          </Link>
-        </li>
-        {/* My World: a club's seasons up the English pyramid (unlisted for now, see MY_WORLD_LISTED). */}
-        {MY_WORLD_LISTED && (
-          <li>
-            <Link
-              href="/my-world"
-              aria-current={pathname === "/my-world" ? "page" : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium text-pitch-50 hover:bg-white/10 ${pathname === "/my-world" || pathname.endsWith("/my-world") ? "bg-white/10" : ""}`}
-              data-testid="nav-my-world"
-            >
-              <Icon name="globe" size={14} />
-              {nav("myWorld")}
-            </Link>
-          </li>
-        )}
+        {link("/odds", nav("oddsNav"), "trending-up", "nav-latest-odds", pathname === "/odds" || pathname.endsWith("/odds") || pathname.includes("/odds/"))}
+        {/* My World: a club's seasons up the pyramids (unlisted for now, see MY_WORLD_LISTED). */}
+        {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "globe", "nav-my-world", pathname === "/my-world")}
         {/* The daily quiz. */}
-        <li>
-          <Link
-            href="/quiz"
-            aria-current={pathname === "/quiz" ? "page" : undefined}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium text-pitch-50 hover:bg-white/10 ${pathname === "/quiz" || pathname.endsWith("/quiz") ? "bg-white/10" : ""}`}
-            data-testid="nav-quiz"
-          >
-            <Icon name="circle-help" size={14} />
-            {nav("quiz")}
-          </Link>
-        </li>
+        {link("/quiz", nav("quiz"), "circle-help", "nav-quiz", pathname === "/quiz")}
       </ul>
     </nav>
   );

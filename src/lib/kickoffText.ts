@@ -42,3 +42,17 @@ export function kickoffText(iso: string, locale: string, timeZone: string | unde
   const label = withZone ? ` ${zoneLabel(utcOffsetMinutes(date, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))}` : "";
   return `${day} · ${time}${label}`;
 }
+
+/**
+ * The compact form (the home page's "Next up"): the day ("Tue 1 Dec") and the
+ * time with FootSimu's zone label ("20:00 GMT"), in `timeZone` (the runtime's
+ * own without one). No ICU zone name either, so the server's and the browser's
+ * first render agree.
+ */
+export function compactKickoffText(iso: string, locale: string, timeZone: string | undefined): { day: string; time: string } {
+  const date = new Date(iso);
+  const zone = timeZone ? { timeZone } : {};
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", ...zone }).format(date).replace(/[.,]/g, "");
+  const time = new Intl.DateTimeFormat(locale, { ...TIME_OPTIONS, ...zone }).format(date);
+  return { day, time: `${time} ${zoneLabel(utcOffsetMinutes(date, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))}` };
+}
