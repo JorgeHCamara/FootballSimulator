@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { LEAGUES } from "../config/leagues.ts";
 import type { Fixture } from "../engine/types.ts";
 import { archiveTag } from "./archiveTag.ts";
-import { cardTag } from "./cardCache.ts";
-import { cardSnapshotKey, CARD_SNAPSHOT_KEEP_SECONDS, snapshotDay } from "./cardSnapshot.ts";
+import { CARD_CACHE_HEADERS, cardTag } from "./cardCache.ts";
+import { cardSnapshotKey, CARD_SNAPSHOT_KEEP_SECONDS, snapshotCache, snapshotDay } from "./cardSnapshot.ts";
 import { hasClubPages } from "./clubs.ts";
 import type { LeagueData } from "./leagueData.ts";
 import { publishedTag } from "./publishedData.ts";
@@ -76,5 +76,18 @@ describe("cards and the refresh job", () => {
     assert.notDeepEqual(cardSnapshotKey(["club", "PL", "arsenal", "en"], day, env), cardSnapshotKey(["club", "PL", "arsenal", "en"], day + 1, env));
     assert.notDeepEqual(cardSnapshotKey(["club", "PL", "arsenal", "en"], day, env), cardSnapshotKey(["club", "PL", "arsenal", "pt"], day, env));
     assert.equal(CARD_SNAPSHOT_KEEP_SECONDS, 2 * 86400);
+  });
+
+  it("a card drawn from yesterday's snapshot (from before new results) is kept briefly, never days or for good", () => {
+    const header = (cache: keyof typeof CARD_CACHE_HEADERS) => CARD_CACHE_HEADERS[cache]["Cache-Control"];
+    // A live card (a club, an upcoming game, the latest report) and a final one (a played game, a past round, movers).
+    for (const wanted of ["live", "final"] as const) {
+      assert.equal(snapshotCache("yesterday", wanted), "brief");
+      assert.equal(header(snapshotCache("yesterday", wanted)), "public, max-age=300, s-maxage=300");
+      assert.equal(snapshotCache("today", wanted), wanted, "today's snapshot: as the card's kind asks");
+      assert.equal(snapshotCache("taken", wanted), wanted, "a snapshot just taken: as the card's kind asks");
+    }
+    assert.match(header(snapshotCache("today", "live")), /s-maxage=259200/);
+    assert.doesNotMatch(header(snapshotCache("yesterday", "final")), /s-maxage=31536000/, "a played game from yesterday's snapshot is never kept for good");
   });
 });

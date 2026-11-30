@@ -1,6 +1,6 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
-import { cardTag } from "./cardCache.ts";
+import { cardTag, type CardCache } from "./cardCache.ts";
 import { cacheOnly, isNotCached, NotCached } from "./cacheOnly.ts";
 import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 
@@ -80,6 +80,17 @@ async function store<T>(code: string, key: string[], value: T): Promise<void> {
 
 /** Where a card's snapshot came from (its [perf] line): "today", "taken" now, "yesterday". */
 export type SnapshotFrom = "today" | "taken" | "yesterday";
+
+/**
+ * How long a card drawn from a snapshot may be kept (CARD_CACHE_HEADERS):
+ * as its kind asks (`wanted`), except one drawn from yesterday's snapshot.
+ * That one stands in exactly when today's couldn't be taken (the league's
+ * data was just expired by new results and no page has read it again yet),
+ * so it's known to be from before them: kept briefly ("brief", five
+ * minutes), never three days or for good, so the card is drawn again from
+ * today's snapshot soon.
+ */
+export const snapshotCache = (from: SnapshotFrom, wanted: CardCache): CardCache => (from === "yesterday" ? "brief" : wanted);
 
 export type SnapshotRead<T> =
   | { value: T; from: SnapshotFrom }

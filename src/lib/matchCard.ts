@@ -6,7 +6,7 @@ import { cardNotFound, crestsDrawn, type CardCache } from "./cardCache.ts";
 import { firstCardThatRenders } from "./cardFallback.ts";
 import type { CardNote } from "./cardPerf.ts";
 import { cardLeague, standInCard } from "./cards.ts";
-import { cardSnapshot } from "./cardSnapshot.ts";
+import { cardSnapshot, snapshotCache } from "./cardSnapshot.ts";
 import { outlookSetup, peekLeagueOutlook } from "./clubOutlook.ts";
 import { percent } from "./clubText.ts";
 import { getLeagueData, getPastSeasonData } from "./leagueData.ts";
@@ -92,7 +92,8 @@ export async function matchCard(locale: string, leagueSlug: string, matchSlug: s
   const [homeCrest, awayCrest] = await Promise.all([crestDataUri(text.home.crestUrl), crestDataUri(text.away.crestUrl)]);
   // A played game's card never changes (the score, and the prediction as it stood at kick-off): kept for good once
   // both crests are on it. Until then its odds move with the league; without a crest, briefly.
-  const cache: CardCache = !crestsDrawn([[text.home.crestUrl, homeCrest], [text.away.crestUrl, awayCrest]]) ? "brief" : played ? "final" : "live";
+  // Yesterday's snapshot (from before new results): briefly, even for a played game (never for good).
+  const cache: CardCache = !crestsDrawn([[text.home.crestUrl, homeCrest], [text.away.crestUrl, awayCrest]]) ? "brief" : snapshotCache(snap.from, played ? "final" : "live");
   const side = ({ crestUrl: _url, ...rest }: MatchSide, crest: string | undefined) => ({ ...rest, ...(crest ? { crest } : {}) });
   return firstCardThatRenders([
     () => renderMatchCard({ ...text, home: side(text.home, homeCrest), away: side(text.away, awayCrest) }, cache),

@@ -4,7 +4,7 @@ import { cardNotFound, crestsDrawn, type CardCache } from "./cardCache.ts";
 import { firstCardThatRenders } from "./cardFallback.ts";
 import type { CardNote } from "./cardPerf.ts";
 import { cardLeague, standInCard } from "./cards.ts";
-import { cardSnapshot } from "./cardSnapshot.ts";
+import { cardSnapshot, snapshotCache } from "./cardSnapshot.ts";
 import { percent } from "./clubText.ts";
 import { loadReport, type LoadedReport } from "./oddsPage.ts";
 import { moversCardSections, type Category, type Change } from "./oddsReports.ts";
@@ -143,7 +143,8 @@ export async function oddsCardImage(locale: string, leagueSlug: string, round?: 
     return standInCard(lang, league);
   }
   note.snapshot = snap.from;
-  return drawReport(snap.value, round === undefined ? "live" : "final", () => standInCard(lang, league));
+  // Yesterday's snapshot (from before new results): briefly.
+  return drawReport(snap.value, snapshotCache(snap.from, round === undefined ? "live" : "final"), () => standInCard(lang, league));
 }
 
 /**
@@ -166,5 +167,5 @@ export async function moversCardImage(locale: string, leagueSlug: string, round:
     return standInCard(lang, league);
   }
   note.snapshot = snap.from;
-  return drawReport(snap.value, "final", () => standInCard(lang, league));
+  return drawReport(snap.value, snapshotCache(snap.from, "final"), () => standInCard(lang, league));
 }
