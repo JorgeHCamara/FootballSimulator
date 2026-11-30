@@ -5,6 +5,14 @@ import { hasClubPages } from "./clubs.ts";
 import { unstable_cache } from "next/cache.js";
 import { getLeagueData, getPastSeasonData, leagueDataKeepSeconds, noDataCache } from "./leagueData.ts";
 import { dataTag } from "./sharedOutlook.ts";
+import { isNotCached } from "./cacheOnly.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
+
+/** A league's data that didn't load: the report without its games (undefined), except for a card's cache-only read, which then has nothing to draw (src/lib/cacheOnly.ts). */
+const rethrowNotCached = (error: unknown): undefined => {
+  if (isNotCached(error)) throw error;
+  return undefined;
+};
 import { ARCHIVE_KEEP_SECONDS, pastRound, readArchivedRound } from "./oddsArchive.ts";
 import { buildReport, latestReportPath, readSnapshots, reportGames, reportPath, seasonReports, type OddsReport } from "./oddsReports.ts";
 
@@ -28,7 +36,7 @@ export interface LoadedReport {
  */
 async function markLiveReport(code: string): Promise<void> {
   try {
-    await unstable_cache(async () => code, ["odds-live-report", code], { tags: [dataTag(code)], revalidate: leagueDataKeepSeconds() })();
+    await unstable_cache(keyedByParts(async () => code), ["odds-live-report", code], { tags: [dataTag(code)], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {
     if (!noDataCache(error)) throw error;
   }
@@ -54,7 +62,7 @@ export const loadReport = cache(async (leagueSlug: string, round?: number): Prom
     const archived = past && (await readArchivedRound(league, past.report));
     if (past && archived) return { league, report: past.report, games: archived.games, teams: new Map(archived.teams.map((t) => [t.id, t])), latest: false };
   }
-  const [file, data] = await Promise.all([readSnapshots(league.code), getLeagueData(league).catch(() => undefined), markLiveReport(league.code)]);
+  const [file, data] = await Promise.all([readSnapshots(league.code), getLeagueData(league).catch(rethrowNotCached), markLiveReport(league.code)]);
   const season = seasonReports(file, data?.seasonKey);
   if (!season) return undefined;
   const report = buildReport(league, season, round);

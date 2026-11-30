@@ -9,6 +9,8 @@ import { SCENARIO_ITERATIONS, SCENARIO_SEED } from "./scenario.ts";
 import { SIM_VERSION } from "./simVersion.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
 import { perfLog, since } from "./perfLog.ts";
+import { refuseWork } from "./cacheOnly.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
 
 /*
  * One season outlook per league, data version and model, shared by every page
@@ -51,7 +53,7 @@ const noDataCache = (error: unknown) => error instanceof Error && error.message.
 /** A data cache read, or the value worked out on the spot without a data cache. */
 async function fromDataCache<T>(work: () => Promise<T>, key: string[], tags: string[], revalidate: number | false = false): Promise<T> {
   try {
-    return await unstable_cache(work, key, { tags, revalidate })();
+    return await unstable_cache(keyedByParts(work), key, { tags, revalidate })();
   } catch (error) {
     if (noDataCache(error)) return work();
     throw error;
@@ -93,6 +95,10 @@ function sharedRun(league: LeagueConfig, setup: OutlookSetup, version: string): 
   const work = () => {
     let promise = pending.get(id);
     if (!promise) {
+      // A card's cache-only read never starts a season run (src/lib/cacheOnly.ts): it only reads a stored one.
+      // Except with sample data (local builds and the e2e tests only): its games are dated from the moment it's
+      // generated, so its data version, and the run's key, change on every load and no run is ever found.
+      if (process.env.FOOTSIMU_SAMPLE_DATA !== "1") refuseWork("season run");
       ran = "run";
       promise = Promise.resolve().then(() => {
         const t0 = performance.now();

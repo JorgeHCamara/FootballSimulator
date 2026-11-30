@@ -1,4 +1,5 @@
 import type { Fixture, Team } from "../engine/types.ts";
+import { refuseWork } from "./cacheOnly.ts";
 import { perfLog, since } from "./perfLog.ts";
 
 // Client for ESPN's public site API: the only source for competitions
@@ -22,6 +23,8 @@ export type EspnInit = RequestInit & { timeoutMs?: number; perf?: boolean };
 
 /** fetch, with EspnInit's two options (see there). */
 export async function espnFetch(url: string, { timeoutMs, perf, ...init }: EspnInit = {}): Promise<Response> {
+  // A card's cache-only read never goes to ESPN (src/lib/cacheOnly.ts).
+  refuseWork("ESPN");
   const request = timeoutMs ? { ...init, signal: AbortSignal.timeout(timeoutMs) } : init;
   if (!perf) return fetch(url, request);
   const key = url.replace(/^https:\/\/site\.api\.espn\.com\/apis\/(site\/)?v2\/sports\/soccer\//, "");

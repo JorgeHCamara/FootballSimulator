@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LEAGUES } from "../config/leagues.ts";
-import { cacheScope, configFingerprint, ESPN_PARSER_VERSION, espnDataKey } from "./dataCacheKey.ts";
+import { cacheScope, configFingerprint, ESPN_PARSER_VERSION, espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { keptLeagueKey } from "./leagueData.ts";
 
 const PL = LEAGUES.find((l) => l.code === "PL")!;
@@ -43,5 +43,20 @@ describe("the feeds' data cache keys", () => {
     assert.notDeepEqual(keptLeagueKey(BSA, undefined, new Date("2026-12-31T12:00:00Z")), keptLeagueKey(BSA, undefined, new Date("2027-01-01T12:00:00Z")));
     assert.ok(keptLeagueKey(PL, undefined, now).includes("current-2026"));
     assert.ok(keptLeagueKey(PL, [2025], now).includes("2025"));
+  });
+});
+
+describe("a data-cache callback keyed by its parts alone", () => {
+  it("has the same source text however it was compiled, and still does its work", async () => {
+    // Two callbacks as two bundles minify the same code: different names, different text.
+    const inPages = keyedByParts(async () => 1);
+    const inRoutes = keyedByParts(async () => {
+      const a = 1;
+      return a;
+    });
+    // unstable_cache keys an entry by `${cb.toString()}-${keyParts}`: the same for both.
+    assert.equal(inPages.toString(), inRoutes.toString());
+    assert.equal(`${inPages}`, "footsimu-data-cache");
+    assert.equal(await inRoutes(), 1);
   });
 });

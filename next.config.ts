@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: tracingIncludes(),
   // …and the card images' files out of the pages that only import a card's module (its size, for their metadata).
   outputFileTracingExcludes: tracingExcludes(),
+  // One address per card: the pages' twitter:image is their opengraph-image (the twitter-image files are gone), so a
+  // card is drawn and kept once, not twice. Old links to a twitter-image are sent to it at the edge (no function).
+  async redirects() {
+    return ["team/:teamSlug", "match/:matchSlug", "share/:code", "odds", "odds/:round"].map((page) => ({
+      source: `/:locale/:league/${page}/twitter-image`,
+      destination: `/:locale/:league/${page}/opengraph-image`,
+      permanent: true,
+    }));
+  },
   experimental: {
     // Generate all pages in one worker so each league is fetched once per build
     // (see getLeagueData), keeping deploys under the API's 10 requests/minute.

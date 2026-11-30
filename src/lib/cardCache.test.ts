@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CARD_CACHE_HEADERS, crestsDrawn } from "./cardCache.ts";
+import { CARD_CACHE_HEADERS, CARD_NOT_FOUND_HEADERS, crestsDrawn } from "./cardCache.ts";
 import { firstCardThatRenders } from "./cardFallback.ts";
 
 const maxAge = (header: string | null, key: "max-age" | "s-maxage") => Number(new RegExp(`(?:^|[ ,])${key}=(\\d+)`).exec(header ?? "")?.[1]);
@@ -13,10 +13,23 @@ describe("share cards: how long they're kept", () => {
   it("keeps a card that can't change far longer than a live one, and a stand-in briefly", () => {
     const cdn = (cache: keyof typeof CARD_CACHE_HEADERS) => maxAge(CARD_CACHE_HEADERS[cache]["Cache-Control"], "s-maxage");
     assert.equal(cdn("final"), 31536000);
-    assert.equal(cdn("live"), 86400, "a day at the CDN: no revalidate tag reaches these responses, so not a week");
+    assert.equal(cdn("live"), 259200, "three days at the CDN: a card may lag its page by a few days");
     assert.equal(maxAge(CARD_CACHE_HEADERS.live["Cache-Control"], "max-age"), 3600, "browsers keep an hour, as before");
     assert.equal(cdn("brief"), 300);
     for (const cache of ["final", "live", "brief"] as const) assert.match(CARD_CACHE_HEADERS[cache]["Cache-Control"], /^public, /);
+  });
+
+  it("sends every card that isn't a stand-in with long-lived CDN headers: days, then stale while it's drawn again", () => {
+    assert.equal(CARD_CACHE_HEADERS.live["Cache-Control"], "public, max-age=3600, s-maxage=259200, stale-while-revalidate=604800");
+    assert.equal(CARD_CACHE_HEADERS.final["Cache-Control"], "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800");
+    for (const cache of ["final", "live"] as const) {
+      const header = CARD_CACHE_HEADERS[cache]["Cache-Control"];
+      assert.ok(maxAge(header, "s-maxage") >= 259200, `${cache}: at least three days at the CDN`);
+      assert.match(header, /stale-while-revalidate=604800/, `${cache}: a week stale while it's drawn again`);
+      assert.doesNotMatch(header, /no-store|no-cache|private/);
+    }
+    // An address that names nothing: a day, without drawing anything.
+    assert.equal(CARD_NOT_FOUND_HEADERS["Cache-Control"], "public, max-age=3600, s-maxage=86400");
   });
 
   it("counts a card's crests as drawn only when every one asked for is on it", () => {
