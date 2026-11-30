@@ -8,17 +8,6 @@ import type { OutcomeProbabilities } from "../engine/match.ts";
 /** A cup shows at most this many of its next round's games. */
 export const CUP_SHOWN = 10;
 
-/** "Fav": a home side at 55% or more to win, an away side at 40% or more. */
-export const FAV_HOME = 0.55;
-export const FAV_AWAY = 0.4;
-
-/** The favourite of a game, if one is clear (FAV_HOME, FAV_AWAY). */
-export function favourite(odds: Pick<OutcomeProbabilities, "home" | "away">): "home" | "away" | undefined {
-  if (odds.home >= FAV_HOME) return "home";
-  if (odds.away >= FAV_AWAY) return "away";
-  return undefined;
-}
-
 /** Home, draw and away as whole percentages adding up to 100 (largest remainders). */
 export function wholePercents(odds: OutcomeProbabilities): [number, number, number] {
   const raw = [odds.home, odds.draw, odds.away].map((p) => Math.max(0, p) * 100);
