@@ -5,6 +5,7 @@ import { Flag } from "../../../../../components/Flag.tsx";
 import { Icon, type IconName } from "../../../../../components/Icon.tsx";
 import { JsonLd } from "../../../../../components/JsonLd.tsx";
 import { LocalKickoff } from "../../../../../components/LocalKickoff.tsx";
+import { kickoffText } from "../../../../../lib/kickoffText.ts";
 import { MatchImpact } from "../../../../../components/MatchImpact.tsx";
 import { MatchDice } from "../../../../../components/MatchDice.tsx";
 import { TeamBadge } from "../../../../../components/TeamBadge.tsx";
@@ -291,7 +292,7 @@ export default async function MatchPage({ params }: { params: Params }) {
         <div className="flex flex-col gap-1 text-sm text-zinc-600 sm:flex-row sm:flex-wrap sm:gap-x-5 dark:text-zinc-400">
           <span className="flex items-center gap-1.5">
             <Icon name="calendar-days" size={16} className="shrink-0" />
-            <LocalKickoff iso={fixture.utcDate} locale={dateLocale(lang)} timeZone={timeZone} yourTime={t("yourTime")} />
+            <LocalKickoff iso={fixture.utcDate} locale={dateLocale(lang)} timeZone={timeZone} yourTime={t("yourTime")} initial={kickoffText(fixture.utcDate, dateLocale(lang), timeZone, true)} />
           </span>
           {venue && (
             <span className="flex min-w-0 items-center gap-1.5" data-testid="match-venue">
