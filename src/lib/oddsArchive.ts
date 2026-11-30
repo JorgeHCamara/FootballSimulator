@@ -3,8 +3,9 @@ import { unstable_cache } from "next/cache.js";
 import type { LeagueConfig } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { archiveTag } from "./archiveTag.ts";
-import { cacheScope, configFingerprint } from "./dataCacheKey.ts";
+import { cacheScope, configFingerprint, keyedByParts } from "./dataCacheKey.ts";
 import { noDataCache, sourceData, type LeagueData } from "./leagueData.ts";
+import { isNotCached } from "./cacheOnly.ts";
 import { buildReport, reportGames, seasonReports, type OddsReport, type SeasonReports } from "./oddsReports.ts";
 import type { LeagueSnapshots } from "./snapshots.ts";
 
@@ -98,9 +99,11 @@ async function workOut(league: LeagueConfig, report: OddsReport): Promise<Archiv
 export async function readArchivedRound(league: LeagueConfig, report: OddsReport): Promise<ArchivedRound | undefined> {
   const work = () => workOut(league, report);
   try {
-    return await unstable_cache(work, archiveKey(league, report), { tags: [archiveTag(league.code)], revalidate: ARCHIVE_KEEP_SECONDS })();
+    return await unstable_cache(keyedByParts(work), archiveKey(league, report), { tags: [archiveTag(league.code)], revalidate: ARCHIVE_KEEP_SECONDS })();
   } catch (error) {
     if (noDataCache(error)) return work().catch(() => undefined);
+    // A card's cache-only read: not worked out here (src/lib/cacheOnly.ts); the live way instead, as for a page.
+    if (isNotCached(error)) return undefined;
     console.warn(`${league.code}: round ${report.snapshot.round}'s report from live data instead:`, error);
     return undefined;
   }

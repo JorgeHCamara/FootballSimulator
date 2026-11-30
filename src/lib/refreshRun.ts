@@ -86,6 +86,8 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
       // data would keep the old results for hours (the copy and the pages are kept that long, see keptEspn).
       // The next visit to each page waits for its rebuild instead. Next's advice for an invalidation from
       // outside a Server Action (a webhook, a cron job).
+      // Not the league's card tag (cardTag): the cards follow from their own snapshots, taken again within a day
+      // (src/lib/cardSnapshot.ts), so a result never makes every card of the league be drawn again.
       deps.expire(dataTag(league.code));
       deps.expire(outlookTag(league.code));
     }

@@ -2,7 +2,7 @@
 // - A match's "What this result means" (…/impact): public and cacheable (repeated requests too), kept by the CDN
 //   by its kick-off (impactCacheControl: three hours within 48 hours of it, up to a day further off), the same
 //   answer on every request, and the same numbers in EN, PT and ES.
-// - A live share card: kept a day by the CDN (browsers an hour).
+// - A live share card: kept three days by the CDN, a week stale (browsers an hour); every card: e2e/cards.cjs.
 // - /favicon.ico: the brand icon, a static file (no function).
 // - Addresses that aren't a language (/llms.txt, /wp-login.php, /xmlrpc.php): a cacheable 404, not a 500.
 //
@@ -64,12 +64,13 @@ const numbersOf = (view) => ({
   assert.equal(missing.status, 404);
   assert.match(missing.headers.get("cache-control") ?? "", /^public, .*s-maxage=\d+/);
 
-  // A live share card (an upcoming game's): a day at the CDN, an hour in browsers.
+  // A live share card (an upcoming game's): three days at the CDN, a week stale, an hour in browsers.
   const card = await fetch(`${BASE_URL}${matches[0]}/opengraph-image`);
   assert.equal(card.status, 200);
   assert.equal(card.headers.get("content-type"), "image/png");
   const cardCc = card.headers.get("cache-control");
-  assert.ok(sMaxAge(cardCc) >= 86400, `live card kept a day by the CDN (${cardCc})`);
+  assert.ok(sMaxAge(cardCc) >= 259200, `live card kept three days by the CDN (${cardCc})`);
+  assert.ok(swr(cardCc) >= 604800, `live card served stale a week while it's drawn again (${cardCc})`);
   assert.match(cardCc ?? "", /(?:^|[ ,])max-age=3600(?:,|$)/, `browsers keep an hour (${cardCc})`);
 
   // /favicon.ico: the brand icon, served as a file.
@@ -92,7 +93,7 @@ const numbersOf = (view) => ({
   assert.equal((await fetch(`${BASE_URL}/es`)).status, 200);
   assert.equal((await fetch(`${BASE_URL}/`, { redirect: "manual" })).status, 307);
 
-  console.log(`cost: impact cacheable by kick-off and the same in EN/PT/ES (${checked} games), live card a day, favicon, junk paths 404`);
+  console.log(`cost: impact cacheable by kick-off and the same in EN/PT/ES (${checked} games), live card three days, favicon, junk paths 404`);
 })().catch((error) => {
   console.error(error);
   process.exit(1);

@@ -1,4 +1,5 @@
 import type { Fixture, Team } from "../engine/types.ts";
+import { refuseWork } from "./cacheOnly.ts";
 
 // Minimal typed client for football-data.org v4 (free tier: 10 requests/minute).
 // Docs: https://docs.football-data.org/general/v4/index.html
@@ -81,6 +82,8 @@ export async function request<T>(
   fetchImpl: typeof fetch = fetch,
   maxRetries = MAX_RETRIES,
 ): Promise<T> {
+  // A card's cache-only read never goes to the API (src/lib/cacheOnly.ts).
+  refuseWork("football-data.org");
   for (let attempt = 0; ; attempt++) {
     const res = await fetchImpl(`${BASE_URL}${path}`, {
       ...init,

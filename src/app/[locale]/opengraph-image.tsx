@@ -12,6 +12,9 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+/** Only these: any other address is a 404, not a card drawn for it on request. */
+export const dynamicParams = false;
+
 async function drawImage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const home = await getTranslations({ locale, namespace: "Home" });

@@ -16,8 +16,9 @@ const expire = (tag: string) => revalidateTag(tag, { expire: 0 });
  * src/lib/leagueRefresh.ts): for every domestic league (`?league=PL` for one),
  * compares ESPN's data now with the cached copy and, only when it changed,
  * revalidates the league's data and outlook tags, so its league page, club
- * pages and their images are all rebuilt from the new data on their next
- * visit. Called every 30 minutes by .github/workflows/revalidate-leagues.yml;
+ * pages and match pages are all rebuilt from the new data on their next
+ * visit. Never a card tag (cardTag): the share cards follow from their own
+ * snapshots, within a day (src/lib/cardSnapshot.ts). Called every 30 minutes by .github/workflows/revalidate-leagues.yml;
  * only with the REVALIDATE_TOKEN the site is configured with (404 when it has
  * none).
  *

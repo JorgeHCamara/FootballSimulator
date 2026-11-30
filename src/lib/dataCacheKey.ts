@@ -89,3 +89,20 @@ export function espnDataKey(
 ): string[] {
   return [kind, `parser-${version}`, cacheScope(env), "espn", code, season, configFingerprint(config)];
 }
+
+/**
+ * A data-cache callback keyed by its key parts alone. Next's unstable_cache
+ * keys an entry by the callback's source text (`cb.toString()`) as well as
+ * its key parts, and the source is the compiled one: the same module built
+ * into the pages' bundle and into the route handlers' (the cards, the impact
+ * answer) comes out with different minified names, so a card never found the
+ * league data and season run its pages had stored, and on a miss downloaded
+ * the season and ran the 10,000 seasons again under keys of its own. With a
+ * fixed source text, every bundle reads the same entry; the key parts (each
+ * starting with what the entry is: "league-data", "league-outlook"…) tell
+ * entries apart.
+ */
+export function keyedByParts<T extends (...args: never[]) => unknown>(fn: T): T {
+  Object.defineProperty(fn, "toString", { value: () => "footsimu-data-cache" });
+  return fn;
+}

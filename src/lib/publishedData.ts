@@ -2,7 +2,8 @@
 import { unstable_cache } from "next/cache.js";
 import { createHash } from "node:crypto";
 import { cache } from "react";
-import { cacheScope } from "./dataCacheKey.ts";
+import { isNotCached, refuseWork } from "./cacheOnly.ts";
+import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
 
 /*
@@ -82,6 +83,8 @@ const TIMEOUT_MS = 8000;
  */
 export async function fetchPublishedText(source: PublishedSource, kind: PublishedKind, code: string, fetcher: typeof fetch = fetch): Promise<string | null> {
   if (!isDataCode(code)) throw new Error(`not a league code: ${code}`);
+  // A card's cache-only read never goes to the source (src/lib/cacheOnly.ts).
+  refuseWork("published data");
   const url = publishedUrl(source, kind, code);
   const res = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS), ...(source.token ? { headers: { Authorization: `token ${source.token}` } } : {}) });
   if (res.status === 404) return null;
@@ -123,9 +126,11 @@ async function readEntry<T>(kind: PublishedKind, code: string, keep: number, qui
   };
   try {
     const key = ["published-data", "v1", cacheScope(env), source.base, kind, code, ...(quiet ? ["quiet"] : [])];
-    return await unstable_cache(load, key, { tags: quiet ? [] : [publishedTag(kind, code)], revalidate: keep })();
+    return await unstable_cache(keyedByParts(load), key, { tags: quiet ? [] : [publishedTag(kind, code)], revalidate: keep })();
   } catch (error) {
     if (noDataCache(error)) return load().catch(() => undefined);
+    // A card's cache-only read that found nothing: not the deployment's copy (it may be older than what the pages show).
+    if (isNotCached(error)) throw error;
     console.warn(`${code}: no published ${kind}, using the deployment's own:`, error);
     return undefined;
   }

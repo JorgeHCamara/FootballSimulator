@@ -151,7 +151,8 @@ async function step(name, fn) {
       assert.match(await meta('meta[property="og:title"]'), /^My .+ prediction/);
       assert.ok((await meta('meta[property="og:image"]')).includes("/share/") && (await meta('meta[property="og:image"]')).includes("opengraph-image"));
       assert.equal(await meta('meta[name="twitter:card"]'), "summary_large_image");
-      assert.ok((await meta('meta[name="twitter:image"]')).includes("twitter-image"));
+      // One address per card: X shows the same one (src/app/[locale]/[league]/share/[code]/opengraph-image.tsx).
+      assert.equal(await meta('meta[name="twitter:image"]'), await meta('meta[property="og:image"]'));
       assert.match(await meta('meta[name="robots"]'), /noindex/);
       // "Make your own prediction": the league page; "Start from this prediction": loads it there.
       assert.equal(await other.locator('[data-testid="make-own"]').getAttribute("href"), leaguePath);
@@ -283,6 +284,7 @@ async function step(name, fn) {
       };
       const card = await png(`${new URL(shareUrl).pathname}/opengraph-image`);
       assert.deepEqual([card.width, card.height], [1200, 630]);
+      // An old twitter-image link: sent to the same card.
       assert.deepEqual(await png(`${new URL(shareUrl).pathname}/twitter-image`).then((c) => [c.width, c.height]), [1200, 630]);
       // Other leagues and languages, from their own Share menus.
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
