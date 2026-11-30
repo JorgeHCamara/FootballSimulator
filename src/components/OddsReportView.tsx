@@ -10,7 +10,7 @@ import { clubGames, latestReportPath, moversCardSections, reportPath, resultOfRo
 import { dateLocale, reportText, type Translate } from "../lib/oddsText.ts";
 import { HREFLANG, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
-import { Icon } from "./Icon.tsx";
+import { Icon, ICON_SPRITE_URL, type IconName } from "./Icon.tsx";
 import { JsonLd } from "./JsonLd.tsx";
 import { RaceChart } from "./RaceChart.tsx";
 import { ShareCardBlock } from "./ShareCardBlock.tsx";
@@ -19,6 +19,22 @@ import { TeamBadge } from "./TeamBadge.tsx";
 import { zoneHex } from "./zones.ts";
 
 const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900";
+
+/*
+ * The report's table and movers repeat a handful of elements per club and
+ * category (a few hundred on a page), each written twice: in the page's HTML
+ * and in its RSC data. So they carry one short class each (the odds-* classes
+ * in src/app/globals.css, the same utilities as before), and their arrows are
+ * the sprite's icons sized by those classes: the same page, lighter to store
+ * and to send.
+ */
+
+/** A small Lucide arrow (Icon's, without its size attributes): `size` is the odds-arrow-* class that sets its size and stroke. */
+const Arrow = ({ name, size }: { name: IconName; size: 11 | 12 | 14 }) => (
+  <svg viewBox="0 0 24 24" aria-hidden data-icon={name} className={`icon odds-arrow-${size}`}>
+    <use href={`${ICON_SPRITE_URL}#${name}`} />
+  </svg>
+);
 
 /** One league's "what changed" report for a round: movers, every club's chances, the round's key game, the race so far. */
 export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport; locale: string }) {
@@ -81,15 +97,14 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
   const keyLead = key ? t("resultLead", { home: name(key.fixture.homeId), away: name(key.fixture.awayId), score: keyScore }) : "";
   const summary = [leaderSentence, keyLead].filter(Boolean).join(" ");
 
-  const delta = (c: Change | undefined, category: Category, size: "sm" | "xs" = "xs") => {
+  const delta = (c: Change | undefined, category: Category) => {
     if (c?.delta === undefined) return null;
-    const text = size === "sm" ? "text-sm" : "text-xs";
-    if (c.delta === 0) return <span className={`${text} tabular-nums text-zinc-400`}>±0</span>;
+    if (c.delta === 0) return <span className="odds-even">±0</span>;
     // Up is good, except for relegation.
     const good = category.kind === "relegation" ? c.delta < 0 : c.delta > 0;
     return (
-      <span className={`inline-flex items-center gap-0.5 ${text} font-semibold tabular-nums ${good ? "text-pitch-700 dark:text-pitch-300" : "text-red-600 dark:text-red-400"}`}>
-        <Icon name={c.delta > 0 ? "trending-up" : "trending-down"} size={size === "sm" ? 14 : 12} strokeWidth={2.5} />
+      <span className={good ? "odds-good" : "odds-bad"}>
+        <Arrow name={c.delta > 0 ? "trending-up" : "trending-down"} size={12} />
         {t("deltaPoints", { sign: c.delta > 0 ? "+" : "−", n: Math.abs(c.delta) })}
       </span>
     );
@@ -217,7 +232,7 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
                 const list = (changes: Change[], dir: "up" | "down") => (
                   <div className="min-w-0">
                     <p className="mb-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-500">
-                      <Icon name={dir === "up" ? "trending-up" : "trending-down"} size={14} />
+                      <Arrow name={dir === "up" ? "trending-up" : "trending-down"} size={14} />
                       {t(dir)}
                     </p>
                     {changes.length ? (
@@ -225,14 +240,14 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
                         {changes.map((c) => {
                           const team = teams.get(c.teamId);
                           return (
-                            <li key={c.teamId} className="flex items-center gap-2 text-sm" data-testid="odds-mover">
+                            <li key={c.teamId} className="odds-mover" data-testid="odds-mover">
                               {team && <TeamBadge team={team} size={18} />}
-                              <span className="min-w-0 flex-1 truncate font-medium">{clubLink(c.teamId)}</span>
+                              <span className="odds-mover-club">{clubLink(c.teamId)}</span>
                               <span className="shrink-0 text-right">
-                                <span className="flex items-center justify-end gap-0.5 text-xs tabular-nums text-zinc-500">
+                                <span className="odds-from">
                                   {pct(c.before ?? 0)}
-                                  <Icon name="arrow-right" size={11} className="shrink-0" />
-                                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">{pct(c.now)}</span>
+                                  <Arrow name="arrow-right" size={11} />
+                                  <span className="odds-to">{pct(c.now)}</span>
                                 </span>
                                 {delta(c, m.category)}
                               </span>
@@ -359,8 +374,8 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
               {report.rows.map((row) => {
                 const team = teams.get(row.teamId);
                 return (
-                  <tr key={row.teamId} className="border-t border-zinc-200/70 dark:border-zinc-800" data-testid="odds-row">
-                    <td className="py-2 pl-3 font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">{row.position}</td>
+                  <tr key={row.teamId} className="row-line" data-testid="odds-row">
+                    <td className="standings-place">{row.position}</td>
                     <td className="py-2 pl-1">
                       <span className="flex min-w-0 items-center gap-2">
                         {team && <TeamBadge team={team} size={18} />}
@@ -370,12 +385,12 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
                         </span>
                       </span>
                     </td>
-                    <td className="hidden py-2 text-right font-semibold tabular-nums sm:table-cell">{row.points}</td>
+                    <td className="odds-points">{row.points}</td>
                     {report.categories.map((c) => {
                       const v = row.values[c.kind]!;
                       return (
-                        <td key={c.kind} className="py-2 pr-2 text-right align-top sm:pr-3">
-                          <span className="block font-semibold tabular-nums">{pct(v.now)}</span>
+                        <td key={c.kind} className="odds-cell">
+                          <span className="odds-now">{pct(v.now)}</span>
                           {delta(v, c)}
                         </td>
                       );
@@ -402,7 +417,7 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
                 <IntentLink
                   href={reportPath(league, s.round)}
                   aria-current={current ? "page" : undefined}
-                  className={`flex flex-col rounded-lg border px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 ${current ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/30" : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}`}
+                  className={current ? "odds-round odds-round-current" : "odds-round"}
                 >
                   <span className="font-semibold">{t("round", { n: s.round })}</span>
                   <span className="text-xs text-zinc-500">{day}</span>
