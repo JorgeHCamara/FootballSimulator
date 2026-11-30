@@ -166,9 +166,9 @@ function checkInvariants(url, view, { indexable }) {
         const view = await readPage(page);
         await phonePage.goto(url);
         view.phoneText = (await phonePage.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").trim();
-        // A match far from today is noindex by design (inIndexWindow); every other page is indexable. The site's
-        // own pages (about, privacy, contact) are only compared, not checked.
-        if (!SITE_PAGES.includes(kind)) checkInvariants(url, view, { indexable: !kind.startsWith("match") });
+        // A match far from today and a club's chance page are noindex by design (src/lib/indexPolicy.ts); every
+        // other page is indexable. The site's own pages (about, privacy, contact) are only compared, not checked.
+        if (!SITE_PAGES.includes(kind)) checkInvariants(url, view, { indexable: !kind.startsWith("match") && kind !== "clubChance" });
         // Hydrated: no error, no message a client component lacks.
         await live.goto(url);
         await live.waitForLoadState("networkidle");
