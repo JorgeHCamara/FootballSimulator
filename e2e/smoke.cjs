@@ -2964,7 +2964,7 @@ async function step(name, fn) {
       assert.ok(Object.values(before).every((n) => n > 0));
       assert.deepEqual([before.FAC, before.EFC], [123, 93], "the FA Cup's 123 games (40 first-round ties to the final), the EFL Cup's 93 (two-legged semi-finals)");
       // The cups' tabs beside the leagues': the FA Cup's first round, its clubs tagged by division (non-league sides "NL"), every game with a dice; no "simulated draw" wording for the world's own draw.
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two", "FA Cup", "EFL Cup"]);
       await p.locator('[data-testid="world-tabs"] [data-league="FAC"]').click();
       const cup = p.getByTestId("world-cup");
       await cup.waitFor();
@@ -3251,7 +3251,7 @@ async function step(name, fn) {
       const picker = p.getByTestId("world-season-country");
       assert.equal(await picker.inputValue(), "ESP");
       assert.deepEqual(await picker.locator("option").allInnerTexts(), ["England", "Spain"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["La Liga", "Segunda División"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["La Liga", "Segunda División", "Copa del Rey"]);
       assert.equal(await p.locator('[data-testid="world-tabs"] [aria-selected="true"]').getAttribute("data-league"), "SD");
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 22);
       // The games left: the club's country open, England closed until it's opened, in the tables or by its row.
@@ -3259,7 +3259,7 @@ async function step(name, fn) {
       assert.deepEqual(await openOf(), [["ENG", "false"], ["ESP", "true"]]);
       await picker.selectOption("ENG");
       assert.deepEqual(await openOf(), [["ENG", "true"], ["ESP", "true"]], "opened in the tables: open in the games left too");
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two", "FA Cup", "EFL Cup"]);
       const espRow = p.locator('[data-testid="world-left-country"][data-country="ESP"] [data-testid="world-left-toggle"]');
       await espRow.click();
       assert.equal(await espRow.getAttribute("aria-expanded"), "false");
@@ -3373,7 +3373,7 @@ async function step(name, fn) {
       await world.waitFor();
       const year = Number(await world.getAttribute("data-year"));
       assert.deepEqual(await p.getByTestId("world-season-country").locator("option").allInnerTexts(), ["Germany"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Bundesliga", "2. Bundesliga"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]);
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 18);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["BL1", "BL2", "DFB"]);
@@ -3440,7 +3440,7 @@ async function step(name, fn) {
       await world.waitFor();
       const year = Number(await world.getAttribute("data-year"));
       assert.deepEqual(await p.getByTestId("world-season-country").locator("option").allInnerTexts(), ["Italy"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Serie A", "Serie B"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Serie A", "Serie B", "Coppa Italia"]);
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 20);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["SA", "SB", "CIT"]);
@@ -3589,7 +3589,7 @@ async function step(name, fn) {
       await p.getByTestId("world-create").click();
       await p.getByTestId("world").waitFor();
       const year = Number(await p.getByTestId("world").getAttribute("data-year"));
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Liga Profesional", "Primera Nacional"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Liga Profesional", "Primera Nacional", "Copa Argentina"]);
       assert.equal(await p.getByTestId("world-season-select").locator("option").first().innerText(), `${year} (this season)`, "a calendar-year season");
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["ARG", "PN", "CAR"]);
