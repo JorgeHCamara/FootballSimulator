@@ -54,7 +54,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
       bar: row.chance ? Math.max(2, Math.round(row.chance * 100)) : 0,
       ...(stripe(row.zone) ? { stripe: stripe(row.zone) } : {}),
     })),
-    ...(tab.sim ? { sim: tab.sim } : {}),
+    ...(tab.sim ? { sim: true as const } : {}),
   }));
 
   const labels: HeroLabels = {
@@ -85,7 +85,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
   return (
     <section className="grid items-center gap-6 pt-2 lg:grid-cols-[1fr_1.18fr] lg:gap-9 lg:pt-4" data-testid="home-hero">
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.04em] sm:text-[12.5px] sm:tracking-[0.06em] text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300" data-testid="hero-badge">
+        <p className="hero-badge" data-testid="hero-badge">
           <span className="home-pulse h-[7px] w-[7px] rounded-full bg-pitch-500 shadow-[0_0_0_3px_rgba(22,163,74,0.25)]" aria-hidden />
           {t("trustUpdated")}
         </p>
@@ -102,9 +102,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
               key={link.testId}
               href={link.href}
               className={
-                link.kind === "primary"
-                  ? "flex h-[52px] items-center justify-center gap-2 rounded-xl bg-pitch-600 px-[22px] text-base font-bold text-white shadow-[0_8px_20px_-8px_rgba(21,128,61,0.7)] transition hover:bg-pitch-800"
-                  : "flex h-[52px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-[22px] text-base font-bold text-slate-900 transition hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                link.kind === "primary" ? "hero-cta hero-cta-main" : "hero-cta hero-cta-alt"
               }
               data-testid={link.testId}
             >

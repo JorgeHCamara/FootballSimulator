@@ -3948,6 +3948,9 @@ async function step(name, fn) {
       // Phones: three games, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
       await phone.goto(`${BASE_URL}/en`);
+      // The odds cards, game modes and competitions are drawn once the page has loaded (they're below the fold).
+      await phone.locator('[data-testid="odds-card"]').first().waitFor();
+      await phone.getByTestId("region").first().waitFor();
       assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), 3);
       assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 4);
       assert.deepEqual(await phone.getByTestId("region").evaluateAll((els) => els.map((e) => e.open)), [true, false, false, false, false]);

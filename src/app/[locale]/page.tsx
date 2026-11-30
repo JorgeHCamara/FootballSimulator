@@ -17,24 +17,21 @@ import { firstNextUp, heroLeagues, heroTab, loadLeague, loadOddsCards, moverRows
 import { loadReport } from "../../lib/oddsPage.ts";
 import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
-import { pageClock } from "../../lib/sharedOutlook.ts";
+import { untracked } from "../../lib/untrackedRead.ts";
 
 /**
  * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
  * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão)
- * and "Latest odds" eight leagues' latest reports, all as their own pages read
- * them, so the page carries those leagues' tags (src/lib/sharedOutlook.ts,
- * src/lib/oddsPage.ts) and is rebuilt when their results change
- * (/api/revalidate/leagues) or a new round's snapshots are published. Nothing
- * else on it moves with time (the quiz card doesn't read today's quiz, which
- * would make the page change daily), so its own clock is only the safety net every page
- * of the league has (six hours; the league's data is kept an hour without the
- * route, and the page with it: leagueDataKeepSeconds). Its own literal is the longest it may go (Next only takes a literal here): what it
- * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
- * league's data and the outlook marker are kept that long, and a page follows the
- * shortest-lived entry it reads).
+ * and "Latest odds" eight leagues' latest reports, the same cached entries
+ * their own pages read, but untracked (src/lib/untrackedRead.ts): the page
+ * carries none of their tags, so a new result or a new round's snapshots in
+ * any of those leagues doesn't rewrite it (in three languages). It's rebuilt
+ * on its own clock instead, every 30 minutes, from whatever those entries hold
+ * then: its live tables, games and odds are at most 30 minutes behind the
+ * leagues' own pages. Nothing else on it moves with time (the quiz card
+ * doesn't read today's quiz).
  */
-export const revalidate = 86400;
+export const revalidate = 1800;
 /** Room for the featured league's outlook on a cold server (shared with its league and club pages). */
 export const maxDuration = 60;
 
@@ -43,8 +40,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // Not a language (/favicon.ico, /wp-login.php…): a 404 before anything is read (src/lib/localeGuard.ts).
   requireLocale(locale);
   setRequestLocale(locale);
-  // The safety net whatever its leagues' data does (a render that loads none reads no other entry): see pageClock.
-  await pageClock("home");
   const lang = locale as SiteLocale;
   const t = await getTranslations("Home");
   const meta = await getTranslations("Metadata");
@@ -52,8 +47,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   // The hero's leagues (each once per render, shared with "Next up"), the featured league's latest report and the odds cards.
   const featured = featuredLeague(lang);
-  const loads = await Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code)));
-  const [report, oddsCards] = await Promise.all([loadReport(featured.slug).catch(() => undefined), loadOddsCards()]);
+  // Untracked: the page keeps its 30-minute clock, not the leagues' tags (see above).
+  const [loads, report, oddsCards] = await untracked(() =>
+    Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadReport(featured.slug).catch(() => undefined), loadOddsCards()]),
+  );
   const tabs = loads.map((load) => heroTab(load));
   const next = firstNextUp(loads);
   const movers = report?.latest ? moverRows(report.report) : [];

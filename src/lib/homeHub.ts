@@ -288,3 +288,6 @@ export function chipCompetitions(locale: SiteLocale): CompetitionConfig[] {
   const codes = [FEATURED_LEAGUE[locale], ...HOME_LEAGUES, "UCL", "ARG"];
   return [...new Set(codes)].flatMap((code) => COMPETITIONS.filter((c) => c.code === code));
 }
+
+/** A club as the home page's compact lists draw it (src/components/HomeLists.tsx): [id, short name, code, crest]. */
+export const clubTuple = (team: Pick<Team, "id" | "shortName" | "tla" | "crest">): readonly [number, string, string, string] => [team.id, team.shortName, team.tla, team.crest ?? ""];

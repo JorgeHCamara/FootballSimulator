@@ -23,8 +23,13 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * The chance pages' were raised on 2026-11-30 for the new site-wide header (competitions search, nav pills),
  * footer (main competitions by region, every competition) and phones' tab bar: about 3 KB of HTML and 0.5 KB
  * of RSC on every page (drawn from compact lists and short classes), which these smallest pages had no room for.
+ * The home page (the Matchday Hub, rebuilt every 30 minutes in three languages) came to 224-227 KB of HTML and
+ * 95-96 KB of RSC; slimmed on 2026-11-30 (its rows drawn from compact lists, the sections below the fold drawn
+ * once the page has loaded, the simulator's data fetched on the first press) to 117-119 / 51-52. Its budget is
+ * the target it was slimmed to: 120 KB of HTML, and RSC cut in proportion.
  */
 const BUDGETS = {
+  home: { path: "/", rsc: 56_000, html: 120_000 },
   league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
   club: { path: "club", rsc: 72_000, html: 173_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },

@@ -33,8 +33,11 @@ export interface HeroTabData {
   rows: HeroRow[];
   /** The league's page, without the locale. */
   href: string;
-  /** What "Simulate rest of season" plays (none: the season is over, or the league page has to do it). */
-  sim?: SimPack;
+  /**
+   * Whether "Simulate rest of season" can play it (none: the season is over, or the league page has to do it).
+   * What it plays (a SimPack) is fetched on the first press, from /api/home-sim/{code}: it isn't in the page.
+   */
+  sim?: true;
 }
 
 export interface HeroLabels {
@@ -76,6 +79,8 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
   const [selected, setSelected] = useState(0);
   const [results, setResults] = useState<Record<string, { rows: SimRow[]; run: number }>>({});
   const [loading, setLoading] = useState(false);
+  /** Each league's SimPack, once fetched (null: the route had none). */
+  const packs = useRef<Record<string, SimPack | null>>({});
   const [announcement, setAnnouncement] = useState("");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tab = tabs[selected]!;
@@ -97,10 +102,18 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
     if (!tab.sim || loading) return;
     setLoading(true);
     try {
-      // The engine only now: nothing of it loads with the page.
-      const [{ playRest }, { createRng, randomSeed }] = await Promise.all([import("../lib/homeSim.ts"), import("../engine/rng.ts")]);
-      const rows = playRest(tab.sim, createRng(randomSeed()));
-      setResults((r) => ({ ...r, [tab.code]: { rows, run: (r[tab.code]?.run ?? 0) + 1 } }));
+      // The engine and the league's pack only now: nothing of either loads with the page. A pack the route didn't
+      // give (offline, an error) isn't kept: the next press asks again.
+      const code = tab.code;
+      const fetchPack = () =>
+        fetch(`/api/home-sim/${code}`)
+          .then((r) => (r.ok ? (r.json() as Promise<SimPack | null>) : undefined))
+          .catch(() => undefined);
+      const [{ playRest }, { createRng, randomSeed }, pack] = await Promise.all([import("../lib/homeSim.ts"), import("../engine/rng.ts"), code in packs.current ? packs.current[code] : fetchPack()]);
+      if (pack !== undefined) packs.current[code] = pack;
+      if (!pack) return;
+      const rows = playRest(pack, createRng(randomSeed()));
+      setResults((r) => ({ ...r, [code]: { rows, run: (r[code]?.run ?? 0) + 1 } }));
       setAnnouncement(labels.announce.replace("{club}", rows[0]!.name));
     } finally {
       setLoading(false);

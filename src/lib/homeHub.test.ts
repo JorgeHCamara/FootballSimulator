@@ -25,6 +25,7 @@ import {
   simPack,
   type LeagueLoad,
 } from "./homeHub.ts";
+import { cardSearch, foldText, searchExtra } from "./competitionSearch.ts";
 import { finalTable, packFixtures, packModel, playRest, simOrder, type SimPack } from "./homeSim.ts";
 import type { LeagueData } from "./leagueData.ts";
 import type { OddsReport } from "./oddsReports.ts";
@@ -291,6 +292,19 @@ describe("home hub: every competition", () => {
     assert.ok(matchesQuery(text("PL"), ""), "an empty filter shows everything");
     const hits = COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "bundesliga")).map((c) => c.code);
     assert.deepEqual(hits.sort(), ["ABL", "BL1", "BL2"]);
+  });
+
+  it("a card's search text, put back together in the browser from its names and the other words, is searchText's", () => {
+    const words = (text: string) => text.split(" ").sort();
+    for (const locale of ["en", "pt", "es"] as const) {
+      for (const c of COMPETITIONS) {
+        const extra = searchExtra(c, locale);
+        assert.deepEqual(words(cardSearch(c.name, c.simulatorName[locale], extra)), words(searchText(c, locale)), `${c.code} ${locale}`);
+        // Only what the two names don't already say.
+        for (const w of extra.split(" ").filter(Boolean)) assert.ok(!foldText(`${c.name} ${c.simulatorName[locale]}`).split(/\s+/).includes(w), `${c.code} ${locale}: ${w}`);
+      }
+    }
+    assert.equal(searchExtra(COMPETITIONS.find((c) => c.code === "PL")!, "en"), "", "the Premier League: its names say it all");
   });
 
   it("the chips: the featured league first, the home page's leagues, the Champions League and the Liga Profesional, once each", () => {

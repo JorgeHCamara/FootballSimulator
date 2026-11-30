@@ -91,6 +91,69 @@ body {
       transform: rotate(-45deg);
     }
   }
+  /* An FAQ's question (src/components/Faq.tsx): the <details>, its summary, the plus that turns, the answer. */
+  .faq-item {
+    @apply px-4 py-3.5 md:px-[18px] md:py-4;
+  }
+  .faq-q {
+    @apply flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden;
+  }
+  .faq-icon {
+    @apply shrink-0 text-slate-500 transition group-open:rotate-45;
+  }
+  .faq-a {
+    @apply mt-2 text-sm leading-relaxed text-slate-700 dark:text-zinc-400;
+  }
+  /* A home section's heading (with .hub-h2's size) and the hero's badge and two buttons (HomeHero). */
+  .hub-head {
+    @apply font-display font-extrabold text-slate-900 dark:text-white;
+  }
+  .hero-badge {
+    @apply inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.04em] sm:text-[12.5px] sm:tracking-[0.06em] text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300;
+  }
+  .hero-cta {
+    @apply flex h-[52px] items-center justify-center gap-2 rounded-xl px-[22px] text-base font-bold transition;
+  }
+  .hero-cta-main {
+    @apply bg-pitch-600 text-white shadow-[0_8px_20px_-8px_rgba(21,128,61,0.7)] hover:bg-pitch-800;
+  }
+  .hero-cta-alt {
+    @apply border border-slate-300 bg-white text-slate-900 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white;
+  }
+  /* A home section's link beside its heading ("All match previews", "All 37 reports", "About FootSimu"). */
+  .hub-more {
+    @apply ml-auto flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-pitch-600 hover:underline dark:text-green-400;
+  }
+  /* The home page's competitions: a region's tab (CompetitionBrowser), the one shown and the others. */
+  .region-tab {
+    @apply h-9 rounded-full border px-3.5 text-sm font-semibold transition;
+  }
+  .region-tab-on {
+    @apply border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900;
+  }
+  .region-tab-off {
+    @apply border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300;
+  }
+  /* "How the simulator works": a feature's card and its icon (HomeHowCards). */
+  .how-card {
+    @apply w-[78%] shrink-0 snap-start rounded-[14px] border border-slate-200 bg-white p-4 md:w-auto md:p-5 dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  .how-icon {
+    @apply mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-green-100 text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300;
+  }
+  /* The home page's biggest movers: a row, and its change's chip (good news for the club, or not). */
+  .mover-row {
+    @apply flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm dark:border-zinc-800;
+  }
+  .mover-chip {
+    @apply shrink-0 rounded-[7px] px-2 py-0.5 text-[13px] font-extrabold tabular-nums;
+  }
+  .mover-good {
+    @apply bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200;
+  }
+  .mover-bad {
+    @apply bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-200;
+  }
   /* The odds cards (HomeLatestOdds). */
   .odds-card {
     @apply flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-3 transition hover:border-pitch-500 md:px-4 md:py-3.5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
@@ -698,15 +761,27 @@ html[data-world-playing] .world-hero .world-hero-extra {
 }
 
 /* The mobile tab bar sits over the bottom of the page: the footer keeps clear of it (and of the home indicator). */
+/*
+ * Room for a bottom anchor ad (none today: the site adds no ad slots while
+ * AdSense reviews it). --ad-anchor is the height an anchor ad takes at the
+ * window's bottom, 0 until one is turned on; whatever turns one on sets it
+ * (e.g. on <html>, to the ad's height). The phones' tab bar then sits just
+ * above the ad instead of under or over it, and the footer's clearance
+ * grows by as much, so the page's end still clears both.
+ */
+:root {
+  --ad-anchor: 0px;
+}
 .tabbar-safe {
+  bottom: var(--ad-anchor);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar-clearance {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom) + var(--ad-anchor));
 }
 @media (min-width: 768px) {
   .tabbar-clearance {
-    padding-bottom: 2.5rem;
+    padding-bottom: calc(2.5rem + var(--ad-anchor));
   }
 }
 
