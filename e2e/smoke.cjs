@@ -2634,10 +2634,16 @@ async function step(name, fn) {
       const clubFaq = (await jsonLd()).find((d) => d["@type"] === "FAQPage");
       assert.match(clubFaq.mainEntity[0].name, /^Will .+ be relegated\?$/);
       assert.equal((await jsonLd()).find((d) => d["@type"] === "BreadcrumbList").itemListElement.length, 4);
-      const pct = value.startsWith("<") ? 0.5 : value.startsWith(">") ? 99.5 : Number.parseInt(value, 10);
-      assert.equal(await noindex(), !(pct >= 1 && pct <= 99), "indexed while open");
-      // The club page links to its chance pages.
+      // Out of search, open or settled (src/lib/indexPolicy.ts), in every language; the page still works for visitors.
+      const robots = async () => p.locator('meta[name="robots"]').getAttribute("content");
+      assert.equal(await robots(), "noindex, follow", "en: a club chance page is noindex, follow");
+      for (const locale of ["pt", "es"]) {
+        assert.equal((await p.goto(`${BASE_URL}/${locale}${clubPath.slice(3)}`)).status(), 200);
+        assert.equal(await robots(), "noindex, follow", `${locale}: a club chance page is noindex, follow`);
+      }
+      // The club page links to its chance pages, and stays indexable.
       await p.goto(`${BASE_URL}${club}`);
+      assert.equal(await noindex(), false, "the club page is indexable");
       assert.deepEqual(await p.locator('[data-testid="club-chance-links"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href"))), [`${club}/chances/title`, `${club}/chances/relegation`]);
       // Settled: the title favourite's relegation (0%) stays out of search results, but the page works.
       await p.goto(`${BASE_URL}/en/premier-league/chances/title`);
@@ -2661,11 +2667,11 @@ async function step(name, fn) {
       for (const path of ["/en/premier-league/chances/promotion", "/en/premier-league/chances/europe", "/en/champions-league/chances/title", `${club}/chances/promotion`, "/en/premier-league/team/no-such-club/chances/title"]) {
         assert.equal((await p.request.get(`${BASE_URL}${path}`)).status(), 404, path);
       }
-      // The sitemap: the league's pages, and clubs' while open.
+      // The sitemap: the league's pages and the club pages, no club's chance page.
       const sitemap = await fullSitemap(BASE_URL);
       assert.match(sitemap, /footsimu\.com\/en\/premier-league\/chances\/title</);
-      assert.match(sitemap, /footsimu\.com\/es\/premier-league\/team\/[a-z0-9-]+\/chances\/relegation</);
-      assert.ok(!sitemap.includes(`footsimu.com${favourite}/chances/relegation<`), "a settled club page isn't listed");
+      assert.ok(sitemap.includes(`footsimu.com${club}<`), "the club page is listed");
+      assert.doesNotMatch(sitemap, /\/team\/[^<\/]+\/chances\//, "no club chance page is listed");
       await p.close();
       // Phones: the club page fits.
       const phone = await (await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true })).newPage();

@@ -434,6 +434,67 @@ body {
   .select-option {
     @apply bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100;
   }
+  /* The odds reports (src/components/OddsReportView.tsx): a cell, a change and a mover, on every club of every category. */
+  .odds-cell {
+    @apply py-2 pr-2 text-right align-top sm:pr-3;
+  }
+  .odds-now {
+    @apply block font-semibold tabular-nums;
+  }
+  .odds-points {
+    @apply hidden py-2 text-right font-semibold tabular-nums sm:table-cell;
+  }
+  .odds-even {
+    @apply text-xs tabular-nums text-zinc-400;
+  }
+  /* A change for the better or the worse (up, except for relegation). */
+  .odds-good,
+  .odds-bad {
+    @apply inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums;
+  }
+  /* (The report's own classes also named dark:text-pitch-300, a shade the theme doesn't define: it never set a colour, so it isn't here.) */
+  .odds-good {
+    @apply text-pitch-700;
+  }
+  .odds-bad {
+    @apply text-red-600 dark:text-red-400;
+  }
+  .odds-mover {
+    @apply flex items-center gap-2 text-sm;
+  }
+  .odds-mover-club {
+    @apply min-w-0 flex-1 truncate font-medium;
+  }
+  .odds-from {
+    @apply flex items-center justify-end gap-0.5 text-xs tabular-nums text-zinc-500;
+  }
+  .odds-to {
+    @apply font-semibold text-zinc-800 dark:text-zinc-200;
+  }
+  /* Its arrows: what <Icon size strokeWidth> set as attributes. */
+  .odds-arrow-11 {
+    width: 11px;
+    height: 11px;
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+  .odds-arrow-12 {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.5;
+  }
+  .odds-arrow-14 {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+  }
+  /* The report's rounds; the one shown is marked (its colours after the others', and :hover still wins). */
+  .odds-round {
+    @apply flex flex-col rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+  }
+  .odds-round-current {
+    @apply border-pitch-600 bg-pitch-50 dark:bg-pitch-900/30;
+  }
   /* A 16px flag from the sprite (FooterFlag): what <Flag width={16}> sets inline. */
   .flag-16 {
     border-radius: 1.6px;

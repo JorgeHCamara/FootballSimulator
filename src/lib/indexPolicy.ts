@@ -40,3 +40,13 @@ export const inIndexWindow = (utcDate: string, now = Date.now()) => {
   const time = Date.parse(utcDate);
   return time >= now - INDEX_PAST_DAYS * DAY && time <= now + INDEX_NEXT_DAYS * DAY;
 };
+
+/**
+ * A club's chance pages (/{league}/team/{club}/chances/{outcome}): out of
+ * search. Short and templated, they mostly repeat the club page, so they read
+ * as near-duplicate, low-value content (AdSense review, Nov 2026). They still
+ * load for visitors and stay linked from the club and league chance pages,
+ * but say `noindex, follow` in every language and aren't in the sitemap. A
+ * league's chance pages (/{league}/chances/{outcome}) stay indexable.
+ */
+export const CLUB_CHANCE_PAGES_INDEXED = false;
