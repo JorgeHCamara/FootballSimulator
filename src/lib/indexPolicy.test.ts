@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SETTLED_MATCH_DAYS } from "./costChoices.ts";
-import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow } from "./indexPolicy.ts";
+import { CLUB_CHANCE_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow } from "./indexPolicy.ts";
 import * as matches from "./matches.ts";
 import { settleTime } from "./settledMatch.ts";
 import { SITEMAP_MAX_AGE_DAYS, SITEMAP_PAST_DAYS } from "./sitemapEntries.ts";
@@ -69,5 +69,11 @@ describe("the sitemap follows the same window", () => {
     for (const day of ["2026-11-18", "2026-11-25", "2026-12-02", "2026-12-03"]) assert.equal(matchOutsideWindow(url(day), now), false, day);
     // Inside the old window (30 back, 14 ahead), outside this one.
     for (const day of ["2026-10-26", "2026-11-16", "2026-11-17", "2026-12-04", "2026-12-09"]) assert.equal(matchOutsideWindow(url(day), now), true, day);
+  });
+});
+
+describe("a club's chance pages: out of search", () => {
+  it("are noindex and out of the sitemap, by one rule (the sitemap's side: facts.test.ts; the pages': e2e)", () => {
+    assert.equal(CLUB_CHANCE_PAGES_INDEXED, false);
   });
 });

@@ -15,8 +15,9 @@ import { historySlugs } from "./winnersData.ts";
  * src/app/sitemaps/sitemap.ts serves each one):
  * - "site": the home page, every competition's page, the site's own pages,
  *   Past Winners, the odds hub, the quiz and My World;
- * - one per league with club pages, by its slug: its club, chance and match
- *   pages and its odds reports.
+ * - one per league with club pages, by its slug: its club and match pages,
+ *   its league chance pages (a club's are out of search: src/lib/indexPolicy.ts)
+ *   and its odds reports.
  *
  * Once in one piece it came to 6.5 MB: built with each deployment, but by
  * every sign never again at run time, where a function's response can't pass
@@ -87,7 +88,7 @@ async function leagueEntries(league: LeagueConfig, now: number): Promise<Metadat
   };
   return [
     ...clubs.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.7 })),
-    // Chance pages: a league's ("/premier-league/chances/title") and a club's ("…/team/arsenal/chances/title").
+    // Chance pages: a league's ("/premier-league/chances/title"); a club's are out of search (src/lib/indexPolicy.ts).
     ...chances.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: path.includes("/team/") ? 0.6 : 0.8 })),
     ...matches.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.6 })),
     ...reports.latest.map((r) => r.path).flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.9 })),
