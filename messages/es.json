@@ -122,7 +122,11 @@
     "showOthers": "Mostrar las otras {count}",
     "regionsLabel": "Regiones",
     "howTitle": "Cómo funciona el simulador",
-    "aboutLink": "Acerca de FootSimu"
+    "aboutLink": "Acerca de FootSimu",
+    "chipsPrev": "Mostrar las competiciones anteriores",
+    "chipsNext": "Mostrar más competiciones",
+    "chipsAll": "Todas",
+    "chipsAllLabel": "Las {count} competiciones: la lista completa"
   },
   "Simulator": {
     "regularSeasonShort": "Regular",
