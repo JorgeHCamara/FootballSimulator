@@ -13,6 +13,7 @@ import { fetchEspnGameState, type EspnGameState } from "./espn.ts";
 import { getLeagueData, getPastSeasonData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { findMatch, slugDate, type MatchRef } from "./matches.ts";
 import { SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
 
 /** Where a game stands when its page is rendered. */
 export type MatchState = "upcoming" | "live" | "played" | "off";
@@ -115,7 +116,7 @@ export async function settledGameState(code: string, slug: string, eventId: numb
     return state;
   };
   try {
-    return await unstable_cache(load, settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: SETTLED_KEEP_SECONDS })();
+    return await unstable_cache(keyedByParts(load), settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: SETTLED_KEEP_SECONDS })();
   } catch (error) {
     // Outside a Next.js server (scripts, tests) there's no data cache: ESPN itself.
     if (noDataCache(error)) return load().catch(() => undefined);
@@ -137,7 +138,7 @@ export async function matchDayClock(code: string, kickoff: string, now = Date.no
   const time = Date.parse(kickoff);
   if (time - MATCH_DAY_BEFORE - net * 1000 > now || now > time + MATCH_DAY_AFTER) return false;
   try {
-    await unstable_cache(async () => code, ["match-day-clock", code], { revalidate: SAFETY_NET_SECONDS })();
+    await unstable_cache(keyedByParts(async () => code), ["match-day-clock", code], { revalidate: SAFETY_NET_SECONDS })();
   } catch (error) {
     if (!noDataCache(error)) throw error;
   }
