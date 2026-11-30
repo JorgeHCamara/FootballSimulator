@@ -14,6 +14,9 @@ export function generateStaticParams() {
   return routing.locales.flatMap((locale) => COMPETITIONS.map((c) => ({ locale, league: c.slug })));
 }
 
+/** Only these: any other address is a 404, not a card drawn for it on request. */
+export const dynamicParams = false;
+
 async function drawImage({ params }: { params: Promise<{ locale: string; league: string }> }) {
   const { locale, league: slug } = await params;
   const league = getLeagueBySlug(slug);

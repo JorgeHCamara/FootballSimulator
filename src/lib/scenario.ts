@@ -207,8 +207,7 @@ export function scenarioSimulation(league: LeagueConfig, data: ScenarioData, pre
 export function scenarioOutcome(league: LeagueConfig, data: ScenarioData, predictions: ResultMap, iterations = SCENARIO_ITERATIONS): ScenarioOutcome | null {
   const simulation = scenarioSimulation(league, data, predictions);
   if (!simulation) return null;
-  const { facts, rows, played, input, offset } = simulation;
-  const { teams } = data;
+  const { input, offset } = simulation;
   const result = runMonteCarlo({ ...input, iterations, seed: SCENARIO_SEED });
   /** Runs a club ends at each place of the whole table. */
   const counts = (id: TeamId) => {
@@ -222,6 +221,33 @@ export function scenarioOutcome(league: LeagueConfig, data: ScenarioData, predic
     for (let p = from; p <= to; p++) n += at(p);
     return n / result.iterations;
   };
+  return outcomeOf(league, data, predictions, simulation, { share, iterations: result.iterations });
+}
+
+/**
+ * The table a shared scenario leads to as it stands, without simulating
+ * anything (what the share card shows: src/app/[locale]/[league]/share/[code]/
+ * opengraph-image.tsx). Its rows carry their zones, not their chances
+ * (`iterations` 0, `chance` 0): the headline is the leader of the predicted
+ * table (the champion once every game is predicted, or a big club going down
+ * then), not the favourite of 10,000 seasons, which only the page works out.
+ */
+export function scenarioTable(league: LeagueConfig, data: ScenarioData, predictions: ResultMap): ScenarioOutcome | null {
+  const simulation = scenarioSimulation(league, data, predictions);
+  return simulation ? outcomeOf(league, data, predictions, simulation, null) : null;
+}
+
+/** The outcome of a scenario's setup, with a run's shares of each place (`run`), or as the table stands (null). */
+function outcomeOf(
+  league: LeagueConfig,
+  data: ScenarioData,
+  predictions: ResultMap,
+  simulation: ScenarioSimulation,
+  run: { share: (id: TeamId, from: number, to: number) => number; iterations: number } | null,
+): ScenarioOutcome {
+  const { facts, rows, played, input } = simulation;
+  const { teams } = data;
+  const share = run?.share;
   const places = facts.places;
   const zoneAt = (position: number) => zoneForPosition({ ...league, zones: [...places] }, position);
   // The champion is highlighted on its own (with its title chance), unless a
@@ -230,25 +256,26 @@ export function scenarioOutcome(league: LeagueConfig, data: ScenarioData, predic
   const championRow = !league.playoff?.title || Boolean(input.classification);
   const scenarioRows: ScenarioRow[] = rows.map((row) => {
     const zone = championRow && row.position === 1 ? { kind: "title" as const, from: 1, to: 1 } : zoneAt(row.position);
-    return { ...row, ...(zone ? { zone, chance: share(row.teamId, zone.from, zone.to) } : {}) };
+    return { ...row, ...(zone ? { zone, ...(share ? { chance: share(row.teamId, zone.from, zone.to) } : {}) } : {}) };
   });
   const effectiveAll = effectiveResults(played, predictions);
   const complete = played.every((f) => effectiveAll[f.id]) && !input.project;
 
   // The headline: a big club going down if the prediction has one, else the
   // champion (the leader once every game is played, else the favourite).
-  const title = (id: TeamId) => share(id, 1, 1);
-  const favourite = complete ? rows[0]!.teamId : [...rows].sort((a, b) => title(b.teamId) - title(a.teamId))[0]!.teamId;
+  // Without a run: the leader, said to be on top until every game is predicted.
+  const title = (id: TeamId) => share?.(id, 1, 1) ?? 0;
+  const favourite = complete || !share ? rows[0]!.teamId : [...rows].sort((a, b) => title(b.teamId) - title(a.teamId))[0]!.teamId;
+  let headline: ScenarioOutcome["headline"] = { kind: championRow && (complete || share) ? "champion" : "top", teamId: favourite, chance: title(favourite) };
   const priors = domesticPriors(league.code, data.seasonYear);
   const relegation = places.find((z) => z.kind === "relegation");
-  let headline: ScenarioOutcome["headline"] = { kind: championRow ? "champion" : "top", teamId: favourite, chance: title(favourite) };
-  if (priors && relegation) {
+  if (priors && relegation && (complete || share)) {
     const strength = (id: TeamId) => (priors[id] ? priors[id]!.attack / priors[id]!.defence : 0);
     const bigClubs = new Set([...teams].sort((a, b) => strength(b.id) - strength(a.id)).slice(0, 6).map((t) => t.id));
     const down = scenarioRows.filter((r) => r.zone?.kind === "relegation" && bigClubs.has(r.teamId)).sort((a, b) => strength(b.teamId) - strength(a.teamId))[0];
-    if (down) headline = { kind: "relegated", teamId: down.teamId, chance: share(down.teamId, relegation.from, relegation.to) };
+    if (down) headline = { kind: "relegated", teamId: down.teamId, chance: share?.(down.teamId, relegation.from, relegation.to) ?? 0 };
   }
-  return { rows: scenarioRows, complete, iterations: result.iterations, headline, places };
+  return { rows: scenarioRows, complete, iterations: run?.iterations ?? 0, headline, places };
 }
 
 /** The zones a league's legend shows, in table order, each once. */

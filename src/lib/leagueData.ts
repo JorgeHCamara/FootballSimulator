@@ -12,7 +12,8 @@ import { firstPartyData } from "./firstParty.ts";
 import { withClubPages } from "./clubs.ts";
 import { ratingXgWeight } from "../engine/ratings.ts";
 import { readXg } from "./xgStore.ts";
-import { espnDataKey } from "./dataCacheKey.ts";
+import { isCacheOnly, isNotCached, refuseWork } from "./cacheOnly.ts";
+import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
 
 export interface LeagueData {
@@ -132,7 +133,7 @@ const PAST_SEASON_KEEP_SECONDS = 86400;
 async function keptEspn(league: LeagueConfig, years: readonly number[] | undefined, keepSeconds: number): Promise<LeagueData> {
   const load = () => loadEspn(league, years);
   try {
-    return await unstable_cache(load, keptLeagueKey(league, years), { tags: [`league:${league.code}`], revalidate: keepSeconds })();
+    return await unstable_cache(keyedByParts(load), keptLeagueKey(league, years), { tags: [`league:${league.code}`], revalidate: keepSeconds })();
   } catch (error) {
     if (noDataCache(error)) return load();
     throw error;
@@ -318,7 +319,7 @@ export async function withRetry<T>(load: () => Promise<T>, delays: readonly numb
     try {
       return await load();
     } catch (error) {
-      if (attempt >= delays.length) throw error;
+      if (attempt >= delays.length || isNotCached(error)) throw error;
       await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
     }
   }
@@ -337,7 +338,7 @@ async function keptEspnGroups(league: LeagueConfig, year: number, init: EspnInit
   const load = () => withRetry(() => loadEspnGroups(league, year, init));
   if (fresh) return load();
   try {
-    return await unstable_cache(load, espnDataKey("espn-groups", league.code, String(year), league), { tags: [`league:${league.code}`], revalidate: leagueDataKeepSeconds() })();
+    return await unstable_cache(keyedByParts(load), espnDataKey("espn-groups", league.code, String(year), league), { tags: [`league:${league.code}`], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {
     if (noDataCache(error)) return load();
     throw error;
@@ -430,6 +431,8 @@ export function getLeagueBase(league: LeagueConfig): Promise<LeagueData> {
 function shared(map: Map<string, Promise<LeagueData>>, league: LeagueConfig, load: () => Promise<LeagueData>): Promise<LeagueData> {
   const pending = map.get(league.code);
   if (pending) return pending;
+  // A card's cache-only read (src/lib/cacheOnly.ts) isn't shared: a page joining it would get its NotCached.
+  if (isCacheOnly()) return load();
   const promise = load();
   map.set(league.code, promise);
   const forget = () => {
@@ -517,6 +520,8 @@ const SOURCE_KEEP_MS = 300_000;
  * a page.
  */
 export function sourceData(league: LeagueConfig, year?: number): Promise<LeagueData | undefined> {
+  // Never for a card's cache-only read (src/lib/cacheOnly.ts): this is a download, and its answer is shared for minutes.
+  refuseWork("season from source");
   const id = `${league.code}:${year ?? "current"}`;
   let promise = sources.get(id);
   if (!promise) {
@@ -542,6 +547,9 @@ export function getPastSeasonData(league: LeagueConfig, year: number): Promise<L
   const key = `${league.code}:${year}`;
   const pending = pastInflight.get(key);
   if (pending) return pending;
+  // A card's cache-only read (src/lib/cacheOnly.ts): the kept season or NotCached, and not shared (a page joining it
+  // would get its NotCached).
+  if (isCacheOnly()) return keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then((data) => ({ ...data, teams: withClubPages(league, data.teams) }));
   const promise = keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then(
     (data) => ({ ...data, teams: withClubPages(league, data.teams) }),
     (error: unknown) => {
@@ -572,6 +580,8 @@ async function loadLeagueData(league: LeagueConfig): Promise<LeagueData> {
       if (failures.length) console.warn(`${league.code}: using ${source.name} after ${failures.join("; ")}`);
       return data;
     } catch (error) {
+      // A card's cache-only read that found nothing: no other source either (src/lib/cacheOnly.ts).
+      if (isNotCached(error)) throw error;
       const reason = error instanceof FootballDataError || error instanceof EspnError ? `HTTP ${error.status}` : String(error);
       failures.push(`${source.name} failed (${reason})`);
     }

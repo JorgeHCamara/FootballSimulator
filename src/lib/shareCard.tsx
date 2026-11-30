@@ -33,7 +33,8 @@ export interface ShareCardText {
   myPrediction: string;
   headline: string;
   badge?: string;
-  basedOn: string;
+  /** "Based on 10,000 simulated seasons": only on a card whose chances were simulated (the share card's aren't: see scenarioTable). */
+  basedOn?: string;
   cta: string;
   columns: { position: string; team: string; points: string };
   zones: Partial<Record<ZoneKind, string>>;
@@ -89,7 +90,7 @@ export async function renderShareCard({
             )}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>
+            {text.basedOn && <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>}
             <div style={{ display: "flex" }}>
               <span style={{ fontSize: 24, fontWeight: 700, padding: "14px 24px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
             </div>
@@ -227,7 +228,7 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>
+            {text.basedOn && <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>}
             <div style={{ display: "flex" }}>
               <span style={{ fontSize: 24, fontWeight: 700, padding: "14px 24px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
             </div>
