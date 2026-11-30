@@ -129,9 +129,11 @@ export default async function PastWinnersPage({ params }: { params: Params }) {
         <Link href={leaguePath} role="tab" aria-selected={false} className={tab(false)} data-testid="view-table">
           {cup ? tc("fixtures") : sim("table")}
         </Link>
-        <Link href={`${leaguePath}#chances`} role="tab" aria-selected={false} className={tab(false)} data-testid="view-chances">
+        {/* A plain link, loaded in full: the browser always keeps its #chances, which a client navigation can drop
+            (a redirected RSC fetch takes the response's address), and the simulator opens that tab from it. */}
+        <a href={`/${locale}${leaguePath}#chances`} role="tab" aria-selected={false} className={tab(false)} data-testid="view-chances">
           {sim("chances")}
-        </Link>
+        </a>
         <span role="tab" aria-selected className={tab(true)} data-testid="past-winners-tab">
           {t("title")}
         </span>
