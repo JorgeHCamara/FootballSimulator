@@ -3,8 +3,10 @@ import type { SiteLocale } from "../config/leagues.ts";
 
 /*
  * The home page's competitions filter (src/components/CompetitionBrowser.tsx):
- * each card carries its search text (worked out on the server), the browser
- * matches what's typed against it. No server code here: it runs in the browser too.
+ * each card's search text (searchText's words: the server sends the ones
+ * beyond its two names, searchExtra, and the browser puts it back together,
+ * cardSearch), the browser matches what's typed against it. No server code
+ * here: it runs in the browser too.
  */
 
 /** Lower case without accents: "Brasileirão" finds "brasileirao". */
@@ -26,3 +28,19 @@ export function matchesQuery(text: string, query: string): boolean {
   return words.every((w) => text.includes(w));
 }
 
+/**
+ * The words of a competition's search text beyond its name and its
+ * simulator's name (what people also call it): all the home page's
+ * competition cards send for it (src/components/CompetitionBrowser.tsx), as
+ * the browser has the two names already (cardSearch).
+ */
+export function searchExtra(c: CompetitionConfig, locale: SiteLocale): string {
+  const named = new Set(foldText(`${c.name} ${c.simulatorName[locale]}`).split(/\s+/));
+  return searchText(c, locale)
+    .split(" ")
+    .filter((w) => !named.has(w))
+    .join(" ");
+}
+
+/** A card's search text from its name, its simulator's name and searchExtra's words: searchText's words (each once). */
+export const cardSearch = (name: string, title: string, extra: string) => [...new Set(foldText(`${name} ${title} ${extra}`).split(/\s+/).filter(Boolean))].join(" ");
