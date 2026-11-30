@@ -91,6 +91,19 @@ body {
       transform: rotate(-45deg);
     }
   }
+  /* An FAQ's question (src/components/Faq.tsx): the <details>, its summary, the plus that turns, the answer. */
+  .faq-item {
+    @apply px-4 py-3.5 md:px-[18px] md:py-4;
+  }
+  .faq-q {
+    @apply flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden;
+  }
+  .faq-icon {
+    @apply shrink-0 text-slate-500 transition group-open:rotate-45;
+  }
+  .faq-a {
+    @apply mt-2 text-sm leading-relaxed text-slate-700 dark:text-zinc-400;
+  }
   /* A home section's heading (with .hub-h2's size) and the hero's badge and two buttons (HomeHero). */
   .hub-head {
     @apply font-display font-extrabold text-slate-900 dark:text-white;
