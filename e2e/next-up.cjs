@@ -32,7 +32,6 @@ const DEVICES = {
 };
 
 const overflowOf = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const pct = (text) => text.split("·").map((x) => Number.parseInt(x, 10));
 
 /** Every row of the round: kick-off, odds, link, Fav chips; the day headings add up to the rows. */
 async function checkRound(p, locale, { cup }) {
@@ -50,10 +49,8 @@ async function checkRound(p, locale, { cup }) {
     assert.match((await row.getByTestId("match-kickoff").innerText()).trim(), /^\d{2}:\d{2}$/);
     const odds = (await row.getByTestId("next-up-odds").innerText()).trim();
     assert.match(odds, /^\d+\s?% · \d+\s?% · \d+\s?%$/, odds);
-    const [h, , a] = pct(odds);
-    const favs = row.getByTestId("next-up-fav");
-    const expected = h >= 55 ? 1 : a >= 40 ? 1 : 0;
-    assert.equal(await favs.count(), expected, `Fav at ${odds}`);
+    // No "Fav" chip beside either club (removed): only the two names.
+    assert.equal(await row.locator(".nu-fav").count(), 0, "no Fav chip");
     const href = await row.locator("a").getAttribute("href");
     if (cup) assert.equal(href, `/${locale}/fa-cup`);
     else assert.match(href, new RegExp(`^/${locale}/${LOCALES[locale].slug}/match/[a-z0-9-]+-vs-[a-z0-9-]+-\\d{4}-\\d{2}-\\d{2}$`));

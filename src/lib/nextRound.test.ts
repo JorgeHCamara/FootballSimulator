@@ -15,9 +15,6 @@ import {
   CUP_SHOWN,
   cupNextRound,
   dayKey,
-  FAV_AWAY,
-  FAV_HOME,
-  favourite,
   groupByDay,
   leagueNextRound,
   roundGameData,
@@ -185,16 +182,7 @@ describe("Next up: a cup's round", () => {
   });
 });
 
-describe("Next up: the Fav chip", () => {
-  it("marks a home side at 55% or more, an away side at 40% or more", () => {
-    assert.equal(FAV_HOME, 0.55);
-    assert.equal(FAV_AWAY, 0.4);
-    assert.equal(favourite({ home: 0.55, away: 0.2 }), "home");
-    assert.equal(favourite({ home: 0.549, away: 0.2 }), undefined);
-    assert.equal(favourite({ home: 0.3, away: 0.4 }), "away");
-    assert.equal(favourite({ home: 0.35, away: 0.399 }), undefined);
-  });
-
+describe("Next up: the chances", () => {
   it("rounds the three chances to whole percentages adding up to 100", () => {
     assert.deepEqual(wholePercents({ home: 0.44, draw: 0.25, away: 0.31 }), [44, 25, 31]);
     assert.deepEqual(wholePercents({ home: 0.444, draw: 0.253, away: 0.303 }), [45, 25, 30], "the largest remainder takes the missing point");

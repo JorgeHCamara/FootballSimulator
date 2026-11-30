@@ -269,9 +269,6 @@ body {
   .nu-vs {
     @apply shrink-0 text-xs font-medium text-slate-500 max-md:hidden dark:text-zinc-400;
   }
-  .nu-fav {
-    @apply shrink-0 rounded-[5px] bg-green-100 px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide text-green-800 dark:bg-green-900/50 dark:text-green-200;
-  }
   .nu-venue {
     @apply flex min-w-0 items-center gap-1 text-xs text-slate-500 md:text-[13px] dark:text-zinc-400;
     grid-area: venue;

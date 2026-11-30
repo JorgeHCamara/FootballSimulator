@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import { getCompetitionBySlug } from "../config/competitions.ts";
-import { favourite, groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
+import { groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
 import type { MoverRowData, MoversView, NextUpView } from "../lib/nextUpView.ts";
 import { unpackCrest } from "../lib/packCrest.ts";
 import { dayHeading, dayRange } from "../lib/roundText.ts";
@@ -201,16 +201,10 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   const [id, kickoff, home, away, venue, pct, href] = game;
   const format = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const [h, d, a] = (pct ?? [0, 0, 0]).map((p) => format.format(p / 100));
-  const fav = pct ? favourite({ home: pct[0] / 100, away: pct[2] / 100 }) : undefined;
-  const club = (c: RoundClub, side: "home" | "away") => (
+  const club = (c: RoundClub) => (
     <span className="nu-club">
       <TeamBadge team={team(c)} size={20} />
       <span className="nu-name">{c[1]}</span>
-      {fav === side && (
-        <span className="nu-fav" title={t("favTitle", { chance: side === "home" ? h! : a! })} data-testid="next-up-fav">
-          {t("fav")}
-        </span>
-      )}
     </span>
   );
   return (
@@ -220,9 +214,9 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
           <LocalKickoff iso={kickoff} locale={dateLocale(locale)} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[id]} />
         </span>
         <span className="nu-teams">
-          {club(home, "home")}
+          {club(home)}
           <span className="nu-vs">{t("vs")}</span>
-          {club(away, "away")}
+          {club(away)}
         </span>
         {venue ? (
           <span className="nu-venue">

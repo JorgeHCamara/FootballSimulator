@@ -1759,8 +1759,6 @@
     "label": "Next up",
     "matches": "{count, plural, one {# match} other {# matches}}",
     "localTimes": "local kickoff times",
-    "fav": "Fav",
-    "favTitle": "Favourite to win: {chance}",
     "vs": "vs",
     "rowAria": "{home} vs {away}: home win {h}, draw {d}, away win {a}",
     "showing": "Showing the next {shown} of {total} matches",
