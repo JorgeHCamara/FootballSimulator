@@ -9,6 +9,12 @@ const { chromium } = require("playwright");
 const { fullSitemap, sitemapPieces } = require("./sitemap.cjs");
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+
+/** The header's Leagues menu at a continent: opens the menu if it's closed, then picks the continent. */
+const openContinent = async (menu, name) => {
+  if (!(await menu.getByRole("button", { name, exact: true }).isVisible())) await menu.getByTestId("menu-leagues-button").click();
+  await menu.getByRole("button", { name, exact: true }).click();
+};
 const LEAGUE = `${BASE_URL}/en/bundesliga`;
 
 async function totalPoints(page) {
@@ -45,10 +51,14 @@ async function step(name, fn) {
     let initialPoints = 0;
     let simulatedOrder = [];
 
-    await step("home page lists the nine featured leagues", async () => {
+    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional, then all of them", async () => {
       await page.goto(`${BASE_URL}/en`);
-      const cards = (await page.locator("main ul").first().locator("li a > span > span:first-child").allInnerTexts()).map((x) => x.trim());
-      assert.deepEqual(cards, ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS"]);
+      const chips = page.getByTestId("home-chips").locator("a");
+      const names = (await chips.allInnerTexts()).map((x) => x.trim());
+      assert.deepEqual(names.slice(0, -1), ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS", "Champions League", "Liga Profesional"]);
+      assert.equal(names.at(-1), "All 49 competitions");
+      assert.equal(await chips.first().getAttribute("href"), "/en/premier-league");
+      assert.equal(await chips.last().getAttribute("href"), "#competitions");
     });
 
     await step("league table renders 18 teams", async () => {
@@ -512,7 +522,7 @@ async function step(name, fn) {
       }
       await p.goto(`${BASE_URL}/pt`);
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "América do Sul" }).click();
+      await openContinent(menu, "América do Sul");
       assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C", "Copa do Brasil"]);
       await p.close();
     });
@@ -573,7 +583,7 @@ async function step(name, fn) {
       const menu = p.locator('[data-testid="league-menu"]');
       for (const [country, flag, leagues] of [["Germany", "de", ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]], ["Italy", "it", ["Serie A", "Serie B", "Coppa Italia"]], ["France", "fr", ["Ligue 1", "Ligue 2", "Coupe de France"]]]) {
         // Countries sit in the Europe panel.
-        await menu.getByRole("button", { name: "Europe" }).click();
+        await openContinent(menu, "Europe");
         await menu.locator(`#menu-${flag}`).waitFor();
         assert.deepEqual((await menu.locator(`#menu-${flag} a`).allInnerTexts()).map((x) => x.trim()), leagues, country);
         await p.keyboard.press("Escape");
@@ -822,7 +832,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="cup-bracket"]').innerText(), /La Cartuja/);
       // Spain's menu: La Liga, Segunda División, Copa del Rey.
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "Europe" }).click();
+      await openContinent(menu, "Europe");
       assert.deepEqual((await menu.locator("#menu-es a").allInnerTexts()).map((x) => x.trim()), ["La Liga", "Segunda División", "Copa del Rey"]);
       await p.close();
     });
@@ -865,7 +875,7 @@ async function step(name, fn) {
       assert.ok(!(await p.locator('[data-testid="simulated-draw-note"]').isVisible()), "no draw in a fixed bracket");
       // Italy's menu: Serie A, Serie B, Coppa Italia.
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "Europe" }).click();
+      await openContinent(menu, "Europe");
       assert.deepEqual((await menu.locator("#menu-it a").allInnerTexts()).map((x) => x.trim()), ["Serie A", "Serie B", "Coppa Italia"]);
       await p.close();
     });
@@ -891,7 +901,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="cup-bracket"]').innerText(), /Olympiastadion Berlin/);
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /DFB-Pokal \d{4}\/\d{2} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "Europe" }).click();
+      await openContinent(menu, "Europe");
       assert.deepEqual((await menu.locator("#menu-de a").allInnerTexts()).map((x) => x.trim()), ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]);
       await p.close();
     });
@@ -917,7 +927,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="cup-bracket"]').innerText(), /Stade de France/);
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /Coupe de France \d{4}\/\d{2} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "Europe" }).click();
+      await openContinent(menu, "Europe");
       assert.deepEqual((await menu.locator("#menu-fr a").allInnerTexts()).map((x) => x.trim()), ["Ligue 1", "Ligue 2", "Coupe de France"]);
       await p.close();
       // PT and ES: the round names.
@@ -952,7 +962,7 @@ async function step(name, fn) {
       assert.deepEqual(r32.flat(), r64Winners, "the round of 32 follows the bracket");
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /Copa Argentina \d{4} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "South America" }).click();
+      await openContinent(menu, "South America");
       assert.deepEqual((await menu.locator("#menu-ar a").allInnerTexts()).map((x) => x.trim()), ["Liga Profesional", "Primera Nacional", "Copa Argentina"]);
       await p.close();
     });
@@ -1266,7 +1276,7 @@ async function step(name, fn) {
       assert.equal(sco.length, 12);
       assert.deepEqual([sco[0], sco[1], sco[2], sco[3], sco[10], sco[11]], ["championsLeague", "championsLeagueQualifying", "europaLeague", "conferenceLeague", "relegationPlayoff", "relegation"]);
       const menu = p.locator('[data-testid="league-menu"]');
-      await menu.getByRole("button", { name: "Europe" }).click();
+      await openContinent(menu, "Europe");
       assert.deepEqual((await menu.locator("#menu-gb-sct a").allInnerTexts()).map((x) => x.trim()), ["Scottish Premiership"]);
       assert.deepEqual((await menu.locator("#menu-tr a").allInnerTexts()).map((x) => x.trim()), ["Süper Lig"]);
       assert.deepEqual((await menu.locator("#menu-be a").allInnerTexts()).map((x) => x.trim()), ["Pro League"]);
@@ -1485,18 +1495,20 @@ async function step(name, fn) {
       await p.close();
     });
 
-    await step("header menu: continents with country columns, UEFA first, no scrollbar", async () => {
+    await step("header menu: the nav pills; Leagues by continent with country columns, UEFA first; Cups; no scrollbar", async () => {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
-      const continents = (await menu.locator(":scope > li > button").allInnerTexts()).map((x) => x.trim());
-      assert.deepEqual(continents, ["Europe", "South America", "North America", "Asia"]);
+      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Latest odds", "My World", "Quiz"]);
       const overflow = await menu.evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.equal(overflow, 0, "no horizontal scroll in the menu");
 
-      await menu.getByRole("button", { name: "Europe" }).hover();
+      // Leagues opens on hover, at the page's continent (Europe on the home page), the continents on its left.
+      await menu.getByTestId("menu-leagues-button").hover();
       const panel = menu.locator('[data-testid="menu-panel"]');
       await panel.waitFor();
+      assert.deepEqual((await panel.getByTestId("menu-continent").allInnerTexts()).map((x) => x.trim()), ["Europe", "South America", "North America", "Asia"]);
+      assert.equal(await panel.getByRole("button", { name: "Europe", exact: true }).getAttribute("aria-pressed"), "true");
       const columns = (await panel.locator("p").allInnerTexts()).map((x) => x.trim().toLowerCase());
       assert.deepEqual(columns, ["uefa", "austria", "belgium", "england", "france", "germany", "greece", "italy", "netherlands", "portugal", "scotland", "spain", "turkey"]);
       assert.deepEqual((await menu.locator("#menu-eu a").allInnerTexts()).map((x) => x.trim()), ["Champions League", "Europa League", "Conference League"]);
@@ -1507,26 +1519,33 @@ async function step(name, fn) {
       assert.ok(box.x >= 0 && box.x + box.width <= 1280, `panel within the viewport: ${box.x}–${box.x + box.width}`);
       await england.getByRole("link", { name: "Championship" }).click();
       await desktop.waitForURL(/\/en\/championship$/);
-      await menu.getByRole("button", { name: "South America" }).click();
+      await openContinent(menu, "South America");
       assert.deepEqual((await menu.locator('[data-testid="menu-panel"] p').allInnerTexts()).map((x) => x.trim().toLowerCase()), ["conmebol", "argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
       // No column (or link) overlaps the next.
       const [conmebol, brazil] = await Promise.all(["#menu-conmebol", "#menu-ar"].map((id) => menu.locator(id).boundingBox()));
       const widest = await menu.locator("#menu-conmebol a").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
       assert.ok(widest <= brazil.x && conmebol.x + conmebol.width <= brazil.x, `columns overlap: ${widest} > ${brazil.x}`);
       assert.deepEqual((await menu.locator("#menu-conmebol a").allInnerTexts()).map((x) => x.trim()), ["Copa Libertadores", "Copa Sudamericana"]);
-      await menu.getByRole("button", { name: "North America" }).click();
+      await openContinent(menu, "North America");
       assert.deepEqual((await menu.locator("#menu-us a").allInnerTexts()).map((x) => x.trim()), ["MLS"]);
       assert.deepEqual((await menu.locator("#menu-mx a").allInnerTexts()).map((x) => x.trim()), ["Liga MX"]);
-      await menu.getByRole("button", { name: "Asia" }).click();
+      await openContinent(menu, "Asia");
       assert.deepEqual((await menu.locator("#menu-sa a").allInnerTexts()).map((x) => x.trim()), ["Saudi Pro League"]);
       assert.deepEqual((await menu.locator("#menu-jp a").allInnerTexts()).map((x) => x.trim()), ["J1 League"]);
+      // Cups: the continental competitions, then every domestic cup with its country's flag.
+      await desktop.keyboard.press("Escape");
+      await menu.getByTestId("menu-cups-button").click();
+      assert.deepEqual((await menu.locator("#cups-eu a").allInnerTexts()).map((x) => x.trim()), ["Champions League", "Europa League", "Conference League"]);
+      assert.deepEqual((await menu.locator("#cups-conmebol a").allInnerTexts()).map((x) => x.trim()), ["Copa Libertadores", "Copa Sudamericana"]);
+      assert.equal(await menu.locator("#cups-domestic a").count(), 8);
       await desktop.close();
 
       const pt = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await pt.goto(`${BASE_URL}/pt`);
       const ptMenu = pt.locator('[data-testid="league-menu"]');
-      assert.deepEqual((await ptMenu.locator(":scope > li > button").allInnerTexts()).map((x) => x.trim()), ["Europa", "América do Sul", "América do Norte", "Ásia"]);
-      await ptMenu.getByRole("button", { name: "Europa" }).click();
+      await ptMenu.getByTestId("menu-leagues-button").click();
+      assert.deepEqual((await ptMenu.getByTestId("menu-continent").allInnerTexts()).map((x) => x.trim()), ["Europa", "América do Sul", "América do Norte", "Ásia"]);
+      await openContinent(ptMenu, "Europa");
       const ptColumns = (await ptMenu.locator('[data-testid="menu-panel"] p').allInnerTexts()).map((x) => x.trim().toLowerCase());
       assert.deepEqual(ptColumns.slice(0, 2), ["uefa", "alemanha"]);
       await pt.close();
@@ -2590,7 +2609,7 @@ async function step(name, fn) {
       assert.deepEqual(faq.mainEntity.map((q) => q.name).slice(1), ["How are these chances worked out?", "How often are they updated?", "Are these bookmakers' odds?"]);
       assert.match(faq.mainEntity[0].name, /^Who will win the Premier League \d{4}/);
       assert.equal(ld.find((d) => d["@type"] === "BreadcrumbList").itemListElement.length, 3);
-      assert.equal(await p.locator("details").count(), 4, "the FAQ on the page");
+      assert.equal(await p.locator("main details").count(), 4, "the FAQ on the page");
       assert.equal(await noindex(), false);
       assert.ok((await p.locator('meta[property="og:image"]').count()) > 0, "a card for link previews");
 
@@ -2661,8 +2680,8 @@ async function step(name, fn) {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en`);
       assert.equal(await p.getByTestId("nav-quiz").getAttribute("href"), "/en/quiz");
-      assert.equal(await p.getByTestId("home-quiz").getAttribute("href"), "/en/quiz");
-      await p.getByTestId("home-quiz").click();
+      assert.equal(await p.getByTestId("home-quiz-cta").getAttribute("href"), "/en/quiz");
+      await p.getByTestId("home-quiz-cta").click();
       await p.waitForURL(/\/en\/quiz$/);
       const quiz = p.getByTestId("quiz");
       assert.equal(await quiz.getAttribute("data-date"), new Date().toISOString().slice(0, 10), "today's set (UTC)");
@@ -2791,11 +2810,11 @@ async function step(name, fn) {
 
     await step("My World: from the home page and the menu (in the sitemap, indexed), set up a world, every league and cup played by its own buttons, the games left in each, End season (promotion and relegation, the cup winners, the review), Start next season, saved on reload, past seasons' tables, results and cups in the season picker, a new world; EN/PT/ES on phones and desktops", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      // Entry points: the home page (by the main features, on the first screen) and the menu; in the sitemap, and indexed.
+      // Entry points: the home page (the hero's button on the first screen, and the game mode's card) and the menu; in the sitemap, and indexed.
       await p.goto(`${BASE_URL}/en`);
-      const card = p.getByTestId("home-my-world");
+      assert.ok((await p.getByTestId("hero-my-world").boundingBox()).y < 900, "on the first screen");
+      const card = p.getByTestId("home-my-world-cta");
       assert.equal(await card.getAttribute("href"), "/en/my-world");
-      assert.ok((await card.boundingBox()).y < 900, "on the first screen");
       assert.equal(await p.getByTestId("nav-my-world").getAttribute("href"), "/en/my-world");
       const sitemap = await fullSitemap(BASE_URL);
       for (const locale of ["en", "pt", "es"]) assert.match(sitemap, new RegExp(`footsimu\\.com/${locale}/my-world<`));
@@ -3656,11 +3675,11 @@ async function step(name, fn) {
       assert.equal(res.status(), 404);
     });
 
-    await step("home hero: one H1 per language (the headline, not the logo), the two buttons, the trust line and the live title-chances card; 360 and 390px phones, tablet and desktop", async () => {
+    await step("home page (Matchday Hub): one H1 per language on two lines, the pill, the two buttons, the trust row, the three-league simulator card (seven rows, tabs, simulate the rest of the season and reset), next up with the dice, odds, game modes and competitions; 360 and 390px phones, tablet and desktop", async () => {
       const expected = {
-        en: { h1: "The football simulator for every season", badge: "Free football simulator", cta: "Simulate the Premier League", world: "Start My World", card: "Premier League · Title chances", status: "Simulating…", href: "/en/premier-league" },
-        pt: { h1: "O simulador de futebol para todas as temporadas", badge: "Simulador de futebol grátis", cta: "Simular o Brasileirão", world: "Começar Meu Mundo", card: "Brasileirão Série A · Chances de título", status: "Simulando…", href: "/pt/brasileirao" },
-        es: { h1: "El simulador de fútbol para todas las temporadas", badge: "Simulador de fútbol gratis", cta: "Simular LaLiga", world: "Empezar Mi Mundo", card: "La Liga · Probabilidades de título", status: "Simulando…", href: "/es/la-liga" },
+        en: { h1: "Predict the table. Simulate the season.", badge: "Real results, updated hourly", cta: "Simulate the Premier League", world: "Start My World", tabs: ["Premier League", "La Liga", "Brasileirão"], status: /^After Matchday \d+$/, href: "/en/premier-league", trust: ["Free", "No sign-up", "Saved in your browser"], champion: "Champion" },
+        pt: { h1: "Preveja a tabela. Simule a temporada.", badge: "Resultados reais, atualizados a cada hora", cta: "Simular o Brasileirão", world: "Começar Meu Mundo", tabs: ["Brasileirão", "Premier League", "La Liga"], status: /^Após a Rodada \d+$/, href: "/pt/brasileirao", trust: ["Grátis", "Sem cadastro", "Salvo no seu navegador"], champion: "Campeão" },
+        es: { h1: "Predice la tabla. Simula la temporada.", badge: "Resultados reales, actualizados cada hora", cta: "Simular LaLiga", world: "Empezar Mi Mundo", tabs: ["La Liga", "Premier League", "Brasileirão"], status: /^Tras la Jornada \d+$/, href: "/es/la-liga", trust: ["Gratis", "Sin registro", "Guardado en tu navegador"], champion: "Campeón" },
       };
       const overflowOf = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       for (const [locale, x] of Object.entries(expected)) {
@@ -3669,13 +3688,13 @@ async function step(name, fn) {
           const p = await ctx.newPage();
           await p.goto(`${BASE_URL}/${locale}`);
           const tag = `${locale} at ${width}px`;
-          // Exactly one H1: the headline, not the header's logo.
+          // Exactly one H1: the headline (two lines), not the header's logo.
           assert.equal(await p.locator("h1").count(), 1, `${tag}: one h1`);
-          assert.equal((await p.locator("h1").innerText()).trim(), x.h1, tag);
+          assert.equal((await p.locator("h1").textContent()).replace(/\.(?=\S)/, ". ").trim(), x.h1, tag);
           assert.equal(await p.locator("header h1").count(), 0, `${tag}: the logo is no heading`);
           assert.equal(await overflowOf(p), 0, `${tag}: no horizontal scroll`);
-          // The badge, then the H1 whole: inside the viewport, not clipped, 2–3 lines of 32–36px.
-          assert.equal((await p.getByTestId("hero-badge").innerText()).trim(), x.badge, tag);
+          // The pill, then the H1 whole: inside the viewport, not clipped, 38px on phones.
+          assert.equal((await p.getByTestId("hero-badge").textContent()).trim(), x.badge, tag);
           const title = p.getByTestId("hero-title");
           const box = await title.boundingBox();
           assert.ok(box.x >= 0 && box.x + box.width <= width, `${tag}: h1 inside the viewport`);
@@ -3684,10 +3703,10 @@ async function step(name, fn) {
             return { clipped: el.scrollWidth > el.clientWidth, size: parseFloat(cs.fontSize), lines: Math.round(el.getBoundingClientRect().height / parseFloat(cs.lineHeight)) };
           });
           assert.equal(metrics.clipped, false, `${tag}: h1 not cut off`);
-          assert.ok(metrics.size >= 32 && metrics.size <= 36, `${tag}: h1 ${metrics.size}px`);
-          assert.ok(metrics.lines >= 2 && metrics.lines <= 3, `${tag}: h1 on ${metrics.lines} lines`);
-          assert.ok((await p.getByTestId("hero-subtitle").innerText()).length > 40, `${tag}: the subtitle`);
-          // The buttons: stacked, full width, 48px tall, the primary first and on the first screen, My World (listed) under it.
+          assert.ok(metrics.size >= 36 && metrics.size <= 40, `${tag}: h1 ${metrics.size}px`);
+          assert.ok(metrics.lines >= 2 && metrics.lines <= 4, `${tag}: h1 on ${metrics.lines} lines`);
+          assert.ok((await p.getByTestId("hero-subtitle").innerText()).length > 40, `${tag}: the lede`);
+          // The buttons: stacked, full width, 48px+ tall, the primary first and on the first screen, My World (listed) under it.
           const primary = p.getByTestId("hero-simulate");
           assert.equal(await primary.getAttribute("href"), x.href, tag);
           assert.equal((await primary.innerText()).trim(), x.cta, tag);
@@ -3699,75 +3718,137 @@ async function step(name, fn) {
           assert.equal((await world.innerText()).trim(), x.world, tag);
           const wb = await world.boundingBox();
           assert.ok(wb.height >= 48 && wb.width >= width - 48 && wb.y >= pb.y + pb.height + 11, `${tag}: My World stacked under the primary`);
-          // The trust line: the count of competitions, free, no sign-up, updated; two lines, none starting with a dot.
-          const trust = p.getByTestId("hero-trust");
-          const lines = await trust.evaluate((el) => {
-            const tops = new Map();
-            for (const item of el.querySelectorAll(":scope > span > span, :scope > span:last-child")) {
-              const r = item.getBoundingClientRect();
-              if (r.width === 0) continue;
-              const top = Math.round(r.top);
-              if (!tops.has(top)) tops.set(top, []);
-              tops.get(top).push(item.textContent.trim());
-            }
-            return [...tops.entries()].sort((a, b) => a[0] - b[0]).map(([, items]) => items);
-          });
-          assert.equal(lines.length, 2, `${tag}: trust line on two lines: ${JSON.stringify(lines)}`);
-          for (const line of lines) assert.doesNotMatch(line[0], /^·/, `${tag}: a line starts with a dot`);
-          assert.match(lines[0][0], /^\d{2} /, `${tag}: the number of competitions`);
-          assert.ok(lines[0].length === 3 && lines[1].length === 1, JSON.stringify(lines));
-          // The card: full width right under the buttons, a link to the league, its five rows each whole, with club, points and chance.
+          // The trust row: free, no sign-up, saved in the browser (the languages only from sm up).
+          const trust = await p.locator('[data-testid="hero-trust"] li:visible').allInnerTexts();
+          assert.deepEqual(trust.map((t) => t.trim()), x.trust, tag);
+          // The card: full width under the buttons, starting on the first screen; three tabs, the featured league first; seven whole rows.
           const card = p.getByTestId("hero-card");
-          assert.equal(await card.getAttribute("href"), x.href, tag);
           const cb = await card.boundingBox();
           assert.ok(cb.y > wb.y + wb.height && cb.width >= width - 48 && cb.y < 844, `${tag}: the card under the buttons, full width, starting on the first screen`);
-          assert.equal((await card.locator("h2").innerText()).replace(/\s+/g, " ").trim(), x.card, tag);
-          assert.equal((await card.getByTestId("hero-card-status").innerText()).trim(), x.status, tag);
-          assert.equal(await card.getByTestId("hero-card-body").getAttribute("data-kind"), "live", tag);
+          assert.deepEqual((await card.getByRole("tab").allInnerTexts()).map((t) => t.trim()), x.tabs, tag);
+          assert.equal(await card.getByRole("tab").first().getAttribute("aria-selected"), "true");
+          assert.match((await card.getByTestId("hero-card-status").textContent()).trim(), x.status, tag);
           const rows = card.getByTestId("hero-card-row");
-          assert.equal(await rows.count(), 5, tag);
-          for (let i = 0; i < 5; i++) {
+          assert.equal(await rows.count(), 7, tag);
+          for (let i = 0; i < 7; i++) {
             const row = rows.nth(i);
-            assert.ok(await row.isVisible(), `${tag}: row ${i + 1} visible`);
             const rb = await row.boundingBox();
             assert.ok(rb.x >= cb.x && rb.x + rb.width <= cb.x + cb.width + 1, `${tag}: row ${i + 1} inside the card`);
-            assert.equal((await row.locator(":scope > span").first().innerText()).trim(), String(i + 1));
+            assert.equal((await row.locator("td").first().innerText()).trim(), String(i + 1));
             assert.ok((await row.getByTestId("hero-card-club").innerText()).length > 0);
-            assert.match(await row.getByTestId("hero-card-points").innerText(), /^\d+ pts$/);
-            const chance = row.getByTestId("hero-card-chance");
-            assert.match(await chance.innerText(), /^(<1\s?%|>99\s?%|\d+\s?%)$/, `${tag}: a chance (PT and ES put a space before %)`);
-            const chb = await chance.boundingBox();
-            assert.ok(chb.x + chb.width <= cb.x + cb.width, `${tag}: the chance stays in view`);
+            assert.match(await row.getByTestId("hero-card-points").innerText(), /^\d+$/);
+            assert.match(await row.getByTestId("hero-card-chance").innerText(), /^(<1\s?%|>99\s?%|\d+\s?%)$/, `${tag}: a chance (PT and ES put a space before %)`);
           }
           assert.equal(await card.evaluate((el) => el.scrollWidth > el.clientWidth), false, `${tag}: no horizontal scroll in the card`);
-          // The mode cards under the hero, full width with full-width buttons.
-          const mode = p.getByTestId("home-quiz");
-          const mb = await mode.boundingBox();
-          assert.ok(mb.width >= width - 48 && mb.y > cb.y + cb.height, `${tag}: the quiz card under the hero, full width`);
-          assert.ok((await mode.locator(":scope > span").last().boundingBox()).width >= mb.width - 40, `${tag}: its button full width`);
           await ctx.close();
         }
       }
-      // Desktop: two columns (the card beside the text), the My World and quiz cards side by side under the hero.
+      // Simulate the rest of the season (each tab), reset, the dice: on a desktop.
       const d = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await d.goto(`${BASE_URL}/en`);
+      const engine = [];
+      d.on("request", (r) => r.resourceType() === "script" && engine.push(r.url()));
+      await d.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
       assert.equal(await d.locator("h1").count(), 1);
       assert.equal(await overflowOf(d), 0);
-      const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), d.getByTestId("hero-card").boundingBox()]);
+      const card = d.getByTestId("hero-card");
+      const real = await card.getByTestId("hero-card-club").allInnerTexts();
+      const scriptsBefore = engine.length;
+      for (const [i, tab] of ["Premier League", "La Liga", "Brasileirão"].entries()) {
+        await card.getByRole("tab", { name: tab }).click();
+        assert.equal(await card.getByRole("tab").nth(i).getAttribute("aria-selected"), "true");
+        await card.getByTestId("hero-simulate-rest").click();
+        await card.locator('[data-kind="simulated"]').waitFor();
+        assert.equal(await card.getByTestId("hero-card-row").count(), 7, tab);
+        assert.match(await card.locator("thead").innerText(), /Champion/i, tab);
+        assert.equal(await card.getByTestId("hero-card-chance").first().locator("svg").count(), 1, `${tab}: the champion's trophy`);
+        assert.doesNotMatch(await card.getByTestId("hero-card-body").innerText(), /%/, `${tab}: no percentages after a run`);
+        assert.match(await d.getByTestId("hero-announce").innerText(), /^Rest of the season simulated: .+ finish top\.$/);
+        assert.equal((await card.getByTestId("hero-card-status").textContent()).trim(), "Simulated season");
+        await card.getByTestId("hero-reset").click();
+        assert.equal(await card.getByTestId("hero-card-body").getAttribute("data-kind"), null, `${tab}: the real table back`);
+      }
+      assert.ok(engine.length > scriptsBefore, "the engine loads on the first press, not with the page");
+      await card.getByRole("tab", { name: "Premier League" }).click();
+      assert.deepEqual(await card.getByTestId("hero-card-club").allInnerTexts(), real, "the real table after a reset");
+      // Tabs by keyboard: arrows move along them.
+      await card.getByRole("tab", { name: "Premier League" }).focus();
+      await d.keyboard.press("ArrowRight");
+      assert.equal(await card.getByRole("tab", { name: "La Liga" }).getAttribute("aria-selected"), "true");
+      await d.keyboard.press("End");
+      assert.equal(await card.getByRole("tab", { name: "Brasileirão" }).getAttribute("aria-selected"), "true");
+      // Desktop: two columns (the card beside the text).
+      const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.x > tb.x + tb.width && cb.y < tb.y + tb.height, "desktop: the card beside the text");
+      // Next up: five games with their match pages and chances; the dice roll one likely score, no percentage.
+      const games = d.getByTestId("next-up-game");
+      assert.equal(await games.count(), 5);
+      for (let i = 0; i < 5; i++) {
+        const odds = await games.nth(i).getByTestId("next-up-odds").innerText();
+        assert.match(odds, /Home \d+%[\s\S]*Draw \d+%[\s\S]*Away \d+%/);
+        assert.match(await games.nth(i).locator('a[href*="/match/"]').getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
+      }
+      const dice = games.first().getByTestId("match-dice");
+      await dice.click();
+      await d.waitForFunction(() => document.querySelector('[data-testid="match-dice"]')?.dataset.score);
+      assert.match(await dice.getAttribute("data-score"), /^\d+–\d+$/);
+      assert.deepEqual((await games.first().getByTestId("dice-score").allInnerTexts()).map((s) => /^\d+$/.test(s)), [true, true], "the score beside the clubs");
+      assert.doesNotMatch(await games.first().locator('[aria-live="polite"]').innerText(), /%/, "a likely score, never a percentage");
+      assert.equal((await dice.innerText()).trim(), "Roll again");
+      // The biggest movers and the latest odds: real reports, linked.
+      assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
+      assert.equal(await d.getByTestId("movers-report").getAttribute("href"), "/en/premier-league/odds");
+      assert.equal(await d.getByTestId("odds-card").count(), 8);
+      assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
+      assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
+      // The game modes side by side.
       const [mw, quiz] = await Promise.all([d.getByTestId("home-my-world").boundingBox(), d.getByTestId("home-quiz").boundingBox()]);
       assert.ok(Math.abs(mw.y - quiz.y) < 2 && quiz.x > mw.x + mw.width, "desktop: the mode cards side by side");
-      // Tablet: one centred column of about 640px, the card under the buttons.
+      assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
+      // Every competition: the regions as tabs, Europe's first twelve, the filter (also from "/").
+      const cards = () => d.locator('[data-testid="competition-card"]:visible').count();
+      assert.equal(await cards(), 12);
+      await d.locator('[data-testid="region-more"]:visible').click();
+      assert.equal(await cards(), 20);
+      await d.getByTestId("region-tab").nth(4).click();
+      assert.equal(await cards(), 12, "cups and continental: the first twelve");
+      await d.locator("body").click({ position: { x: 4, y: 300 } });
+      await d.keyboard.press("/");
+      assert.equal(await d.evaluate(() => document.activeElement?.id), "competition-filter");
+      await d.keyboard.type("brasileirao");
+      await d.waitForFunction(() => document.querySelectorAll('[data-testid="competition-card"]').length && [...document.querySelectorAll('[data-testid="competition-card"]')].filter((a) => a.getBoundingClientRect().height > 0).length === 3);
+      assert.deepEqual((await d.locator('[data-testid="competition-card"]:visible b').allInnerTexts()).sort(), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
+      await d.fill("#competition-filter", "");
+      // Tablet: one column, the card under the text.
       await d.setViewportSize({ width: 768, height: 1024 });
       const [tb2, cb2] = await Promise.all([d.getByTestId("hero-title").boundingBox(), d.getByTestId("hero-card").boundingBox()]);
       assert.ok(cb2.y > tb2.y + tb2.height, "tablet: the card under the text");
-      assert.ok(cb2.width <= 640 && Math.abs(cb2.x + cb2.width / 2 - 384) < 2, `tablet: centred column (${cb2.x}, ${cb2.width})`);
+      assert.ok(cb2.x >= 0 && cb2.x + cb2.width <= 768, `tablet: the card in view (${cb2.x}, ${cb2.width})`);
       assert.equal(await overflowOf(d), 0);
       // 320px: no horizontal scroll even there.
       await d.setViewportSize({ width: 320, height: 640 });
       assert.equal(await overflowOf(d), 0, "320px: no horizontal scroll");
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
+      // Phones: three games, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
+      const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+      await phone.goto(`${BASE_URL}/en`);
+      assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), 3);
+      assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 4);
+      assert.deepEqual(await phone.getByTestId("region").evaluateAll((els) => els.map((e) => e.open)), [true, false, false, false, false]);
+      assert.equal(await phone.locator('[data-testid="competition-card"]:visible').count(), 6);
+      const bar = phone.getByTestId("tab-bar");
+      assert.ok(await bar.isVisible());
+      assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
+      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Odds", "My World", "Quiz"]);
+      const height = await phone.evaluate(() => document.documentElement.scrollHeight);
+      assert.ok(height <= 5600, `the phone page is ${height}px`);
+      // The footer is never under the tab bar.
+      await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const [credits, barBox] = await Promise.all([phone.locator("footer p").last().boundingBox(), bar.boundingBox()]);
+      assert.ok(credits.y + credits.height <= barBox.y, "the footer's last line above the tab bar");
+      await phone.goto(`${BASE_URL}/en/premier-league`);
+      assert.equal(await phone.getByTestId("tab-leagues").getAttribute("aria-current"), "page");
+      await phone.close();
     });
 
     await step("EFL Cup: preliminary round from the real draw, no extra time before the final, two-legged semi-finals, Wembley final, chances, EN/PT/ES, phone", async () => {
@@ -3965,10 +4046,10 @@ async function step(name, fn) {
       assert.deepEqual(footer.filter((href) => href !== "/en/premier-league" && seen.includes(href)), [], "no footer link prefetched on sight");
       const previews = await p.locator('[data-testid="match-preview-link"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
       assert.deepEqual(previews.filter((href) => seen.includes(href)), [previews[0]], "only the next game's preview at once");
-      await p.locator('footer a[href="/en/la-liga"]').hover();
+      await p.locator('footer nav a[href="/en/la-liga"]').hover();
       await p.waitForTimeout(1200);
       assert.ok(seen.includes("/en/la-liga"), "hovering prefetches");
-      await p.locator('footer a[href="/en/serie-a"]').focus();
+      await p.locator('footer nav a[href="/en/serie-a"]').focus();
       await p.waitForTimeout(1200);
       assert.ok(seen.includes("/en/serie-a"), "keyboard focus prefetches");
       // Real links still: Enter on a focused one navigates.
