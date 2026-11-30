@@ -1581,7 +1581,7 @@ async function step(name, fn) {
       await p.close();
     });
 
-    await step("header menu: the nav pills; Leagues by continent with country columns, UEFA first; Cups; no scrollbar", async () => {
+    await step("header menu: the nav pills; Leagues by continent with country columns (leagues only), Cups with the cups; no scrollbar", async () => {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
@@ -1661,7 +1661,7 @@ async function step(name, fn) {
       assert.equal(await rows.nth(3).getAttribute("aria-expanded"), "true");
       // South America closes Asia.
       await rows.nth(1).tap();
-      assert.deepEqual(await countriesShown(), ["argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
+      assert.deepEqual(await countriesShown(), ["conmebol", "argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
       assert.equal(await rows.nth(3).getAttribute("aria-expanded"), "false");
       await rows.nth(0).tap();
       assert.deepEqual(await countriesShown(), ["uefa", "austria", "belgium", "england", "france", "germany", "greece", "italy", "netherlands", "portugal", "scotland", "spain", "turkey"]);

@@ -125,7 +125,7 @@ body {
   .odds-grid > li {
     @apply min-w-0;
   }
-  /* "Next up" (NextUpHub): the header, the day headings and the rows; phones stack the clubs, the ground under them. */
+  /* "Next up" (NextUpHub): the header, the day headings and the rows; phones stack the clubs (the row's width), the ground and the chances under them. */
   .nu-head {
     @apply mb-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4;
   }
@@ -160,8 +160,8 @@ body {
     @apply border-t border-slate-200 dark:border-zinc-800;
   }
   .nu-row {
-    @apply grid items-center gap-x-3 gap-y-1 px-3.5 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 md:gap-x-4 md:px-[18px] dark:hover:bg-zinc-800/50;
-    grid-template-areas: "time teams prob chev" "time venue prob chev";
+    @apply grid items-center gap-x-2.5 gap-y-1 px-3.5 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 md:gap-x-4 md:px-[18px] dark:hover:bg-zinc-800/50;
+    grid-template-areas: "time teams teams chev" "time venue prob chev";
     grid-template-columns: 40px minmax(0, 1fr) auto 14px;
   }
   @media (min-width: 768px) {
@@ -214,7 +214,7 @@ body {
     @apply bg-slate-900 dark:bg-zinc-200;
   }
   .nu-pct {
-    @apply whitespace-nowrap text-[11px] tabular-nums text-slate-500 dark:text-zinc-400;
+    @apply whitespace-nowrap text-[10.5px] tracking-[-0.01em] tabular-nums text-slate-500 md:text-[11px] md:tracking-normal dark:text-zinc-400;
   }
   .nu-chev {
     @apply text-slate-400 transition-colors dark:text-zinc-500;
