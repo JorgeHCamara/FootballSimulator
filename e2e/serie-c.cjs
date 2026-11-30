@@ -167,7 +167,7 @@ function watchRequests(page) {
       await page.goto(`${BASE_URL}/en`);
       const menu = page.locator('[data-testid="league-menu"]');
       await openContinent(menu, "South America");
-      assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C", "Copa do Brasil"]);
+      assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
       const sitemap = await fullSitemap(BASE_URL);
       for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`, `/pt/${LEAGUE}/team/santa-cruz`]) assert.match(sitemap, new RegExp(path.replace(/\//g, "\\/")));
       await page.goto(`${BASE_URL}/en/${LEAGUE}`);

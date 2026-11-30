@@ -64,7 +64,7 @@ const capitalise = (text: string, locale: SiteLocale) => text.charAt(0).toLocale
 const whole = (share: number) => Math.round(share * 100);
 
 /** A league's view, from its data and outlook (as its pages read them) and its latest odds report. */
-async function leagueView(league: LeagueConfig, data: LeagueData, outlook: LeagueOutlook, report: LoadedReport | undefined, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
+async function leagueView(league: LeagueConfig, data: LeagueData, outlook: LeagueOutlook | null, report: LoadedReport | undefined, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
   const next = leagueNextRound(league, data, outlook, now);
   if (!next || !("matchday" in next.round)) return undefined;
   const odds = await getTranslations({ locale, namespace: "Odds" });
@@ -143,14 +143,14 @@ export function withInitial(view: NextUpView, locale: SiteLocale): NextUpView {
 /**
  * A competition's view, read as its own page reads it (inside cacheOnly: only
  * from the data cache), or undefined when it has no round to come. A league
- * whose data or outlook doesn't load throws (the route answers "no data").
+ * whose data doesn't load throws (the route answers "no data").
  */
 export async function loadNextUpView(competition: CompetitionConfig, locale: SiteLocale, now = Date.now()): Promise<NextUpView | undefined> {
   if (isCup(competition)) return cupView(competition, locale, now);
   const league = competition;
   const data = await getLeagueData(league);
+  // Null for a competition the site has no season outlook of (a continental one): its games, without chances.
   const outlook = await sharedLeagueOutlook(league, data);
-  if (!outlook) return undefined;
   const report = hasClubPages(league) && !league.firstParty ? await loadReport(league.slug).catch(() => undefined) : undefined;
   return leagueView(league, data, outlook, report, locale, now);
 }

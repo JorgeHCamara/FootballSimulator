@@ -7,13 +7,15 @@ import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero } from "../../components/HomeHero.tsx";
 import { HomeHow } from "../../components/HomeHow.tsx";
 import { HomeLatestOdds } from "../../components/HomeLatestOdds.tsx";
-import { HomeMovers } from "../../components/HomeMovers.tsx";
-import { HomeNextUp } from "../../components/HomeNextUp.tsx";
+import { ClientMessages } from "../../components/ClientMessages.tsx";
+import { NextUpHub } from "../../components/NextUpHub.tsx";
 import { JsonLd } from "../../components/JsonLd.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
 import type { SiteLocale } from "../../config/leagues.ts";
+import { HOME_NEXT_UP_SCOPE } from "../../i18n/clientMessages.ts";
 import { featuredLeague } from "../../lib/homeHero.ts";
-import { firstNextUp, heroLeagues, heroTab, loadLeague, loadOddsCards, moverRows, reportLeagues } from "../../lib/homeHub.ts";
+import { heroLeagues, heroTab, loadLeague, loadOddsCards, reportLeagues } from "../../lib/homeHub.ts";
+import { homeNextUpView } from "../../lib/nextUpView.ts";
 import { loadReport } from "../../lib/oddsPage.ts";
 import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
@@ -21,10 +23,13 @@ import { pageClock } from "../../lib/sharedOutlook.ts";
 
 /**
  * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
- * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão)
- * and "Latest odds" eight leagues' latest reports, all as their own pages read
- * them, so the page carries those leagues' tags (src/lib/sharedOutlook.ts,
- * src/lib/oddsPage.ts) and is rebuilt when their results change
+ * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão),
+ * "Next up" and "Biggest movers" the language's featured one of them (its
+ * next round and latest report: src/lib/nextUpView.ts; another competition
+ * picked there is read in the browser from /api/next-round, never here) and
+ * "Latest odds" the same three leagues' latest reports, all as their own
+ * pages read them, so the page carries those three leagues' tags and no
+ * other's (src/lib/sharedOutlook.ts, src/lib/oddsPage.ts) and is rebuilt when their results change
  * (/api/revalidate/leagues) or a new round's snapshots are published. Nothing
  * else on it moves with time (the quiz card doesn't read today's quiz, which
  * would make the page change daily), so its own clock is only the safety net every page
@@ -52,11 +57,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   // The hero's leagues (each once per render, shared with "Next up"), the featured league's latest report and the odds cards.
   const featured = featuredLeague(lang);
-  const loads = await Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code)));
-  const [report, oddsCards] = await Promise.all([loadReport(featured.slug).catch(() => undefined), loadOddsCards()]);
+  const hero = heroLeagues(lang);
+  const loads = await Promise.all(hero.map((l) => loadLeague(l.code)));
+  const [report, oddsCards] = await Promise.all([loadReport(featured.slug).catch(() => undefined), loadOddsCards(hero)]);
   const tabs = loads.map((load) => heroTab(load));
-  const next = firstNextUp(loads);
-  const movers = report?.latest ? moverRows(report.report) : [];
+  // "Next up": the featured league's next round, or, in its off-season, the next hero league's with one (read already).
+  let nextUp = null;
+  for (const load of loads) if (!nextUp) nextUp = (await homeNextUpView(load, report, lang)) ?? null;
 
   return (
     <div className="space-y-7 md:space-y-10">
@@ -100,16 +107,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* The hero: the page's one H1, the buttons and the three leagues' simulator card. */}
       <HomeHero locale={lang} tabs={tabs} />
 
-      {/* "Next up" and, beside it on desktops, the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
-      {(next || movers.length > 0) && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          {next && <HomeNextUp next={next} locale={lang} />}
-          <aside className="flex flex-col gap-[18px] lg:sticky lg:top-[84px]">
-            <AdSlot kind="rail" />
-            {report && movers.length > 0 && <HomeMovers loaded={report} rows={movers} locale={lang} />}
-          </aside>
-        </div>
-      )}
+      {/* "Next up" and, beside it on desktops (below on phones), the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
+      <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
+        <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
+      </ClientMessages>
 
       <AdSlot kind="inContent" />
 

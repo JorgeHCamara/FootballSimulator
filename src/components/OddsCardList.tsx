@@ -1,29 +1,21 @@
 "use client";
 
-import { useRef } from "react";
 import type { FlagCode } from "../config/leagues.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
-import { useNear } from "./useNear.ts";
 
 /** A card: [its report's address, league, flag, "Matchday 12 · 29 Nov", leader [id, name, code, crest] or null, race, chance shown, bar width]. */
 export type OddsCardData = readonly [href: string, league: string, flag: FlagCode, round: string, leader: readonly [number, string, string, string] | null, race: string, pct: string, width: number];
 
-/** Phones show four cards (two by two), then "All reports". */
-const PHONE_CARDS = 4;
-
 /**
- * "Latest odds across the world"'s cards, from a compact list, drawn once the
- * section is near the screen (its grid keeps their height until then).
+ * "Latest odds across the world"'s cards (the hero card's three leagues), from
+ * a compact list (a server component's markup would travel twice).
  */
 export function OddsCardList({ cards, sprite }: { cards: readonly OddsCardData[]; sprite: string }) {
-  const ref = useRef<HTMLUListElement>(null);
-  const near = useNear(ref);
   return (
-    <ul ref={ref} className={near ? "odds-grid" : "odds-grid odds-grid-pending"}>
-      {near &&
-        cards.map(([href, league, flag, round, leader, race, pct, width], i) => (
-          <li key={href} className={i >= PHONE_CARDS ? "max-md:hidden" : undefined}>
+    <ul className="odds-grid">
+      {cards.map(([href, league, flag, round, leader, race, pct, width]) => (
+          <li key={href}>
             <IntentLink href={href} className="odds-card" data-testid="odds-card">
               <span className="odds-card-league">
                 <svg viewBox="0 0 30 20" width={20} height={14} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">

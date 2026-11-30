@@ -40,6 +40,9 @@ export const SHARE_MENU_KEYS = [
 /** A page whose only client component with messages is the share menu (club pages, odds reports). */
 export const SHARE_MENU_SCOPE = [{ namespace: "Simulator", keys: SHARE_MENU_KEYS }] as const satisfies MessageScope;
 
+/** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
+export const HOME_NEXT_UP_SCOPE = ["NextUp", "Countries", "Continents"] as const satisfies MessageScope;
+
 /** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path). */
 export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion"] as const satisfies MessageScope;
 

@@ -67,9 +67,9 @@ const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill")
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then
  * the latest odds, My World and the quiz. Leagues: the continents on the left,
- * the chosen one's countries on the right, each with its leagues and cups (as
- * the menu always listed them); Cups: the continental competitions and every
- * domestic cup. A menu opens on mouse hover, or on click/tap/Enter; closes on
+ * the chosen one's countries on the right, each with its leagues only; Cups:
+ * the continental competitions and every domestic cup (each competition in
+ * one menu). A menu opens on mouse hover, or on click/tap/Enter; closes on
  * leaving, Esc, an outside click or choosing a competition. Phones and small
  * tablets use MobileMenu and the tab bar.
  */
@@ -188,7 +188,9 @@ export function LeagueMenu() {
               <div className="grid min-w-0 flex-1 grid-cols-4 gap-x-4 gap-y-3" data-continent={continent}>
                 {groups
                   .find((g) => g.continent === continent)!
-                  .countries.map((country) => (
+                  .countries.map((country) => ({ ...country, leagues: country.leagues.filter((l) => !isCupLike(l)) }))
+                  .filter((country) => country.leagues.length > 0)
+                  .map((country) => (
                     <CountryColumn key={country.country} group={country} onPick={() => setOpen(null)} />
                   ))}
               </div>

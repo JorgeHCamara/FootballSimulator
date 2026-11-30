@@ -12,13 +12,10 @@ import { tabOf } from "./homeAnchors.ts";
 import {
   chipCompetitions,
   competitionRegions,
-  firstNextUp,
   heroLeagues,
   heroTab,
   matchesQuery,
   moverRows,
-  nextGames,
-  NEXT_GAMES,
   oddsCard,
   reportLeagues,
   searchText,
@@ -159,38 +156,6 @@ describe("home hub: simulate the rest of the season", () => {
     const over: LeagueData = { ...plData, fixtures: plData.fixtures.map((f) => ({ ...f, result: f.result ?? { home: 1, away: 1 } })) };
     assert.equal(simPack(pl, over, leagueOutlook(pl, over, 100)!), undefined);
     assert.equal(simPack({ ...pl, playoff: {} as never }, plData, plOutlook), undefined);
-  });
-});
-
-describe("home hub: next up", () => {
-  const now = Date.parse(firstLeft.utcDate) - 3_600_000;
-
-  it("the next games not yet kicked off, soonest first, with the match page's chances and address", () => {
-    const next = nextGames(plLoad, now)!;
-    assert.equal(next.league.code, "PL");
-    assert.equal(next.games.length, NEXT_GAMES);
-    assert.equal(next.round, firstLeft.matchday);
-    const kickoffs = next.games.map((g) => g.kickoff);
-    assert.deepEqual(kickoffs, [...kickoffs].sort());
-    assert.ok(kickoffs.every((k) => Date.parse(k) > now));
-    for (const g of next.games) {
-      assert.ok(Math.abs(g.odds.home + g.odds.draw + g.odds.away - 1) < 1e-9, "home, draw and away add up");
-      assert.ok(g.xg.home > 0 && g.xg.away > 0);
-      assert.match(g.href!, new RegExp(`^/premier-league/match/${g.home.slug}-vs-${g.away.slug}-\\d{4}-\\d{2}-\\d{2}$`));
-    }
-  });
-
-  it("an off-season league gives none, and the next league with games stands in; none anywhere hides the section", () => {
-    const later = Date.parse(plData.fixtures.map((f) => f.utcDate).sort().at(-1)!) + 1;
-    assert.equal(nextGames(plLoad, later), undefined);
-    assert.equal(nextGames({ league: pl, outlook: null }, now), undefined);
-    const pd = getLeagueByCode("PD")!;
-    const pdData = load("PD", "la-liga-2026-27", "2026/27");
-    const pdLoad: LeagueLoad = { league: pd, data: pdData, outlook: leagueOutlook(pd, pdData, 200)! };
-    const pdNow = Date.parse(pdData.fixtures.filter((f) => !f.result).map((f) => f.utcDate).sort()[0]!) - 1;
-    const fallback = firstNextUp([{ league: pl, outlook: null }, pdLoad], pdNow);
-    assert.equal(fallback?.league.code, "PD");
-    assert.equal(firstNextUp([{ league: pl, outlook: null }], now), undefined);
   });
 });
 

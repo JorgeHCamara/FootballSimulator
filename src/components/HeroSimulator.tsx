@@ -6,7 +6,6 @@ import type { Team } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import type { SimPack, SimRow } from "../lib/homeSim.ts";
 import { unpackCrest } from "../lib/packCrest.ts";
-import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 
@@ -80,7 +79,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
  * the first press: src/lib/homeSim.ts) and shows the simulated final top
  * seven with its champion; the reset button brings the real table back.
  */
-export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: HeroLabels }) {
+export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; labels: HeroLabels; sprite: string }) {
   const [selected, setSelected] = useState(0);
   const [results, setResults] = useState<Record<string, { rows: SimRow[]; run: number }>>({});
   const [loading, setLoading] = useState(false);
@@ -170,7 +169,10 @@ export function HeroSimulator({ tabs, labels }: { tabs: HeroTabData[]; labels: H
               data-testid="hero-tab"
             >
               <span className="hidden sm:contents">
-                <Flag code={t.flag} width={18} />
+                {/* The flag from the sprite (src/lib/flagSprite.tsx), as <Flag width={18}> draws it. */}
+                <svg viewBox="0 0 30 20" width={18} height={12} aria-hidden="true" className="sflag hero-flag">
+                  <use href={`${sprite}#${t.flag}`} />
+                </svg>
               </span>
               {t.label}
             </button>

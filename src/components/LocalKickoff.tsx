@@ -23,10 +23,18 @@ interface Props {
    * Without it, the same text is worked out here (no ICU zone name either way).
    */
   initial?: string | { day: string; time: string };
+  /**
+   * The time alone ("20:00"), without its day or zone (the home page's "Next
+   * up", whose rows sit under their day's heading): `initial` is the server's.
+   */
+  timeOnly?: boolean;
 }
 
+/** "20:00 GMT+1" without its zone label. */
+const bareTime = (time: string) => time.replace(/ GMT.*$/, "");
+
 /** A game's date and kick-off: in the league's time zone first, then in the visitor's own. */
-export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false, initial }: Props) {
+export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false, initial, timeOnly = false }: Props) {
   const [local, setLocal] = useState<string | null>(null);
   const [own, setOwn] = useState<string | null>(null);
   useEffect(() => {
@@ -34,6 +42,14 @@ export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false,
     setOwn(zone && zone !== timeZone ? zone : null);
     setLocal(zone && zone !== timeZone ? `${kickoffText(iso, locale, zone, false)} (${yourTime})` : null);
   }, [iso, locale, timeZone, yourTime]);
+  if (timeOnly) {
+    const time = own ? bareTime(compactKickoffText(iso, locale, own).time) : typeof initial === "string" ? initial : bareTime(compactKickoffText(iso, locale, timeZone).time);
+    return (
+      <time dateTime={iso} data-testid="match-kickoff">
+        {time}
+      </time>
+    );
+  }
   if (compact) {
     // The server's paint and the browser's first render: the league's time (the same text, src/lib/kickoffText.ts); then the visitor's.
     const { day, time } = own ? compactKickoffText(iso, locale, own) : typeof initial === "object" ? initial : compactKickoffText(iso, locale, timeZone);

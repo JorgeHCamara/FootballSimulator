@@ -69,6 +69,9 @@ body {
     border-radius: 3px;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
   }
+  .hero-flag {
+    border-radius: 1.8px;
+  }
   /* A competition card's name, its line, and a chevron drawn by CSS (no icon per card). */
   .comp-card b {
     @apply block truncate text-[13.5px] text-slate-900 md:text-[14.5px] dark:text-white;
@@ -117,77 +120,173 @@ body {
     @apply block h-full rounded-full bg-pitch-500;
   }
   .odds-grid {
-    @apply grid grid-cols-2 gap-2.5 md:gap-3.5 lg:grid-cols-4;
+    @apply grid gap-2.5 md:grid-cols-3 md:gap-3.5;
   }
   .odds-grid > li {
     @apply min-w-0;
   }
-  .odds-grid-pending {
-    min-height: 16.125rem;
+  /* "Next up" (NextUpHub): the header, the day headings and the rows; phones stack the clubs, the ground under them. */
+  .nu-head {
+    @apply mb-3 flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4;
   }
-  @media (min-width: 768px) {
-    .odds-grid-pending {
-      min-height: 36rem;
-    }
+  .nu-kicker {
+    @apply mb-1 text-xs font-bold uppercase tracking-[0.08em] text-pitch-600 dark:text-green-400;
   }
-  @media (min-width: 1024px) {
-    .odds-grid-pending {
-      min-height: 18.25rem;
-    }
+  .nu-card {
+    @apply overflow-hidden rounded-[14px] border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900;
   }
-  /* "Next up"'s rows (HomeNextUp, MatchDiceCompact): phones stack the day, the clubs with the dice, then the chances. */
+  .nu-loading {
+    @apply opacity-60 transition-opacity;
+  }
+  .nu-none {
+    @apply flex flex-col items-start gap-2 p-4 text-sm text-slate-700 dark:text-zinc-300;
+  }
+  .nu-note {
+    @apply mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] bg-slate-100 px-3 py-2 text-[13px] text-slate-700 dark:bg-zinc-900 dark:text-zinc-300;
+  }
+  .nu-day {
+    @apply flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2 text-[13px] font-semibold text-slate-800 md:px-[18px] dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-200;
+  }
+  div + div > .nu-day {
+    @apply border-t;
+  }
+  .nu-day > .icon {
+    @apply shrink-0 text-slate-500 dark:text-zinc-400;
+  }
+  .nu-count {
+    @apply ml-auto shrink-0 text-xs font-medium text-slate-500 dark:text-zinc-400;
+  }
+  .nu-card ol > li + li {
+    @apply border-t border-slate-200 dark:border-zinc-800;
+  }
   .nu-row {
-    @apply grid items-center gap-x-3 gap-y-2.5 border-t border-slate-200 p-3.5 first:border-t-0 md:gap-x-4 md:px-[18px] dark:border-zinc-800;
-    grid-template-areas: "when when" "teams dice" "odds odds";
-    grid-template-columns: minmax(0, 1fr) auto;
+    @apply grid items-center gap-x-3 gap-y-1 px-3.5 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pitch-600 md:gap-x-4 md:px-[18px] dark:hover:bg-zinc-800/50;
+    grid-template-areas: "time teams prob chev" "time venue prob chev";
+    grid-template-columns: 40px minmax(0, 1fr) auto 14px;
   }
   @media (min-width: 768px) {
     .nu-row {
-      grid-template-areas: "when teams odds dice";
-      grid-template-columns: 86px minmax(0, 1fr) minmax(0, 230px) 132px;
+      grid-template-areas: "time teams venue prob chev";
+      grid-template-columns: 48px minmax(0, 1fr) minmax(0, 150px) 88px 18px;
     }
   }
-  .nu-when {
-    @apply flex items-baseline gap-2 text-[12.5px] font-semibold leading-tight text-slate-600 md:block dark:text-zinc-400;
-    grid-area: when;
-  }
-  .nu-when b {
-    @apply block text-sm font-bold text-slate-900 dark:text-white;
+  .nu-time {
+    @apply self-start pt-px text-sm font-bold tabular-nums text-slate-900 md:self-center md:pt-0 dark:text-white;
+    grid-area: time;
   }
   .nu-teams {
-    @apply min-w-0 space-y-1;
+    @apply flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-2;
     grid-area: teams;
   }
   .nu-club {
-    @apply flex min-w-0 items-center gap-2.5 font-semibold text-slate-900 dark:text-zinc-100;
+    @apply flex min-w-0 items-center gap-2 md:flex-1;
   }
-  .nu-score {
-    @apply ml-auto min-w-5 text-center text-base font-extrabold tabular-nums text-pitch-600 dark:text-green-400;
+  .nu-name {
+    @apply min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-zinc-100;
   }
-  .nu-dice {
-    @apply flex h-10 items-center justify-center gap-2 self-center whitespace-nowrap rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-900 transition hover:border-pitch-500 hover:text-pitch-800 md:text-[13.5px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-pitch-500;
-    grid-area: dice;
+  .nu-vs {
+    @apply shrink-0 text-xs font-medium text-slate-500 max-md:hidden dark:text-zinc-400;
   }
-  .nu-odds {
-    grid-area: odds;
+  .nu-fav {
+    @apply shrink-0 rounded-[5px] bg-green-100 px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide text-green-800 dark:bg-green-900/50 dark:text-green-200;
   }
-  .nu-odds-labels {
-    @apply mb-1.5 flex justify-between gap-2 text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400;
+  .nu-venue {
+    @apply flex min-w-0 items-center gap-1 text-xs text-slate-500 md:text-[13px] dark:text-zinc-400;
+    grid-area: venue;
   }
-  .nu-bar {
-    @apply flex h-2 gap-0.5 overflow-hidden rounded-full;
+  .nu-venue > .icon {
+    @apply shrink-0;
   }
-  .nu-bar > span:nth-child(1) {
+  .nu-prob {
+    @apply flex flex-col items-end gap-1;
+    grid-area: prob;
+  }
+  .nu-bar3 {
+    @apply flex h-1.5 w-16 gap-px overflow-hidden rounded-full;
+  }
+  .nu-bar3 > span:nth-child(1) {
     @apply bg-pitch-500;
   }
-  .nu-bar > span:nth-child(2) {
+  .nu-bar3 > span:nth-child(2) {
     @apply bg-slate-300 dark:bg-zinc-600;
   }
-  .nu-bar > span:nth-child(3) {
+  .nu-bar3 > span:nth-child(3) {
     @apply bg-slate-900 dark:bg-zinc-200;
   }
-  .nu-odds-labels b {
-    @apply text-slate-900 dark:text-white;
+  .nu-pct {
+    @apply whitespace-nowrap text-[11px] tabular-nums text-slate-500 dark:text-zinc-400;
+  }
+  .nu-chev {
+    @apply text-slate-400 transition-colors dark:text-zinc-500;
+    grid-area: chev;
+  }
+  .nu-row:hover .nu-chev,
+  .nu-row:focus-visible .nu-chev {
+    @apply text-pitch-600 dark:text-green-400;
+  }
+  .nu-all {
+    @apply flex items-center justify-center gap-1.5 border-t border-slate-200 px-3.5 py-3 text-sm font-bold text-pitch-600 hover:bg-slate-50 dark:border-zinc-800 dark:text-green-400 dark:hover:bg-zinc-800/50;
+  }
+  /* "Next up"'s competition picker (CompetitionPicker): a list under its button, a sheet from the bottom on phones. */
+  .cp {
+    @apply relative w-full md:w-auto;
+  }
+  .cp-trigger {
+    @apply flex h-10 w-full items-center gap-2 rounded-[10px] border border-slate-300 bg-white px-3 text-left text-sm font-semibold text-slate-900 transition hover:border-pitch-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600 md:w-[260px] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+  }
+  .cp-trigger > :last-child {
+    @apply ml-auto;
+  }
+  .cp-tag {
+    @apply shrink-0 rounded-[5px] bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-bold tracking-wide text-slate-600 dark:bg-zinc-800 dark:text-zinc-300;
+  }
+  .cp-globe {
+    @apply shrink-0 text-slate-500 dark:text-zinc-400;
+  }
+  .cp-backdrop {
+    @apply fixed inset-0 z-40 bg-black/50 md:hidden;
+  }
+  .cp-panel {
+    @apply fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-none md:w-[340px] md:rounded-[14px] md:border md:border-slate-200 md:pb-0 dark:bg-zinc-900 md:dark:border-zinc-700;
+  }
+  .cp-sheet-head {
+    @apply flex items-center justify-between px-4 pb-1 pt-3 text-[15px] font-bold text-slate-900 md:hidden dark:text-white;
+  }
+  .cp-close {
+    @apply grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
+  }
+  .cp-search {
+    @apply mx-3 mb-2 mt-2 flex h-10 shrink-0 items-center gap-2 rounded-[10px] border border-slate-300 px-3 focus-within:border-pitch-500 md:mt-3 dark:border-zinc-700;
+  }
+  .cp-search input {
+    @apply w-full min-w-0 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 md:text-sm dark:text-zinc-100;
+  }
+  .cp-list {
+    @apply h-[min(320px,50vh)] overflow-y-auto overscroll-contain px-1.5 pb-1.5 md:h-[320px];
+  }
+  .cp-continent {
+    @apply px-2.5 pb-1 pt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-zinc-400;
+  }
+  .cp-country {
+    @apply flex items-center gap-2 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-400;
+  }
+  .cp-option {
+    @apply flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-800 dark:text-zinc-200;
+  }
+  .cp-active {
+    @apply bg-slate-100 dark:bg-zinc-800;
+  }
+  .cp-option[aria-selected="true"] {
+    @apply font-bold text-pitch-700 dark:text-green-300;
+  }
+  .cp-trophy {
+    @apply w-3.5 shrink-0 text-amber-500;
+  }
+  .cp-empty {
+    @apply px-3 py-6 text-center text-sm text-slate-500 dark:text-zinc-400;
+  }
+  .cp-foot {
+    @apply shrink-0 border-t border-slate-200 px-4 py-2 text-xs text-slate-500 dark:border-zinc-800 dark:text-zinc-400;
   }
   /* The hero card's rows (HeroSimulator). */
   .hero-row {
@@ -263,6 +362,34 @@ body {
   }
   .mover-down {
     @apply bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-200;
+  }
+  .mover-even {
+    @apply bg-slate-100 text-slate-800 dark:bg-zinc-800 dark:text-zinc-100;
+  }
+  /* The movers' bars: the chance now, with a tick where it was a round earlier; and their legend. */
+  .mv-bar {
+    @apply relative mt-1.5 block h-1.5 w-full max-w-[180px] overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800;
+  }
+  .mv-bar > span {
+    @apply absolute inset-y-0 left-0;
+  }
+  .mv-now {
+    @apply rounded-full bg-pitch-500;
+  }
+  .mv-bar > .mv-before {
+    @apply z-10 w-0.5 -translate-x-px rounded-none bg-slate-900 dark:bg-white;
+  }
+  .mv-legend {
+    @apply mb-1 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-slate-600 dark:text-zinc-400;
+  }
+  .mv-legend > span {
+    @apply flex items-center gap-1.5;
+  }
+  .mv-legend i {
+    @apply inline-block h-1.5 w-3;
+  }
+  .mv-legend i.mv-before {
+    @apply h-2.5 w-0.5 bg-slate-900 dark:bg-white;
   }
   /* The home page's competition chips (CompetitionChips). */
   .chip {
@@ -595,8 +722,10 @@ body {
   .odds-round-current {
     @apply border-pitch-600 bg-pitch-50 dark:bg-pitch-900/30;
   }
-  /* A 16px flag from the sprite (FooterFlag): what <Flag width={16}> sets inline. */
+  /* A 16px flag from the sprite (FooterLeagues): what <Flag width={16}> sets inline, its size included. */
   .flag-16 {
+    width: 16px;
+    height: 10.67px;
     border-radius: 1.6px;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
     flex-shrink: 0;

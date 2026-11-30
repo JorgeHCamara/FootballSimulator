@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { SiteLocale, ZoneKind } from "../config/leagues.ts";
 import { Link } from "../i18n/navigation.ts";
 import { percent } from "../lib/clubText.ts";
+import { flagSpriteUrl } from "../lib/flagSprite.tsx";
 import { competitionCount, heroLinks, type TitleCard } from "../lib/homeHero.ts";
 import type { HeroTab } from "../lib/homeHub.ts";
 import { packCrest } from "../lib/packCrest.ts";
@@ -128,7 +129,7 @@ export async function HomeHero({ locale, tabs }: { locale: SiteLocale; tabs: Her
           ))}
         </ul>
       </div>
-      <HeroSimulator tabs={data} labels={labels} />
+      <HeroSimulator tabs={data} labels={labels} sprite={flagSpriteUrl()} />
     </section>
   );
 }

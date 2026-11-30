@@ -48,11 +48,25 @@ describe("Next up: a league's next round", () => {
     );
     for (const g of next.games) {
       assert.match(g.href, /^\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
-      const sum = g.odds.home + g.odds.draw + g.odds.away;
+      const sum = g.odds!.home + g.odds!.draw + g.odds!.away;
       assert.ok(Math.abs(sum - 1) < 1e-9);
     }
     assert.equal(next.cup, false);
     assert.equal(next.timeZone, "Europe/London");
+  });
+
+  it("is none once the season's games are all under way or played", () => {
+    const later = Date.parse(plData.fixtures.map((f) => f.utcDate).sort().at(-1)!) + 1;
+    assert.equal(leagueNextRound(pl, plData, plOutlook, later), undefined);
+  });
+
+  it("without a season model (a continental competition): the same games, without chances", () => {
+    const bare = leagueNextRound(pl, plData, null, beforeRound)!;
+    assert.deepEqual(
+      bare.games.map((g) => g.id),
+      next.games.map((g) => g.id),
+    );
+    assert.ok(bare.games.every((g) => g.odds === undefined && roundGameData(g)[5] === null));
   });
 
   it("skips a lone game moved from an earlier round", () => {
@@ -68,7 +82,7 @@ describe("Next up: a league's next round", () => {
     assert.equal(home[1], next.games[0]!.home.shortName);
     assert.ok(home[3] === "=" || home[3] === "" || home[3].startsWith("http"));
     assert.equal(typeof venue, "string");
-    assert.equal(pct[0] + pct[1] + pct[2], 100);
+    assert.equal(pct![0] + pct![1] + pct![2], 100);
     assert.equal(href, next.games[0]!.href);
     assert.ok(away);
   });
@@ -155,7 +169,7 @@ describe("Next up: a cup's round", () => {
       const b = next.advance!.get(g.away.id)!;
       assert.ok(Math.abs(a + b - 1) < 1e-9);
       // Going through: the win, plus half the draws (extra time and penalties).
-      assert.ok(Math.abs(a - (g.odds.home + g.odds.draw / 2)) < 1e-6);
+      assert.ok(Math.abs(a - (g.odds!.home + g.odds!.draw / 2)) < 1e-6);
     }
   });
 

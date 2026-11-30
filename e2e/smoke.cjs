@@ -609,7 +609,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/pt`);
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "América do Sul");
-      assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C", "Copa do Brasil"]);
+      assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
       await p.close();
     });
 
@@ -667,7 +667,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="promoted-contender"]').innerText(), /plays Ligue 1's 16th over two legs/);
       // Header: the second divisions sit under their country, top division first.
       const menu = p.locator('[data-testid="league-menu"]');
-      for (const [country, flag, leagues] of [["Germany", "de", ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]], ["Italy", "it", ["Serie A", "Serie B", "Coppa Italia"]], ["France", "fr", ["Ligue 1", "Ligue 2", "Coupe de France"]]]) {
+      for (const [country, flag, leagues] of [["Germany", "de", ["Bundesliga", "2. Bundesliga"]], ["Italy", "it", ["Serie A", "Serie B"]], ["France", "fr", ["Ligue 1", "Ligue 2"]]]) {
         // Countries sit in the Europe panel.
         await openContinent(menu, "Europe");
         await menu.locator(`#menu-${flag}`).waitFor();
@@ -919,7 +919,7 @@ async function step(name, fn) {
       // Spain's menu: La Liga, Segunda División, Copa del Rey.
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "Europe");
-      assert.deepEqual((await menu.locator("#menu-es a").allInnerTexts()).map((x) => x.trim()), ["La Liga", "Segunda División", "Copa del Rey"]);
+      assert.deepEqual((await menu.locator("#menu-es a").allInnerTexts()).map((x) => x.trim()), ["La Liga", "Segunda División"]);
       await p.close();
     });
 
@@ -962,7 +962,7 @@ async function step(name, fn) {
       // Italy's menu: Serie A, Serie B, Coppa Italia.
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "Europe");
-      assert.deepEqual((await menu.locator("#menu-it a").allInnerTexts()).map((x) => x.trim()), ["Serie A", "Serie B", "Coppa Italia"]);
+      assert.deepEqual((await menu.locator("#menu-it a").allInnerTexts()).map((x) => x.trim()), ["Serie A", "Serie B"]);
       await p.close();
     });
 
@@ -988,7 +988,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /DFB-Pokal \d{4}\/\d{2} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "Europe");
-      assert.deepEqual((await menu.locator("#menu-de a").allInnerTexts()).map((x) => x.trim()), ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]);
+      assert.deepEqual((await menu.locator("#menu-de a").allInnerTexts()).map((x) => x.trim()), ["Bundesliga", "2. Bundesliga"]);
       await p.close();
     });
 
@@ -1014,7 +1014,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /Coupe de France \d{4}\/\d{2} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "Europe");
-      assert.deepEqual((await menu.locator("#menu-fr a").allInnerTexts()).map((x) => x.trim()), ["Ligue 1", "Ligue 2", "Coupe de France"]);
+      assert.deepEqual((await menu.locator("#menu-fr a").allInnerTexts()).map((x) => x.trim()), ["Ligue 1", "Ligue 2"]);
       await p.close();
       // PT and ES: the round names.
       const pt = await browser.newPage();
@@ -1049,7 +1049,7 @@ async function step(name, fn) {
       assert.match(await p.locator('[data-testid="champion"]').innerText(), /Copa Argentina \d{4} winner/);
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "South America");
-      assert.deepEqual((await menu.locator("#menu-ar a").allInnerTexts()).map((x) => x.trim()), ["Liga Profesional", "Primera Nacional", "Copa Argentina"]);
+      assert.deepEqual((await menu.locator("#menu-ar a").allInnerTexts()).map((x) => x.trim()), ["Liga Profesional", "Primera Nacional"]);
       await p.close();
     });
 
@@ -1596,22 +1596,23 @@ async function step(name, fn) {
       assert.deepEqual((await panel.getByTestId("menu-continent").allInnerTexts()).map((x) => x.trim()), ["Europe", "South America", "North America", "Asia"]);
       assert.equal(await panel.getByRole("button", { name: "Europe", exact: true }).getAttribute("aria-pressed"), "true");
       const columns = (await panel.locator("p").allInnerTexts()).map((x) => x.trim().toLowerCase());
-      assert.deepEqual(columns, ["uefa", "austria", "belgium", "england", "france", "germany", "greece", "italy", "netherlands", "portugal", "scotland", "spain", "turkey"]);
-      assert.deepEqual((await menu.locator("#menu-eu a").allInnerTexts()).map((x) => x.trim()), ["Champions League", "Europa League", "Conference League"]);
+      // Leagues only: the cups and the continental competitions are the Cups menu's.
+      assert.deepEqual(columns, ["austria", "belgium", "england", "france", "germany", "greece", "italy", "netherlands", "portugal", "scotland", "spain", "turkey"]);
+      assert.equal(await menu.locator("#menu-eu").count(), 0);
       const england = menu.locator("#menu-gb-eng");
-      assert.deepEqual((await england.locator("a").allInnerTexts()).map((x) => x.trim()), ["Premier League", "Championship", "League One", "League Two", "FA Cup", "EFL Cup"]);
+      assert.deepEqual((await england.locator("a").allInnerTexts()).map((x) => x.trim()), ["Premier League", "Championship", "League One", "League Two"]);
       // The wide panel stays inside the window.
       const box = await panel.boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= 1280, `panel within the viewport: ${box.x}–${box.x + box.width}`);
       await england.getByRole("link", { name: "Championship" }).click();
       await desktop.waitForURL(/\/en\/championship$/);
       await openContinent(menu, "South America");
-      assert.deepEqual((await menu.locator('[data-testid="menu-panel"] p').allInnerTexts()).map((x) => x.trim().toLowerCase()), ["conmebol", "argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
+      assert.deepEqual((await menu.locator('[data-testid="menu-panel"] p').allInnerTexts()).map((x) => x.trim().toLowerCase()), ["argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
       // No column (or link) overlaps the next.
-      const [conmebol, brazil] = await Promise.all(["#menu-conmebol", "#menu-ar"].map((id) => menu.locator(id).boundingBox()));
-      const widest = await menu.locator("#menu-conmebol a").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
-      assert.ok(widest <= brazil.x && conmebol.x + conmebol.width <= brazil.x, `columns overlap: ${widest} > ${brazil.x}`);
-      assert.deepEqual((await menu.locator("#menu-conmebol a").allInnerTexts()).map((x) => x.trim()), ["Copa Libertadores", "Copa Sudamericana"]);
+      const [argentina, brazil] = await Promise.all(["#menu-ar", "#menu-br"].map((id) => menu.locator(id).boundingBox()));
+      const widest = await menu.locator("#menu-ar a").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
+      assert.ok(widest <= brazil.x && argentina.x + argentina.width <= brazil.x, `columns overlap: ${widest} > ${brazil.x}`);
+      assert.equal(await menu.locator("#menu-conmebol").count(), 0);
       await openContinent(menu, "North America");
       assert.deepEqual((await menu.locator("#menu-us a").allInnerTexts()).map((x) => x.trim()), ["MLS"]);
       assert.deepEqual((await menu.locator("#menu-mx a").allInnerTexts()).map((x) => x.trim()), ["Liga MX"]);
@@ -1633,7 +1634,7 @@ async function step(name, fn) {
       assert.deepEqual((await ptMenu.getByTestId("menu-continent").allInnerTexts()).map((x) => x.trim()), ["Europa", "América do Sul", "América do Norte", "Ásia"]);
       await openContinent(ptMenu, "Europa");
       const ptColumns = (await ptMenu.locator('[data-testid="menu-panel"] p').allInnerTexts()).map((x) => x.trim().toLowerCase());
-      assert.deepEqual(ptColumns.slice(0, 2), ["uefa", "alemanha"]);
+      assert.deepEqual(ptColumns.slice(0, 2), ["alemanha", "áustria"]);
       await pt.close();
 
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
@@ -1660,7 +1661,7 @@ async function step(name, fn) {
       assert.equal(await rows.nth(3).getAttribute("aria-expanded"), "true");
       // South America closes Asia.
       await rows.nth(1).tap();
-      assert.deepEqual(await countriesShown(), ["conmebol", "argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
+      assert.deepEqual(await countriesShown(), ["argentina", "brazil", "chile", "colombia", "ecuador", "paraguay", "peru", "uruguay"]);
       assert.equal(await rows.nth(3).getAttribute("aria-expanded"), "false");
       await rows.nth(0).tap();
       assert.deepEqual(await countriesShown(), ["uefa", "austria", "belgium", "england", "france", "germany", "greece", "italy", "netherlands", "portugal", "scotland", "spain", "turkey"]);
@@ -2963,7 +2964,7 @@ async function step(name, fn) {
       assert.ok(Object.values(before).every((n) => n > 0));
       assert.deepEqual([before.FAC, before.EFC], [123, 93], "the FA Cup's 123 games (40 first-round ties to the final), the EFL Cup's 93 (two-legged semi-finals)");
       // The cups' tabs beside the leagues': the FA Cup's first round, its clubs tagged by division (non-league sides "NL"), every game with a dice; no "simulated draw" wording for the world's own draw.
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two", "FA Cup", "EFL Cup"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two"]);
       await p.locator('[data-testid="world-tabs"] [data-league="FAC"]').click();
       const cup = p.getByTestId("world-cup");
       await cup.waitFor();
@@ -3250,7 +3251,7 @@ async function step(name, fn) {
       const picker = p.getByTestId("world-season-country");
       assert.equal(await picker.inputValue(), "ESP");
       assert.deepEqual(await picker.locator("option").allInnerTexts(), ["England", "Spain"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["La Liga", "Segunda División", "Copa del Rey"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["La Liga", "Segunda División"]);
       assert.equal(await p.locator('[data-testid="world-tabs"] [aria-selected="true"]').getAttribute("data-league"), "SD");
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 22);
       // The games left: the club's country open, England closed until it's opened, in the tables or by its row.
@@ -3258,7 +3259,7 @@ async function step(name, fn) {
       assert.deepEqual(await openOf(), [["ENG", "false"], ["ESP", "true"]]);
       await picker.selectOption("ENG");
       assert.deepEqual(await openOf(), [["ENG", "true"], ["ESP", "true"]], "opened in the tables: open in the games left too");
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two", "FA Cup", "EFL Cup"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Premier League", "Championship", "League One", "League Two"]);
       const espRow = p.locator('[data-testid="world-left-country"][data-country="ESP"] [data-testid="world-left-toggle"]');
       await espRow.click();
       assert.equal(await espRow.getAttribute("aria-expanded"), "false");
@@ -3372,7 +3373,7 @@ async function step(name, fn) {
       await world.waitFor();
       const year = Number(await world.getAttribute("data-year"));
       assert.deepEqual(await p.getByTestId("world-season-country").locator("option").allInnerTexts(), ["Germany"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Bundesliga", "2. Bundesliga", "DFB-Pokal"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Bundesliga", "2. Bundesliga"]);
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 18);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["BL1", "BL2", "DFB"]);
@@ -3439,7 +3440,7 @@ async function step(name, fn) {
       await world.waitFor();
       const year = Number(await world.getAttribute("data-year"));
       assert.deepEqual(await p.getByTestId("world-season-country").locator("option").allInnerTexts(), ["Italy"]);
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Serie A", "Serie B", "Coppa Italia"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Serie A", "Serie B"]);
       assert.equal(await p.locator('[data-testid="world-table"] [data-testid="world-row"]').count(), 20);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["SA", "SB", "CIT"]);
@@ -3588,7 +3589,7 @@ async function step(name, fn) {
       await p.getByTestId("world-create").click();
       await p.getByTestId("world").waitFor();
       const year = Number(await p.getByTestId("world").getAttribute("data-year"));
-      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Liga Profesional", "Primera Nacional", "Copa Argentina"]);
+      assert.deepEqual(await p.locator('[data-testid="world-tabs"] [role="tab"]').allInnerTexts(), ["Liga Profesional", "Primera Nacional"]);
       assert.equal(await p.getByTestId("world-season-select").locator("option").first().innerText(), `${year} (this season)`, "a calendar-year season");
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       assert.deepEqual(Object.keys(await left()), ["ARG", "PN", "CAR"]);
@@ -3854,7 +3855,12 @@ async function step(name, fn) {
           p.on("console", (m) => m.type() === "error" && !(m.location().url ?? "").includes("/_vercel/insights/") && seen.push(m.text()));
           await p.goto(`${BASE_URL}${path}`, { waitUntil: "networkidle" });
           assert.deepEqual(seen, [], `${path} in ${timezoneId}: browser errors`);
-          if (path === "/en" && timezoneId === "Asia/Tokyo") assert.match(await p.getByTestId("match-kickoff").first().innerText(), /\d{2}:\d{2} (GMT\+9|JST)/, "the visitor's own time after hydration");
+          if (path === "/en" && timezoneId === "Asia/Tokyo") {
+            // "Next up"'s first kick-off in the visitor's own time (Tokyo) after hydration.
+            const time = p.getByTestId("home-next-up").getByTestId("match-kickoff").first();
+            const tokyo = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(await time.getAttribute("datetime")));
+            assert.equal((await time.innerText()).trim(), tokyo, "the visitor's own time after hydration");
+          }
           await p.close();
         }
         await ctx.close();
@@ -3895,30 +3901,24 @@ async function step(name, fn) {
       // Desktop: two columns (the card beside the text).
       const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.x > tb.x + tb.width && cb.y < tb.y + tb.height, "desktop: the card beside the text");
-      // Next up: five games with their match pages and chances; the dice roll one likely score, no percentage.
+      // Next up: the Premier League's whole next round (e2e/next-up.cjs checks it in depth), each game linked to its
+      // match page with its chances; no dice and no big bars any more.
       const games = d.getByTestId("next-up-game");
-      assert.equal(await games.count(), 5);
-      for (let i = 0; i < 5; i++) {
-        const odds = await games.nth(i).getByTestId("next-up-odds").innerText();
-        assert.match(odds, /Home \d+%[\s\S]*Draw \d+%[\s\S]*Away \d+%/);
+      assert.ok((await games.count()) >= 9, "a full round");
+      for (let i = 0; i < (await games.count()); i++) {
+        assert.match(await games.nth(i).getByTestId("next-up-odds").innerText(), /^\d+% · \d+% · \d+%$/);
         assert.match(await games.nth(i).locator('a[href*="/match/"]').getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
       }
-      const dice = games.first().getByTestId("match-dice");
-      await dice.click();
-      await d.waitForFunction(() => document.querySelector('[data-testid="match-dice"]')?.dataset.score);
-      assert.match(await dice.getAttribute("data-score"), /^\d+–\d+$/);
-      assert.deepEqual((await games.first().getByTestId("dice-score").allInnerTexts()).map((s) => /^\d+$/.test(s)), [true, true], "the score beside the clubs");
-      assert.doesNotMatch(await games.first().locator('[aria-live="polite"]').innerText(), /%/, "a likely score, never a percentage");
-      assert.equal((await dice.innerText()).trim(), "Roll again");
+      assert.equal(await d.getByTestId("home-next-up").getByTestId("match-dice").count(), 0, "no dice in Next up");
       // The biggest movers and the latest odds: real reports, linked.
       assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
       assert.equal(await d.getByTestId("movers-report").getAttribute("href"), "/en/premier-league/odds");
-      // The odds and the competitions draw their cards once they come near the screen (their height kept until then).
+      // The competitions draw their cards once they come near the screen (their height kept until then); the three
+      // odds cards (the hero card's leagues) are in the page.
       const raw = await (await d.request.get(`${BASE_URL}/en`)).text();
-      assert.doesNotMatch(raw, /data-testid="(odds|competition)-card"/, "the cards aren't in the page's HTML");
-      await d.getByTestId("home-latest-odds").scrollIntoViewIfNeeded();
-      await d.getByTestId("odds-card").first().waitFor();
-      assert.equal(await d.getByTestId("odds-card").count(), 8);
+      assert.doesNotMatch(raw, /data-testid="competition-card"/, "the competition cards aren't in the page's HTML");
+      assert.equal((raw.match(/data-testid="odds-card"/g) ?? []).length, 3, "three odds cards in the HTML");
+      assert.equal(await d.getByTestId("odds-card").count(), 3);
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
       // The game modes side by side.
@@ -3952,13 +3952,11 @@ async function step(name, fn) {
       assert.equal(await overflowOf(d), 0, "320px: no horizontal scroll");
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
-      // Phones: three games, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
+      // Phones: the whole round, then the movers, three odds cards, the regions as <details> (Europe open, six cards), the tab bar.
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
       await phone.goto(`${BASE_URL}/en`);
-      assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), 3);
-      await phone.getByTestId("home-latest-odds").scrollIntoViewIfNeeded();
-      await phone.getByTestId("odds-card").first().waitFor();
-      assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 4);
+      assert.equal(await phone.locator('[data-testid="next-up-game"]:visible').count(), await phone.getByTestId("next-up-game").count());
+      assert.equal(await phone.locator('[data-testid="odds-card"]:visible').count(), 3);
       assert.deepEqual(await phone.getByTestId("region").evaluateAll((els) => els.map((e) => e.open)), [true, false, false, false, false]);
       await phone.getByTestId("home-competitions").scrollIntoViewIfNeeded();
       await phone.getByTestId("competition-card").first().waitFor();

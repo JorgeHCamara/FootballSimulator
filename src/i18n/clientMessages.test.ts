@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { CUP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
+import { CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
 
 /*
  * Every route sends the browser only the messages its client components use
@@ -107,6 +107,7 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/odds/[round]/page.tsx`]: [{ scope: SHARE_MENU_SCOPE, name: "SHARE_MENU_SCOPE", roots: [C("OddsReportView.tsx")] }],
   [`${APP}/[league]/share/[code]/page.tsx`]: [{ scope: SHARE_PAGE_SCOPE, name: "SHARE_PAGE_SCOPE", roots: [`${APP}/[league]/share/[code]/page.tsx`] }],
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
+  [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("NextUpHub.tsx")] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
 };
 
@@ -144,7 +145,7 @@ describe("the messages each route sends to the browser", () => {
   });
 
   it("every namespace and key a scope sends exists in EN, PT and ES", () => {
-    for (const scope of [LAYOUT_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
+    for (const scope of [LAYOUT_SCOPE, HOME_NEXT_UP_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
       for (const locale of locales) {
         for (const entry of scope) {
           const namespace = typeof entry === "string" ? entry : entry.namespace;
