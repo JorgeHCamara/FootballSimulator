@@ -14,6 +14,7 @@ const rethrowNotCached = (error: unknown): undefined => {
   return undefined;
 };
 import { ARCHIVE_KEEP_SECONDS, pastRound, readArchivedRound } from "./oddsArchive.ts";
+import { sitemapReportRounds } from "./indexPolicy.ts";
 import { buildReport, latestReportPath, readSnapshots, reportGames, reportPath, seasonReports, type OddsReport } from "./oddsReports.ts";
 
 export interface LoadedReport {
@@ -25,6 +26,8 @@ export interface LoadedReport {
   teams: Map<TeamId, Team>;
   /** Is it the season's latest report? */
   latest: boolean;
+  /** The season's latest round (where a round's page stands in the index window, src/lib/indexPolicy.ts). */
+  latestRound: number;
 }
 
 /**
@@ -60,7 +63,7 @@ export const loadReport = cache(async (leagueSlug: string, round?: number): Prom
     // round's publication expires them, and it, at once).
     const past = pastRound(league, await readSnapshots(league.code, { keep: ARCHIVE_KEEP_SECONDS }), round);
     const archived = past && (await readArchivedRound(league, past.report));
-    if (past && archived) return { league, report: past.report, games: archived.games, teams: new Map(archived.teams.map((t) => [t.id, t])), latest: false };
+    if (past && archived) return { league, report: past.report, games: archived.games, teams: new Map(archived.teams.map((t) => [t.id, t])), latest: false, latestRound: past.season.snapshots.at(-1)!.round };
   }
   const [file, data] = await Promise.all([readSnapshots(league.code), getLeagueData(league).catch(rethrowNotCached), markLiveReport(league.code)]);
   const season = seasonReports(file, data?.seasonKey);
@@ -74,10 +77,15 @@ export const loadReport = cache(async (leagueSlug: string, round?: number): Prom
     const past = await getPastSeasonData(league, data.seasonYear - 1);
     for (const t of past?.teams ?? []) if (!teams.has(t.id)) teams.set(t.id, { ...t, slug: undefined, page: undefined } as Team);
   }
-  return { league, report, games: data ? reportGames(report, data) : [], teams, latest: report.snapshot.round === season.snapshots.at(-1)!.round };
+  const latestRound = season.snapshots.at(-1)!.round;
+  return { league, report, games: data ? reportGames(report, data) : [], teams, latest: report.snapshot.round === latestRound, latestRound };
 });
 
-/** Every report's address (without the locale) with its round's day, and each league's latest-report page with its latest round's, for the sitemap. */
+/**
+ * The sitemap's report addresses (without the locale), each with its round's day: each league's latest-report page
+ * (/{league}/odds), and the rounds before it that stay indexable (src/lib/indexPolicy.ts: not the latest round's own
+ * page, the /odds page's twin, nor older rounds or the season's first report).
+ */
 export async function reportPaths(leagues: readonly LeagueConfig[] = LEAGUES.filter(hasClubPages)): Promise<{ latest: { path: string; date: string }[]; rounds: { path: string; date: string }[] }> {
   const latest: { path: string; date: string }[] = [];
   const rounds: { path: string; date: string }[] = [];
@@ -87,7 +95,8 @@ export async function reportPaths(leagues: readonly LeagueConfig[] = LEAGUES.fil
       if (!season) return;
       // The season's first report has no changes (noindex): left out, as is the latest page while it's the only one.
       if (season.snapshots.length > 1) latest.push({ path: latestReportPath(league), date: season.snapshots.at(-1)!.date });
-      for (const s of season.snapshots.slice(1)) rounds.push({ path: reportPath(league, s.round), date: s.date });
+      const listed = new Set(sitemapReportRounds(season.snapshots.map((s) => s.round)));
+      for (const s of season.snapshots) if (listed.has(s.round)) rounds.push({ path: reportPath(league, s.round), date: s.date });
     }),
   );
   return { latest, rounds };
