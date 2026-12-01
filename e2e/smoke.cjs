@@ -2237,7 +2237,8 @@ async function step(name, fn) {
       // One short H1 (the two clubs, with crests), the wording under it.
       assert.equal(await p.locator("h1").count(), 1);
       assert.match((await p.locator("h1").innerText()).replace(/\s+/g, " ").trim(), /^\S.* vs \S.*$/);
-      assert.equal(await p.locator("h1 img, h1 [aria-hidden]").count(), 2, "both crests");
+      // Crests only (an <img>, or a disc for a club without one), not the phone's short names (aria-hidden spans).
+      assert.equal(await p.locator("h1 img, h1 .team-disc").count(), 2, "both crests");
       assert.match(await p.getByTestId("match-subtitle").innerText(), /^Prediction, odds and simulated scores · Premier League · Matchday \d+$/);
       assert.match(await p.title(), /^.+ vs .+ prediction \(\d{1,2} [A-Z][a-z]{2} \d{4}\): odds and simulated scores \| FootSimu$/);
       assert.match(await p.locator('meta[name="description"]').getAttribute("content"), / win \d+%, draw \d+%, .+ win \d+%\. Expected goals \d\.\d–\d\.\d/);
@@ -2255,6 +2256,11 @@ async function step(name, fn) {
       assert.ok(total >= 98 && total <= 102, String(total));
       assert.equal(await p.locator('[data-testid="match-scores"] li').count(), 5);
       assert.match(await p.getByTestId("match-xg").innerText(), /\d\.\d\d\s*–\s*\d\.\d\d/);
+      // The verdict: who's favoured (or a draw, or too close to call), then the likeliest score and the expected goals.
+      assert.match(
+        await p.getByTestId("match-verdict").innerText(),
+        /^(\S.* are the favourites\.|\S.* are slight favourites\.|Too close to call\.|A draw is the likeliest outcome\.) The model's likeliest score is \d+–\d+ \(\d+%\), with expected goals of \d\.\d\d for \S.* and \d\.\d\d for \S.*\.$/,
+      );
       // What each result means: loaded after the page (a placeholder until then), rows for both clubs.
       await p.getByTestId("match-impact").waitFor({ timeout: 60_000 });
       assert.equal(await p.getByTestId("match-impact-loading").count(), 0);
@@ -2304,6 +2310,7 @@ async function step(name, fn) {
       assert.ok(playedUrl, "a played game");
       assert.match(await p.getByTestId("match-final-score").innerText(), /^\d+–\d+$/);
       assert.match(await p.locator('[data-testid="match-prediction"] h2').innerText(), /^Pre-match prediction$/);
+      assert.equal(await p.getByTestId("match-verdict").count(), 0, "played: no verdict");
       assert.match(await p.getByTestId("match-subtitle").innerText(), /^Final score and pre-match prediction · Premier League · Matchday \d+$/);
       assert.match(await p.title(), /^.+ \d+–\d+ .+ \(.+\): result and pre-match prediction \| FootSimu$/);
       assert.equal(await p.getByTestId("match-impact").count(), 0);
@@ -2406,9 +2413,16 @@ async function step(name, fn) {
         await m.getByTestId("match-impact").waitFor({ timeout: 60_000 });
         // (Screen-reader-only content, like the H1 on phones, is clipped: not counted.)
         const right = await m.evaluate(() => Math.max(...[...document.querySelectorAll("body *")].filter((e) => !e.closest(".sr-only")).map((e) => e.getBoundingClientRect().right)));
-        // Phones: no visible H1 (the match card names the clubs), but one in the page.
+        // Phones: the H1 shows, each club's (short) name on one line; its text has both full names.
         assert.equal(await m.locator("h1").count(), 1);
-        assert.ok(!(await m.locator("h1").isVisible()) || (await m.locator("h1").boundingBox()).width <= 1, `${width}px: no visible H1`);
+        assert.ok((await m.locator("h1").isVisible()) && (await m.locator("h1").boundingBox()).width > 100, `${width}px: a visible H1`);
+        // (Each name shown is a .truncate span: the short name, or the full one where it's the same.)
+        const lines = await m.locator("h1 .truncate").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+        assert.equal(lines.length, 2, `${width}px: two names`);
+        for (const l of lines) assert.ok(l < 1.5, `${width}px: a club's name on one line (${l} lines)`);
+        const ld = JSON.parse(await m.locator('script[type="application/ld+json"]').first().textContent())["@graph"][0];
+        const h1Text = await m.locator("h1").textContent();
+        assert.ok(h1Text.includes(ld.homeTeam.name) && h1Text.includes(ld.awayTeam.name), `${width}px: both full names in the H1 (${h1Text})`);
         assert.ok(right <= width + 0.5, `${width}px: content reaches ${right}px`);
         const heads = await m.getByTestId("match-impact-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
         assert.equal(heads.length, 3);

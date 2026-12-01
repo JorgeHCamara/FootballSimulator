@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Flag } from "../../../../../components/Flag.tsx";
@@ -15,6 +16,7 @@ import { Link } from "../../../../../i18n/navigation.ts";
 import { IntentLink } from "../../../../../components/IntentLink.tsx";
 import { ordinal, percent } from "../../../../../lib/clubText.ts";
 import { loadMatchView, type MatchView } from "../../../../../lib/matchView.ts";
+import { h1Names, matchVerdict, verdictValues } from "../../../../../lib/matchVerdict.ts";
 import type { ClubCard } from "../../../../../lib/settledMatch.ts";
 import { inIndexWindow } from "../../../../../lib/matches.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
@@ -108,7 +110,10 @@ const FORM: Record<FormResult, { icon: IconName; className: string }> = {
   L: { icon: "x", className: "bg-red-500 text-white" },
 };
 
-const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900";
+const cardBase = "rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
+const card = `${cardBase} p-4`;
+const h2 = "flex items-center gap-2 text-[17px] font-bold";
+const h2Icon = "shrink-0 text-pitch-600";
 
 export default async function MatchPage({ params }: { params: Params }) {
   const { locale, league: slug, matchSlug } = await params;
@@ -135,83 +140,62 @@ export default async function MatchPage({ params }: { params: Params }) {
 
   const scoreText = (s: { home: number; away: number }) => `${s.home}–${s.away}`;
 
-  const teamName = (team: Team, className = "") => {
-    const page = clubPage(team);
-    return page ? (
-      <IntentLink href={page} className={`hover:underline ${className}`} data-testid="match-club-link">
-        {team.name}
-      </IntentLink>
+  /**
+   * One side of the H1: crest and name (name, crest for the home side from tablets up, so both crests sit by the "vs";
+   * crest above name on phones). The full name always (visually from tablets up); a phone shows the short one.
+   */
+  const side = (team: Team, isHome: boolean) => {
+    const { full, short } = h1Names(team);
+    const names = short ? (
+      <>
+        <span className="sr-only sm:not-sr-only">{full}</span>
+        <span aria-hidden="true" className="block truncate sm:hidden">
+          {short}
+        </span>
+      </>
     ) : (
-      <span className={className}>{team.name}</span>
+      <span className="block truncate sm:whitespace-normal">{full}</span>
+    );
+    const page = clubPage(team);
+    return (
+      <span className={`flex min-w-0 flex-col items-center gap-1.5 text-center sm:gap-3 ${isHome ? "sm:flex-row-reverse sm:text-right" : "sm:flex-row sm:text-left"}`}>
+        <span className="shrink-0 max-sm:*:size-12">
+          <TeamBadge team={team} size={40} textless />
+        </span>
+        {page ? (
+          <IntentLink href={page} className="max-w-full hover:underline" data-testid="match-club-link">
+            {names}
+          </IntentLink>
+        ) : (
+          <span className="max-w-full">{names}</span>
+        )}
+      </span>
     );
   };
 
   const outcomes = [
-    { key: "home", label: t("win", { team: home.shortName }), share: odds.home, color: "#16a34a" },
-    { key: "draw", label: t("draw"), share: odds.draw, color: "#a1a1aa" },
-    { key: "away", label: t("win", { team: away.shortName }), share: odds.away, color: "#2563eb" },
+    { key: "home", label: t("win", { team: home.shortName }), share: odds.home, text: "text-pitch-600 dark:text-pitch-500", bar: "bg-pitch-500" },
+    { key: "draw", label: t("draw"), share: odds.draw, text: "text-center text-zinc-600 dark:text-zinc-300", bar: "bg-zinc-400" },
+    { key: "away", label: t("win", { team: away.shortName }), share: odds.away, text: "text-right text-blue-600 dark:text-blue-400", bar: "bg-blue-600" },
   ];
   const maxScore = Math.max(...scores.map((s) => s.p));
+  // The verdict: for a game still to play, under way or postponed (a played one has its real score).
+  const verdict = played ? null : matchVerdict({ odds });
+  const verdictText = verdict && verdictValues({ odds, scores, xg, home, away }, verdict, lang);
+  const clubs = [
+    [home, homeClub],
+    [away, awayClub],
+  ] as const;
+  // Each club's column of the form table: a cell, or a dash for a club without a table row.
+  const cells = (cell: (club: ClubCard) => ReactNode) =>
+    clubs.map(([team, club]) => (
+      <td key={team.id} className="px-1">
+        {club ? cell(club) : "–"}
+      </td>
+    ));
 
-  const teamCard = (team: Team, club: ClubCard | undefined) => (
-    <div className={card} data-testid="match-team">
-      <div className="flex min-w-0 items-center gap-3">
-        <TeamBadge team={team} size={32} />
-        <h3 className="min-w-0 truncate text-base font-bold">{teamName(team)}</h3>
-        {/* A settled game: its clubs' table as it stood after it, not now (their pages have the live numbers). */}
-        {settled && club && (
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-zinc-500" data-testid="match-after">
-            <Icon name="history" size={12} />
-            {t("afterMatch")}
-          </span>
-        )}
-      </div>
-      {club ? (
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-          <div>
-            <dt className="text-xs text-zinc-500">{t("position")}</dt>
-            <dd className="text-lg font-extrabold tabular-nums">{ordinal(club.row.position, lang)}</dd>
-            <dd className="truncate text-[11px] text-zinc-500">{tableName(club)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500">{t("points")}</dt>
-            <dd className="text-lg font-extrabold tabular-nums">{club.row.points}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500">{t("played")}</dt>
-            <dd className="text-lg font-extrabold tabular-nums">{club.row.played}</dd>
-            <dd className="text-[11px] tabular-nums text-zinc-500">
-              {club.row.won}-{club.row.drawn}-{club.row.lost}
-            </dd>
-          </div>
-          <div className="col-span-3">
-            <dt className="text-xs text-zinc-500">{t("form")}</dt>
-            <dd className="mt-1 flex gap-1" data-testid="match-form">
-              {club.row.form.length === 0 ? (
-                <span className="text-sm text-zinc-500">{t("formEmpty")}</span>
-              ) : (
-                club.row.form.map((r, i) => (
-                  <span key={i} className={`inline-flex h-6 w-6 items-center justify-center rounded-md ${FORM[r].className}`} data-result={r}>
-                    <Icon name={FORM[r].icon} size={14} strokeWidth={3} title={tc(`formResult.${r}`)} />
-                  </span>
-                ))
-              )}
-            </dd>
-          </div>
-        </dl>
-      ) : null}
-      {clubPage(team) && (
-        <IntentLink href={clubPage(team)!} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-pitch-700 hover:underline dark:text-pitch-300">
-          {t("seasonChances", { club: team.shortName })}
-          <Icon name="chevron-right" size={14} />
-        </IntentLink>
-      )}
-    </div>
-  );
-
-  // A change in a chance, in points, coloured by whether it's good for that club.
   return (
-    <div className="space-y-6" data-testid="match-page" data-state={state} {...(settled ? { "data-settled": "true" } : {})}>
+    <div className="flex flex-col gap-3.5" data-testid="match-page" data-state={state} {...(settled ? { "data-settled": "true" } : {})}>
       <JsonLd
         data={[
           {
@@ -261,123 +245,119 @@ export default async function MatchPage({ params }: { params: Params }) {
         </span>
       </nav>
 
-      <header className="space-y-4">
-        <Link
-          href={leaguePath}
-          className="inline-flex max-w-full items-center gap-2 rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 hover:bg-pitch-100 dark:bg-pitch-900/40 dark:text-pitch-100"
-        >
-          <Flag code={league.flag} width={18} />
-          <span className="truncate">
-            {league.name} {season}
-          </span>
-        </Link>
-        <div>
-          {/* Phones: no visible heading (the match card below names both clubs); it stays in the page for search engines and screen readers. */}
-          <h1 className="sr-only sm:not-sr-only sm:flex sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 sm:text-3xl sm:font-extrabold sm:tracking-tight" data-testid="match-h1">
-            {([home, away] as const).map((team, i) => (
-              <span key={team.id} className="contents">
-                {i === 1 && <span className="font-semibold text-zinc-400">{t("vs")}</span>}
-                {/* Name, crest × crest, name: each crest next to the "vs". */}
-                <span className={`inline-flex min-w-0 items-center gap-2 ${i === 0 ? "flex-row-reverse" : ""}`}>
-                  <TeamBadge team={team} size={32} textless />
-                  <span className="break-words">{team.name}</span>
-                </span>
-              </span>
-            ))}
+      {/* The game, its prediction and the verdict, in one card. */}
+      <div className={`${cardBase} space-y-4 bg-gradient-to-b from-pitch-50 to-transparent p-3.5 sm:p-5 dark:from-pitch-900/20`} data-testid="match-scoreboard">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link
+            href={leaguePath}
+            className="inline-flex max-w-full items-center gap-2 rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 hover:bg-pitch-100 dark:bg-pitch-900/40 dark:text-pitch-100"
+          >
+            <Flag code={league.flag} width={18} />
+            <span className="truncate">
+              {league.name} {season}
+            </span>
+          </Link>
+          <span className="text-[13px] text-zinc-500">{t("matchday", { n: fixture.matchday })}</span>
+        </div>
+        <div className="space-y-2 text-center">
+          <h1 className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-[19px] font-bold leading-tight sm:text-3xl sm:font-extrabold sm:tracking-tight" data-testid="match-h1">
+            {side(home, true)}
+            <span className="text-sm font-semibold text-zinc-400 sm:text-lg">{t("vs")}</span>
+            {side(away, false)}
           </h1>
-          <p className="text-sm font-medium text-zinc-600 sm:mt-1 dark:text-zinc-400" data-testid="match-subtitle">
+          {played && result ? (
+            <div className="flex flex-col items-center gap-1">
+              <span className="rounded-lg bg-zinc-100 px-4 py-2 text-3xl font-extrabold tabular-nums dark:bg-zinc-800" data-testid="match-final-score">
+                {scoreText(result)}
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("fullTime")}</span>
+            </div>
+          ) : state === "live" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700 dark:bg-red-900/40 dark:text-red-200">
+              <Icon name="clock" size={12} />
+              {t("live")}
+            </span>
+          ) : (
+            state === "off" && <span className="inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{t("postponed")}</span>
+          )}
+          <p className="text-[13.5px] font-medium text-zinc-600 dark:text-zinc-400" data-testid="match-subtitle">
             {subtitle}
           </p>
-        </div>
-        <div className="flex flex-col gap-1 text-sm text-zinc-600 sm:flex-row sm:flex-wrap sm:gap-x-5 dark:text-zinc-400">
-          <span className="flex items-center gap-1.5">
-            <Icon name="calendar-days" size={16} className="shrink-0" />
-            <LocalKickoff iso={fixture.utcDate} locale={dateLocale(lang)} timeZone={timeZone} yourTime={t("yourTime")} initial={kickoffText(fixture.utcDate, dateLocale(lang), timeZone, true)} />
-          </span>
-          {venue && (
-            <span className="flex min-w-0 items-center gap-1.5" data-testid="match-venue">
-              <Icon name="map-pin" size={16} className="shrink-0" />
-              <span className="truncate">{venue}</span>
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="flex items-center gap-1.5">
+              <Icon name="calendar-days" size={16} className="shrink-0" />
+              <LocalKickoff iso={fixture.utcDate} locale={dateLocale(lang)} timeZone={timeZone} yourTime={t("yourTime")} initial={kickoffText(fixture.utcDate, dateLocale(lang), timeZone, true)} />
             </span>
-          )}
-        </div>
-
-        {/* The two clubs, and the final score once it's in. */}
-        <div className={`${card} grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3`} data-testid="match-scoreboard">
-          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <TeamBadge team={home} size={56} />
-            <span className="max-w-full text-sm font-bold break-words sm:text-base">{teamName(home)}</span>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            {played && result ? (
-              <>
-                <span className="rounded-lg bg-zinc-100 px-4 py-2 text-3xl font-extrabold tabular-nums dark:bg-zinc-800" data-testid="match-final-score">
-                  {scoreText(result)}
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("fullTime")}</span>
-              </>
-            ) : (
-              <>
-                <span className="text-xl font-extrabold text-zinc-400">{t("vs")}</span>
-                {state === "live" && (
-                  <span className="flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700 dark:bg-red-900/40 dark:text-red-200">
-                    <Icon name="clock" size={12} />
-                    {t("live")}
-                  </span>
-                )}
-                {state === "off" && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{t("postponed")}</span>}
-              </>
+            {venue && (
+              <span className="flex min-w-0 items-center gap-1.5" data-testid="match-venue">
+                <Icon name="map-pin" size={16} className="shrink-0" />
+                <span className="truncate">{venue}</span>
+              </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-            <TeamBadge team={away} size={56} />
-            <span className="max-w-full text-sm font-bold break-words sm:text-base">{teamName(away)}</span>
-          </div>
+          {state === "live" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("liveNote")}</p>}
+          {state === "off" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("postponedNote")}</p>}
         </div>
-        {state === "live" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("liveNote")}</p>}
-        {state === "off" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("postponedNote")}</p>}
-      </header>
 
-      <section className="space-y-3" data-testid="match-prediction">
-        <h2 className="text-xl font-bold tracking-tight">{t(played ? "preMatchTitle" : "predictionTitle")}</h2>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3" role="img" aria-label={t("oddsLabel", { home: home.shortName, away: away.shortName, homeWin: pct(odds.home), draw: pct(odds.draw), awayWin: pct(odds.away) })}>
-          {outcomes.map((o) => (
-            <div key={o.key} className={`${card} p-3 sm:p-4`} data-outcome={o.key}>
-              <p className="min-h-8 text-xs font-semibold leading-4 break-words text-zinc-600 sm:min-h-0 dark:text-zinc-300">{o.label}</p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl">{pct(o.share)}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
-                <div className="h-full rounded-full" style={{ width: `${o.share * 100}%`, background: o.color }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className={`grid gap-3 ${played ? "" : "md:grid-cols-2"}`}>
-          <div className={card}>
-            <h3 className="text-sm font-semibold">{t("xgTitle")}</h3>
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3" data-testid="match-xg">
-              <span className="truncate text-sm font-medium">{home.shortName}</span>
-              <span className="text-2xl font-extrabold tabular-nums">
-                {xg.home.toFixed(2)} <span className="text-zinc-400">–</span> {xg.away.toFixed(2)}
-              </span>
-              <span className="truncate text-right text-sm font-medium">{away.shortName}</span>
-            </div>
-            <h3 className="mt-5 text-sm font-semibold">{t("scoresTitle")}</h3>
-            <ol className="mt-2 space-y-1.5" data-testid="match-scores">
-              {scores.map((s) => (
-                <li key={`${s.home}-${s.away}`} className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] items-center gap-2 text-sm">
-                  <span className="font-bold tabular-nums">{scoreText(s)}</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
-                    <span className="block h-full rounded-full bg-pitch-600" style={{ width: `${(s.p / maxScore) * 100}%` }} />
-                  </span>
-                  <span className="text-right tabular-nums text-zinc-600 dark:text-zinc-300">{pct(s.p)}</span>
-                </li>
+        <section className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800" data-testid="match-prediction">
+          <h2 className="text-[13px] font-semibold text-zinc-500">{t(played ? "preMatchTitle" : "predictionTitle")}</h2>
+          <div role="img" aria-label={t("oddsLabel", { home: home.shortName, away: away.shortName, homeWin: pct(odds.home), draw: pct(odds.draw), awayWin: pct(odds.away) })}>
+            {/* Each outcome over its share of the bar (a narrow one keeps room for its number). */}
+            <div className="grid gap-2 text-[23px] font-extrabold leading-tight tabular-nums sm:text-[28px]" style={{ gridTemplateColumns: `minmax(84px,${odds.home}fr) minmax(70px,${odds.draw}fr) ${odds.away}fr` }}>
+              {outcomes.map((o) => (
+                <div key={o.key} className={`min-w-0 ${o.text}`} data-outcome={o.key}>
+                  {pct(o.share)}
+                  <p className="truncate text-xs font-medium text-zinc-500">{o.label}</p>
+                </div>
               ))}
-            </ol>
+            </div>
+            <div className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full">
+              {outcomes.map((o) => (
+                <span key={o.key} className={o.bar} style={{ flex: o.share }} />
+              ))}
+            </div>
           </div>
+          {verdict && verdictText && (
+            <p className="mt-4 flex gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm sm:text-[15px] dark:border-zinc-800 dark:bg-zinc-950/60" data-testid="match-verdict">
+              <Icon name="target" size={18} className="mt-0.5 shrink-0 text-pitch-600" />
+              <span>
+                <b>{t(`verdict.${verdict.lead}`, verdictText)}</b> {t("verdictScore", verdictText)}
+              </span>
+            </p>
+          )}
+        </section>
+      </div>
+
+      <div className={`grid gap-3.5 *:min-w-0 ${loaded.impact ? "md:grid-cols-2" : ""}`}>
+        <section className={card}>
+          <h2 className={h2}>
+            <Icon name="goal" size={18} className={h2Icon} />
+            {t("likelyTitle")}
+          </h2>
+          <h3 className="mt-3 text-sm font-semibold">{t("xgTitle")}</h3>
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3" data-testid="match-xg">
+            <span className="truncate text-sm font-medium">{home.shortName}</span>
+            <span className="text-2xl font-extrabold tabular-nums">
+              {xg.home.toFixed(2)} <span className="text-zinc-400">–</span> {xg.away.toFixed(2)}
+            </span>
+            <span className="truncate text-right text-sm font-medium">{away.shortName}</span>
+          </div>
+          <h3 className="mt-4 text-sm font-semibold">{t("scoresTitle")}</h3>
+          <ol className="mt-2 space-y-1.5 text-sm tabular-nums *:grid *:grid-cols-[3rem_minmax(0,1fr)_3rem] *:items-center *:gap-2" data-testid="match-scores">
+            {scores.map((s) => (
+              <li key={`${s.home}-${s.away}`}>
+                <b>{scoreText(s)}</b>
+                <span className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                  <span className="block h-full rounded-full bg-pitch-600" style={{ width: `${(s.p / maxScore) * 100}%` }} />
+                </span>
+                <span className="text-right text-zinc-600 dark:text-zinc-300">{pct(s.p)}</span>
+              </li>
+            ))}
+          </ol>
           {/* The dice: for a game still to play (a played one has its real score). */}
           {!played && (
-            <div className={`${card} flex flex-col gap-3`}>
-              <h3 className="text-sm font-semibold">{t("diceTitle")}</h3>
+            <div className="mt-4 space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <h3 className="text-xs font-semibold text-zinc-500">{t("diceTitle")}</h3>
               <MatchDice
                 xg={xg}
                 rho={loaded.rho}
@@ -388,29 +368,130 @@ export default async function MatchPage({ params }: { params: Params }) {
               <p className="text-xs text-zinc-500">{t("diceNote")}</p>
             </div>
           )}
-        </div>
-        <p className="text-xs text-zinc-500">{t(played ? "preMatchNote" : "predictionNote")}</p>
-      </section>
+        </section>
+        {/* "What this result means": three more season simulations, fetched once the page has loaded. */}
+        {loaded.impact && <MatchImpact src={`/${locale}${match.path}/impact`} title={t("impactTitle")} />}
+      </div>
 
-      {/* "What this result means": three more season simulations, fetched once the page has loaded. */}
-      {loaded.impact && <MatchImpact src={`/${locale}${match.path}/impact`} title={t("impactTitle")} />}
+      <div className="mt-3.5 grid items-start gap-3.5 *:min-w-0 sm:mt-5 md:grid-cols-2">
+        <section className={card} data-testid="match-form-table">
+          <h2 className={h2}>
+            <Icon name="list-ordered" size={18} className={h2Icon} />
+            {t("formTitle")}
+          </h2>
+          <table className="mt-2 w-full table-fixed text-center text-sm tabular-nums">
+            <thead>
+              <tr>
+                <td className="w-[22%] sm:w-[28%]" />
+                {clubs.map(([team, club]) => {
+                  const { full, short } = h1Names(team);
+                  return (
+                    <th key={team.id} scope="col" className="px-1 pb-1 align-top text-sm font-bold" data-testid="match-team">
+                      <span className="flex flex-col items-center gap-1">
+                        <TeamBadge team={team} size={30} />
+                        {short ? (
+                          <>
+                            <span className="sr-only sm:not-sr-only">{full}</span>
+                            <span aria-hidden="true" className="max-w-full truncate sm:hidden">
+                              {short}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="max-w-full truncate sm:whitespace-normal">{full}</span>
+                        )}
+                        {/* A settled game: its clubs' table as it stood after it, not now (their pages have the live numbers). */}
+                        {settled && club && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-500" data-testid="match-after">
+                            <Icon name="history" size={12} className="shrink-0" />
+                            {t("afterMatch")}
+                          </span>
+                        )}
+                      </span>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200/70 *:*:py-2 dark:divide-zinc-800 [&_th]:pr-1 [&_th]:text-left [&_th]:text-xs [&_th]:font-normal [&_th]:text-zinc-500">
+              <tr className="text-lg font-extrabold">
+                <th scope="row">
+                  {t("position")}
+                </th>
+                {cells((club) => (
+                  <>
+                    {ordinal(club.row.position, lang)}
+                    <span className="block truncate text-[11px] font-normal text-zinc-500">{tableName(club)}</span>
+                  </>
+                ))}
+              </tr>
+              <tr className="text-lg font-extrabold">
+                <th scope="row">
+                  {t("points")}
+                </th>
+                {cells((club) => club.row.points)}
+              </tr>
+              <tr>
+                <th scope="row">
+                  {t("played")}
+                </th>
+                {cells((club) => (
+                  <>
+                    <b className="text-lg">{club.row.played}</b>{" "}
+                    <span className="text-xs text-zinc-500">
+                      ({club.row.won}-{club.row.drawn}-{club.row.lost})
+                    </span>
+                  </>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row">
+                  {t("form")} <span className="block text-[11px]">{t("formLatest")}</span>
+                </th>
+                {cells((club) => (
+                  <span className={`flex flex-wrap justify-center gap-0.5 ${club.row.form.length ? "*:inline-flex *:size-[18px] *:items-center *:justify-center *:rounded" : ""}`} data-testid="match-form">
+                    {club.row.form.length === 0 ? (
+                      <span className="text-xs text-zinc-500">{t("formEmpty")}</span>
+                    ) : (
+                      club.row.form.map((r, i) => (
+                        <span key={i} className={FORM[r].className} data-result={r}>
+                          <Icon name={FORM[r].icon} size={12} strokeWidth={3} title={tc(`formResult.${r}`)} />
+                        </span>
+                      ))
+                    )}
+                  </span>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+          <div className="mt-3 flex flex-wrap justify-around gap-x-4 gap-y-2">
+            {clubs.map(
+              ([team]) =>
+                clubPage(team) && (
+                  <IntentLink key={team.id} href={clubPage(team)!} className="inline-flex items-center gap-1 text-sm font-semibold text-pitch-700 hover:underline dark:text-pitch-300">
+                    {t("seasonChances", { club: team.shortName })}
+                    <Icon name="chevron-right" size={14} />
+                  </IntentLink>
+                ),
+            )}
+          </div>
+        </section>
 
-      <section className="space-y-3" data-testid="match-form-table">
-        <h2 className="text-xl font-bold tracking-tight">{t("formTitle")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {teamCard(home, homeClub)}
-          {teamCard(away, awayClub)}
-        </div>
-      </section>
-
-      <Link
-        href={leaguePath}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700 sm:w-auto sm:justify-self-start"
-        data-testid="match-simulate"
-      >
-        <Icon name="dices" size={18} />
-        <span className="truncate">{t("simulate", { league: league.name })}</span>
-      </Link>
+        <section className={card}>
+          <h2 className={h2}>
+            <Icon name="info" size={18} className={h2Icon} />
+            {t("methodTitle")}
+          </h2>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t(played ? "preMatchNote" : "predictionNote")}</p>
+          <Link
+            href={leaguePath}
+            className="mt-4 flex h-11 w-full max-w-full items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700 sm:inline-flex sm:w-auto"
+            data-testid="match-simulate"
+          >
+            <Icon name="dices" size={18} />
+            <span className="truncate">{t("simulate", { league: league.name })}</span>
+          </Link>
+        </section>
+      </div>
     </div>
   );
 }

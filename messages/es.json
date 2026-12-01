@@ -1108,6 +1108,16 @@
     },
     "impactDelta": "{sign}{n} p.p.",
     "impactPositionNote": "Puesto medio: el puesto final medio del club en las temporadas simuladas (cuanto menor, mejor).",
+    "verdict": {
+      "favourite": "{team} es el favorito.",
+      "slight": "{team} es ligeramente favorito.",
+      "close": "Partido igualado, sin un favorito claro.",
+      "draw": "El empate es el resultado más probable."
+    },
+    "verdictScore": "El resultado más probable del modelo es {score} ({p}), con goles esperados de {homeXg} ({home}) y {awayXg} ({away}).",
+    "likelyTitle": "Resultados probables",
+    "methodTitle": "Cómo se hace este pronóstico",
+    "formLatest": "(más reciente a la derecha)",
     "seasonChances": "{club}: probabilidades de la temporada",
     "simulate": "Simula el resto de la temporada – {league}",
     "card": {
