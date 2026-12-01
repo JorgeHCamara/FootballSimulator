@@ -1,0 +1,30 @@
+/** The league simulator's views (src/components/LeagueSimulator.tsx), each with its own address hash. */
+export const LEAGUE_VIEWS = ["table", "matches", "projected", "rounds", "chances"] as const;
+export type LeagueView = (typeof LEAGUE_VIEWS)[number];
+
+export interface ViewOptions {
+  /** The page has the projected final table. */
+  projected: boolean;
+  /** …and more than one entry of it, for the round-by-round grid. */
+  rounds: boolean;
+  /** Desktop (the fixtures rail beside the table): no Matches view of its own. */
+  wide: boolean;
+}
+
+/** Whether a view is there to show: anything else falls back to the table. */
+export function viewAvailable(view: LeagueView, { projected, rounds, wide }: ViewOptions): boolean {
+  if (view === "projected") return projected;
+  if (view === "rounds") return projected && rounds;
+  if (view === "matches") return !wide;
+  return true;
+}
+
+/** The view an address's hash ("#rounds", "", "#chances") asks for, or the table. */
+export function parseView(hash: string, options: ViewOptions): LeagueView {
+  const name = hash.replace(/^#/, "");
+  const view = (LEAGUE_VIEWS as readonly string[]).includes(name) ? (name as LeagueView) : "table";
+  return viewAvailable(view, options) ? view : "table";
+}
+
+/** The hash for a view: none for the table (the page's own address). */
+export const viewHash = (view: LeagueView): string => (view === "table" ? "" : `#${view}`);

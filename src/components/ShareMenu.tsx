@@ -22,6 +22,8 @@ interface Props {
   content?: string;
   /** Which edge of the button the menu lines up with (the right by default; the left when the button starts a block). */
   align?: "left" | "right";
+  /** The inline button as its icon alone, named by its label (the league simulator's action bar). */
+  iconOnly?: boolean;
 }
 
 type Channel = "native" | "image" | "copy" | "x" | "whatsapp" | "reddit" | "facebook" | "download";
@@ -46,7 +48,7 @@ const hasNativeShare = () => typeof navigator !== "undefined" && typeof navigato
  * the native sheet is missing or fails, a menu: copy the link, X, WhatsApp,
  * Reddit, Facebook, download the card.
  */
-export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right" }: Props) {
+export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right", iconOnly = false }: Props) {
   const t = useTranslations("Simulator");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -237,11 +239,12 @@ export function ShareMenu({ path, imagePath, title, text, league, variant, image
         onClick={onPrimary}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+        {...(iconOnly ? { "aria-label": t("share"), title: t("share") } : {})}
+        className={`flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 ${iconOnly ? "w-9 justify-center" : "px-3 py-1.5"}`}
         data-testid="share-button"
       >
         <ShareIcon />
-        {t("share")}
+        {!iconOnly && t("share")}
       </button>
       {menu}
     </div>
