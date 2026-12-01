@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import { unpackFixtures, type FixtureInput } from "../lib/fixturePack.ts";
 import { expectedGoals, expectedGoalsNeutral, sampleLikelyScore, simulateFixtures } from "../engine/match.ts";
@@ -47,6 +47,8 @@ import { PlayoffChampion } from "./PlayoffChampion.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
 import { StandingsTable } from "./StandingsTable.tsx";
 import { matchPath, matchSlug } from "../lib/matchSlug.ts";
+import { parseView, viewHash, type LeagueView } from "../lib/leagueView.ts";
+import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props {
   league: LeagueConfig;
@@ -85,11 +87,19 @@ interface Props {
   matchParams?: MatchParams;
   /** Order of clubs level on every criterion the site counts (Série C: by cards), for the table. */
   fallbackOrder?: number[];
-  /** The league's Past Winners page (leagues with a history file): a third tab beside Table and Chances. */
+  /** The league's Past Winners page (leagues with a history file): the last tab, a link to its own page. */
   pastWinners?: { href: string; label: string };
+  /**
+   * The projected final table, rendered by the server (src/components/ProjectedSection.tsx: projectedSlot), shown in
+   * the Projected and Round by round views; `rounds` when it has a round-by-round grid.
+   */
+  projected?: { node: ReactNode; rounds: boolean };
 }
 
-type Tab = "table" | "chances";
+/** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
+const WIDE = "(min-width: 1024px)";
+/** The site header's height: 56px on phones, 64px from md (src/components/SiteHeader.tsx). */
+const headerHeight = () => (window.matchMedia("(min-width: 768px)").matches ? 64 : 56);
 
 /** The group switch's entry for a split's first phase (not a group id). */
 const REGULAR_TAB = "regular";
@@ -121,6 +131,7 @@ export function LeagueSimulator({
   matchParams,
   fallbackOrder,
   pastWinners,
+  projected,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
@@ -128,17 +139,99 @@ export function LeagueSimulator({
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
   const [hydrated, setHydrated] = useState(readOnly);
-  const [tab, setTab] = useState<Tab>("table");
+  // The view shown (src/lib/leagueView.ts), kept in the address's hash: the table first (the server's HTML), then
+  // the address's own (#chances from the Past Winners page, #projected, #rounds, #matches) once loaded.
+  const [view, setView] = useState<LeagueView>("table");
+  const tab = view === "chances" ? "chances" : "table";
   const [notice, setNotice] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const panesRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  /** A view picked by the visitor (not the address on load): the page then moves so it starts under the bar. */
+  const picked = useRef(false);
+  const viewOptions = (wide: boolean) => ({ projected: Boolean(projected), rounds: Boolean(projected?.rounds), wide });
 
-  // Linked from the Past Winners page's "Chances" tab (#chances): on load, and when the address's hash becomes #chances later.
+  const pick = (next: LeagueView) => {
+    picked.current = true;
+    setView(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${viewHash(next)}`);
+  };
+
   useEffect(() => {
-    const open = () => {
-      if (window.location.hash === "#chances") setTab("chances");
+    const wide = window.matchMedia(WIDE);
+    const fromHash = () => setView(parseView(window.location.hash, viewOptions(wide.matches)));
+    fromHash();
+    // A phone turned into a desktop (a wider window): no Matches view there, the fixtures are beside the table.
+    const widen = () => {
+      if (wide.matches && parseView(window.location.hash, viewOptions(false)) === "matches") pick("table");
     };
-    open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
+    // A round picked in the round-by-round grid (src/components/ProjectedTable.tsx): its table, in the Projected view.
+    const toProjected = () => {
+      if (parseView(window.location.hash, viewOptions(wide.matches)) === "rounds") pick("projected");
+    };
+    window.addEventListener("hashchange", fromHash);
+    wide.addEventListener("change", widen);
+    window.addEventListener("projected-round", toProjected);
+    return () => {
+      window.removeEventListener("hashchange", fromHash);
+      wide.removeEventListener("change", widen);
+      window.removeEventListener("projected-round", toProjected);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // After a switch while the bar is stuck: the view starts right under it (at once, never an animated scroll).
+  // Phones: the picked pill scrolled into its row.
+  useLayoutEffect(() => {
+    if (!picked.current) return;
+    picked.current = false;
+    const tabs = tabsRef.current;
+    const pill = tabs?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (tabs && pill && tabs.scrollWidth > tabs.clientWidth) {
+      const left = pill.offsetLeft - tabs.offsetLeft;
+      if (left < tabs.scrollLeft || left + pill.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left - 16;
+    }
+    const panes = panesRef.current?.getBoundingClientRect().top;
+    const bar = barRef.current?.getBoundingClientRect().bottom;
+    if (panes !== undefined && bar !== undefined && panes < bar) window.scrollBy({ top: panes - bar, behavior: "instant" });
+  }, [view]);
+
+  // The bar's height sets where the fixtures rail sticks (desktop); scrolling marks the bar as stuck, and moves the
+  // phones' action bar away once the simulator is above it (never over the ad, the facts, the FAQ or the footer).
+  useEffect(() => {
+    const root = rootRef.current;
+    const bar = barRef.current;
+    if (!root || !bar) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = bar.getBoundingClientRect().top;
+      bar.toggleAttribute("data-stuck", top <= headerHeight() + 0.5 && root.getBoundingClientRect().top < top);
+      const actions = actionsRef.current;
+      if (actions) {
+        const below = window.innerHeight - actions.getBoundingClientRect().height - (window.matchMedia("(min-width: 768px)").matches ? 0 : 57);
+        actions.toggleAttribute("data-away", root.getBoundingClientRect().bottom < below);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const sized = new ResizeObserver(() => {
+      root.style.setProperty("--rail-top", `${64 + bar.offsetHeight + 16}px`);
+      schedule();
+    });
+    sized.observe(bar);
+    sized.observe(root);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+    return () => {
+      sized.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   const stored = useSimStore((s) => (hydrated && !readOnly ? s.seasons[seasonKey] : undefined) ?? emptySeason);
@@ -639,16 +732,80 @@ export function LeagueSimulator({
     [tab, hydrated, teams, allFixtures, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const actionButton =
-    "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800";
-  const primaryButton = "rounded-lg bg-pitch-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-pitch-700";
-  const tabButton = (active: boolean, compact = false) =>
-    `rounded-md ${compact ? "px-2 sm:px-3" : "px-3"} py-1.5 text-sm font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`;
+  // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.
+  const views: { view: LeagueView; label: string; icon: IconName; short?: string }[] = [
+    { view: "table", label: t("table"), icon: "table-2" },
+    ...(readOnly ? [] : [{ view: "matches" as const, label: t("viewMatches"), icon: "pencil-line" as const }]),
+    ...(projected ? [{ view: "projected" as const, label: t("viewProjected"), icon: "flag" as const }] : []),
+    ...(projected?.rounds ? [{ view: "rounds" as const, label: t("viewRounds"), icon: "history" as const, short: t("viewRoundsShort") }] : []),
+    { view: "chances", label: t("chances"), icon: "chart-column" },
+  ];
+  /** Left and right move between the views (and pick them), Home and End jump to the ends. */
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+    const step = keys[e.key];
+    if (step === undefined) return;
+    const shown = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]")].filter((b) => b.offsetParent !== null);
+    const at = shown.findIndex((b) => b === document.activeElement);
+    const next = shown[Math.abs(step) === Infinity ? (step < 0 ? 0 : shown.length - 1) : (at + step + shown.length) % shown.length];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+    next.click();
+  };
+
+  const groupSwitch = (groupTabs.length > 1 || regularTab) && !overallChances && (
+    <div
+      className="mb-3 flex w-fit max-w-full overflow-x-auto rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800"
+      role="group"
+      aria-label={t(groupTabs.length > 4 ? "group" : "conference")}
+      data-testid="group-switch"
+    >
+      {[...(regularTab && tab === "table" ? [regularTab] : []), ...groupTabs].map((g) => {
+        const selected = g.id === REGULAR_TAB ? showRegular : g.id === group?.id;
+        // Many groups (Libertadores A–H): the selected one by name, the others by letter.
+        const label = groupTabs.length > 4 && !selected ? g.id : g.name;
+        return (
+          <button
+            key={g.id}
+            type="button"
+            aria-pressed={selected}
+            aria-label={g.name}
+            title={g.name}
+            className={`whitespace-nowrap rounded-md ${phase ? "px-2 sm:px-3" : "px-3"} py-1.5 text-sm font-semibold ${selected ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`}
+            onClick={() => pickTable(g.id)}
+          >
+            {/* A split's tables: short names on phones ("Title"), in full from tablets up. */}
+            {phase ? (
+              <>
+                <span className="sm:hidden">{g.shortName}</span>
+                <span className="hidden sm:inline">{g.name}</span>
+              </>
+            ) : (
+              label
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const simulateRestButton = (className = "") => (
+    <button type="button" className={`sim-btn ${className}`} onClick={simulateRest} aria-label={t("simulateRest")} title={t("simulateRest")}>
+      <Icon name="fast-forward" size={16} className="shrink-0" />
+      <span className="truncate">{t("simulateRestShort")}</span>
+    </button>
+  );
+  const resetButton = (className = "") => (
+    <button type="button" className={`sim-btn sim-icon ${className}`} onClick={onReset} aria-label={t("reset")} title={t("reset")}>
+      <Icon name="rotate-ccw" size={16} />
+    </button>
+  );
 
   return (
-    <div className="space-y-4">
+    // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
+    <div ref={rootRef} className={`sim ${readOnly ? "" : "max-lg:pb-[72px]"}`} data-view={view}>
       {notice && (
-        <div className="flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
+        <div className="mb-4 flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
           {notice}
           <button type="button" className="text-xs font-semibold underline" onClick={() => setNotice(null)}>
             {t("dismiss")}
@@ -656,191 +813,184 @@ export function LeagueSimulator({
         </div>
       )}
 
-      {/* Phones: tabs, table, actions, fixtures. Desktop: tabs and actions on one
-          row above the table and fixtures columns. */}
-      {/* One column on phones, never wider than the screen (a long group switch scrolls instead). */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[auto_minmax(0,1fr)_400px] lg:items-start">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 self-start justify-self-start lg:col-start-1 lg:row-start-1">
-          <div className="flex rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "table"} className={tabButton(tab === "table")} onClick={() => setTab("table")}>
-              {t("table")}
+      {/* The views and the actions, stuck under the site header while the simulator is on screen. Phones: the
+          views as a row of pills; the actions fixed above the tab bar. (Nothing here may set a transform or a
+          filter: the phones' fixed action bar is inside it.) */}
+      <div ref={barRef} className="sim-bar">
+        <div ref={tabsRef} className="sim-tabs no-scrollbar" role="tablist" aria-label={t("views")} onKeyDown={onTabKey}>
+          {views.map((v) => (
+            <button
+              key={v.view}
+              type="button"
+              role="tab"
+              id={`tab-${v.view}`}
+              aria-selected={view === v.view}
+              aria-controls={`view-${v.view === "rounds" ? "projected" : v.view === "matches" ? "fixtures" : v.view}`}
+              tabIndex={view === v.view ? 0 : -1}
+              {...(v.short ? { "aria-label": v.label } : {})}
+              className={`sim-tab ${v.view === "matches" ? "lg:hidden" : ""}`}
+              onClick={() => pick(v.view)}
+            >
+              <Icon name={v.icon} size={16} className="shrink-0" />
+              {v.short ? (
+                <>
+                  <span className="lg:hidden">{v.short}</span>
+                  <span className="max-lg:hidden">{v.label}</span>
+                </>
+              ) : (
+                v.label
+              )}
             </button>
-            <button type="button" role="tab" aria-selected={tab === "chances"} className={tabButton(tab === "chances")} onClick={() => setTab("chances")}>
-              {t("chances")}
+          ))}
+          {pastWinners && (
+            // Its own page (every season's champion, runner-up and third place); the simulator and its predictions stay as they are.
+            <Link href={pastWinners.href} role="tab" aria-selected={false} className="sim-tab" data-testid="past-winners-tab">
+              <Icon name="trophy" size={16} className="shrink-0" />
+              {pastWinners.label}
+            </Link>
+          )}
+        </div>
+        {!readOnly && (
+          <div ref={actionsRef} className="sim-actions" data-testid="actions">
+            <button
+              type="button"
+              className="sim-btn sim-btn-primary"
+              onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
+              disabled={(onPlayoff && !seasonComplete) || slotRound}
+            >
+              <Icon name="dices" size={16} className="shrink-0" />
+              <span className="truncate">{t("simulateMatchday")}</span>
             </button>
-            {pastWinners && (
-              // Its own page (every season's champion, runner-up and third place); the simulator and its predictions stay as they are.
-              <Link href={pastWinners.href} role="tab" aria-selected={false} className={tabButton(false)} data-testid="past-winners-tab">
-                {pastWinners.label}
-              </Link>
+            {/* A finished season, on phones: Replay season takes this place, Rest of season goes under the table. */}
+            {simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
+            {seasonOver && (
+              <button type="button" className="sim-btn" onClick={replaySeason} title={t("replaySeasonNote")} data-testid="replay-season">
+                <Icon name="rotate-ccw" size={16} className="shrink-0" />
+                <span className="truncate">{t("replaySeason")}</span>
+              </button>
+            )}
+            <button type="button" className="sim-btn sim-icon" onClick={() => undo(seasonKey)} disabled={!canUndo} aria-label={t("undo")} title={t("undo")}>
+              <Icon name="undo-2" size={16} />
+            </button>
+            {resetButton("max-lg:hidden")}
+            <div className="max-lg:hidden">
+              <ShareMenu {...shareProps} variant="inline" iconOnly />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+        <div ref={panesRef} className={`min-w-0 ${readOnly ? "lg:col-span-2" : ""}`}>
+          <div data-pane="table chances">{groupSwitch}</div>
+          <div id="view-table" role="tabpanel" aria-labelledby="tab-table" data-pane="table">
+            <StandingsTable
+              league={tableLeague}
+              rows={rows}
+              teams={displayTeams}
+              {...(carried ? { carried } : {})}
+              {...(zoneByTeam ? { zoneByTeam } : {})}
+              {...(slotGroup ? { note: t("slotNote", { phase: (regularTab?.name ?? "").toLowerCase() }) } : {})}
+              {...(zonePositions ? { zonePositions } : {})}
+              {...(qualified.size ? { qualified } : {})}
+              {...(qualifiedNote ? { qualifiedNote } : {})}
+              {...(deductions && !group ? { deductions } : {})}
+            />
+            {playoff?.title && bracket.length > 0 && (
+              <PlayoffChampion
+                // The title round's winner (Primera Nacional: the final, before the Reducido).
+                bracket={playoff.titleRound !== undefined ? bracket.slice(0, playoff.titleRound + 1) : bracket}
+                teams={teamMap}
+                predictions={season.predictions}
+                seasonComplete={seasonComplete}
+                title={playoff.title}
+                season={seasonLabel}
+                {...(league.continental ? { knockout: playoff.seedFromGroups ? ("groupStage" as const) : ("leaguePhase" as const) } : {})}
+              />
+            )}
+            {playoff?.promotedTo && (bracket.length > 0 || cancelled) && (
+              <PromotedClubs
+                bracket={bracket}
+                cancelled={cancelled}
+                {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
+                {...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {})}
+                rows={playoffRows}
+                teams={teamMap}
+                predictions={season.predictions}
+                seasonComplete={seasonComplete}
+                directPromotion={playoff.directPromotion ?? []}
+                {...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {})}
+                promotedTo={playoff.promotedTo}
+                nextSeason={nextSeasonLabel(seasonLabel)}
+              />
+            )}
+            {/* Phones: Reset and sharing right under the table, in the page's flow (never over the table or an ad). */}
+            {!readOnly && (
+              // The share bar on a line of its own when it doesn't fit beside them (a narrow phone, a finished season).
+              <div className="mt-3 flex flex-wrap gap-2 lg:hidden">
+                {resetButton("h-11 w-11 shrink-0")}
+                {seasonOver && simulateRestButton("h-11")}
+                <div className="min-w-0 flex-1 basis-[270px]">
+                  <ShareMenu {...shareProps} variant="bar" />
+                </div>
+              </div>
             )}
           </div>
-          {(groupTabs.length > 1 || regularTab) && !overallChances && (
-            <div
-              className="flex max-w-full overflow-x-auto rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800"
-              role="group"
-              aria-label={t(groupTabs.length > 4 ? "group" : "conference")}
-              data-testid="group-switch"
-            >
-              {[...(regularTab && tab === "table" ? [regularTab] : []), ...groupTabs].map((g) => {
-                const selected = g.id === REGULAR_TAB ? showRegular : g.id === group?.id;
-                // Many groups (Libertadores A–H): the selected one by name, the others by letter.
-                const label = groupTabs.length > 4 && !selected ? g.id : g.name;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={g.name}
-                    title={g.name}
-                    className={`whitespace-nowrap ${tabButton(selected, Boolean(phase))}`}
-                    onClick={() => pickTable(g.id)}
-                  >
-                    {/* A split's tables: short names on phones ("Title"), in full from tablets up. */}
-                    {phase ? (
-                      <>
-                        <span className="sm:hidden">{g.shortName}</span>
-                        <span className="hidden sm:inline">{g.name}</span>
-                      </>
-                    ) : (
-                      label
-                    )}
-                  </button>
-                );
-              })}
+          {projected && (
+            <div id="view-projected" role="tabpanel" aria-labelledby={view === "rounds" ? "tab-rounds" : "tab-projected"} data-pane="projected rounds">
+              {projected.node}
             </div>
           )}
-        </div>
-
-        <div className={`min-w-0 lg:col-start-1 lg:row-start-2 ${readOnly ? "lg:col-span-3" : "lg:col-span-2"}`}>
-          {tab === "table" ? (
-            <>
-              <StandingsTable
-                league={tableLeague}
-                rows={rows}
-                teams={displayTeams}
-                {...(carried ? { carried } : {})}
-                {...(zoneByTeam ? { zoneByTeam } : {})}
-                {...(slotGroup ? { note: t("slotNote", { phase: (regularTab?.name ?? "").toLowerCase() }) } : {})}
-                {...(zonePositions ? { zonePositions } : {})}
-                {...(qualified.size ? { qualified } : {})}
-                {...(qualifiedNote ? { qualifiedNote } : {})}
-                {...(deductions && !group ? { deductions } : {})}
-              />
-              {playoff?.title && bracket.length > 0 && (
-                <PlayoffChampion
-                  // The title round's winner (Primera Nacional: the final, before the Reducido).
-                  bracket={playoff.titleRound !== undefined ? bracket.slice(0, playoff.titleRound + 1) : bracket}
-                  teams={teamMap}
-                  predictions={season.predictions}
-                  seasonComplete={seasonComplete}
-                  title={playoff.title}
-                  season={seasonLabel}
-                  {...(league.continental ? { knockout: playoff.seedFromGroups ? ("groupStage" as const) : ("leaguePhase" as const) } : {})}
-                />
-              )}
-              {playoff?.promotedTo && (bracket.length > 0 || cancelled) && (
-                <PromotedClubs
-                  bracket={bracket}
-                  cancelled={cancelled}
-                  {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
-                  {...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {})}
-                  rows={playoffRows}
-                  teams={teamMap}
-                  predictions={season.predictions}
-                  seasonComplete={seasonComplete}
-                  directPromotion={playoff.directPromotion ?? []}
-                  {...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {})}
-                  promotedTo={playoff.promotedTo}
-                  nextSeason={nextSeasonLabel(seasonLabel)}
-                />
-              )}
-            </>
-          ) : (
-            <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} />
-          )}
-          {/* Phones: sharing right under the results, in the page's flow
-              (never over the table or an ad). */}
-          {!readOnly && (
-            <div className="mt-3 lg:hidden">
-              <ShareMenu {...shareProps} variant="bar" />
-            </div>
-          )}
-        </div>
-
-        {!readOnly && (
-        <div className="flex flex-wrap gap-2 lg:col-span-2 lg:col-start-2 lg:row-start-1 lg:justify-end" data-testid="actions">
-          <button
-            type="button"
-            className={`${primaryButton} grow disabled:opacity-40 lg:grow-0`}
-            onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
-            disabled={(onPlayoff && !seasonComplete) || slotRound}
-          >
-            {t("simulateMatchday")}
-          </button>
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={simulateRest}>
-            {t("simulateRest")}
-          </button>
-          {seasonOver && (
-            <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={replaySeason} title={t("replaySeasonNote")} data-testid="replay-season">
-              {t("replaySeason")}
-            </button>
-          )}
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={() => undo(seasonKey)} disabled={!canUndo}>
-            {t("undo")}
-          </button>
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={onReset}>
-            {t("reset")}
-          </button>
-          {/* Desktop: next to the table (phones: the bar under it). */}
-          <div className="hidden lg:block">
-            <ShareMenu {...shareProps} variant="inline" />
+          <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
+            {/* Worked out in the browser, only while it's open. */}
+            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} />}
           </div>
         </div>
-        )}
 
         {!readOnly && (
-        <div id="fixtures" className="min-w-0 scroll-mt-20 lg:col-start-3 lg:row-start-2" data-testid="fixtures">
-          <FixtureList
-            matchday={matchday}
-            matchdays={matchdays}
-            onMatchdayChange={setMatchday}
-            fixtures={matchdayFixtures}
-            teams={displayTeams}
-            matchPage={matchPage}
-            {...(roundLabels ? { roundLabels } : {})}
-            predictions={season.predictions}
-            onScore={onScore}
-            onSimulate={simulateOne}
-            {...(slotRound
-              ? { note: t("slotNote", { phase: (regularTab?.name ?? "").toLowerCase() }) }
-              : (phase?.generated || extraRounds) && matchday > splitRound && matchday !== PLAYOFF_MATCHDAY
-                ? { note: t("projectedSplitNote", { round: splitRound }) }
+          // Desktop: a rail beside every view, stuck under the bar (scores can be typed while looking at any of them).
+          // Phones: the Matches view.
+          <div id="fixtures" role="tabpanel" aria-labelledby="tab-matches" className="sim-rail" data-testid="fixtures">
+            <FixtureList
+              matchday={matchday}
+              matchdays={matchdays}
+              onMatchdayChange={setMatchday}
+              fixtures={matchdayFixtures}
+              teams={displayTeams}
+              matchPage={matchPage}
+              {...(roundLabels ? { roundLabels } : {})}
+              predictions={season.predictions}
+              onScore={onScore}
+              onSimulate={simulateOne}
+              {...(slotRound
+                ? { note: t("slotNote", { phase: (regularTab?.name ?? "").toLowerCase() }) }
+                : (phase?.generated || extraRounds) && matchday > splitRound && matchday !== PLAYOFF_MATCHDAY
+                  ? { note: t("projectedSplitNote", { round: splitRound }) }
+                  : {})}
+              {...(playoff
+                ? {
+                    playoff: {
+                      bracket,
+                      seasonComplete,
+                      ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}),
+                      ...(playoff.title ? { title: playoff.title } : {}),
+                      ...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {}),
+                      ...(cancelled && playoff.directIfClear ? { cancelled: playoff.directIfClear } : {}),
+                      groupNames: (league.groups ?? []).map((g) => g.shortName[lang]),
+                      ...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {}),
+                      // Sides named by their place in a zone (ties paired within the zones).
+                      ...(playoff.rounds.some((r) => r.zonePairs) ? { zoneNames: (league.groups ?? []).map((g) => g.name[lang]) } : {}),
+                      ...(playoff.seedFromGroups?.interleave
+                        ? { zoneSlots: { ids: (league.groups ?? []).map((g) => g.id), names: (league.groups ?? []).map((g) => g.name[lang]) } }
+                        : {}),
+                      ...(league.continental
+                        ? { knockout: playoff.seedFromGroups ? (playoff.seedFromGroups.external ? "groupStageExternal" : "groupStage") : "leaguePhase" }
+                        : {}),
+                    },
+                  }
                 : {})}
-            {...(playoff
-              ? {
-                  playoff: {
-                    bracket,
-                    seasonComplete,
-                    ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}),
-                    ...(playoff.title ? { title: playoff.title } : {}),
-                    ...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {}),
-                    ...(cancelled && playoff.directIfClear ? { cancelled: playoff.directIfClear } : {}),
-                    groupNames: (league.groups ?? []).map((g) => g.shortName[lang]),
-                    ...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {}),
-                    // Sides named by their place in a zone (ties paired within the zones).
-                    ...(playoff.rounds.some((r) => r.zonePairs) ? { zoneNames: (league.groups ?? []).map((g) => g.name[lang]) } : {}),
-                    ...(playoff.seedFromGroups?.interleave
-                      ? { zoneSlots: { ids: (league.groups ?? []).map((g) => g.id), names: (league.groups ?? []).map((g) => g.name[lang]) } }
-                      : {}),
-                    ...(league.continental
-                      ? { knockout: playoff.seedFromGroups ? (playoff.seedFromGroups.external ? "groupStageExternal" : "groupStage") : "leaguePhase" }
-                      : {}),
-                  },
-                }
-              : {})}
-          />
-        </div>
+            />
+          </div>
         )}
       </div>
       <ConfirmDialog

@@ -55,6 +55,15 @@ interface Props {
  * club's move since the round before, and every club's projected place round
  * by round (tap a round to see its table).
  */
+/** A grid's size changes (shown after being hidden): ResizeObserver, where the browser has one. */
+const Observer =
+  typeof ResizeObserver === "undefined"
+    ? class {
+        observe() {}
+        disconnect() {}
+      }
+    : ResizeObserver;
+
 export function ProjectedTable({ history: given, teams, entryNames, labels, locale }: Props) {
   // The same objects whichever way they came (unpacked once).
   const history = useMemo(() => unpackHistory(given), [given]);
@@ -63,10 +72,19 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const pct = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const grids = useRef<(HTMLDivElement | null)[]>([]);
-  // The grids open on the latest rounds (phones scroll them sideways).
+  // The grids open on the latest rounds (phones scroll them sideways): at once, and again each time a hidden grid
+  // (the league simulator's Round by round view, closed) is shown, as a hidden one has no width to scroll.
+  // The round-by-round grid is drawn in the browser, from the packed history already in the page: a place per club
+  // per round, a column more every round, and none of the page's indexable text (its heading and note are server HTML).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
-    for (const el of grids.current) if (el) el.scrollLeft = el.scrollWidth;
-  }, []);
+    const seen = new Observer((items) => {
+      for (const { target } of items) if (target.clientWidth > 0 && target.scrollLeft === 0) target.scrollLeft = target.scrollWidth;
+    });
+    for (const el of grids.current) if (el) seen.observe(el);
+    return () => seen.disconnect();
+  }, [mounted]);
   const entry = entries[index]!;
   const before = index > 0 ? entries[index - 1] : undefined;
   const zoneOf = (place: number) => zones.find((z) => place >= z.from && place <= z.to)?.kind;
@@ -108,6 +126,8 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
 
   return (
     <div className="space-y-4">
+      {/* The table (data-part: the league simulator's Projected view), then the grid (its Round by round view). */}
+      <div className="space-y-4" data-part="table">
       {/* The round shown: back, the picker, forward. */}
       <div className="flex items-center gap-2">
         <button
@@ -213,9 +233,10 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
           ))}
         </ul>
       )}
+      </div>
 
       {entries.length > 1 && (
-        <div className="space-y-2" data-testid="projected-history">
+        <div className="space-y-2" data-part="history" data-testid="projected-history">
           <h3 className="text-base font-bold">{labels.historyTitle}</h3>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             {labels.historyNote}
@@ -224,6 +245,10 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
           {tables.map((table, t) => (
             <div key={table.id} className="space-y-1">
               {tables.length > 1 && labels.tableNames[table.id] && <p className="text-xs font-semibold text-zinc-500">{labels.tableNames[table.id]}</p>}
+              {/* Until then, a box its size (25px a club, 38px the header), so the page doesn't move. */}
+              {!mounted ? (
+                <div aria-hidden className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" style={{ height: table.teamIds.length * 25 + 38 }} />
+              ) : (
               <div
                 ref={(el) => {
                   grids.current[t] = el;
@@ -237,7 +262,11 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                         <th key={i} className={`p-0.5 font-semibold ${e.modelChange ? "border-l-2 border-l-zinc-400 dark:border-l-zinc-500" : ""}`}>
                           <button
                             type="button"
-                            onClick={() => setIndex(i)}
+                            onClick={() => {
+                              setIndex(i);
+                              // Its table: the league simulator shows the Projected view.
+                              window.dispatchEvent(new CustomEvent("projected-round"));
+                            }}
                             aria-pressed={i === index}
                             aria-label={entryNames[i]!.full}
                             className={`h-8 min-w-8 rounded-md px-1 ${i === index ? "bg-pitch-600 text-white" : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"}`}
@@ -278,6 +307,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           ))}
         </div>
