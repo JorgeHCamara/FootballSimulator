@@ -74,13 +74,17 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   const grids = useRef<(HTMLDivElement | null)[]>([]);
   // The grids open on the latest rounds (phones scroll them sideways): at once, and again each time a hidden grid
   // (the league simulator's Round by round view, closed) is shown, as a hidden one has no width to scroll.
+  // The round-by-round grid is drawn in the browser, from the packed history already in the page: a place per club
+  // per round, a column more every round, and none of the page's indexable text (its heading and note are server HTML).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     const seen = new Observer((items) => {
       for (const { target } of items) if (target.clientWidth > 0 && target.scrollLeft === 0) target.scrollLeft = target.scrollWidth;
     });
     for (const el of grids.current) if (el) seen.observe(el);
     return () => seen.disconnect();
-  }, []);
+  }, [mounted]);
   const entry = entries[index]!;
   const before = index > 0 ? entries[index - 1] : undefined;
   const zoneOf = (place: number) => zones.find((z) => place >= z.from && place <= z.to)?.kind;
@@ -241,6 +245,10 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
           {tables.map((table, t) => (
             <div key={table.id} className="space-y-1">
               {tables.length > 1 && labels.tableNames[table.id] && <p className="text-xs font-semibold text-zinc-500">{labels.tableNames[table.id]}</p>}
+              {/* Until then, a box its size (25px a club, 38px the header), so the page doesn't move. */}
+              {!mounted ? (
+                <div aria-hidden className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" style={{ height: table.teamIds.length * 25 + 38 }} />
+              ) : (
               <div
                 ref={(el) => {
                   grids.current[t] = el;
@@ -299,6 +307,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           ))}
         </div>

@@ -1786,6 +1786,9 @@ async function step(name, fn) {
         assert.ok(html.includes('data-testid="standings"'), `${lang}: the table`);
         assert.ok(html.includes(faq), `${lang}: the FAQ`);
         assert.ok(html.includes('role="tablist"'), `${lang}: the views`);
+        // The round-by-round grid itself is drawn in the browser (src/components/ProjectedTable.tsx): only numbers, a
+        // column more every round; its heading and note above are in the HTML.
+        assert.ok(!html.includes('data-testid="projected-grid"'), `${lang}: no grid in the server HTML`);
       }
     });
 
