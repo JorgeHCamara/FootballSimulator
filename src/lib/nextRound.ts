@@ -28,7 +28,7 @@ import { shownGames, wholePercents, type RoundClub, type RoundGameData } from ".
  * match page shows them.
  */
 
-export { CUP_SHOWN, dayKey, FAV_AWAY, FAV_HOME, favourite, groupByDay, shownGames, wholePercents, type RoundClub, type RoundGameData } from "./roundGames.ts";
+export { CUP_SHOWN, dayKey, groupByDay, shownGames, wholePercents, type RoundClub, type RoundGameData } from "./roundGames.ts";
 
 /** A game of the round, compact (it travels to the browser): its clubs, kick-off, ground, chances and page. */
 export interface RoundGame {

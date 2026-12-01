@@ -260,17 +260,20 @@ body {
     @apply flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-2;
     grid-area: teams;
   }
+  /* Each club in half of the match's column from md up, mirrored around a centred "vs": the home club's name and
+     badge against it on the right, the away club's badge and name on the left, so the badges line up down the rows
+     and no gap opens between a club and "vs". On phones the two are stacked, each badge first. */
   .nu-club {
-    @apply flex min-w-0 items-center gap-2 md:flex-1;
+    @apply flex min-w-0 items-center gap-2 md:flex-1 md:basis-0;
+  }
+  .nu-home {
+    @apply flex-row-reverse justify-end md:flex-row;
   }
   .nu-name {
     @apply min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-zinc-100;
   }
   .nu-vs {
     @apply shrink-0 text-xs font-medium text-slate-500 max-md:hidden dark:text-zinc-400;
-  }
-  .nu-fav {
-    @apply shrink-0 rounded-[5px] bg-green-100 px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wide text-green-800 dark:bg-green-900/50 dark:text-green-200;
   }
   .nu-venue {
     @apply flex min-w-0 items-center gap-1 text-xs text-slate-500 md:text-[13px] dark:text-zinc-400;

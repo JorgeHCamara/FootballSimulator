@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import { getCompetitionBySlug } from "../config/competitions.ts";
-import { favourite, groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
+import { groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
 import type { MoverRowData, MoversView, NextUpView } from "../lib/nextUpView.ts";
 import { unpackCrest } from "../lib/packCrest.ts";
 import { dayHeading, dayRange } from "../lib/roundText.ts";
@@ -201,16 +201,13 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   const [id, kickoff, home, away, venue, pct, href] = game;
   const format = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const [h, d, a] = (pct ?? [0, 0, 0]).map((p) => format.format(p / 100));
-  const fav = pct ? favourite({ home: pct[0] / 100, away: pct[2] / 100 }) : undefined;
+  // Mirrored around "vs" from md up: "Coventry [badge] vs [badge] Ipswich" (the home club's name, then its badge;
+  // .nu-home puts the badge first again on phones, where the two clubs are stacked).
   const club = (c: RoundClub, side: "home" | "away") => (
-    <span className="nu-club">
+    <span className={side === "home" ? "nu-club nu-home" : "nu-club"} data-testid={`next-up-${side}`}>
+      {side === "home" && <span className="nu-name">{c[1]}</span>}
       <TeamBadge team={team(c)} size={20} />
-      <span className="nu-name">{c[1]}</span>
-      {fav === side && (
-        <span className="nu-fav" title={t("favTitle", { chance: side === "home" ? h! : a! })} data-testid="next-up-fav">
-          {t("fav")}
-        </span>
-      )}
+      {side === "away" && <span className="nu-name">{c[1]}</span>}
     </span>
   );
   return (

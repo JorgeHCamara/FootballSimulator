@@ -1759,8 +1759,6 @@
     "label": "Próximos",
     "matches": "{count, plural, one {# partido} other {# partidos}}",
     "localTimes": "horarios locales",
-    "fav": "Fav",
-    "favTitle": "Favorito para ganar: {chance}",
     "vs": "vs.",
     "rowAria": "{home} vs. {away}: victoria local {h}, empate {d}, victoria visitante {a}",
     "showing": "Mostrando los próximos {shown} de {total} partidos",

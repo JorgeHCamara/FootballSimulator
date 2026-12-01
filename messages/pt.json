@@ -1760,8 +1760,6 @@
     "label": "A seguir",
     "matches": "{count, plural, one {# jogo} other {# jogos}}",
     "localTimes": "horários locais",
-    "fav": "Fav",
-    "favTitle": "Favorito para vencer: {chance}",
     "vs": "x",
     "rowAria": "{home} x {away}: vitória do mandante {h}, empate {d}, vitória do visitante {a}",
     "showing": "Mostrando os próximos {shown} de {total} jogos",
