@@ -286,7 +286,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("title") } : undefined;
 
   return (
-    <div className="space-y-4" data-source={data.source}>
+    <div className="space-y-3 sm:space-y-4" data-source={data.source}>
       <JsonLd
         data={[
           {
@@ -321,7 +321,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <span>{values.simulator}</span>
       </nav>
 
-      <header className="space-y-2">
+      <header className="space-y-1.5 sm:space-y-2">
         <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
           <Flag code={config.flag} width={36} />
           <span>

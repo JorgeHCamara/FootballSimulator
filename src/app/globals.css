@@ -1164,7 +1164,7 @@ html[data-world-playing] .world-hero .world-hero-extra {
 @layer components {
   /* The bar: stuck under the site header (56px on phones, 64px from md), a line under it once stuck. */
   .sim-bar {
-    @apply sticky top-14 z-20 -mx-4 mb-4 flex flex-wrap items-center gap-2 border-b border-transparent bg-page px-4 py-2 md:top-16 lg:mx-0 lg:px-0 dark:bg-zinc-950;
+    @apply sticky top-14 z-20 -mx-4 mb-3 flex flex-wrap items-center gap-2 border-b border-transparent bg-page px-4 py-2 sm:mb-4 md:top-16 lg:mx-0 lg:px-0 dark:bg-zinc-950;
   }
   .sim-bar[data-stuck] {
     @apply border-zinc-200 dark:border-zinc-800;
