@@ -1263,3 +1263,58 @@ html[data-world-playing] .world-hero .world-hero-extra {
     display: none;
   }
 }
+
+/*
+ * My World's "Your world" panel (src/components/MyWorld.tsx, Setup): a card beside the set-up's steps, stuck under
+ * the header (desktop); a bar fixed just above the tab bar while the set-up is on screen (phones), away (slid
+ * down, then hidden) once the set-up has scrolled above it.
+ */
+@layer components {
+  .world-panel {
+    @apply rounded-xl border border-zinc-200 bg-white p-4 lg:sticky lg:top-[84px] dark:border-zinc-800 dark:bg-zinc-900;
+  }
+}
+@media (max-width: 1023.98px) {
+  .world-panel {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--ad-anchor);
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    border-color: var(--color-zinc-200);
+    background: var(--color-page);
+    transition:
+      transform 0.2s ease-out,
+      visibility 0s linear 0s;
+  }
+  .world-panel[data-away] {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease-in,
+      visibility 0s linear 0.2s;
+  }
+}
+@media (max-width: 1023.98px) and (prefers-color-scheme: dark) {
+  .world-panel {
+    border-color: var(--color-zinc-800);
+    background: var(--color-zinc-950);
+  }
+}
+@media (max-width: 767.98px) {
+  .world-panel {
+    bottom: calc(var(--tabbar-h) + var(--ad-anchor));
+    padding-bottom: 0.625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-panel,
+  .world-panel[data-away] {
+    transition: none;
+  }
+}

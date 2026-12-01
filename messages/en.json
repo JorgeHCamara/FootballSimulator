@@ -1448,7 +1448,13 @@
       "pick": "Pick one or more countries and your club: every league and cup of each is played in full.",
       "play": "Type any score, roll the dice, or simulate a matchday or the rest of the season.",
       "season": "End the season: champions, cups, play-offs, promotion and relegation, then the review.",
-      "again": "Start the next season and keep going, year after year; every season's tables stay in your browser."
+      "again": "Start the next season and keep going, year after year; every season's tables stay in your browser.",
+      "short": {
+        "pick": "Pick countries and a club",
+        "play": "Type scores, roll or simulate",
+        "season": "End the season, see the review",
+        "again": "Keep going, year after year"
+      }
     },
     "title": "My World",
     "intro": "Pick your countries and a club, then play season after season of their leagues and cups, every result your way, as on the league pages: play-offs, promotion and relegation included. How far can you take your club?",
@@ -1625,7 +1631,19 @@
       "create": "Create my world",
       "summary": "{club} {league}, starting with the {season} season.",
       "summaryCountries": "Your world plays {countries}.",
-      "clubs": "{count} clubs"
+      "clubs": "{count} clubs",
+      "yourWorld": "Your world",
+      "rowCountries": "Countries",
+      "rowSeason": "First season",
+      "noneYet": "None yet",
+      "notPicked": "Not picked",
+      "leaguesCount": "{count, plural, one {# league} other {# leagues}}",
+      "cupsCount": "{count, plural, one {# cup} other {# cups}}",
+      "relegatedTo": "Relegated to: {league}",
+      "leagueLocked": "Pick a country first: its leagues show here, top division first.",
+      "clubLocked": "Then pick your club from that league.",
+      "startHint": "Pick a country to start",
+      "stepOf": "Step {n} of 3"
     },
     "season": "Season {season}",
     "yourClub": "Your club",
