@@ -608,6 +608,51 @@ body {
   .odds-track {
     @apply mt-1 flex h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700;
   }
+  /* A club fixture's row (ClubFixtureRows): its date, its odds column, the odds figures. */
+  .fx-row {
+    @apply flex items-center gap-2 px-3 py-2 text-sm sm:gap-3;
+  }
+  .fx-date {
+    @apply w-9 shrink-0 text-xs tabular-nums text-zinc-500 sm:w-16;
+  }
+  .fx-odds {
+    @apply w-28 shrink-0 sm:w-40;
+  }
+  .fx-nums {
+    @apply flex justify-between text-xs tabular-nums;
+  }
+  /* (The row's own classes also named dark:text-pitch-300, a shade the theme doesn't define: it never set a colour, so it isn't here.) */
+  .fx-win {
+    @apply font-bold text-pitch-700;
+  }
+  .fx-loss {
+    @apply text-red-600 dark:text-red-400;
+  }
+  /* A club page's cards and the finishing-positions chart, a column per place (twenty or more on every club page). */
+  .panel {
+    @apply rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  .chance-track {
+    @apply mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700;
+  }
+  .dist-col {
+    @apply flex h-full min-w-0 flex-1 flex-col items-center justify-end;
+  }
+  .dist-pct {
+    @apply mb-1 hidden text-[10px] font-semibold tabular-nums text-zinc-600 sm:block dark:text-zinc-300;
+  }
+  .dist-bar {
+    @apply w-full rounded-t-sm;
+  }
+  .dist-bar-plain {
+    @apply bg-zinc-300 dark:bg-zinc-600;
+  }
+  .dist-n {
+    @apply min-w-0 flex-1 text-center text-[9px] tabular-nums text-zinc-500 sm:text-[10px];
+  }
+  .dist-n-sparse {
+    @apply invisible sm:visible;
+  }
   .club-tile {
     @apply flex min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800;
   }
