@@ -8,12 +8,18 @@
 // free: it starts Vercel's page cache afresh, and every page of the site is
 // then rebuilt on its next visit.
 //
-// Skipped only when it is certain that nothing but those files changed since
-// the last deployment of main that succeeded (VERCEL_GIT_PREVIOUS_SHA, not
-// just the last commit: a code change whose own build was cancelled or failed
-// is still built with the next commit). Anything else builds: another
-// branch, a first deployment, a redeploy of the same commit, a comparison
-// that can't be made.
+// main is skipped only when it is certain that nothing but those files changed
+// since the last deployment of main that succeeded (VERCEL_GIT_PREVIOUS_SHA,
+// not just the last commit: a code change whose own build was cancelled or
+// failed is still built with the next commit). Anything else on main builds:
+// a first deployment, a redeploy of the same commit, a comparison that can't
+// be made.
+//
+// Previews cost build minutes too, so only uat (where the owner reviews merged
+// work) builds; every other branch (claude/*, bot/snapshot-fixtures, feature
+// branches) is skipped. Its pull request still gets typecheck, the unit tests
+// and `next build` from GitHub Actions (.github/workflows/ci.yml). Branch names
+// are matched exactly; a commit whose branch isn't known builds.
 
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -26,7 +32,9 @@ export const PUBLISHED_FOLDERS = ["src/data/snapshots/", "src/data/xg/"];
  * last deployed commit and this one (undefined when it couldn't be worked out).
  */
 export function decide({ ref, previous, changed }) {
-  if (ref !== "main") return { build: true, why: `branch ${ref || "unknown"}: only main's data commits are skipped` };
+  if (!ref) return { build: true, why: "branch unknown: built, never skipped on a guess" };
+  if (ref === "uat") return { build: true, why: "branch uat: always built (the preview for review)" };
+  if (ref !== "main") return { build: false, why: `branch ${ref}: only uat and main are built (GitHub Actions checks the pull request)` };
   if (!previous) return { build: true, why: "no earlier deployment to compare with" };
   if (!changed) return { build: true, why: "the changes since the last deployment couldn't be listed" };
   if (changed.length === 0) return { build: true, why: "nothing changed since the last deployment (a redeploy)" };
