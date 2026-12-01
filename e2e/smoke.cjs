@@ -2622,7 +2622,24 @@ async function step(name, fn) {
       assert.doesNotMatch(await p.getByTestId("odds-table").innerText(), /±0/, "no made-up ±0");
       const firstMap = await fullSitemap(BASE_URL);
       assert.ok(!firstMap.includes(`https://footsimu.com${first}<`), "the first report isn't in the sitemap");
-      assert.ok(firstMap.includes(`https://footsimu.com${archive[0]}<`), "the latest is");
+      // The latest round's own page is /odds' twin: its canonical and hreflang point there, and it isn't in the sitemap.
+      assert.ok(!firstMap.includes(`https://footsimu.com${archive[0]}<`), "the latest round's page isn't");
+      await p.goto(`${BASE_URL}${archive[0]}`);
+      assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/odds");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
+      assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0);
+      // Rounds more than two before the latest (src/lib/indexPolicy.ts): they load, noindex, out of the sitemap, in every language.
+      const rounds = archive.map((a) => Number(a.match(/matchday-(\d+)$/)[1]));
+      const old = archive.filter((_, i) => rounds[i] < round - 2 && i < archive.length - 1);
+      for (const path of old.slice(0, 2)) {
+        for (const locale of ["en", "pt", "es"]) {
+          const localized = path.replace(/^\/en/, `/${locale}`);
+          assert.equal((await p.goto(`${BASE_URL}${localized}`)).status(), 200, localized);
+          assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex,\s*follow/, localized);
+          assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${localized}`);
+          assert.ok(!firstMap.includes(`https://footsimu.com${localized}<`), `${localized} not in the sitemap`);
+        }
+      }
       // Portuguese and Spanish.
       await p.goto(`${BASE_URL}/pt/premier-league/odds`);
       assert.match(await p.locator("h1").innerText(), /^Premier League: chances de título após a Rodada \d+$/);
@@ -2635,9 +2652,12 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/odds`);
       assert.equal(await p.locator("h1").count(), 1);
       assert.ok((await p.getByTestId("odds-hub-item").count()) >= 30);
-      // Every report in the sitemap.
+      // In the sitemap: the hub, each league's latest report (/odds) and the two rounds before it, no other round.
       const sitemap = await fullSitemap(BASE_URL);
-      for (const path of ["/en/odds", "/pt/premier-league/odds", ...archive.slice(0, -1).map((a) => a.replace(/^\/en/, "/es"))]) assert.ok(sitemap.includes(`https://footsimu.com${path}<`), path);
+      const listed = archive.filter((_, i) => rounds[i] < round && rounds[i] >= round - 2 && i < archive.length - 1);
+      assert.ok(listed.length >= 1, "a past round in the sitemap");
+      for (const path of ["/en/odds", "/pt/premier-league/odds", ...listed.map((a) => a.replace(/^\/en/, "/es"))]) assert.ok(sitemap.includes(`https://footsimu.com${path}<`), path);
+      assert.equal([...sitemap.matchAll(/<loc>https:\/\/footsimu\.com\/en\/premier-league\/odds\/matchday-\d+<\/loc>/g)].length, listed.length, "no other round");
       await p.close();
       // Phones: nothing past the screen's edge; the menu's link.
       for (const width of [360, 390]) {

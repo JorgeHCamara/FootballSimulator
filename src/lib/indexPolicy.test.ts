@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SETTLED_MATCH_DAYS } from "./costChoices.ts";
-import { CLUB_CHANCE_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow } from "./indexPolicy.ts";
+import { CLUB_CHANCE_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow, ODDS_ARCHIVE_INDEXED_ROUNDS, reportIndexing, sitemapReportRounds } from "./indexPolicy.ts";
+import { getLeagueByCode } from "../config/leagues.ts";
+import { latestReportPath, reportPath } from "./oddsReports.ts";
+import { alternates } from "./site.ts";
 import * as matches from "./matches.ts";
 import { settleTime } from "./settledMatch.ts";
 import { SITEMAP_MAX_AGE_DAYS, SITEMAP_PAST_DAYS } from "./sitemapEntries.ts";
@@ -75,5 +78,47 @@ describe("the sitemap follows the same window", () => {
 describe("a club's chance pages: out of search", () => {
   it("are noindex and out of the sitemap, by one rule (the sitemap's side: facts.test.ts; the pages': e2e)", () => {
     assert.equal(CLUB_CHANCE_PAGES_INDEXED, false);
+  });
+});
+
+describe("odds reports: the latest at /odds, the two rounds before it indexable, older ones out of search", () => {
+  const at12 = (round: number, first = false) => reportIndexing({ round, latestRound: 12, first });
+
+  it("keeps two past rounds", () => assert.equal(ODDS_ARCHIVE_INDEXED_ROUNDS, 2));
+
+  it("a league at round 12: 10 and 11 indexable, 2 to 9 not, 12 the /odds page's twin", () => {
+    assert.equal(at12(12), "latest");
+    assert.equal(at12(11), "indexed");
+    assert.equal(at12(10), "indexed");
+    for (let round = 2; round <= 9; round++) assert.equal(at12(round), "noindex", `round ${round}`);
+    // The season's first report: noindex, even inside the window.
+    assert.equal(at12(1, true), "noindex");
+    assert.equal(at12(11, true), "noindex");
+    // A round past the latest (another season's numbering): out.
+    assert.equal(at12(13), "noindex");
+  });
+
+  it("the sitemap lists only the indexable rounds (not the latest: /odds is listed instead)", () => {
+    assert.deepEqual(sitemapReportRounds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), [10, 11]);
+    // Rounds without a report in between: by round number.
+    assert.deepEqual(sitemapReportRounds([1, 5, 9, 11, 12]), [11]);
+  });
+
+  it("a league with one or two reports: nothing but /odds (the first report has no changes)", () => {
+    assert.deepEqual(sitemapReportRounds([]), []);
+    assert.deepEqual(sitemapReportRounds([3]), []);
+    assert.equal(reportIndexing({ round: 3, latestRound: 3, first: true }), "latest");
+    assert.deepEqual(sitemapReportRounds([3, 4]), []);
+    assert.deepEqual(sitemapReportRounds([3, 4, 5]), [4]);
+  });
+
+  it("the latest round's page points its canonical and hreflang at /odds, in every language", () => {
+    const pl = getLeagueByCode("PL")!;
+    for (const locale of ["en", "pt", "es"]) {
+      const links = alternates(locale, latestReportPath(pl));
+      assert.equal(links.canonical, `/${locale}/premier-league/odds`);
+      assert.deepEqual(Object.values(links.languages).sort(), ["/en/premier-league/odds", "/en/premier-league/odds", "/es/premier-league/odds", "/pt/premier-league/odds"]);
+      assert.equal(alternates(locale, reportPath(pl, 11)).canonical, `/${locale}/premier-league/odds/matchday-11`);
+    }
   });
 });

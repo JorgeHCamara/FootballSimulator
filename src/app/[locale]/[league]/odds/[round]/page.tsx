@@ -6,7 +6,8 @@ import { OddsReportView } from "../../../../../components/OddsReportView.tsx";
 import { SHARE_MENU_SCOPE } from "../../../../../i18n/clientMessages.ts";
 import { reportMetadata } from "../../../../../lib/oddsText.ts";
 import { loadReport } from "../../../../../lib/oddsPage.ts";
-import { roundFromParam } from "../../../../../lib/oddsReports.ts";
+import { latestReportPath, roundFromParam } from "../../../../../lib/oddsReports.ts";
+import { reportIndexing } from "../../../../../lib/indexPolicy.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../../../lib/site.ts";
 
 /**
@@ -31,12 +32,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const n = roundFromParam(round);
   const loaded = n === undefined ? undefined : await loadReport(league, n);
   if (!loaded) return {};
-  const { title, description, path, indexable } = await reportMetadata(loaded, locale, false);
+  const { title, description, path } = await reportMetadata(loaded, locale, false);
+  // Which rounds search engines are pointed at (src/lib/indexPolicy.ts): the latest round's page is the /odds
+  // page's twin (its canonical and hreflang point there), the two rounds before it are indexable, the rest not.
+  const indexing = reportIndexing({ round: loaded.report.snapshot.round, latestRound: loaded.latestRound, first: !loaded.report.previous });
   return {
     title,
     description,
-    alternates: alternates(locale, path),
-    ...(indexable ? {} : { robots: { index: false, follow: true } }),
+    alternates: alternates(locale, indexing === "latest" ? latestReportPath(loaded.league) : path),
+    ...(indexing === "noindex" || !loaded.report.previous ? { robots: { index: false, follow: true } } : {}),
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], publishedTime: loaded.report.snapshot.date },
     twitter: { card: "summary_large_image", title, description },
   };

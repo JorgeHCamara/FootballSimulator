@@ -50,3 +50,34 @@ export const inIndexWindow = (utcDate: string, now = Date.now()) => {
  * league's chance pages (/{league}/chances/{outcome}) stay indexable.
  */
 export const CLUB_CHANCE_PAGES_INDEXED = false;
+
+/**
+ * Past-round odds reports (/{league}/odds/matchday-{n}) that stay indexable: the rounds just before a league's
+ * latest. Every archived report is the same template with other numbers ("X won 2–0 at Y, and their title
+ * chances rose from 18% to 30%"), so hundreds of them read as scaled, auto-generated pages (AdSense review,
+ * Dec 2026: "low value content"). 2 keeps last weekend's and the one before findable (a matchweek's story still
+ * searched for, as the 7-day match window does); 0 would leave only the latest, one round of hindsight lost; 5+
+ * (a month of rounds) keeps most of the near-duplicates. The older ones still load and stay linked from the
+ * latest report and the hub, but say `noindex, follow` and leave the sitemap.
+ */
+export const ODDS_ARCHIVE_INDEXED_ROUNDS = 2;
+
+/**
+ * What a round's report page tells search engines, from its round and its season's latest:
+ * - "latest": the latest round's own page is the same report as /{league}/odds, so it points its canonical
+ *   (and hreflang) there and stays out of the sitemap;
+ * - "indexed": one of the ODDS_ARCHIVE_INDEXED_ROUNDS rounds before it;
+ * - "noindex": older (or from another season), or the season's first report (no changes to show).
+ * The same in every language.
+ */
+export function reportIndexing({ round, latestRound, first }: { round: number; latestRound: number; first: boolean }): "latest" | "indexed" | "noindex" {
+  if (round === latestRound) return "latest";
+  if (first || round > latestRound || round < latestRound - ODDS_ARCHIVE_INDEXED_ROUNDS) return "noindex";
+  return "indexed";
+}
+
+/** The rounds whose report pages go in the sitemap (sorted rounds of a season, the first its first report). */
+export const sitemapReportRounds = (rounds: readonly number[]): number[] => {
+  const latestRound = rounds.at(-1);
+  return latestRound === undefined ? [] : rounds.filter((round, i) => reportIndexing({ round, latestRound, first: i === 0 }) === "indexed");
+};
