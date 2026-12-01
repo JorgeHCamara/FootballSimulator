@@ -10,7 +10,7 @@
 // stored one: ESPN's data has moved since, or the code has). Writes a league's file only when its input or
 // expected snapshot changed (not for a new frozenAt alone). A league whose data can't be loaded, with no
 // snapshot of its current season, or whose latest snapshot is of a model the engine can't retake keeps its
-// fixture as it is. Run weekly by .github/workflows/snapshot-fixtures.yml, which opens one pull request with
+// fixture as it is. Run monthly by .github/workflows/snapshot-fixtures.yml, which opens one pull request with
 // every change; by hand after a change meant to alter the snapshots (a SIM_VERSION bump).
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";

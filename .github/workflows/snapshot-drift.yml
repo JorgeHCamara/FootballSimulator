@@ -11,7 +11,7 @@ name: Snapshot drift
 # fixtures). A drift fails the run: bump SIM_VERSION when the model changed on
 # purpose, then refresh the fixtures with `npm run snapshots:freeze`.
 #
-# The fixtures are refreshed from live data weekly, in one pull request
+# The fixtures are refreshed from live data monthly, in one pull request
 # (.github/workflows/snapshot-fixtures.yml). Comparing the stored snapshots with
 # ESPN's live data is still there by hand: `npm run snapshots:check:live`.
 on:

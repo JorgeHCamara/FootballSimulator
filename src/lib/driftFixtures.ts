@@ -18,7 +18,7 @@ import { REPRODUCIBLE_MODELS, snapshotAfter, snapshotDrift, type Drift, type Odd
  * priors) changes: then, and only then, the check fails.
  *
  * The fixtures are refreshed from live data by `npm run snapshots:freeze`
- * (scripts/freeze-snapshots.ts), weekly, in one pull request
+ * (scripts/freeze-snapshots.ts), monthly, in one pull request
  * (.github/workflows/snapshot-fixtures.yml).
  */
 
