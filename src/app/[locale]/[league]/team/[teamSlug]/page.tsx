@@ -73,7 +73,8 @@ const FORM: Record<FormResult, { icon: IconName; className: string }> = {
   L: { icon: "x", className: "bg-red-500 text-white" },
 };
 
-const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900";
+/** A card (`.panel` in globals.css: one short class, repeated on every club page). */
+const card = "panel";
 
 /**
  * A share as a bar's width, to a ten-thousandth of a percent: far finer than a browser lays out (a 64th of a
@@ -338,7 +339,7 @@ export default async function ClubPage({ params }: { params: Params }) {
               </div>
               <p className="mt-2 text-2xl font-extrabold tabular-nums">{pct(zone.chance)}</p>
               {zone.ranges.length > 0 && <p className="text-xs text-zinc-500">{zone.ranges.map(([from, to]) => placeRange(from, to, lang)).join(", ")}</p>}
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+              <div className="chance-track">
                 <div className="h-full rounded-full" style={{ width: barWidth(zone.chance), background: zoneHex(zone.kind) }} />
               </div>
             </div>
@@ -357,7 +358,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                   {t("playoff.promoted", { pct: pct(club.playoff.promoted) })}
                 </p>
               )}
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+              <div className="chance-track">
                 <div className="h-full rounded-full bg-pitch-600" style={{ width: barWidth(club.playoff.win) }} />
               </div>
             </div>
@@ -416,10 +417,10 @@ export default async function ClubPage({ params }: { params: Params }) {
             {club.distribution.map((share, i) => {
               const kind = zoneAt(i + 1);
               return (
-                <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={`${ordinal(i + 1, lang)}: ${pct(share)}`}>
-                  {share >= 0.05 && <span className="mb-1 hidden text-[10px] font-semibold tabular-nums text-zinc-600 sm:block dark:text-zinc-300">{pct(share)}</span>}
+                <div key={i} className="dist-col" title={`${ordinal(i + 1, lang)}: ${pct(share)}`}>
+                  {share >= 0.05 && <span className="dist-pct">{pct(share)}</span>}
                   <div
-                    className={`w-full rounded-t-sm ${kind ? "" : "bg-zinc-300 dark:bg-zinc-600"}`}
+                    className={kind ? "dist-bar" : "dist-bar dist-bar-plain"}
                     style={{ height: barWidth(Math.max(share > 0 ? 0.02 : 0, share / maxShare)), ...(kind ? { background: zoneHex(kind) } : {}) }}
                   />
                 </div>
@@ -428,7 +429,7 @@ export default async function ClubPage({ params }: { params: Params }) {
           </div>
           <div className="mt-1 flex gap-px border-t border-zinc-200 pt-1 sm:gap-1 dark:border-zinc-700">
             {club.distribution.map((_, i) => (
-              <span key={i} className={`min-w-0 flex-1 text-center text-[9px] tabular-nums text-zinc-500 sm:text-[10px] ${club.distribution.length > 20 && (i + 1) % 5 !== 0 && i !== 0 ? "invisible sm:visible" : ""}`}>
+              <span key={i} className={club.distribution.length > 20 && (i + 1) % 5 !== 0 && i !== 0 ? "dist-n dist-n-sparse" : "dist-n"}>
                 {i + 1}
               </span>
             ))}
