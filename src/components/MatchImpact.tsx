@@ -10,7 +10,7 @@ const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-80
 const h2 = "flex items-center gap-2 text-[17px] font-bold";
 /** Each result's colour, as the prediction's bar: the home win green, the draw grey, the away win blue. */
 const top = { home: "#16a34a", draw: "#a1a1aa", away: "#2563eb" } as const;
-const tone = { same: "text-zinc-400", better: "font-semibold text-pitch-700 dark:text-pitch-300", worse: "font-semibold text-red-600 dark:text-red-400" } as const;
+const tone = { same: "text-zinc-500 dark:text-zinc-400", better: "font-semibold text-pitch-700 dark:text-pitch-300", worse: "font-semibold text-red-600 dark:text-red-400" } as const;
 
 /**
  * "What this result means", fetched after the page has loaded (it takes three

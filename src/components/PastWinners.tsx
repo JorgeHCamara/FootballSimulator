@@ -101,7 +101,7 @@ function Row({ row }: { row: WinnerRow }) {
         </span>
       )}
       {row.status === "completed" && notes && (
-        <span className="inline-flex text-zinc-400" title={notes} aria-label={notes} tabIndex={0}>
+        <span className="inline-flex text-zinc-400" title={notes} role="img" aria-label={notes} tabIndex={0}>
           <Icon name="info" size={14} />
         </span>
       )}
@@ -191,10 +191,10 @@ export function PastWinners({ rows, comingSoon = false, testId = "past-winners" 
 
       {summary.length > 0 && (
         <section aria-label={t("mostTitles")} className="space-y-2" data-testid="past-winners-titles">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
+          <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
             <Icon name="trophy" size={14} className="text-amber-500" />
             {t("mostTitles")}
-          </h3>
+          </h2>
           {/* The top five as cards on one row; phones show the top three, side by side. */}
           <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
             {summary.map((c, i) => (
