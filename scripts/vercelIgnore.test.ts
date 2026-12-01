@@ -23,4 +23,25 @@ describe("the ignored build step", () => {
     // A redeploy of the commit already live (a new environment variable): nothing differs, and it must build.
     assert.equal(decide({ ...main, changed: [] }).build, true);
   });
+
+  it("always builds uat, even a commit that only changes published data", () => {
+    assert.equal(decide({ ref: "uat", previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, true);
+    assert.equal(decide({ ref: "uat", previous: "abc1234", changed: ["src/data/snapshots/PL.json"] }).build, true);
+    assert.equal(decide({ ref: "uat", previous: undefined, changed: undefined }).build, true);
+  });
+
+  it("skips every other branch", () => {
+    for (const ref of ["claude/relaxed-cannon-scftgy", "claude/gallant-feynman-pjg57a-monthly-fixtures", "bot/snapshot-fixtures", "redesign/home-matchday-hub", "fix/odds-rounding"])
+      assert.equal(decide({ ref, previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, false, ref);
+  });
+
+  it("matches uat and main exactly: a near-miss name is skipped", () => {
+    for (const ref of ["uat-preview", "main-backup", "UAT", "Main", "feature/main", " uat"])
+      assert.equal(decide({ ref, previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, false, JSON.stringify(ref));
+  });
+
+  it("builds when the branch isn't known (a production deploy is never skipped on a guess)", () => {
+    assert.equal(decide({ ref: undefined, previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, true);
+    assert.equal(decide({ ref: "", previous: undefined, changed: undefined }).build, true);
+  });
 });

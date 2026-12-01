@@ -3,8 +3,9 @@ name: Snapshot fixtures
 # Refreshes the snapshot drift check's frozen fixtures (src/data/drift,
 # scripts/freeze-snapshots.ts) from ESPN's live data, monthly, and opens one
 # pull request against uat with every league that changed (a new round, a
-# corrected result, a moved game, new xG). Every pull request costs a Vercel
-# preview build, so there are as few as can be: none when nothing changed (the
+# corrected result, a moved game, new xG). Its branch gets no Vercel preview
+# (scripts/vercel-ignore.mjs builds only uat and main), but each pull request
+# still runs CI and asks for a review, so there are as few as can be: none when nothing changed (the
 # job ends there, without a branch or a pull request), and while an earlier
 # refresh's pull request is still open, that one is updated instead of a second
 # being opened. The drift
