@@ -27,11 +27,14 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * 95-96 KB of RSC; slimmed on 2026-11-30 (its rows drawn from compact lists, the sections below the fold drawn
  * once the page has loaded, the simulator's data fetched on the first press) to 117-119 / 51-52. Its budget is
  * the target it was slimmed to: 120 KB of HTML, and RSC cut in proportion.
+ * Club pages (rebuilt in three languages, all of a league's, on each of its new results) came to 66-67 KB of
+ * RSC and 159-162 KB of HTML; on 2026-12-01 their cards, chance tracks, finishing-positions chart and fixture
+ * rows took short classes: 61-62 / 145-148, pixel for pixel the same page. Budget lowered to keep it there.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 56_000, html: 120_000 },
   league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
-  club: { path: "club", rsc: 72_000, html: 173_000 },
+  club: { path: "club", rsc: 66_000, html: 158_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
   leagueChance: { path: "/premier-league/chances/title", rsc: 33_000, html: 88_000 },
   clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },

@@ -210,7 +210,7 @@ export function CupRounds(props: RoundsProps) {
                   {t(`round.${r.config.key}`)}
                   {complete && <Icon name="check" size={14} strokeWidth={3} className="ml-1 inline-block align-[-2px] text-pitch-600 dark:text-pitch-100" />}
                 </span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
+                <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
               </button>
             );
           })}

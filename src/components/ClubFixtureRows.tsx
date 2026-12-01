@@ -29,7 +29,7 @@ export function ClubFixtureRows({ rows, opponents, labels }: { rows: readonly Cl
         <span className="hidden sm:inline">{long}</span>
       </>
     );
-    const className = "w-9 shrink-0 text-xs tabular-nums text-zinc-500 sm:w-16";
+    const className = "fx-date";
     const name = other && (
       <>
         <TeamBadge team={other as Team} size={20} />
@@ -37,7 +37,7 @@ export function ClubFixtureRows({ rows, opponents, labels }: { rows: readonly Cl
       </>
     );
     return (
-      <li key={id} className="flex items-center gap-2 px-3 py-2 text-sm sm:gap-3" data-testid="club-fixture">
+      <li key={id} className="fx-row" data-testid="club-fixture">
         {href ? (
           <IntentLink href={href} className={`hover:underline ${className}`} data-testid="club-match-link">
             {date}
@@ -60,11 +60,11 @@ export function ClubFixtureRows({ rows, opponents, labels }: { rows: readonly Cl
             )
           ) : null}
         </div>
-        <div className="w-28 shrink-0 sm:w-40" aria-label={oddsLabel} role="img">
-          <div className="flex justify-between text-xs tabular-nums">
-            <span className="font-bold text-pitch-700 dark:text-pitch-300">{win}</span>
+        <div className="fx-odds" aria-label={oddsLabel} role="img">
+          <div className="fx-nums">
+            <span className="fx-win">{win}</span>
             <span className="text-zinc-500">{draw}</span>
-            <span className="text-red-600 dark:text-red-400">{loss}</span>
+            <span className="fx-loss">{loss}</span>
           </div>
           <div className="odds-track">
             <span className="bg-pitch-600" style={{ width: winWidth }} />
