@@ -33,7 +33,7 @@ const DEVICES = {
 
 const overflowOf = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-/** Every row of the round: kick-off, odds, link, Fav chips; the day headings add up to the rows. */
+/** Every row of the round: kick-off, odds, link, the clubs around "vs"; the day headings add up to the rows. */
 async function checkRound(p, locale, { cup }) {
   const section = p.getByTestId("home-next-up");
   const rows = section.getByTestId("next-up-game");
@@ -57,6 +57,34 @@ async function checkRound(p, locale, { cup }) {
     // Long names end in an ellipsis rather than pushing the row wider.
     assert.equal(await row.locator(".nu-name").first().evaluate((el) => getComputedStyle(el).textOverflow), "ellipsis");
   }
+  // The clubs around "vs". Desktop: "Coventry [badge] vs [badge] Ipswich", the home club's name then its badge right
+  // against "vs", the away club's badge then name, and "vs" and both badges in one column down the rows. Phones: the
+  // two stacked, each badge first.
+  const layout = await rows.evaluateAll((lis) =>
+    lis.map((li) => {
+      const box = (el) => el.getBoundingClientRect();
+      const home = li.querySelector('[data-testid="next-up-home"]');
+      const away = li.querySelector('[data-testid="next-up-away"]');
+      const vs = li.querySelector(".nu-vs");
+      const badge = (club) => box(club.querySelector(".nu-name").previousElementSibling ?? club.querySelector(".nu-name").nextElementSibling);
+      return { home: { name: box(home.querySelector(".nu-name")), badge: badge(home) }, away: { name: box(away.querySelector(".nu-name")), badge: badge(away) }, vs: vs.offsetParent ? box(vs) : null };
+    }),
+  );
+  const phone = (p.viewportSize()?.width ?? 1280) < 768;
+  for (const [i, r] of layout.entries()) {
+    if (phone) {
+      assert.ok(r.home.badge.left < r.home.name.left && r.away.badge.left < r.away.name.left, `row ${i}: phone, each badge first`);
+      assert.ok(r.away.name.top >= r.home.name.bottom - 1, `row ${i}: phone, the away club under the home club`);
+      assert.equal(r.vs, null, "phone: no vs");
+    } else {
+      assert.ok(r.home.name.right <= r.home.badge.left + 0.5, `row ${i}: the home club's name, then its badge`);
+      assert.ok(r.vs.left - r.home.badge.right <= 12, `row ${i}: the home badge right against vs (${r.vs.left - r.home.badge.right}px)`);
+      assert.ok(r.away.badge.left - r.vs.right <= 12 && r.away.badge.right <= r.away.name.left + 0.5, `row ${i}: vs, the away badge, its name`);
+      for (const key of ["vs"]) assert.ok(Math.abs(r[key].left - layout[0][key].left) < 1, `row ${i}: vs in one column`);
+      assert.ok(Math.abs(r.home.badge.left - layout[0].home.badge.left) < 1 && Math.abs(r.away.badge.left - layout[0].away.badge.left) < 1, `row ${i}: the badges in one column`);
+    }
+  }
+  assert.equal(await overflowOf(p), 0, "no sideways scroll");
   // No big bars, no dice.
   assert.equal(await section.getByTestId("match-dice").count(), 0);
   return count;

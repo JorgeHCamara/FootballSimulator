@@ -201,10 +201,13 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   const [id, kickoff, home, away, venue, pct, href] = game;
   const format = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const [h, d, a] = (pct ?? [0, 0, 0]).map((p) => format.format(p / 100));
-  const club = (c: RoundClub) => (
-    <span className="nu-club">
+  // Mirrored around "vs" from md up: "Coventry [badge] vs [badge] Ipswich" (the home club's name, then its badge;
+  // .nu-home puts the badge first again on phones, where the two clubs are stacked).
+  const club = (c: RoundClub, side: "home" | "away") => (
+    <span className={side === "home" ? "nu-club nu-home" : "nu-club"} data-testid={`next-up-${side}`}>
+      {side === "home" && <span className="nu-name">{c[1]}</span>}
       <TeamBadge team={team(c)} size={20} />
-      <span className="nu-name">{c[1]}</span>
+      {side === "away" && <span className="nu-name">{c[1]}</span>}
     </span>
   );
   return (
@@ -214,9 +217,9 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
           <LocalKickoff iso={kickoff} locale={dateLocale(locale)} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[id]} />
         </span>
         <span className="nu-teams">
-          {club(home)}
+          {club(home, "home")}
           <span className="nu-vs">{t("vs")}</span>
-          {club(away)}
+          {club(away, "away")}
         </span>
         {venue ? (
           <span className="nu-venue">
