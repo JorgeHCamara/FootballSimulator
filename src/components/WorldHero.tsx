@@ -30,7 +30,7 @@ export async function WorldHero() {
             {/* Only a visitor without a world sees the hero: the button starts one, scrolling to the set-up below. */}
             <a
               href={`#${PLAY_ANCHOR}`}
-              className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-pitch-500 px-5 text-base font-semibold text-white shadow-lg shadow-pitch-500/20 transition hover:bg-pitch-600 sm:w-auto"
+              className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-5 text-base font-semibold text-white shadow-lg shadow-pitch-500/20 transition hover:bg-pitch-700 sm:w-auto"
               data-testid="world-hero-cta"
             >
               {t("hero.start")}
