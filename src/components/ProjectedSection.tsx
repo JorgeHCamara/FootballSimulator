@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { packHistory } from "../lib/projectedPack.ts";
 import type { LeagueConfig, SiteLocale, ZoneKind } from "../config/leagues.ts";
@@ -8,6 +9,14 @@ import { ProjectedTable } from "./ProjectedTable.tsx";
 
 /** "Projected final table": the most likely final table now and after each round of the season (domestic leagues). */
 export async function ProjectedSection({ league, data, locale }: { league: LeagueConfig; data: LeagueData; locale: SiteLocale }) {
+  return (await projectedSlot({ league, data, locale }))?.node ?? null;
+}
+
+/**
+ * The same section, for the league simulator to place in its own views (Projected, Round by round): the node,
+ * and whether it has more than one entry (a round-by-round grid). Null when the league has no projected table.
+ */
+export async function projectedSlot({ league, data, locale }: { league: LeagueConfig; data: LeagueData; locale: SiteLocale }): Promise<{ node: ReactNode; rounds: boolean } | null> {
   const history = await projectedHistory(league, data).catch((error: unknown) => {
     console.warn(`${league.code}: no projected table:`, error);
     return undefined;
@@ -25,9 +34,10 @@ export async function ProjectedSection({ league, data, locale }: { league: Leagu
   const keys = ["previous", "next", "pick", "place", "club", "table", "tableTitle", "points", "pointsTitle", "chance", "chanceTitle", "change", "changeTitle", "up", "down", "same", "historyTitle", "historyNote", "modelChange", "modelChangeNote"] as const;
   // "{n}" stays for the component to fill in.
   const labels = { ...Object.fromEntries(keys.map((k) => [k, k === "up" || k === "down" ? t(k, { n: "{n}" }) : t(k)])), tableNames, zones } as Parameters<typeof ProjectedTable>[0]["labels"];
-  return (
+  const node = (
     <section className="space-y-3 pt-4" data-testid="projected">
-      <div className="space-y-1">
+      {/* Its parts (data-part), shown by the simulator's views: the heading and table in Projected, the grid in Round by round. */}
+      <div className="space-y-1" data-part="intro">
         <h2 className="text-xl font-bold tracking-tight">{t(history.scope === "annual" ? "titleAnnual" : "title")}</h2>
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("intro", { count: new Intl.NumberFormat(locale).format(history.iterations) })}</p>
       </div>
@@ -41,4 +51,5 @@ export async function ProjectedSection({ league, data, locale }: { league: Leagu
       />
     </section>
   );
+  return { node, rounds: history.entries.length > 1 };
 }
