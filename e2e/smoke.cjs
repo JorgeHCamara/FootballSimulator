@@ -1699,25 +1699,94 @@ async function step(name, fn) {
       assert.notEqual(shown["America/Sao_Paulo"], shown["Europe/Lisbon"]);
     });
 
-    await step("layout: actions sit between table and fixtures on phones", async () => {
-      const box = async (p, selector) => (await p.locator(selector).first().boundingBox());
-      const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
-      await phone.goto(LEAGUE);
-      const [tabs, table, actions, fixtures] = await Promise.all(
-        ['[role="tablist"]', '[data-testid="standings"]', '[data-testid="actions"]', '[data-testid="fixtures"]'].map((s) => box(phone, s)),
-      );
-      assert.ok(tabs.y < table.y && table.y < actions.y && actions.y < fixtures.y, "phone order: tabs, table, actions, fixtures");
-      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 390, "no horizontal scroll");
-      await phone.close();
-
+    await step("layout: the sticky views bar and the fixtures rail on a desktop; pills, the Matches view and the action bar on phones", async () => {
+      // Desktop (1280×900): the views stay in view while scrolling, a view is one click away, the fixtures rail sticks
+      // beside the table. The actions are each one visible button (Undo, Reset, Simulate rest of season).
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await desktop.goto(LEAGUE);
-      const [dTabs, dTable, dActions, dFixtures] = await Promise.all(
-        ['[role="tablist"]', '[data-testid="standings"]', '[data-testid="actions"]', '[data-testid="fixtures"]'].map((s) => box(desktop, s)),
-      );
-      assert.ok(Math.abs(dTabs.y - dActions.y) < 12, "desktop: tabs and actions on one row");
-      assert.ok(dActions.y < dTable.y && dFixtures.x > dTable.x + dTable.width - 1, "desktop: fixtures beside the table");
+      await desktop.goto(`${BASE_URL}/en/premier-league`);
+      await desktop.waitForLoadState("networkidle");
+      const rail = desktop.getByTestId("fixtures");
+      assert.equal(await rail.evaluate((e) => getComputedStyle(e).position), "sticky");
+      const [railBox, tableBox] = [await rail.boundingBox(), await desktop.getByTestId("standings").boundingBox()];
+      assert.ok(Math.abs(railBox.y - tableBox.y) <= 8, `the rail starts with the table (${railBox.y} / ${tableBox.y})`);
+      for (const name of ["Undo", "Reset", "Simulate rest of season"]) {
+        const buttons = desktop.getByRole("button", { name, exact: true });
+        assert.equal(await buttons.count(), 1, `one ${name} button`);
+        assert.ok(await buttons.isVisible(), `${name} visible`);
+      }
+      // 2,000px down, or less where the simulator ends sooner (the sample's short season): still inside it.
+      await desktop.evaluate(() => {
+        const sim = document.querySelector(".sim").getBoundingClientRect();
+        window.scrollTo(0, Math.min(2000, sim.bottom + window.scrollY - 400));
+      });
+      await desktop.waitForTimeout(100);
+      const tabsTop = (await desktop.getByRole("tablist", { name: "Simulator views" }).boundingBox()).y;
+      assert.ok(tabsTop >= 64 && tabsTop <= 140, `the views stay under the header (${tabsTop})`);
+      await desktop.getByRole("tab", { name: "Projected" }).click();
+      assert.match(desktop.url(), /#projected$/);
+      const projectedBox = await desktop.getByTestId("projected-table").boundingBox();
+      assert.ok(projectedBox.y >= 0 && projectedBox.y < 900, `the projected table in view (${projectedBox.y})`);
       await desktop.close();
+
+      // Phones (390, 360, 320; EN, PT, ES): no sideways scroll; the views as pills; the actions fixed above the tab bar.
+      for (const [width, lang] of [[390, "en"], [390, "pt"], [390, "es"], [360, "en"], [320, "en"], [320, "pt"]]) {
+        const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+        const phone = await ctx.newPage();
+        await phone.goto(`${BASE_URL}/${lang}/premier-league`);
+        await phone.waitForLoadState("networkidle");
+        assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), width, `${lang} ${width}px: no sideways scroll`);
+        assert.ok(await phone.locator('[role="tablist"] [role="tab"]').first().isVisible(), `${lang} ${width}px: pills`);
+        const actions = phone.getByTestId("actions");
+        assert.equal(await actions.evaluate((e) => getComputedStyle(e).position), "fixed");
+        const [bar, tabBar] = [await actions.boundingBox(), await phone.getByTestId("tab-bar").boundingBox()];
+        assert.ok(bar.y + bar.height <= tabBar.y + 1, `${lang} ${width}px: the action bar sits on the tab bar (${bar.y + bar.height} / ${tabBar.y})`);
+        for (const h of await actions.locator("button").evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height))) {
+          assert.ok(h >= 44, `${lang} ${width}px: a ${h}px button`);
+        }
+        await ctx.close();
+      }
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const phone = await ctx.newPage();
+      await phone.goto(`${BASE_URL}/en/premier-league`);
+      await phone.waitForLoadState("networkidle");
+      assert.equal(await phone.getByTestId("fixtures").isVisible(), false, "phones: no fixtures in the Table view");
+      const before = await totalPoints(phone);
+      await phone.getByRole("tab", { name: "Matches" }).tap();
+      assert.match(phone.url(), /#matches$/);
+      assert.ok(await phone.getByTestId("fixtures").isVisible(), "Matches: the fixtures");
+      assert.equal(await phone.getByTestId("standings").isVisible(), false, "Matches: no table");
+      const game = phone.locator('[data-testid="match-row"]').filter({ has: phone.locator("input:not([disabled])") }).first();
+      await game.locator("input").nth(0).fill("3");
+      await game.locator("input").nth(1).fill("1");
+      await phone.getByRole("tab", { name: "Table" }).tap();
+      assert.ok(await phone.getByTestId("standings").isVisible());
+      assert.equal(await totalPoints(phone), before + 3, "a typed score counts");
+      // Past the simulator (the facts): the action bar is out of the way.
+      await phone.getByTestId("league-facts").scrollIntoViewIfNeeded();
+      await phone.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="actions"]')).visibility === "hidden");
+      assert.equal(await phone.getByTestId("actions").isVisible(), false, "no action bar over the facts");
+      // A view's own address opens it.
+      await phone.goto(`${BASE_URL}/en/premier-league#projected`);
+      await phone.waitForFunction(() => document.querySelector('[data-view]')?.getAttribute("data-view") === "projected");
+      assert.equal(await phone.getByRole("tab", { name: "Projected" }).getAttribute("aria-selected"), "true");
+      assert.ok(await phone.getByTestId("projected-table").isVisible());
+      await ctx.close();
+    });
+
+    await step("league page server HTML: one H1, every view's text (the projected table, round by round, the table, the FAQ) without JavaScript", async () => {
+      for (const [lang, title, rounds, faq] of [
+        ["en", "Projected final table", "Round by round", "Frequently asked questions"],
+        ["pt", "Classificação final projetada", "Rodada a rodada", "Perguntas frequentes"],
+      ]) {
+        const html = await (await page.request.get(`${BASE_URL}/${lang}/premier-league`)).text();
+        assert.equal(html.match(/<h1[\s>]/g)?.length, 1, `${lang}: one H1`);
+        assert.ok(html.includes(title), `${lang}: the projected table's heading`);
+        assert.equal(html.match(/data-testid="projected-row"/g)?.length, 20, `${lang}: 20 projected rows`);
+        assert.ok(html.includes('data-testid="projected-history"') && html.includes(rounds), `${lang}: round by round`);
+        assert.ok(html.includes('data-testid="standings"'), `${lang}: the table`);
+        assert.ok(html.includes(faq), `${lang}: the FAQ`);
+        assert.ok(html.includes('role="tablist"'), `${lang}: the views`);
+      }
     });
 
     await step("Portuguese and Spanish pages are translated", async () => {
@@ -2429,10 +2498,10 @@ async function step(name, fn) {
         for (const h of heads) assert.ok(h <= 20, `${width}px: a result's header is one line (${h}px)`);
         await ctx.close();
       }
-      // The league page's fixture rows on a phone: the preview link and the dice, 44px each, apart.
+      // The league page's fixture rows on a phone (its Matches view): the preview link and the dice, 44px each, apart.
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const m = await ctx.newPage();
-      await m.goto(`${BASE_URL}/en/premier-league`);
+      await m.goto(`${BASE_URL}/en/premier-league#matches`);
       const row = m.locator('[data-testid="match-row"]').filter({ has: m.locator('svg[data-icon="dices"]') }).first();
       await row.waitFor();
       const boxes = await Promise.all([row.getByRole("link", { name: "Match preview" }).boundingBox(), row.getByRole("button", { name: "Simulate this match" }).boundingBox()]);
@@ -2444,27 +2513,38 @@ async function step(name, fn) {
     await step("projected final table: one club per place, round by round, the round picker, fits a phone", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en/premier-league`);
+      await p.waitForLoadState("networkidle");
+      // Its own view, one click from the table.
+      await p.getByRole("tab", { name: "Projected" }).click();
+      assert.match(p.url(), /#projected$/);
       const section = p.getByTestId("projected");
       assert.equal(await section.locator("h2").innerText(), "Projected final table");
       const places = async () => (await section.locator('[data-testid="projected-table"] tbody tr td:first-child').allInnerTexts()).map(Number);
       assert.deepEqual(await places(), Array.from({ length: 20 }, (_, i) => i + 1));
       // Every club links to its page.
       assert.equal(await section.locator('[data-testid="projected-row"] a[href^="/en/premier-league/team/"]').count(), 20);
-      // Round by round: a column per round, a row per club, every round's places 1–20 once each.
+      // Round by round, its own view: a column per round, a row per club, every round's places 1–20 once each.
+      await p.getByRole("tab", { name: "Round by round" }).click();
+      assert.match(p.url(), /#rounds$/);
       const grid = section.getByTestId("projected-grid");
+      assert.ok(await grid.isVisible(), "the grid shows");
       const columns = await grid.locator("thead th button").count();
       assert.ok(columns > 1, `${columns} rounds`);
       assert.equal(await grid.locator("tbody tr").count(), 20);
       const first = (await grid.locator("tbody tr").evaluateAll((rows) => rows.map((r) => r.querySelectorAll("td")[0].textContent))).map(Number).sort((a, b) => a - b);
       assert.deepEqual(first, Array.from({ length: 20 }, (_, i) => i + 1));
-      // The picker: the latest first; back a round, and a round from the grid.
+      // A round from the grid: its table, in the Projected view.
+      await grid.locator("thead th button").first().click();
+      assert.match(p.url(), /#projected$/);
       const select = section.getByTestId("projected-round");
-      assert.equal(await select.inputValue(), String(columns - 1));
+      assert.ok(await select.isVisible());
+      assert.equal(await select.inputValue(), "0");
+      // The picker: forward to the latest, back a round.
+      await select.selectOption(String(columns - 1));
       assert.ok(await section.getByTestId("projected-next").isDisabled());
       await section.getByTestId("projected-previous").click();
       assert.equal(await select.inputValue(), String(columns - 2));
-      await grid.locator("thead th button").first().click();
-      assert.equal(await select.inputValue(), "0");
+      await select.selectOption("0");
       assert.ok(await section.getByTestId("projected-previous").isDisabled());
       assert.deepEqual((await places()).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
       await p.close();
@@ -2472,6 +2552,8 @@ async function step(name, fn) {
       const ctx = await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
       const phone = await ctx.newPage();
       await phone.goto(`${BASE_URL}/pt/premier-league`);
+      await phone.waitForLoadState("networkidle");
+      await phone.getByRole("tab", { name: "Projeção" }).tap();
       assert.equal(await phone.getByTestId("projected").locator("h2").innerText(), "Classificação final projetada");
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 360, "no sideways scroll at 360px");
       await ctx.close();

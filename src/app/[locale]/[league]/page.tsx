@@ -6,7 +6,8 @@ import { AdSlot } from "../../../components/AdSlot.ts";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
 import { CupSimulator } from "../../../components/CupSimulator.tsx";
 import { LeagueFactsSection } from "../../../components/LeagueFactsSection.tsx";
-import { ProjectedSection } from "../../../components/ProjectedSection.tsx";
+import { ProjectedSection, projectedSlot } from "../../../components/ProjectedSection.tsx";
+import { ClampedIntro } from "../../../components/ClampedIntro.tsx";
 import { Faq } from "../../../components/Faq.tsx";
 import { Flag } from "../../../components/Flag.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
@@ -276,6 +277,11 @@ export default async function LeaguePage({ params }: { params: Params }) {
                     ? "step3Asia"
                     : step;
 
+  // The projected final table: inside the simulator's views (Projected, Round by round) for a plain league page;
+  // below it for the tournaments' switch (Argentina), which has no such views.
+  const tournamentSwitch = loaded.kind === "league" && Boolean(loaded.data.tournaments && loaded.config.annual);
+  const projected = loaded.kind === "league" && hasClubPages(loaded.config) && !tournamentSwitch ? await projectedSlot({ league: loaded.config, data: loaded.data, locale: locale as SiteLocale }) : null;
+
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("title") } : undefined;
 
@@ -322,12 +328,18 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
           </span>
         </h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{seo(intro, values)}</p>
+        {/* Phones: two lines and a More button (the whole text is still in the page); in full from tablets up. */}
+        <ClampedIntro more={t("introMore")} less={t("introLess")}>
+          {seo(intro, values)}
+        </ClampedIntro>
         {data.source === "live" && <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>}
+        {(latestOdds || chanceLinks.length > 0) && (
+          // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps.
+          <div className="no-scrollbar -mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:*:shrink sm:overflow-visible sm:px-0">
         {latestOdds && (
           <IntentLink
             href={latestReportPath(config)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600/40 bg-pitch-50 px-3 py-1.5 text-sm font-semibold text-pitch-800 hover:bg-pitch-100 dark:bg-pitch-900/30 dark:text-pitch-100 dark:hover:bg-pitch-900/50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-pitch-600/40 bg-pitch-50 px-3 py-1.5 text-sm font-semibold text-pitch-800 hover:bg-pitch-100 dark:bg-pitch-900/30 dark:text-pitch-100 dark:hover:bg-pitch-900/50"
             data-testid="league-latest-odds"
           >
             <Icon name="trending-up" size={16} className="shrink-0" />
@@ -336,7 +348,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
         )}
         {chanceLinks.length > 0 && (
           // Every club's title, promotion, play-off and relegation chances, each on its own page.
-          <ul className="flex flex-wrap gap-2" data-testid="league-chances">
+          <ul className="flex gap-2 whitespace-nowrap sm:flex-wrap" data-testid="league-chances">
             {chanceLinks.map((c) => (
               <li key={c.outcome}>
                 <IntentLink
@@ -349,6 +361,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
+        )}
+          </div>
         )}
       </header>
 
@@ -387,11 +401,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(loaded.data.firstPhaseIds ? { firstPhaseIds: loaded.data.firstPhaseIds } : {})}
             {...(loaded.data.fallbackOrder ? { fallbackOrder: loaded.data.fallbackOrder } : {})}
             {...(pastWinners ? { pastWinners } : {})}
+            {...(projected ? { projected } : {})}
           />
         )}
       </ClientMessages>
 
-      {loaded.kind === "league" && hasClubPages(loaded.config) && <ProjectedSection league={loaded.config} data={loaded.data} locale={locale as SiteLocale} />}
+      {loaded.kind === "league" && tournamentSwitch && hasClubPages(loaded.config) && <ProjectedSection league={loaded.config} data={loaded.data} locale={locale as SiteLocale} />}
 
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />
