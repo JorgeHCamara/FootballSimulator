@@ -1,13 +1,19 @@
 name: Snapshot drift
 
-# Checks that the live engine still reproduces every league's latest stored odds
-# snapshot (scripts/check-snapshots.ts): exactly the same chances, expected
-# places and projected places from ESPN's data as of that round. Runs when a
-# change touches what the chances are made of (the engine, the outlook, the
-# league config, the starting ratings, xG or the snapshots themselves), and
-# daily, to catch ESPN correcting a result or a game's xG arriving late.
-# A drift fails the run: retake the league with `npm run snapshots -- <CODE>
-# --rebuild`, or bump SIM_VERSION when the model changed on purpose.
+# Checks that today's code still makes exactly the same odds snapshots from the
+# same input (scripts/check-snapshots.ts): each league's frozen fixture in
+# src/data/drift (its data as read from ESPN, a round, its moment, the run's
+# seed, and the snapshot the engine made of it, src/lib/driftFixtures.ts) is
+# replayed and every club's chances, expected and projected places compared.
+# No network: ESPN correcting a result or moving a game can't turn it red, only
+# a change to what the chances are made of (the engine, the outlook, the league
+# config, the starting ratings) can. Runs when a change touches those (or the
+# fixtures). A drift fails the run: bump SIM_VERSION when the model changed on
+# purpose, then refresh the fixtures with `npm run snapshots:freeze`.
+#
+# The fixtures are refreshed from live data weekly, in one pull request
+# (.github/workflows/snapshot-fixtures.yml). Comparing the stored snapshots with
+# ESPN's live data is still there by hand: `npm run snapshots:check:live`.
 on:
   push:
     paths:
@@ -16,6 +22,7 @@ on:
       - "src/config/**"
       - "src/data/**"
       - "scripts/check-snapshots.ts"
+      - "scripts/freeze-snapshots.ts"
       - "scripts/snapshot-odds.ts"
       - ".github/workflows/snapshot-drift.yml"
   pull_request:
@@ -25,10 +32,9 @@ on:
       - "src/config/**"
       - "src/data/**"
       - "scripts/check-snapshots.ts"
+      - "scripts/freeze-snapshots.ts"
       - "scripts/snapshot-odds.ts"
       - ".github/workflows/snapshot-drift.yml"
-  schedule:
-    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:

@@ -1,40 +1,85 @@
-// Snapshot drift check: for every league file in src/data/snapshots, takes its
-// current season's latest stored snapshot again with the live engine (the same
-// moment, iterations and model, see REPRODUCIBLE_MODELS in src/lib/snapshots.ts)
-// and compares every club's figures: its table row, its chance of each place,
-// its expected place and points, and its projected place. Snapshots are rounded
-// to 4 decimals from a seeded run, so the live engine should give exactly the
-// same numbers (DRIFT_EPSILON = 0); any difference fails the check.
+// Snapshot drift check: does today's code still make the same odds snapshots
+// from the same input?
 //
-//   npm run snapshots:check              every league with a snapshot file
-//   npm run snapshots:check -- PL ELC    only these
+//   npm run snapshots:check                    the frozen fixtures (src/data/drift): no network. CI runs this.
+//   npm run snapshots:check -- PL ELC          only these
+//   npm run snapshots:check:live               the stored snapshots against ESPN's live data (the old check)
+//   npm run snapshots:check:live -- PL ELC     only these
 //
-// A drift means the stored history no longer matches what the engine says about
-// those rounds: the engine changed without a SIM_VERSION bump, or ESPN corrected
-// a result, or a game's xG arrived after its round was taken. Retake the league's
-// season with `npm run snapshots -- <CODE> --rebuild` (or bump SIM_VERSION when
-// the model changed on purpose). A league whose data can't be loaded from ESPN,
-// with no snapshot of its current season, or whose latest snapshot is of a
-// model today's engine can't retake, is skipped (and reported), not failed.
-// Run by CI (.github/workflows/ci.yml).
+// Frozen (the default): each league's fixture (src/lib/driftFixtures.ts: its
+// data as read from ESPN, a round, its moment, the run's seed, iterations and
+// model, and the snapshot the engine made of it) is replayed and every club's
+// figures compared: its table row, its chance of each place, its expected place
+// and points, and its projected place. Snapshots are rounded to 4 decimals from
+// a seeded run, so the same code gives exactly the same numbers
+// (DRIFT_EPSILON = 0). A drift means the code changed what the snapshots are
+// made of (the engine, the outlook, a league's config, the priors): bump
+// SIM_VERSION when the model changed on purpose, and refresh the fixtures with
+// `npm run snapshots:freeze` (scripts/freeze-snapshots.ts). ESPN correcting a
+// result or moving a game can't make it fail: the input is frozen. The fixtures
+// are refreshed from live data weekly, in one pull request
+// (.github/workflows/snapshot-fixtures.yml).
+//
+// Live (--live): takes every league's latest stored snapshot of its current
+// season again from ESPN's data now (the same moment, iterations and model, see
+// REPRODUCIBLE_MODELS in src/lib/snapshots.ts). It also moves when ESPN changes
+// a result or a game still to play: a diagnosis, not a gate. A league whose
+// stored history should follow the live data is retaken with
+// `npm run snapshots -- <CODE> --rebuild`. A league whose data can't be loaded
+// from ESPN, with no snapshot of its current season, or whose latest snapshot is
+// of a model today's engine can't retake, is skipped (and reported), not failed.
 
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getLeagueByCode } from "../src/config/leagues.ts";
+import { DRIFT_DIR, replayFixture, type DriftFixture } from "../src/lib/driftFixtures.ts";
 import { getLeagueData } from "../src/lib/leagueData.ts";
 import { REPRODUCIBLE_MODELS, snapshotAfter, snapshotDrift, snapshotModel, type LeagueSnapshots } from "../src/lib/snapshots.ts";
 
-const DIR = join(dirname(fileURLToPath(import.meta.url)), "../src/data/snapshots");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DIR = join(ROOT, "src/data/snapshots");
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const live = process.argv.includes("--live");
+const listed = async (dir: string) =>
+  (await readdir(dir))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => f.replace(/\.json$/, ""))
+    .filter((code) => !only.length || only.includes(code))
+    .sort();
 
-if (process.env.FOOTSIMU_SAMPLE_DATA === "1") throw new Error("the drift check needs real data: unset FOOTSIMU_SAMPLE_DATA");
+if (!live) {
+  // The frozen fixtures: no network, no feed, the same input every time.
+  const codes = await listed(join(ROOT, DRIFT_DIR));
+  if (!codes.length) throw new Error(`no fixtures in ${DRIFT_DIR}${only.length ? ` for ${only.join(", ")}` : ""}: run \`npm run snapshots:freeze\``);
+  const drifted: string[] = [];
+  for (const code of codes) {
+    const fixture = JSON.parse(await readFile(join(ROOT, DRIFT_DIR, `${code}.json`), "utf8")) as DriftFixture;
+    const drift = replayFixture(fixture);
+    const label = `${code} ${fixture.input.season} round ${fixture.round} (model ${fixture.model}, frozen ${fixture.frozenAt.slice(0, 10)})`;
+    if (!drift.length) {
+      console.log(`${label}: reproduced`);
+      continue;
+    }
+    drifted.push(code);
+    const names = new Map(fixture.input.teams.map((t) => [String(t.id), t.shortName ?? t.name]));
+    const largest = Math.max(0, ...drift.map((d) => (d.stored !== undefined && d.again !== undefined ? Math.abs(d.stored - d.again) : 0)));
+    console.log(`${label}: DRIFT in ${drift.length} figure(s), largest ${largest.toFixed(4)}`);
+    for (const d of drift.slice(0, 8)) console.log(`  ${names.get(d.teamId) ?? d.teamId} ${d.field}: ${d.stored ?? "–"} expected, ${d.again ?? "–"} now`);
+    if (drift.length > 8) console.log(`  … and ${drift.length - 8} more`);
+  }
+  // A league with stored snapshots but no fixture yet (a new league): reported, the weekly refresh adds it.
+  const missing = (await listed(DIR)).filter((code) => !codes.includes(code));
+  if (missing.length) console.log(`\nNo fixture yet for ${missing.join(", ")}: \`npm run snapshots:freeze -- ${missing.join(" ")}\` (the weekly refresh adds it).`);
+  console.log(
+    `\n${codes.length} frozen fixture(s) replayed${drifted.length ? `; drift in ${drifted.join(", ")}: the code changes their snapshots (bump SIM_VERSION if the model changed on purpose, then \`npm run snapshots:freeze\`)` : ", no drift"}`,
+  );
+  process.exit(drifted.length ? 1 : 0);
+}
 
-const codes = (await readdir(DIR))
-  .filter((f) => f.endsWith(".json"))
-  .map((f) => f.replace(/\.json$/, ""))
-  .filter((code) => !only.length || only.includes(code))
-  .sort();
+if (process.env.FOOTSIMU_SAMPLE_DATA === "1") throw new Error("the live drift check needs real data: unset FOOTSIMU_SAMPLE_DATA");
+
+const codes = await listed(DIR);
 
 let checked = 0;
 let skipped = 0;
