@@ -17,7 +17,7 @@
 // SIM_VERSION when the model changed on purpose, and refresh the fixtures with
 // `npm run snapshots:freeze` (scripts/freeze-snapshots.ts). ESPN correcting a
 // result or moving a game can't make it fail: the input is frozen. The fixtures
-// are refreshed from live data weekly, in one pull request
+// are refreshed from live data monthly, in one pull request
 // (.github/workflows/snapshot-fixtures.yml).
 //
 // Live (--live): takes every league's latest stored snapshot of its current
@@ -68,9 +68,9 @@ if (!live) {
     for (const d of drift.slice(0, 8)) console.log(`  ${names.get(d.teamId) ?? d.teamId} ${d.field}: ${d.stored ?? "–"} expected, ${d.again ?? "–"} now`);
     if (drift.length > 8) console.log(`  … and ${drift.length - 8} more`);
   }
-  // A league with stored snapshots but no fixture yet (a new league): reported, the weekly refresh adds it.
+  // A league with stored snapshots but no fixture yet (a new league): reported, the monthly refresh adds it.
   const missing = (await listed(DIR)).filter((code) => !codes.includes(code));
-  if (missing.length) console.log(`\nNo fixture yet for ${missing.join(", ")}: \`npm run snapshots:freeze -- ${missing.join(" ")}\` (the weekly refresh adds it).`);
+  if (missing.length) console.log(`\nNo fixture yet for ${missing.join(", ")}: \`npm run snapshots:freeze -- ${missing.join(" ")}\` (the monthly refresh adds it).`);
   console.log(
     `\n${codes.length} frozen fixture(s) replayed${drifted.length ? `; drift in ${drifted.join(", ")}: the code changes their snapshots (bump SIM_VERSION if the model changed on purpose, then \`npm run snapshots:freeze\`)` : ", no drift"}`,
   );

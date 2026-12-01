@@ -1,26 +1,31 @@
 name: Snapshot fixtures
 
 # Refreshes the snapshot drift check's frozen fixtures (src/data/drift,
-# scripts/freeze-snapshots.ts) from ESPN's live data, weekly, and opens one
+# scripts/freeze-snapshots.ts) from ESPN's live data, monthly, and opens one
 # pull request against uat with every league that changed (a new round, a
-# corrected result, a moved game, new xG); none when nothing did. The drift
+# corrected result, a moved game, new xG). Every pull request costs a Vercel
+# preview build, so there are as few as can be: none when nothing changed (the
+# job ends there, without a branch or a pull request), and while an earlier
+# refresh's pull request is still open, that one is updated instead of a second
+# being opened. The drift
 # check (.github/workflows/snapshot-drift.yml) then keeps replaying the new
 # inputs. The pull request also lists which leagues' stored snapshots no longer
 # match ESPN's live data (`npm run snapshots:check:live`), for information: a
 # league to retake is retaken by hand (`npm run snapshots -- <CODE> --rebuild`).
 #
-# Runs on Mondays at 04:37 UTC (after the weekend's games, before the daily odds
-# snapshots at 06:41), or by hand (Run workflow). Never on a push.
+# Runs on the 1st of each month at 04:37 UTC (before the daily odds snapshots at
+# 06:41), or by hand (Run workflow). Never on a push.
 #
-# The pull request is opened with the workflow's token, unless a
-# SNAPSHOT_FIXTURES_TOKEN secret (a fine-grained token with contents and pull
-# requests write on this repository) is set. With the workflow's token, the
-# repository has to allow GitHub Actions to create pull requests (Settings →
-# Actions → General), and GitHub runs no workflow on the pull request it opens
-# (its checks run once someone pushes to it, or use the secret).
+# The pull request is opened with the workflow's own token (GITHUB_TOKEN, with
+# the contents and pull-requests write permissions below): the repository only
+# has to allow GitHub Actions to create pull requests (Settings → Actions →
+# General). GitHub runs no workflow on a pull request that token opens; its
+# checks run once someone pushes to it. An optional SNAPSHOT_FIXTURES_TOKEN
+# secret (a fine-grained token with contents and pull requests write on this
+# repository) is used instead when set, and then the checks run at once.
 on:
   schedule:
-    - cron: "37 4 * * 1"
+    - cron: "37 4 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -53,21 +58,23 @@ jobs:
       - run: npm run snapshots:check
       - name: Open or update the pull request
         run: |
-          if [ -z "$(git status --porcelain -- src/data/drift)" ]; then
-            echo "No fixture changed."
+          # Nothing changed: no branch, no pull request (and no preview build).
+          if [ -z "$(git status --porcelain -- src/data/drift src/data/snapshots)" ]; then
+            echo "No fixture changed: nothing to open."
             exit 0
           fi
-          CHANGED=$(git status --porcelain -- src/data/drift | sed -E 's#.*/([^/]+)\.json$#\1#' | sort | paste -sd, - | sed 's/,/, /g')
+          CHANGED=$(git status --porcelain -- src/data/drift src/data/snapshots | sed -E 's#.*/([^/]+)\.json$#\1#' | sort -u | paste -sd, - | sed 's/,/, /g')
           # For information: the stored snapshots that no longer match ESPN's live data.
           LIVE=$(npm run --silent snapshots:check:live 2>/dev/null | grep -E 'DRIFT|checked' || true)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add src/data/drift
+          git add src/data/drift src/data/snapshots
           git commit -m "Snapshot drift fixtures $(date -u +%Y-%m-%d): $CHANGED"
+          # The refresh branch starts again from uat each time: an open pull request from it follows.
           git push --force origin "$BRANCH"
           BODY=$(printf '%s\n' \
-            "The weekly refresh of the snapshot drift check's frozen fixtures (\`npm run snapshots:freeze\`, src/data/drift), from ESPN's live data." \
+            "The monthly refresh of the snapshot drift check's frozen fixtures (\`npm run snapshots:freeze\`, src/data/drift), from ESPN's live data." \
             "" \
             "Changed: $CHANGED." \
             "" \
@@ -78,9 +85,10 @@ jobs:
             '```' \
             "${LIVE:-(not run)}" \
             '```')
-          if [ -n "$(gh pr list --head "$BRANCH" --base uat --state open --json number --jq '.[].number')" ]; then
-            gh pr edit "$BRANCH" --body "$BODY"
-            echo "Updated the open pull request."
+          OPEN=$(gh pr list --head "$BRANCH" --base uat --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN" ]; then
+            gh pr edit "$OPEN" --body "$BODY"
+            echo "Updated the open pull request #$OPEN."
           else
-            gh pr create --base uat --head "$BRANCH" --title "Snapshot drift fixtures: weekly refresh" --body "$BODY"
+            gh pr create --base uat --head "$BRANCH" --title "Snapshot drift fixtures: monthly refresh" --body "$BODY"
           fi
