@@ -197,10 +197,27 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
     roundDates,
     divisions: feeders.divisions,
     strengths: feeders.strengths,
-    season: cup.espn.seasons === "split" ? `${year}/${String(year + 1).slice(2)}` : String(year),
+    season: cupSeasonLabel(cup, year),
     seasonKey: `${cup.code}:${year}`,
     source: "live",
   };
+}
+
+/** A cup season's label as the pages show it: "2026" for a calendar year, "2026/27" for a season over two. */
+export const cupSeasonLabel = (cup: Pick<CupConfig, "espn">, year: number) => (cup.espn.seasons === "split" ? `${year}/${String(year + 1).slice(2)}` : String(year));
+
+/**
+ * The cup's own draw and clubs, nothing more (#208): what a league's berths need (the finalists and the winner, by club
+ * id). It's the kept draw alone (keptEspnCupDraw), so a cache-only read of it doesn't also need the feeder leagues' data
+ * (their seasons, their xG: loadFeeders), any of which can be cold on a fresh deployment while the draw is cached.
+ */
+export async function getCupDraw(cup: CupConfig): Promise<{ season: string; teams: Team[]; real: RealCupTie[] }> {
+  if (process.env.FOOTSIMU_SAMPLE_DATA === "1") {
+    const { season, teams, real } = sampleCup(cup);
+    return { season, teams, real };
+  }
+  const { year, real, teams } = await keptEspnCupDraw(cup);
+  return { season: cupSeasonLabel(cup, year), teams, real };
 }
 
 /** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
