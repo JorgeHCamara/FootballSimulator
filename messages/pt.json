@@ -1325,6 +1325,7 @@
       "relegation": "Chance de rebaixamento"
     },
     "chip": "Chances de {topic}",
+    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números."},
     "columns": {
       "club": "Clube",
       "position": "Pos.",

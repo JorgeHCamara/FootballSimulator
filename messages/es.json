@@ -1324,6 +1324,7 @@
       "relegation": "Probabilidad de descenso"
     },
     "chip": "Probabilidades de {topic}",
+    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras."},
     "columns": {
       "club": "Club",
       "position": "Pos.",

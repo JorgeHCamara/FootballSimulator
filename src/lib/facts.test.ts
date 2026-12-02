@@ -147,23 +147,21 @@ describe("the sitemap", () => {
     assert.equal(new Set(clubs.map((e) => e.url)).size, clubs.length, "no duplicates");
   });
 
-  it("lists each league's chance pages, and no club's (they're noindex: src/lib/indexPolicy.ts)", async () => {
+  it("lists no chance page: a league's races are on its own page (#chances, issue #171), a club's are noindex", async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
+    assert.deepEqual(urls.filter((u) => /\/chances(\/|$)/.test(u)), [], "no chance page");
     for (const locale of ["en", "pt", "es"]) {
-      assert.ok(urls.includes(`https://footsimu.com/${locale}/premier-league/chances/title`), locale);
-      assert.ok(urls.includes(`https://footsimu.com/${locale}/premier-league/chances/relegation`), locale);
-      assert.ok(urls.includes(`https://footsimu.com/${locale}/championship/chances/promotion`), locale);
+      assert.ok(urls.includes(`https://footsimu.com/${locale}/premier-league`), `${locale}: the hub carries the races`);
+      assert.ok(urls.some((u) => new RegExp(`/${locale}/premier-league/team/[a-z0-9-]+$`).test(u)), `${locale}: club pages`);
     }
-    assert.ok(!urls.some((u) => /\/premier-league\/chances\/(promotion|playoffs)$/.test(u)), "only the outcomes a league has");
-    assert.ok(!urls.some((u) => /\/champions-league\/.*chances/.test(u)), "domestic leagues only");
-    // A club's chance pages are out of search: none in any piece, in any language; the club pages still are.
-    assert.deepEqual(urls.filter((u) => /\/team\/[^/]+\/chances(\/|$)/.test(u)), [], "no club chance page");
-    for (const locale of ["en", "pt", "es"]) assert.ok(urls.some((u) => new RegExp(`/${locale}/premier-league/team/[a-z0-9-]+$`).test(u)), `${locale}: club pages`);
-    const entry = entries.find((e) => e.url.endsWith("/en/premier-league/chances/title"))!;
-    assert.equal(entry.changeFrequency, "daily");
-    assert.deepEqual(Object.keys(entry.alternates!.languages!).sort(), ["en", "es", "pt-BR"]);
     assert.equal(new Set(urls).size, urls.length, "no duplicates");
+  });
+
+  it("lists each league's latest odds report (/odds) and no round report (issue #171)", async () => {
+    const urls = (await sitemap()).map((e) => e.url);
+    assert.deepEqual(urls.filter((u) => /\/odds\/matchday-\d+$/.test(u)), [], "no round report");
+    for (const locale of ["en", "pt", "es"]) assert.ok(urls.includes(`https://footsimu.com/${locale}/premier-league/odds`), `${locale}: the latest`);
   });
 
   it("lists no match page (out of search for now: MATCH_PAGES_INDEXED), whenever it is made; the other kinds stay", async () => {
@@ -171,7 +169,7 @@ describe("the sitemap", () => {
     for (const shift of [0, -5, 4, 9]) {
       const entries = await sitemap(Date.now() + shift * day);
       assert.deepEqual(entries.filter((e) => e.url.includes("/match/")).map((e) => e.url), [], `${shift} days on`);
-      for (const kind of ["/team/", "/chances/", "/odds"]) assert.ok(entries.some((e) => e.url.includes(kind)), `${kind}, ${shift} days on`);
+      for (const kind of ["/team/", "/odds"]) assert.ok(entries.some((e) => e.url.includes(kind)), `${kind}, ${shift} days on`);
     }
   });
 

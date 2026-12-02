@@ -46,8 +46,9 @@ const translators = (locale: SiteLocale): ChanceTranslators => {
 };
 
 describe("chance page routes", () => {
-  it("one address per league and outcome, and per club and outcome", () => {
-    assert.equal(leagueChancePath(pl, "title"), "/premier-league/chances/title");
+  it("a league's race is a place in its page's Chances view; a club's has its own page", () => {
+    assert.equal(leagueChancePath(pl, "title"), "/premier-league#chances-title");
+    assert.equal(leagueChancePath(pl, "relegation"), "/premier-league#chances-relegation");
     assert.equal(clubChancePath("/premier-league/team/arsenal", "relegation"), "/premier-league/team/arsenal/chances/relegation");
     for (const o of ["title", "promotion", "playoffs", "relegation"]) assert.ok(isOutcome(o));
     for (const o of ["europe", "Title", "", "champions-league"]) assert.ok(!isOutcome(o), o);

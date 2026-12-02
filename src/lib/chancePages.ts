@@ -4,10 +4,10 @@ import type { ClubOutlook, HeadlineChance, LeagueOutlook } from "./clubOutlook.t
 import type { OddsSnapshot } from "./snapshots.ts";
 
 /*
- * Chance pages: one search question each, in every language. A league's
- * "{league} title odds" (/{league}/chances/title) and a club's "{club}'s
- * relegation chances" (/{league}/team/{club}/chances/relegation), for the
- * outcomes the league has. They read the shared outlook the league and club
+ * Chances by outcome, for the outcomes a league has: a league's "{league}
+ * title odds" race (in the league page's Chances view, #chances-title) and a
+ * club's "{club}'s relegation chances" page
+ * (/{league}/team/{club}/chances/relegation). They read the shared outlook the league and club
  * pages read (no maths of their own): a club's headline chances.
  */
 
@@ -66,8 +66,14 @@ export const OPEN_MIN = 0.01;
 export const OPEN_MAX = 0.99;
 export const isOpen = (chance: number) => chance >= OPEN_MIN && chance <= OPEN_MAX;
 
-/** A league's chance page, without the locale: "/premier-league/chances/title". */
-export const leagueChancePath = (league: Pick<LeagueConfig, "slug">, outcome: Outcome) => `/${league.slug}/chances/${outcome}`;
+/**
+ * A league's race for an outcome, without the locale: its place in the league page's Chances view,
+ * "/premier-league#chances-title". The league's own chance pages (/premier-league/chances/title) were folded
+ * into that view (issue #171); their old addresses are sent there for good (next.config.ts: LEGACY_CHANCE_REDIRECT).
+ */
+export const leagueChancePath = (league: Pick<LeagueConfig, "slug">, outcome: Outcome) => `/${league.slug}#${chanceAnchor(outcome)}`;
+/** The id of an outcome's race in the league page's Chances view (src/components/ChanceRaces.tsx). */
+export const chanceAnchor = (outcome: Outcome) => `chances-${outcome}`;
 /** A club's chance page from its page ("/premier-league/team/arsenal"): "/premier-league/team/arsenal/chances/title". */
 export const clubChancePath = (clubPage: string, outcome: Outcome) => `${clubPage}/chances/${outcome}`;
 

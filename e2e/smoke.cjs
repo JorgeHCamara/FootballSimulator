@@ -2645,8 +2645,8 @@ async function step(name, fn) {
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${archive[1]}`);
       assert.match(await p.title(), new RegExp(`^Premier League title odds after Matchday ${earlier} \\(\\d{4}(/\\d{2})?\\) \\| FootSimu$`));
       assert.equal((await p.request.get(`${BASE_URL}${archive[1]}/opengraph-image`)).headers()["content-type"], "image/png");
-      // Indexable, unlike the season's first report.
-      assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0);
+      // Only the latest report is in search (issue #171): an earlier round loads, but says noindex, follow.
+      assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /^noindex,\s*follow$/);
       // The season's first report: nothing to compare with, so no changes, its own description, noindex, not in the sitemap.
       const first = archive.at(-1);
       await p.goto(`${BASE_URL}${first}`);
@@ -2666,10 +2666,11 @@ async function step(name, fn) {
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/odds");
       assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
       assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0);
-      // Rounds more than two before the latest (src/lib/indexPolicy.ts): they load, noindex, out of the sitemap, in every language.
-      const rounds = archive.map((a) => Number(a.match(/matchday-(\d+)$/)[1]));
-      const old = archive.filter((_, i) => rounds[i] < round - 2 && i < archive.length - 1);
-      for (const path of old.slice(0, 2)) {
+      // Every round before the latest (src/lib/indexPolicy.ts: ODDS_ARCHIVE_INDEXED_ROUNDS = 0): they load, noindex,
+      // out of the sitemap, in every language; the sitemap lists no round report at all, only each league's /odds.
+      assert.doesNotMatch(firstMap, /\/odds\/matchday-\d+</, "no round report in the sitemap");
+      assert.match(firstMap, /footsimu\.com\/en\/premier-league\/odds</, "the latest report (/odds) is listed");
+      for (const path of archive.slice(1, 3)) {
         for (const locale of ["en", "pt", "es"]) {
           const localized = path.replace(/^\/en/, `/${locale}`);
           assert.equal((await p.goto(`${BASE_URL}${localized}`)).status(), 200, localized);
@@ -2677,6 +2678,11 @@ async function step(name, fn) {
           assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${localized}`);
           assert.ok(!firstMap.includes(`https://footsimu.com${localized}<`), `${localized} not in the sitemap`);
         }
+      }
+      // The latest (/odds) stays indexable in every language.
+      for (const locale of ["en", "pt", "es"]) {
+        await p.goto(`${BASE_URL}/${locale}/premier-league/odds`);
+        assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0, `${locale}/odds indexable`);
       }
       // Portuguese and Spanish.
       await p.goto(`${BASE_URL}/pt/premier-league/odds`);
@@ -2821,107 +2827,111 @@ async function step(name, fn) {
       await ctx.close();
     });
 
-    await step("chance pages: a league's title odds, a club's relegation chances, links both ways, SEO, settled pages, 404s, sitemap", async () => {
+    await step("chances: each league race in the league page's Chances view, old chance pages redirected, a club's relegation chances, SEO, 404s, sitemap", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       const jsonLd = async () => (await p.locator('script[type="application/ld+json"]').allTextContents()).flatMap((x) => { const d = JSON.parse(x); return d["@graph"] ?? [d]; });
       const noindex = async () => (await p.locator('meta[name="robots"][content*="noindex"]').count()) > 0;
-      // From the league page: one link per outcome the league has.
+      // The races are in the league page's server HTML, whichever view opens (issue #171: the chance pages folded in).
+      for (const [locale, title] of [["en", /^Premier League \d{4}(\/\d{2})? title odds$/], ["pt", /^Premier League \d{4}(\/\d{2})?: chances de título$/], ["es", /^Premier League \d{4}(\/\d{2})?: probabilidades de título$/]]) {
+        await p.goto(`${BASE_URL}/${locale}/premier-league`);
+        const races = p.getByTestId("hub-chance");
+        assert.deepEqual(await races.evaluateAll((els) => els.map((e) => [e.id, e.dataset.outcome])), [["chances-title", "title"], ["chances-relegation", "relegation"]], locale);
+        assert.match(await races.first().locator("h3").textContent(), title, locale);
+        assert.ok((await races.first().getByTestId("chance-row").count()) >= 2, locale);
+        // The races' questions in the page's FAQ and its structured data.
+        const faq = (await jsonLd()).find((d) => d["@type"] === "FAQPage").mainEntity.map((q) => q.name);
+        if (locale === "en") {
+          assert.ok(faq.some((q) => /^Who will win the Premier League \d{4}/.test(q)), "the title race's question");
+          assert.ok(faq.some((q) => /^Who will be relegated from the Premier League/.test(q)), "the relegation race's question");
+          assert.ok(faq.includes("Are these bookmakers' odds?"));
+        }
+        assert.equal(await noindex(), false, `${locale}: the league page is indexable`);
+      }
+      // The chips under the heading: to each race, in the Chances view.
       await p.goto(`${BASE_URL}/en/premier-league`);
+      await p.locator('.sim[data-view="table"]').waitFor();
       const chips = p.locator('[data-testid="league-chances"] a');
-      assert.deepEqual(await chips.evaluateAll((a) => a.map((x) => x.getAttribute("href"))), ["/en/premier-league/chances/title", "/en/premier-league/chances/relegation"]);
+      assert.deepEqual(await chips.evaluateAll((a) => a.map((x) => x.getAttribute("href"))), ["#chances-title", "#chances-relegation"]);
       assert.deepEqual(await chips.allInnerTexts(), ["Title chances", "Relegation chances"]);
-      await chips.first().click();
-      await p.waitForURL(/\/en\/premier-league\/chances\/title$/);
-      await p.getByTestId("chance-page").waitFor();
-      assert.match(await p.locator("h1").innerText(), /^Premier League \d{4}(\/\d{2})? title odds$/);
-      await p.waitForFunction(() => /title odds: every club's chances \| FootSimu$/.test(document.title));
-      assert.match(await p.getByTestId("chance-lead").innerText(), /^.+ win the title in (\d+|<1)% of 10,000 simulated seasons\. Next: .+ \((\d+|<1)%\)/);
-      // Every club with a chance, likeliest first, each linking to its own title page.
-      const rows = p.getByTestId("chance-row");
-      assert.ok((await rows.count()) >= 2);
+      await chips.last().click();
+      await p.locator('.sim[data-view="chances"]').waitFor();
+      assert.equal(new URL(p.url()).hash, "#chances-relegation");
+      const relegation = p.locator("#chances-relegation");
+      assert.ok(await relegation.isVisible());
+      await p.waitForFunction(() => { const r = document.getElementById("chances-relegation").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+      // Every club with a chance, likeliest first, each linking to its own chance page.
+      const rows = p.locator("#chances-title").getByTestId("chance-row");
       const pcts = (await rows.locator("span.tabular-nums.font-extrabold").allInnerTexts()).map((x) => (x.startsWith("<") ? 0.5 : Number.parseInt(x, 10)));
       for (let i = 1; i < pcts.length; i++) assert.ok(pcts[i - 1] >= pcts[i], "likeliest first");
       for (const href of await rows.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/team\/[a-z0-9-]+\/chances\/title$/);
-      assert.equal(await p.getByTestId("chance-simulate").getAttribute("href"), "/en/premier-league");
-      assert.equal(await p.getByTestId("chance-report").getAttribute("href"), "/en/premier-league/odds");
-      assert.deepEqual(await p.locator('[data-testid="chance-more"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href"))), ["/en/premier-league/chances/relegation"]);
-      // SEO: canonical, hreflang, FAQ and breadcrumb structured data, indexable.
-      assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/chances/title");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/chances/title");
-      const ld = await jsonLd();
-      const faq = ld.find((d) => d["@type"] === "FAQPage");
-      assert.deepEqual(faq.mainEntity.map((q) => q.name).slice(1), ["How are these chances worked out?", "How often are they updated?", "Are these bookmakers' odds?"]);
-      assert.match(faq.mainEntity[0].name, /^Who will win the Premier League \d{4}/);
-      assert.equal(ld.find((d) => d["@type"] === "BreadcrumbList").itemListElement.length, 3);
-      assert.equal(await p.locator("main details").count(), 4, "the FAQ on the page");
-      assert.equal(await noindex(), false);
-      assert.ok((await p.locator('meta[property="og:image"]').count()) > 0, "a card for link previews");
+      assert.match(await p.locator("#chances-title p").first().innerText(), /^.+ win the title in (\d+|<1)% of 10,000 simulated seasons\. Next: .+ \((\d+|<1)%\)/);
+
+      // The old chance pages: a permanent redirect (308) to their race, in the same language, for every outcome.
+      for (const locale of ["en", "pt", "es"]) {
+        for (const [slug, outcome] of [["premier-league", "title"], ["premier-league", "relegation"], ["championship", "promotion"], ["mls", "playoffs"]]) {
+          const res = await p.request.get(`${BASE_URL}/${locale}/${slug}/chances/${outcome}`, { maxRedirects: 0 });
+          assert.equal(res.status(), 308, `${locale} ${slug} ${outcome}`);
+          assert.equal(res.headers()["location"], `/${locale}/${slug}#chances-${outcome}`, `${locale} ${slug} ${outcome}`);
+        }
+      }
+      // Followed in a browser: the league page, its Chances view open at the race.
+      await p.goto(`${BASE_URL}/es/premier-league/chances/relegation`);
+      await p.waitForURL(`${BASE_URL}/es/premier-league#chances-relegation`);
+      await p.locator('.sim[data-view="chances"]').waitFor();
+      await p.waitForFunction(() => { const r = document.getElementById("chances-relegation").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+      assert.match(await p.locator("#chances-relegation h3").innerText(), /: probabilidades de descenso$/);
+      // Other leagues: a second division's promotion, the MLS Cup (its play-off) and the MLS play-offs.
+      await p.goto(`${BASE_URL}/en/championship`);
+      assert.match(await p.locator("#chances-promotion h3").textContent(), /^Championship .+ promotion odds$/);
+      await p.goto(`${BASE_URL}/en/mls`);
+      assert.match(await p.locator("#chances-title h3").textContent(), /^MLS Cup \d{4} odds$/);
+      assert.match(await p.locator("#chances-title p").first().textContent(), /win the MLS Cup in/);
+      assert.equal(await p.locator("#chances-playoffs").count(), 1);
 
       // A club's relegation page: the likeliest club to go down.
-      await p.goto(`${BASE_URL}/en/premier-league/chances/relegation`);
-      assert.match(await p.locator("h1").innerText(), /relegation odds$/);
-      const clubPath = await p.getByTestId("chance-row").first().locator("a").getAttribute("href");
+      await p.goto(`${BASE_URL}/en/premier-league#chances-relegation`);
+      const clubPath = await p.locator("#chances-relegation").getByTestId("chance-row").first().locator("a").getAttribute("href");
       const club = clubPath.replace(/\/chances\/relegation$/, "");
       await p.goto(`${BASE_URL}${clubPath}`);
       await p.getByTestId("club-chance-page").waitFor();
-      const h1 = await p.locator("h1").innerText();
-      assert.match(h1, /^.+'s relegation chances: Premier League \d{4}/);
-      const value = await p.getByTestId("club-chance-value").innerText();
-      assert.match(value, /^(\d+|<1|>99)%$/);
+      assert.match(await p.locator("h1").innerText(), /^.+'s relegation chances: Premier League \d{4}/);
+      assert.match(await p.getByTestId("club-chance-value").innerText(), /^(\d+|<1|>99)%$/);
       assert.match(await p.getByTestId("club-chance-lead").innerText(), / are \d+(st|nd|rd|th) in the Premier League table/);
       // The race around the club, the club marked; links to its page, the league's race, the simulator.
       assert.equal(await p.locator('[data-testid="club-chance-race"] [aria-current="true"]').count(), 1);
       assert.equal(await p.getByTestId("club-chance-club").getAttribute("href"), club);
-      assert.equal(await p.getByTestId("club-chance-league").getAttribute("href"), "/en/premier-league/chances/relegation");
+      assert.equal(await p.getByTestId("club-chance-league").getAttribute("href"), "/en/premier-league#chances-relegation");
       assert.equal(await p.getByTestId("club-chance-simulate").getAttribute("href"), "/en/premier-league");
       assert.equal(await p.locator('[data-testid="club-chance-more"] a').first().getAttribute("href"), `${club}/chances/title`);
-      const clubFaq = (await jsonLd()).find((d) => d["@type"] === "FAQPage");
-      assert.match(clubFaq.mainEntity[0].name, /^Will .+ be relegated\?$/);
-      assert.equal((await jsonLd()).find((d) => d["@type"] === "BreadcrumbList").itemListElement.length, 4);
-      // Out of search, open or settled (src/lib/indexPolicy.ts), in every language; the page still works for visitors.
+      assert.match((await jsonLd()).find((d) => d["@type"] === "FAQPage").mainEntity[0].name, /^Will .+ be relegated\?$/);
+      // Out of search in every language; the page still works for visitors.
       const robots = async () => p.locator('meta[name="robots"]').getAttribute("content");
-      assert.equal(await robots(), "noindex, follow", "en: a club chance page is noindex, follow");
+      assert.equal(await robots(), "noindex, follow");
       for (const locale of ["pt", "es"]) {
         assert.equal((await p.goto(`${BASE_URL}/${locale}${clubPath.slice(3)}`)).status(), 200);
-        assert.equal(await robots(), "noindex, follow", `${locale}: a club chance page is noindex, follow`);
+        assert.equal(await robots(), "noindex, follow", locale);
       }
       // The club page links to its chance pages, and stays indexable.
       await p.goto(`${BASE_URL}${club}`);
       assert.equal(await noindex(), false, "the club page is indexable");
       assert.deepEqual(await p.locator('[data-testid="club-chance-links"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href"))), [`${club}/chances/title`, `${club}/chances/relegation`]);
-      // Settled: the title favourite's relegation (0%) stays out of search results, but the page works.
-      await p.goto(`${BASE_URL}/en/premier-league/chances/title`);
-      const favourite = (await p.getByTestId("chance-row").first().locator("a").getAttribute("href")).replace(/\/chances\/title$/, "");
-      assert.equal((await p.goto(`${BASE_URL}${favourite}/chances/relegation`)).status(), 200);
-      assert.equal(await p.getByTestId("club-chance-value").innerText(), "0%");
-      assert.equal(await noindex(), true);
-      // Other leagues: a second division's promotion, the MLS Cup (its play-off) and the MLS play-offs.
-      await p.goto(`${BASE_URL}/en/championship/chances/promotion`);
-      assert.match(await p.locator("h1").innerText(), /^Championship .+ promotion odds$/);
-      await p.goto(`${BASE_URL}/en/mls/chances/title`);
-      assert.match(await p.locator("h1").innerText(), /^MLS Cup \d{4} odds$/);
-      assert.match(await p.getByTestId("chance-lead").innerText(), /win the MLS Cup in/);
-      assert.equal((await p.goto(`${BASE_URL}/en/mls/chances/playoffs`)).status(), 200);
-      // Portuguese and Spanish.
-      await p.goto(`${BASE_URL}/pt/premier-league/chances/title`);
-      assert.match(await p.locator("h1").innerText(), /^Premier League \d{4}(\/\d{2})?: chances de título$/);
-      await p.goto(`${BASE_URL}/es${clubPath.slice(3)}`);
-      assert.match(await p.locator("h1").innerText(), /: probabilidades de descenso en Premier League/);
-      // Not an outcome of the league, not an outcome, not a domestic league, not a club: 404.
-      for (const path of ["/en/premier-league/chances/promotion", "/en/premier-league/chances/europe", "/en/champions-league/chances/title", `${club}/chances/promotion`, "/en/premier-league/team/no-such-club/chances/title"]) {
-        assert.equal((await p.request.get(`${BASE_URL}${path}`)).status(), 404, path);
+      // Not an outcome, not a club, not an outcome of the club's league: 404 (no redirect).
+      for (const path of ["/en/premier-league/chances/europe", `${club}/chances/promotion`, "/en/premier-league/team/no-such-club/chances/title"]) {
+        assert.equal((await p.request.get(`${BASE_URL}${path}`, { maxRedirects: 0 })).status(), 404, path);
       }
-      // The sitemap: the league's pages and the club pages, no club's chance page.
+      // The sitemap: no chance page of any kind; the league pages and club pages are listed.
       const sitemap = await fullSitemap(BASE_URL);
-      assert.match(sitemap, /footsimu\.com\/en\/premier-league\/chances\/title</);
+      assert.doesNotMatch(sitemap, /\/chances(\/|<)/, "no chance page is listed");
       assert.ok(sitemap.includes(`footsimu.com${club}<`), "the club page is listed");
-      assert.doesNotMatch(sitemap, /\/team\/[^<\/]+\/chances\//, "no club chance page is listed");
+      for (const locale of ["en", "pt", "es"]) assert.ok(sitemap.includes(`footsimu.com/${locale}/premier-league<`), locale);
       await p.close();
-      // Phones: the club page fits.
+      // Phones: the club chance page and the league page's races fit.
       const phone = await (await browser.newContext({ viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true })).newPage();
       await phone.goto(`${BASE_URL}${clubPath}`);
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 360, "no sideways scroll");
-      await phone.goto(`${BASE_URL}/en/premier-league/chances/title`);
+      await phone.goto(`${BASE_URL}/en/premier-league#chances-title`);
+      await phone.locator('.sim[data-view="chances"]').waitFor();
+      assert.ok(await phone.locator("#chances-title").isVisible());
       assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 360, "no sideways scroll");
       await phone.close();
     });

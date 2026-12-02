@@ -33,7 +33,7 @@ export function ChanceRace({
     if (!team) return [];
     const own = r.teamId === highlight;
     const club = { id: team.id, name: team.name, tla: team.tla, ...(team.slug ? { slug: team.slug } : {}), ...(team.crest ? { crest: team.crest } : {}) };
-    return [[club, team.page && !own ? clubChancePath(team.page, outcome) : "", standing(ordinal(r.position, lang), r.points), `${Math.max(r.chance > 0 ? 2 : 0, r.chance * 100)}%`, percent(r.chance, lang), own ? 1 : 0, i + 1]];
+    return [[club, team.page && !own ? clubChancePath(team.page, outcome) : "", standing(ordinal(r.position, lang), r.points), `${Math.round(Math.max(r.chance > 0 ? 2 : 0, r.chance * 100) * 10) / 10}%`, percent(r.chance, lang), own ? 1 : 0, i + 1]];
   });
   return <ChanceRaceList rows={list} color={color} />;
 }

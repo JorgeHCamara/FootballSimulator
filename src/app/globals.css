@@ -1331,3 +1331,43 @@ html[data-world-playing] .world-hero .world-hero-extra {
     @apply inline-flex min-h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 hover:border-pitch-500 dark:border-zinc-700 dark:bg-zinc-900;
   }
 }
+
+/*
+ * A chance race's rows (src/components/ChanceRaceList.tsx: the league page's Chances view, a club's chance page): short
+ * classes for markup repeated on every club of every race, the same look as the utilities they stand for.
+ */
+@layer components {
+  .race {
+    @apply divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  .race > li {
+    @apply flex items-center gap-3 px-3 py-2.5 sm:px-4;
+  }
+  .race > li[aria-current] {
+    @apply bg-pitch-50 dark:bg-pitch-900/30;
+  }
+  .race-n {
+    @apply w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-zinc-500;
+  }
+  .race-c {
+    @apply min-w-0 flex-1;
+  }
+  .race-c > :first-child {
+    @apply block truncate font-semibold;
+  }
+  .race-c > a:first-child {
+    @apply hover:underline;
+  }
+  .race-s {
+    @apply block text-xs text-zinc-500;
+  }
+  .race-v {
+    @apply flex w-14 shrink-0 items-center gap-2 sm:w-52;
+  }
+  .race-t {
+    @apply hidden h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 sm:block dark:bg-zinc-700;
+  }
+  .race-t > span {
+    @apply block h-full rounded-full;
+  }
+}

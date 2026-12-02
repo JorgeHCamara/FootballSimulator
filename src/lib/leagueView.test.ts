@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LEAGUE_VIEWS, parseView, viewHash } from "./leagueView.ts";
+import { chanceAnchor } from "./chancePages.ts";
+import { chanceAnchorOf, LEAGUE_VIEWS, parseView, viewHash } from "./leagueView.ts";
 
 const all = { projected: true, rounds: true, wide: false };
 
@@ -35,5 +36,16 @@ describe("league simulator views", () => {
   it("every view's hash leads back to it; the table's is none", () => {
     assert.equal(viewHash("table"), "");
     for (const view of LEAGUE_VIEWS) assert.equal(parseView(viewHash(view), all), view);
+  });
+
+  it("a race's anchor (#chances-title, where an old chance page's address is sent) opens the Chances view", () => {
+    for (const outcome of ["title", "promotion", "playoffs", "relegation"] as const) {
+      assert.equal(parseView(`#${chanceAnchor(outcome)}`, all), "chances");
+      assert.equal(parseView(`#${chanceAnchor(outcome)}`, { projected: false, rounds: false, wide: true }), "chances");
+      assert.equal(chanceAnchorOf(`#${chanceAnchor(outcome)}`), `chances-${outcome}`);
+    }
+    assert.equal(chanceAnchorOf("#chances"), undefined);
+    assert.equal(chanceAnchorOf("#chances-"), undefined);
+    assert.equal(parseView("#chances-", all), "table");
   });
 });

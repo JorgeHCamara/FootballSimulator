@@ -55,7 +55,6 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
   "/[locale]/[league]/past-winners/page": ["history"],
-  "/[locale]/[league]/chances/[outcome]/page": ["snapshots", "xg"],
   "/[locale]/[league]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/odds/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/odds/[round]/page": ["snapshots", "xg"],

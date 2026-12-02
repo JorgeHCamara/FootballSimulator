@@ -1,6 +1,6 @@
 import { getLeagueBySlug, LEAGUES, type LeagueConfig, type SiteLocale, type ZoneKind } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
-import { clubChancePath, leagueChancePath, snapshotOpen, snapshotOutcomes } from "./chancePages.ts";
+import { clubChancePath, snapshotOpen, snapshotOutcomes } from "./chancePages.ts";
 import { featuredChances, type ClubOutlook, type HeadlineChance, type LeagueOutlook } from "./clubOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
 import { CLUB_CHANCE_PAGES_INDEXED, clubPagesIndexed, matchPageIndexed } from "./indexPolicy.ts";
@@ -114,27 +114,25 @@ export function clubDescription(loaded: LoadedClub, locale: SiteLocale, t: Trans
 
 /**
  * The chance pages search engines are given (src/lib/chancePages.ts), from
- * the league's latest snapshot (none worked out here): its league pages while
- * the season is on. A club's are out of search (CLUB_CHANCE_PAGES_INDEXED,
- * src/lib/indexPolicy.ts); were they indexed, each club's while the outcome
- * is still open for it (before the season's first snapshot, every club's,
- * from the last season's outcomes).
+ * the league's latest snapshot (none worked out here). A league's races are in
+ * its page's Chances view (no pages of their own since issue #171), and a
+ * club's are out of search (CLUB_CHANCE_PAGES_INDEXED, src/lib/indexPolicy.ts);
+ * were they indexed, each club's while the outcome is still open for it
+ * (before the season's first snapshot, every club's, from the last season's
+ * outcomes).
  */
 async function chancePaths(league: LeagueConfig, data: LeagueData): Promise<string[]> {
-  if (data.fixtures.every((f) => f.result)) return [];
+  if (!CLUB_CHANCE_PAGES_INDEXED || data.fixtures.every((f) => f.result)) return [];
   const season = seasonReports(await readSnapshots(league.code), data.seasonKey);
   const latest = season?.snapshots.at(-1);
   if (!latest) return [];
   const current = season!.seasonKey === data.seasonKey;
   const outcomes = snapshotOutcomes(league, latest);
-  return [
-    ...outcomes.map((o) => leagueChancePath(league, o)),
-    ...data.teams.flatMap((team) => {
-      if (!CLUB_CHANCE_PAGES_INDEXED || !team.page) return [];
-      const chances = current ? latest.teams[String(team.id)]?.chances : undefined;
-      return outcomes.filter((o) => !chances || snapshotOpen(o, chances)).map((o) => clubChancePath(team.page!, o));
-    }),
-  ];
+  return data.teams.flatMap((team) => {
+    if (!team.page) return [];
+    const chances = current ? latest.teams[String(team.id)]?.chances : undefined;
+    return outcomes.filter((o) => !chances || snapshotOpen(o, chances)).map((o) => clubChancePath(team.page!, o));
+  });
 }
 
 /**

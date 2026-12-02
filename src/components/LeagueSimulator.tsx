@@ -47,7 +47,7 @@ import { PlayoffChampion } from "./PlayoffChampion.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
 import { StandingsTable } from "./StandingsTable.tsx";
 import { matchPath, matchSlug } from "../lib/matchSlug.ts";
-import { parseView, viewHash, type LeagueView } from "../lib/leagueView.ts";
+import { chanceAnchorOf, parseView, viewHash, type LeagueView } from "../lib/leagueView.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props {
@@ -94,6 +94,11 @@ interface Props {
    * the Projected and Round by round views; `rounds` when it has a round-by-round grid.
    */
   projected?: { node: ReactNode; rounds: boolean };
+  /**
+   * Every club's chance of each outcome from the shared outlook, rendered by the server (src/components/ChanceRaces.tsx),
+   * shown in the Chances view under the visitor's own chances; each race has its own anchor (#chances-title).
+   */
+  chances?: ReactNode;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -132,6 +137,7 @@ export function LeagueSimulator({
   fallbackOrder,
   pastWinners,
   projected,
+  chances,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
@@ -161,7 +167,13 @@ export function LeagueSimulator({
 
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
-    const fromHash = () => setView(parseView(window.location.hash, viewOptions(wide.matches)));
+    const fromHash = () => {
+      const next = parseView(window.location.hash, viewOptions(wide.matches));
+      setView(next);
+      // A race's anchor (#chances-title, from a chip or an old chance page's address): to it once its view shows.
+      const anchor = chanceAnchorOf(window.location.hash);
+      if (next === "chances" && anchor) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" })));
+    };
     fromHash();
     // A phone turned into a desktop (a wider window): no Matches view there, the fixtures are beside the table.
     const widen = () => {
@@ -944,6 +956,7 @@ export function LeagueSimulator({
           <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
             {/* Worked out in the browser, only while it's open. */}
             {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} />}
+            {chances}
           </div>
         </div>
 
