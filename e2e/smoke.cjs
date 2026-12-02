@@ -1991,7 +1991,8 @@ async function step(name, fn) {
       // PT and ES.
       await p.goto(`${BASE_URL}/pt/premier-league/past-winners`);
       assert.equal((await p.locator("h1").innerText()).trim(), "Campeões anteriores da Premier League");
-      assert.equal(await p.title(), "Campeões anteriores da Premier League: todos os campeões desde 1888 | FootSimu");
+      // A title that fits a search result (issue #182).
+      assert.equal(await p.title(), "Campeões da Premier League desde 1888 | FootSimu");
       // (innerText keeps the labels' CSS upper case.)
       assert.match(await p.getByTestId("past-winners").innerText(), /Mais títulos[\s\S]*Campeão[\s\S]*Vice[\s\S]*Terceiro[\s\S]*Não disputado/i);
       await p.goto(`${BASE_URL}/es/premier-league/past-winners`);
@@ -2234,7 +2235,10 @@ async function step(name, fn) {
       const title = await p.title();
       assert.ok(title.startsWith(`${h1} `) && title.endsWith(": title, Champions League and relegation chances | FootSimu"), title);
       // The card's three chances (a 0% one gives way to another place the club has a chance of).
-      assert.match(await p.locator('meta[name="description"]').getAttribute("content"), /: [A-Z][^:%]+ \S+%, [A-Z][^%]+ \S+%, [A-Z][^%]+ \S+% in 10,000 simulated seasons/);
+      // Its three card chances first, short enough for a search result (issue #182).
+      const description = await p.locator('meta[name="description"]').getAttribute("content");
+      assert.match(description, /: [A-Z][^:%]+ \S+%, [A-Z][^%]+ \S+%, [A-Z][^%]+ \S+%\. Form, position and the odds of every game left\.$/);
+      assert.ok(description.length <= 160, description);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${href}`);
       for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
         assert.equal(await p.locator(`link[rel="alternate"][hreflang="${lang}"]`).getAttribute("href"), `https://footsimu.com${href.replace(/^\/en/, `/${path}`)}`);
@@ -2657,7 +2661,9 @@ async function step(name, fn) {
       assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex,\s*follow/);
       const firstDescription = await p.locator('meta[name="description"]').getAttribute("content");
       assert.doesNotMatch(firstDescription, /rose|fell|since the last round/);
-      assert.match(firstDescription, /every club's .+ chances after Matchday \d+, from [\d,]+ simulated seasons\./);
+      // Short enough for a search result (issue #182): the round and the race's leader.
+      assert.match(firstDescription, /^Premier League .+: every club's chances after Matchday \d+\. .+ lead the .+ at \d+%\.$/);
+      assert.ok(firstDescription.length <= 160, firstDescription);
       assert.equal(await p.locator('meta[property="og:description"]').getAttribute("content"), firstDescription);
       assert.match(await p.getByTestId("odds-movers").innerText(), /first report/);
       assert.equal(await p.locator('[data-testid="odds-table"] svg[data-icon^="trending"]').count(), 0, "no changes");
@@ -4313,7 +4319,8 @@ async function step(name, fn) {
       assert.equal(await p.locator("h1").count(), 1);
       assert.match(await p.locator("h1").innerText(), /EFL Cup Simulator \d{4}\/\d{2}/);
       assert.match(await p.title(), /^EFL Cup Simulator \d{4}\/\d{2} – Predict the Draw and the Final \| FootSimu$/);
-      assert.match(await p.locator('meta[name="description"]').getAttribute("content"), /EFL Cup Simulator .* \(Carabao Cup\)/);
+      // Its other name in brackets (issue #182: kept where it isn't the same name twice and the description fits).
+      assert.match(await p.locator('meta[name="description"]').getAttribute("content"), /^EFL Cup Simulator \(Carabao Cup\) \d{4}\/\d{2}: /);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/efl-cup");
       assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/efl-cup");
       assert.equal(await p.locator('link[rel="alternate"][hreflang="es"]').getAttribute("href"), "https://footsimu.com/es/efl-cup");
@@ -4377,7 +4384,8 @@ async function step(name, fn) {
         await q.goto(`${BASE_URL}/${locale}/efl-cup`);
         assert.equal(await q.locator("h1").count(), 1);
         assert.ok((await q.locator("h1").innerText()).startsWith(h1), locale);
-        assert.ok((await q.locator('meta[name="description"]').getAttribute("content")).includes(aka), locale);
+        // The sponsor's name, the one the simulator's own doesn't say (issue #182: a description that fits a search result).
+        assert.ok((await q.locator('meta[name="description"]').getAttribute("content")).startsWith(`${h1} (Carabao Cup) `), `${locale} (${aka})`);
         assert.equal(await q.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com/${locale}/efl-cup`);
         assert.equal(await q.locator('[data-testid="cup-tie"]').count(), 2);
         await q.close();

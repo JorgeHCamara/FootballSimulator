@@ -1,27 +1,28 @@
 {
   "Metadata": {
+    "titlePlain": "{simulator} {season}",
     "homeTitle": "Football Simulator – Premier League, La Liga, Brasileirão",
-    "homeDescription": "FootSimu is a free football simulator for {count} competitions. Simulate the rest of the Premier League, La Liga or Brasileirão with title and relegation chances.",
+    "homeDescription": "Free football simulator for {count} competitions: simulate the rest of the Premier League, La Liga or Brasileirão, with title and relegation chances.",
     "leagueTitle": "{simulator} {season} – Predict the Table",
-    "leagueDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the remaining matches, watch the table update live and see title, Europe and relegation chances.",
-    "leagueDescriptionPlayoffs": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the remaining matches, watch the conference tables update live and see every club's playoff chances.",
+    "leagueDescription": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, Europe and relegation chances.",
+    "leagueDescriptionPlayoffs": "{simulator} {season}: enter your scores or simulate the rest, with live conference tables and every club's play-off chances.",
     "ogTagline": "Predict the table · Simulate the season · Title and relegation chances",
     "cupTitle": "{simulator} {season} – Predict the Draw and the Final",
-    "cupDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate every round, from the first round to the final, with a simulated draw for the rounds not yet drawn and each club's chance of winning the cup.",
+    "cupDescription": "{simulator} {season}: simulate every round to the final, with a simulated draw where it's still to come and each club's chances.",
     "cupTitleBracket": "{simulator} {season} – Predict the Bracket and the Final",
-    "cupDescriptionBracket": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate every round to the final along the fixed bracket, and see each club's chance of winning the cup.",
+    "cupDescriptionBracket": "{simulator} {season}: simulate every round of the fixed bracket to the final, with each club's chance of winning the cup.",
     "continentalTitle": "{simulator} {season} – League Phase Table and Knockout Predictor",
-    "continentalDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the league phase, see the live table, then play the knockout phase to the final, with every club's chance of the top 8, the top 24 and the trophy.",
+    "continentalDescription": "{simulator} {season}: simulate the league phase and the knockout rounds, with every club's top-8 and trophy chances.",
     "continentalGroupsTitle": "{simulator} {season} – Group Tables and Knockout Predictor",
-    "continentalGroupsDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the group stage, see the eight group tables live, then play the knockout phase to the final, with every club's chance of the round of 16 and the trophy.",
-    "leagueDescriptionAmericas": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the remaining matches, watch the table update live and see title, Copa Libertadores and relegation chances.",
-    "zonesDescription": "Free {simulator} for the {season} tournament ({aka}). Enter your scores or simulate the remaining matches, watch both zone tables update live, then play the play-offs to the final, with every club's chance of the play-offs and the title.",
-    "stagesDescription": "Free {simulator} for the {season} season ({aka}). Replay the first stage, the promotion groups and the final, change any result and see who goes up, who wins the title and who goes down.",
-    "promotionPathDescription": "Free {simulator} for the {season} season ({aka}). Replay both tournaments (round robin, semi-final groups and final), the aggregate table and the promotion path: see who goes up to the Primera A, directly or through the grand final and the play-off.",
-    "tournamentsDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate each tournament of the year, play its play-offs where it has them, and see the annual table with the Copa Libertadores and Sudamericana places.",
-    "liguillaDescription": "Free {simulator} for the {season} tournament ({aka}). Enter your scores or simulate the remaining matches, watch the table update live, then play the Liguilla to the final, with every club's chance of the Liguilla and the title.",
-    "leagueDescriptionAsia": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the remaining matches, watch the table update live and see title, AFC Champions League and relegation chances.",
-    "reducidoDescription": "Free {simulator} for the {season} season ({aka}). Enter your scores or simulate the remaining matches, watch both zone tables update live, then play the final and the Reducido, with every club's chance of the title, promotion and relegation."
+    "continentalGroupsDescription": "{simulator} {season}: simulate the groups and the knockout rounds, with every club's round-of-16 and trophy chances.",
+    "leagueDescriptionAmericas": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, Libertadores and relegation chances.",
+    "zonesDescription": "{simulator} {season}: simulate both zones and the play-offs to the final, with every club's play-off and title chances.",
+    "stagesDescription": "{simulator} {season}: replay the first stage, the promotion groups and the final, and see who goes up, who wins and who goes down.",
+    "promotionPathDescription": "{simulator} {season}: replay both tournaments, the aggregate table and the promotion path, and see who goes up.",
+    "tournamentsDescription": "{simulator} {season}: simulate each tournament and its play-offs, with the annual table and its continental places.",
+    "liguillaDescription": "{simulator} {season}: simulate the rest and the Liguilla to the final, with every club's Liguilla and title chances.",
+    "leagueDescriptionAsia": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, AFC Champions League and relegation chances.",
+    "reducidoDescription": "{simulator} {season}: simulate both zones, the final and the Reducido, with every club's title, promotion and relegation chances."
   },
   "Nav": {
     "home": "Home",
@@ -158,7 +159,7 @@
     "seasonOver": "The {season} season is over: this is its final table.",
     "cupSeasonOver": "The {season} edition is over: these are its final results.",
     "seasonNext": "The {season} season starts on {date}.",
-    "firstPartySource": {"BSC": "Official results from the CBF (Brazilian Football Confederation), kept on Foot Simu", "COLB": "Results and fixtures of Dimayor's Torneo BetPlay, compiled from the Spanish Wikipedia's season article and kept on Foot Simu (updated by hand)"},
+    "firstPartySource": {"BSC": "Official results from the CBF (Brazilian Football Confederation), kept on FootSimu", "COLB": "Results and fixtures of Dimayor's Torneo BetPlay, compiled from the Spanish Wikipedia's season article and kept on FootSimu (updated by hand)"},
     "editResult": "Change this result",
     "position": "#",
     "team": "Team",
@@ -838,9 +839,9 @@
       "description": "FootSimu is a free football simulator: real tables and fixtures, your own predictions and every club's chances, for leagues and cups in Europe, the Americas and Asia.",
       "sections": [
         {
-          "h": "What Foot Simu is",
+          "h": "What FootSimu is",
           "p": [
-            "Foot Simu is a free football simulator. Every league starts from its real table and fixtures, updated through the season. Type a score for any game, simulate a matchday or the rest of the season, and see how the title race, the European or continental places and the relegation battle could end.",
+            "FootSimu is a free football simulator. Every league starts from its real table and fixtures, updated through the season. Type a score for any game, simulate a matchday or the rest of the season, and see how the title race, the European or continental places and the relegation battle could end.",
             "The Chances tab plays the rest of the season thousands of times to show each club's chances of every final position. Cups and continental competitions are played round by round, with their real draws once they're made."
           ]
         },
@@ -859,7 +860,7 @@
         {
           "h": "Independence",
           "p": [
-            "Foot Simu isn't affiliated with, endorsed by or connected to any league, club or football body. Club names and crests belong to their owners and are only used to identify the clubs. Simulations are for entertainment and aren't betting advice."
+            "FootSimu isn't affiliated with, endorsed by or connected to any league, club or football body. Club names and crests belong to their owners and are only used to identify the clubs. Simulations are for entertainment and aren't betting advice."
           ]
         },
         {
@@ -878,7 +879,7 @@
         {
           "h": "Who we are",
           "p": [
-            "Foot Simu (footsimu.com) is a free football simulator. For anything about this policy or your data, write to [contact@footsimu.com](mailto:contact@footsimu.com)."
+            "FootSimu (footsimu.com) is a free football simulator. For anything about this policy or your data, write to [contact@footsimu.com](mailto:contact@footsimu.com)."
           ]
         },
         {
@@ -909,7 +910,7 @@
         {
           "h": "Advertising",
           "p": [
-            "Foot Simu may show ads served by Google AdSense. Google and its partners can use cookies or similar technologies to show ads based on your visits to this and other websites, and to measure them. You can turn off personalised ads in [Google's ad settings](https://adssettings.google.com) and read [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites).",
+            "FootSimu may show ads served by Google AdSense. Google and its partners can use cookies or similar technologies to show ads based on your visits to this and other websites, and to measure them. You can turn off personalised ads in [Google's ad settings](https://adssettings.google.com) and read [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites).",
             "In the European Economic Area, the UK and Switzerland you're asked for your consent before any ad cookies are used, through a consent message certified by Google, and you can change your choice at any time."
           ]
         },
@@ -922,7 +923,7 @@
         {
           "h": "Children",
           "p": [
-            "Foot Simu is a general-audience site and doesn't knowingly collect personal data from children."
+            "FootSimu is a general-audience site and doesn't knowingly collect personal data from children."
           ]
         },
         {
@@ -952,7 +953,7 @@
         {
           "h": "Before you write",
           "p": [
-            "Foot Simu isn't connected to any league or club, so we can't help with tickets, transfers or club matters."
+            "FootSimu isn't connected to any league or club, so we can't help with tickets, transfers or club matters."
           ]
         }
       ]
@@ -992,8 +993,8 @@
       "playoffs": "play-off",
       "relegation": "relegation"
     },
-    "metaDescription": "{club} in the {league} {season}: {stats} in {count} simulated seasons. Form, league position and win, draw and loss odds for every remaining game.",
-    "metaDescriptionPlain": "{club} in the {league} {season}: league position, form and win, draw and loss odds for every remaining game, from {count} simulated seasons.",
+    "metaDescription": "{club} in the {league} {season}: {stats}. Form, position and the odds of every game left.",
+    "metaDescriptionPlain": "{club} in the {league} {season}: position, form and the odds of every game left, from {count} simulated seasons.",
     "breadcrumbClubs": "Clubs",
     "position": "Position",
     "points": "Points",
@@ -1150,7 +1151,7 @@
     },
     "metaTitle": "{h1} ({season})",
     "metaTitleLatest": "Latest {league} odds: what changed after {round}",
-    "description": "{league} {season}: who rose and who fell after {round}. {leader} lead the {race} at {leaderPct}; every club's {topics} chances with the change since the last round, from {count} simulated seasons.",
+    "description": "{league} {season}: who rose and who fell after {round}. {leader} lead the {race} at {leaderPct}.",
     "asOf": "After the games up to {date}",
     "latest": "Latest",
     "category": {
@@ -1224,7 +1225,7 @@
     "short": {
       "aclElite": "ACL Elite"
     },
-    "descriptionFirst": "{league} {season}: every club's {topics} chances after {round}, from {count} simulated seasons. {leader} lead the {race} at {leaderPct}.",
+    "descriptionFirst": "{league} {season}: every club's chances after {round}. {leader} lead the {race} at {leaderPct}.",
     "modelChangeTitle": "The model changed since the last report",
     "modelChange": "The simulation now allows for each club's rating being an estimate, more so early in the season, so the chances are a little less sure. Changes since {previous} would mix that with the results, so this report shows none; they're back next round.",
     "chartModelChange": "Model update",
@@ -1258,8 +1259,8 @@
     "modelChangeNote": "A line before a round marks a model update."
   },
   "Quiz": {
-    "metaTitle": "Daily football quiz: past champions and this season's chances",
-    "metaDescription": "Six questions a day on past league champions, runners-up and relegations, and on this season's title, place and relegation chances from 10,000 simulated seasons. Free, in English, Portuguese and Spanish.",
+    "metaTitle": "Daily football quiz: past champions and chances",
+    "metaDescription": "Six questions a day on past champions and relegations, and on this season's chances from 10,000 simulated seasons. Free, in three languages.",
     "eyebrow": "Daily quiz · {date}",
     "title": "Today's football quiz",
     "intro": "{count} questions: past champions, runners-up and relegations of Europe's and Brazil's leagues, and who is likelier this season from our 10,000 simulated seasons. A new set every day.",
@@ -1407,7 +1408,7 @@
     "breadcrumb": "Past winners",
     "heading": "{league} past winners",
     "metaTitle": "{league} past winners: every champion since {year}",
-    "metaDescription": "Every {league} champion, runner-up and third place since {year}, season by season, and the clubs with most titles. FootSimu's own history of the league.",
+    "metaDescription": "Every {league} champion, runner-up and third place since {year}, season by season, with the clubs that won it most.",
     "intro": "Every champion, runner-up and third place of {article, select, none {} other {the }}{league} since the {season} season, newest first, with the clubs that won it most. Filter by era or search for a club.",
     "season": "Season",
     "champion": "Champion",
@@ -1438,8 +1439,8 @@
     }
   },
   "World": {
-    "metaTitle": "My World: take your club up the football pyramid, in England, Spain, Germany, Italy, Brazil or Argentina",
-    "metaDescription": "Pick a club from England, Spain, Germany, Italy, Brazil or Argentina and play season after season of their leagues and cups, with the play-offs, promotion and relegation. Saved in your browser, with every season's tables.",
+    "metaTitle": "My World: take your club up the pyramid",
+    "metaDescription": "Pick a club in England, Spain, Germany, Italy, Brazil or Argentina and play season after season of leagues and cups, with promotion and relegation.",
     "hero": {
       "badge": "Game mode",
       "start": "Start your world",

@@ -1,27 +1,30 @@
 {
   "Metadata": {
+    "leagueTitleCalcShort": "Calculadora {of} {season}",
+    "leagueTitleCalc": "Simulador y calculadora {of} {season}",
+    "titlePlain": "{simulator} {season}",
     "homeTitle": "Simulador de Fútbol – LaLiga, Premier League, Brasileirão",
-    "homeDescription": "FootSimu es un simulador de fútbol gratis con {count} competiciones. Simula el resto de LaLiga, la Premier League o el Brasileirão con probabilidades en directo.",
+    "homeDescription": "Simulador de fútbol gratis con {count} competiciones: simula el resto de LaLiga, la Premier League o el Brasileirão con probabilidades en directo.",
     "leagueTitle": "{simulator} {season} – Predice la Clasificación",
-    "leagueDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira la clasificación en directo y las probabilidades de título, Europa y descenso.",
-    "leagueDescriptionPlayoffs": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira las clasificaciones de las conferencias en directo y las probabilidades de cada equipo de llegar a los playoffs.",
+    "leagueDescription": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y probabilidades de título, Europa y descenso.",
+    "leagueDescriptionPlayoffs": "{simulator} {season}: pon tus marcadores o simula el resto, con las tablas de conferencia en vivo y las opciones de playoffs.",
     "ogTagline": "Pronósticos · Simula la temporada · Probabilidades de título y descenso",
     "cupTitle": "{simulator} {season} – Predice el sorteo y la final",
-    "cupDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula todas las rondas, de la primera ronda a la final, con sorteo simulado para las rondas aún no sorteadas y las probabilidades de cada club de ganar la copa.",
+    "cupDescription": "{simulator} {season}: simula cada ronda hasta la final, con sorteo simulado y las opciones de cada club.",
     "cupTitleBracket": "{simulator} {season} – Predice el cuadro y la final",
-    "cupDescriptionBracket": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula todas las rondas hasta la final por el cuadro fijo, y mira las probabilidades de cada club de ganar la copa.",
+    "cupDescriptionBracket": "{simulator} {season}: simula cada ronda del cuadro fijo hasta la final, con las opciones de título de cada club.",
     "continentalTitle": "{simulator} {season} – Clasificación de la Fase Liga y Eliminatorias",
-    "continentalDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula la fase liga, mira la clasificación en directo y juega las eliminatorias hasta la final, con las probabilidades de cada club de quedar entre los 8 primeros, entre los 24 primeros y de ganar el título.",
+    "continentalDescription": "{simulator} {season}: simula la fase liga y las eliminatorias, con las opciones de top 8 y de título de cada club.",
     "continentalGroupsTitle": "{simulator} {season} – Grupos y Eliminatorias",
-    "continentalGroupsDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula la fase de grupos, mira las ocho clasificaciones en directo y juega las eliminatorias hasta la final, con las probabilidades de cada club de llegar a octavos y de ganar el título.",
-    "leagueDescriptionAmericas": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira la clasificación en directo y las probabilidades de título, Copa Libertadores y descenso.",
-    "zonesDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira las dos zonas en directo y juega los playoffs hasta la final, con las probabilidades de cada club de llegar a los playoffs y de ser campeón.",
-    "stagesDescription": "{simulator} gratis de la temporada {season} ({aka}). Vuelve a jugar la primera fase, los grupos del ascenso y la final, cambia cualquier resultado y mira quién sube, quién es campeón y quién desciende.",
-    "promotionPathDescription": "{simulator} gratis para la temporada {season} ({aka}). Juega de nuevo los dos torneos (todos contra todos, cuadrangulares y final), la reclasificación y el camino al ascenso: mira quién sube a la Primera A, directo o por la Gran Final y el repechaje.",
-    "tournamentsDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula cada torneo del año, juega sus playoffs cuando los tenga y mira la tabla anual con los cupos a la Copa Libertadores y la Sudamericana.",
-    "liguillaDescription": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira la tabla en directo y juega la Liguilla hasta la final, con las probabilidades de cada club de llegar a la Liguilla y de ser campeón.",
-    "leagueDescriptionAsia": "{simulator} {season} gratis ({aka}). Escribe tus marcadores o simula los partidos restantes, mira la clasificación en directo y las probabilidades de título, Liga de Campeones de la AFC y descenso.",
-    "reducidoDescription": "{simulator} gratis de la temporada {season} ({aka}). Escribe tus resultados o simula los partidos que faltan, mira las dos zonas actualizarse en directo y juega la final y el Reducido, con la probabilidad de título, ascenso y descenso de cada club."
+    "continentalGroupsDescription": "{simulator} {season}: simula los grupos y las eliminatorias, con las opciones de octavos y de título de cada club.",
+    "leagueDescriptionAmericas": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y opciones de título, Libertadores y descenso.",
+    "zonesDescription": "{simulator} {season}: simula las dos zonas y los playoffs hasta la final, con las opciones de playoffs y de título.",
+    "stagesDescription": "{simulator} {season}: repite la primera fase, los grupos de ascenso y la final y mira quién sube, gana y baja.",
+    "promotionPathDescription": "{simulator} {season}: repite los dos torneos, la tabla agregada y el camino del ascenso y mira quién sube.",
+    "tournamentsDescription": "{simulator} {season}: simula cada torneo y sus playoffs, con la tabla anual y los cupos internacionales.",
+    "liguillaDescription": "{simulator} {season}: simula el resto y la Liguilla hasta la final, con las opciones de Liguilla y de título.",
+    "leagueDescriptionAsia": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y opciones de título, Champions de Asia y descenso.",
+    "reducidoDescription": "{simulator} {season}: simula las dos zonas, la final y el Reducido, con opciones de título, ascenso y descenso."
   },
   "Nav": {
     "home": "Inicio",
@@ -158,7 +161,7 @@
     "seasonOver": "La temporada {season} terminó: esta es la clasificación final.",
     "cupSeasonOver": "La edición {season} terminó: estos son los resultados finales.",
     "seasonNext": "La temporada {season} empieza el {date}.",
-    "firstPartySource": {"BSC": "Resultados oficiales de la CBF (Confederación Brasileña de Fútbol), guardados en Foot Simu", "COLB": "Resultados y partidos del Torneo BetPlay de la Dimayor, recopilados del artículo de la temporada en Wikipedia en español y guardados en Foot Simu (actualizados a mano)"},
+    "firstPartySource": {"BSC": "Resultados oficiales de la CBF (Confederación Brasileña de Fútbol), guardados en FootSimu", "COLB": "Resultados y partidos del Torneo BetPlay de la Dimayor, recopilados del artículo de la temporada en Wikipedia en español y guardados en FootSimu (actualizados a mano)"},
     "editResult": "Cambiar este resultado",
     "position": "#",
     "team": "Equipo",
@@ -838,9 +841,9 @@
       "description": "FootSimu es un simulador de fútbol gratis: tablas y partidos reales, tus pronósticos y las opciones de cada club, para ligas y copas de Europa, América y Asia.",
       "sections": [
         {
-          "h": "Qué es Foot Simu",
+          "h": "Qué es FootSimu",
           "p": [
-            "Foot Simu es un simulador de fútbol gratis. Cada liga empieza con su tabla y sus partidos reales, actualizados durante la temporada. Escribe el resultado de cualquier partido, simula una jornada o el resto de la temporada y mira cómo pueden terminar la lucha por el título, las plazas continentales y la pelea por la permanencia.",
+            "FootSimu es un simulador de fútbol gratis. Cada liga empieza con su tabla y sus partidos reales, actualizados durante la temporada. Escribe el resultado de cualquier partido, simula una jornada o el resto de la temporada y mira cómo pueden terminar la lucha por el título, las plazas continentales y la pelea por la permanencia.",
             "La pestaña Probabilidades juega el resto de la temporada miles de veces para mostrar las opciones de cada club en cada posición final. Las copas y competiciones continentales se juegan ronda a ronda, con sus sorteos reales en cuanto se celebran."
           ]
         },
@@ -859,7 +862,7 @@
         {
           "h": "Independencia",
           "p": [
-            "Foot Simu no está afiliado, patrocinado ni vinculado a ninguna liga, club u organismo del fútbol. Los nombres y escudos pertenecen a sus dueños y solo se usan para identificar a los clubes. Las simulaciones son para entretenerse y no son consejos de apuestas."
+            "FootSimu no está afiliado, patrocinado ni vinculado a ninguna liga, club u organismo del fútbol. Los nombres y escudos pertenecen a sus dueños y solo se usan para identificar a los clubes. Las simulaciones son para entretenerse y no son consejos de apuestas."
           ]
         },
         {
@@ -878,7 +881,7 @@
         {
           "h": "Quiénes somos",
           "p": [
-            "Foot Simu (footsimu.com) es un simulador de fútbol gratis. Para cualquier cuestión sobre esta política o tus datos, escribe a [contact@footsimu.com](mailto:contact@footsimu.com)."
+            "FootSimu (footsimu.com) es un simulador de fútbol gratis. Para cualquier cuestión sobre esta política o tus datos, escribe a [contact@footsimu.com](mailto:contact@footsimu.com)."
           ]
         },
         {
@@ -909,7 +912,7 @@
         {
           "h": "Publicidad",
           "p": [
-            "Foot Simu puede mostrar anuncios de Google AdSense. Google y sus socios pueden usar cookies o tecnologías similares para mostrar anuncios según tus visitas a este y otros sitios, y para medirlos. Puedes desactivar los anuncios personalizados en la [configuración de anuncios de Google](https://adssettings.google.com) y leer [cómo usa Google los datos de los sitios que usan sus servicios](https://policies.google.com/technologies/partner-sites?hl=es).",
+            "FootSimu puede mostrar anuncios de Google AdSense. Google y sus socios pueden usar cookies o tecnologías similares para mostrar anuncios según tus visitas a este y otros sitios, y para medirlos. Puedes desactivar los anuncios personalizados en la [configuración de anuncios de Google](https://adssettings.google.com) y leer [cómo usa Google los datos de los sitios que usan sus servicios](https://policies.google.com/technologies/partner-sites?hl=es).",
             "En el Espacio Económico Europeo, el Reino Unido y Suiza se te pide tu consentimiento antes de usar cookies de anuncios, mediante un mensaje de consentimiento certificado por Google, y puedes cambiar tu elección cuando quieras."
           ]
         },
@@ -922,7 +925,7 @@
         {
           "h": "Menores",
           "p": [
-            "Foot Simu es un sitio para todos los públicos y no recoge a sabiendas datos personales de menores."
+            "FootSimu es un sitio para todos los públicos y no recoge a sabiendas datos personales de menores."
           ]
         },
         {
@@ -952,7 +955,7 @@
         {
           "h": "Antes de escribir",
           "p": [
-            "Foot Simu no tiene relación con ninguna liga ni club, así que no podemos ayudar con entradas, fichajes ni asuntos de los clubes."
+            "FootSimu no tiene relación con ninguna liga ni club, así que no podemos ayudar con entradas, fichajes ni asuntos de los clubes."
           ]
         }
       ]
@@ -992,8 +995,8 @@
       "playoffs": "playoffs",
       "relegation": "descenso"
     },
-    "metaDescription": "{club} – {league} {season}: {stats} en {count} temporadas simuladas. Forma, posición en la tabla y probabilidades de victoria, empate y derrota en cada partido restante.",
-    "metaDescriptionPlain": "{club} – {league} {season}: posición en la tabla, forma y probabilidades de victoria, empate y derrota en cada partido restante, en {count} temporadas simuladas.",
+    "metaDescription": "{club} – {league} {season}: {stats}. Forma, posición y probabilidades de cada partido restante.",
+    "metaDescriptionPlain": "{club} – {league} {season}: posición, forma y probabilidades de cada partido restante, en {count} temporadas simuladas.",
     "breadcrumbClubs": "Clubes",
     "position": "Posición",
     "points": "Puntos",
@@ -1150,7 +1153,7 @@
     },
     "metaTitle": "{h1} ({season})",
     "metaTitleLatest": "Últimas probabilidades – {league}: qué cambió tras la {round}",
-    "description": "{league} {season}: quién subió y quién bajó tras la {round}. {leader} lidera la {race} con el {leaderPct}; las probabilidades de {topics} de cada club, con el cambio desde la jornada anterior, en {count} temporadas simuladas.",
+    "description": "{league} {season}: quién subió y quién bajó tras la {round}. {leader} lidera la {race} con el {leaderPct}.",
     "asOf": "Tras los partidos hasta el {date}",
     "latest": "Más reciente",
     "category": {
@@ -1210,7 +1213,7 @@
       "moversTitle": "Subidas y bajadas tras la {round}"
     },
     "hubTitle": "Últimas probabilidades: qué cambió tras cada jornada",
-    "hubDescription": "Tras cada jornada completa: quién subió y quién bajó en las carreras por el título, las plazas continentales y el descenso de cada liga de FootSimu, en 10.000 temporadas simuladas.",
+    "hubDescription": "Tras cada jornada: quién subió y quién bajó en la pelea por el título, las plazas continentales y el descenso de cada liga, en 10.000 temporadas simuladas.",
     "hubIntro": "Tras cada jornada completa, el informe de cada liga muestra quién subió y quién bajó, las probabilidades de cada club, el partido que más las movió y la carrera hasta ahora.",
     "hubLeader": "{club} {pct}",
     "leagueLink": "Últimas probabilidades: qué cambió tras la {round}",
@@ -1224,7 +1227,7 @@
     "short": {
       "aclElite": "ACL Élite"
     },
-    "descriptionFirst": "{league} {season}: las probabilidades de {topics} de cada club tras la {round}, en {count} temporadas simuladas. {leader} lidera la {race} con el {leaderPct}.",
+    "descriptionFirst": "{league} {season}: las probabilidades de cada club tras la {round}. {leader} lidera la {race} con el {leaderPct}.",
     "modelChangeTitle": "El modelo cambió desde el último informe",
     "modelChange": "La simulación ahora tiene en cuenta que la fuerza de cada club es una estimación, más aún al principio de la temporada, así que las probabilidades son algo menos seguras. Los cambios desde la {previous} mezclarían eso con los resultados, por eso este informe no los muestra; vuelven en la próxima jornada.",
     "chartModelChange": "Modelo actualizado",
@@ -1258,8 +1261,8 @@
     "modelChangeNote": "Una línea antes de una jornada marca una actualización del modelo."
   },
   "Quiz": {
-    "metaTitle": "Quiz diario de fútbol: campeones del pasado y las opciones de esta temporada",
-    "metaDescription": "Seis preguntas al día sobre campeones, subcampeones y descensos de las ligas y sobre las opciones de título, plazas y descenso de esta temporada en 10.000 temporadas simuladas. Gratis, en español, inglés y portugués.",
+    "metaTitle": "Quiz diario de fútbol: campeones y probabilidades",
+    "metaDescription": "Seis preguntas al día sobre campeones y descensos del pasado y las opciones de esta temporada, en 10.000 temporadas simuladas. Gratis, en tres idiomas.",
     "eyebrow": "Quiz diario · {date}",
     "title": "El quiz de fútbol de hoy",
     "intro": "{count} preguntas: campeones, subcampeones y descensos de las ligas de Europa y del Brasileirão, y quién tiene más opciones esta temporada según nuestras 10.000 temporadas simuladas. Preguntas nuevas cada día.",
@@ -1406,8 +1409,8 @@
     "title": "Campeones anteriores",
     "breadcrumb": "Campeones anteriores",
     "heading": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}",
-    "metaTitle": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}: todos los campeones desde {year}",
-    "metaDescription": "Todos los campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde {year}, temporada a temporada, y los clubes con más títulos. El historial de la liga, hecho por FootSimu.",
+    "metaTitle": "Campeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}",
+    "metaDescription": "Campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde {year}, temporada a temporada, y los clubes con más títulos.",
     "intro": "Todos los campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde la temporada {season}, de la más reciente a la más antigua, con los clubes que más la ganaron. Filtra por era o busca un club.",
     "season": "Temporada",
     "champion": "Campeón",
@@ -1438,8 +1441,8 @@
     }
   },
   "World": {
-    "metaTitle": "Mi mundo: lleva a tu club a lo más alto del fútbol inglés, español, alemán, italiano, brasileño o argentino",
-    "metaDescription": "Elige un club de Inglaterra, España, Alemania, Italia, Brasil o Argentina y juega temporada tras temporada de sus ligas y copas, con playoffs, ascensos y descensos. Guardado en tu navegador, con las tablas de todas las temporadas.",
+    "metaTitle": "Mi mundo: lleva a tu club a lo más alto",
+    "metaDescription": "Elige un club de Inglaterra, España, Alemania, Italia, Brasil o Argentina y juega temporada tras temporada de ligas y copas, con ascensos y descensos.",
     "hero": {
       "badge": "Modo de juego",
       "start": "Empezar tu mundo",

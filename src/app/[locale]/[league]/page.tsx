@@ -34,6 +34,7 @@ import { chanceAnchor, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib
 import { chanceRacesSlot } from "../../../components/ChanceRaces.tsx";
 import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
 import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
+import { hubMeta, hubWording, META_KEYS, seoValues, type Wording } from "../../../lib/hubMeta.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
 
 /**
@@ -52,19 +53,8 @@ export function generateStaticParams() {
   return routing.locales.flatMap((locale) => COMPETITIONS.map((c) => ({ locale, league: c.slug })));
 }
 
-function seoValues(competition: CompetitionConfig, locale: string, season: string) {
-  const lang = locale as SiteLocale;
-  return { simulator: competition.simulatorName[lang], league: competition.name, aka: competition.aka[lang], season };
-}
-
 /** The season a page covers: a season of several tournaments ("Clausura 2026") is shown by its year. */
 const pageSeason = (data: { season: string; tournaments?: unknown[] }) => (data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season);
-
-/** Leagues decided by playoffs rather than relegation and European places (MLS) get their own wording. */
-const playoffWording = (league: LeagueConfig) => league.zones.some((z) => z.kind === "playoffs");
-
-/** Which set of texts a page uses: league, play-off league, continental competition, or cup. */
-type Wording = "league" | "stages" | "promotionPath" | "reducido" | "leagueAmericas" | "leagueAsia" | "zones" | "tournaments" | "liguilla" | "playoffs" | "continental" | "continentalGroups" | "cup" | "cupBracket";
 
 type Loaded = { kind: "league"; config: LeagueConfig; data: LeagueData; wording: Wording } | { kind: "cup"; config: CupConfig; data: CupData; wording: "cup" | "cupBracket" };
 
@@ -75,83 +65,20 @@ async function load(slug: string): Promise<Loaded | undefined> {
     const data = await getCupData(competition.cup);
     // The cup as the season shown plays it (CupConfig.formats: the Copa do Brasil's rounds change with its clubs).
     const cup = cupForSeason(competition.cup, cupSeasonYear(data.seasonKey));
-    // A fixed bracket (Coppa Italia) has no draws to talk about.
-    const wording = cup.rounds.some((r) => r.bracket) ? "cupBracket" : "cup";
-    return { kind: "cup", config: cup, data, wording };
+    return { kind: "cup", config: cup, data, wording: hubWording({ kind: "cup", cup }) as "cup" | "cupBracket" };
   }
   const { league } = competition;
-  const wording: Wording = league.continental
-    ? league.groups
-      ? "continentalGroups"
-      : "continental"
-    : league.promotionPath
-      ? "promotionPath" // Primera B: two tournaments (round robin, groups, final), the aggregate table and the promotion path
-      : league.split && league.playoff?.seedFromGroups
-      ? "stages" // Série C: a first stage, promotion groups and a final
-      : league.playoff?.titleRound !== undefined
-      ? "reducido" // Primera Nacional: zone tables, the zone winners' final and the Reducido
-      : league.playoff?.seedFromGroups
-      ? "zones" // Argentina: zone tables and a title play-off
-      : league.annual
-        ? "tournaments" // several tournaments a year and an annual table (Colombia, Uruguay, Paraguay)
-        : league.playoff?.title && !league.groups
-          ? "liguilla" // one table and a title play-off (Liga MX)
-      : playoffWording(league)
-        ? "playoffs"
-        : [...league.zones, ...(league.groups ?? []).flatMap((g) => g.zones ?? [])].some((z) => z.kind === "libertadores")
-          ? "leagueAmericas" // continental places are the Libertadores, not Europe
-          : league.zones.some((z) => z.kind === "aclElite")
-            ? "leagueAsia" // the AFC Champions League
-            : "league";
+  const wording = hubWording(competition);
   return { kind: "league", config: league, data: await getLeagueData(league), wording };
 }
-
-const META_KEYS: Record<
-  Wording,
-  {
-    title: "leagueTitle" | "continentalTitle" | "continentalGroupsTitle" | "cupTitle" | "cupTitleBracket";
-    description:
-      | "leagueDescription"
-      | "leagueDescriptionPlayoffs"
-      | "leagueDescriptionAmericas"
-      | "leagueDescriptionAsia"
-      | "zonesDescription"
-      | "stagesDescription"
-      | "promotionPathDescription"
-      | "reducidoDescription"
-      | "tournamentsDescription"
-      | "liguillaDescription"
-      | "continentalDescription"
-      | "continentalGroupsDescription"
-      | "cupDescription"
-      | "cupDescriptionBracket";
-  }
-> = {
-  league: { title: "leagueTitle", description: "leagueDescription" },
-  leagueAmericas: { title: "leagueTitle", description: "leagueDescriptionAmericas" },
-  leagueAsia: { title: "leagueTitle", description: "leagueDescriptionAsia" },
-  zones: { title: "leagueTitle", description: "zonesDescription" },
-  stages: { title: "leagueTitle", description: "stagesDescription" },
-  promotionPath: { title: "leagueTitle", description: "promotionPathDescription" },
-  reducido: { title: "leagueTitle", description: "reducidoDescription" },
-  tournaments: { title: "leagueTitle", description: "tournamentsDescription" },
-  liguilla: { title: "leagueTitle", description: "liguillaDescription" },
-  continental: { title: "continentalTitle", description: "continentalDescription" },
-  continentalGroups: { title: "continentalGroupsTitle", description: "continentalGroupsDescription" },
-  playoffs: { title: "leagueTitle", description: "leagueDescriptionPlayoffs" },
-  cup: { title: "cupTitle", description: "cupDescription" },
-  cupBracket: { title: "cupTitleBracket", description: "cupDescriptionBracket" },
-};
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, league: slug } = await params;
   const loaded = await load(slug);
   if (!loaded) return {};
   const t = await getTranslations({ locale, namespace: "Metadata" });
-  const values = seoValues(loaded.config, locale, pageSeason(loaded.data));
-  const keys = META_KEYS[loaded.wording];
-  const title = t(keys.title, values);
-  const description = t(keys.description, values);
+  // Its title and description (src/lib/hubMeta.ts: tested for every page and language).
+  const { title, description } = hubMeta(loaded.config, loaded.wording, locale as SiteLocale, pageSeason(loaded.data), t as never);
   return {
     title,
     description,
@@ -191,7 +118,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
     getTranslations("Metadata"),
   ]);
   const { config, data, wording } = loaded;
-  const values = seoValues(config, locale, pageSeason(data));
+  const values = seoValues(config, locale as SiteLocale, pageSeason(data));
   const faqKey =
     wording === "cup" ||
     wording === "cupBracket" ||
