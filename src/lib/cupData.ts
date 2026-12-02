@@ -12,7 +12,7 @@ import { realResults } from "../engine/results.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
 import { EspnError, espnFixtures, espnTeams, fetchEspnYear, type EspnCalendarEntry, type EspnEvent } from "./espn.ts";
 import { getLeagueData, noDataCache } from "./leagueData.ts";
-import { espnDataKey } from "./dataCacheKey.ts";
+import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
 
@@ -159,7 +159,9 @@ export interface CupDraw {
 async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
   const load = () => loadEspnCupDraw(cup);
   try {
-    return await unstable_cache(load, espnDataKey("cup-draw", cup.code, `current-${currentSeasonYear(cup)}`, cup), {
+    // Keyed by its parts alone (keyedByParts, #210): unstable_cache's key otherwise includes the callback's compiled
+    // source, which differs between the route bundles, so a league page never found the entry the cup's page kept.
+    return await unstable_cache(keyedByParts(load), espnDataKey("cup-draw", cup.code, `current-${currentSeasonYear(cup)}`, cup), {
       tags: [`cup:${cup.code}`],
       revalidate: REVALIDATE_SECONDS,
     })();

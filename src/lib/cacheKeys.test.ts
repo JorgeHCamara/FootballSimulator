@@ -53,13 +53,13 @@ const shared = [...pages].filter((f) => routes.has(f) && f.startsWith("src/lib/"
 
 /**
  * Modules both bundles import, whose data-cache entries only the pages call:
- * the route handlers import other exports of theirs (sampleLeague's helpers;
- * the refresh job's settledFactsChanged and matchSettledTag), and the built
+ * the route handlers import other exports of theirs (the refresh job's
+ * settledFactsChanged and matchSettledTag), and the built
  * route bundles carry no copy of these entries. Left as they are: re-keying
  * them would only work them out once more (a settled match's record is kept
  * 30 days). A route that starts calling one must key it by its parts first.
  */
-const PAGE_ONLY_ENTRIES = new Set(["src/lib/cupData.ts", "src/lib/settledMatch.ts"]);
+const PAGE_ONLY_ENTRIES = new Set(["src/lib/settledMatch.ts"]);
 
 /** Each `unstable_cache(` call in a module, and whether its callback is keyedByParts. */
 const cacheCalls = (file: string) => [...readFileSync(join(root, file), "utf8").matchAll(/unstable_cache\(\s*(keyedByParts\()?/g)].map((m) => Boolean(m[1]));

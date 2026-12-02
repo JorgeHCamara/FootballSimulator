@@ -1,12 +1,12 @@
 import { berthConfig } from "../config/berths.ts";
 import { CUPS } from "../config/cups.ts";
-import { getLeagueByCode, type LeagueConfig } from "../config/leagues.ts";
+import { getLeagueByCode, LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { unstable_cache } from "next/cache.js";
 import { berthHolders, type BerthHolder, type BerthSources } from "./berthHolders.ts";
 import { cacheOnly, isNotCached } from "./cacheOnly.ts";
-import { keyedByParts } from "./dataCacheKey.ts";
+import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 import { getCupDraw } from "./cupData.ts";
-import { perfLog } from "./perfLog.ts";
+import { perfLog, type PerfEntry } from "./perfLog.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 
@@ -25,28 +25,60 @@ import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 /** The tag of a league's kept berths (and of the pages that read them). */
 export const berthTag = (code: string) => `berths:${code}`;
 
-/** What the cached data says (anything not cached, or failing, is left out: `complete` false). */
-async function sources(cupCode: string | undefined): Promise<BerthSources & { complete: boolean }> {
+const buildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
+
+/**
+ * A read for the berths: cache-only while the site runs (src/lib/cacheOnly.ts: a page render never calls ESPN for it),
+ * but free at the build (#210). The build already downloads every league's and cup's data, and it's where the pages'
+ * berths come from until their next regeneration; a cache-only read there made the first locale to prerender, before
+ * the cup's data was cached, ship without them while the others had them.
+ */
+export const readFor = <T,>(build: boolean, read: () => Promise<T>): Promise<T> => (build ? read() : cacheOnly(read));
+
+/** The Libertadores' data as the berths read it. */
+export const continentalSource = (lib: LeagueConfig, data: LeagueData): NonNullable<BerthSources["continental"]> => ({
+  season: data.season,
+  teams: data.teams,
+  postseason: data.postseason ?? [],
+  settled: seasonSettled(lib, data),
+});
+
+/**
+ * What the cached data says (anything not cached, or failing, is left out: `complete` false). `preloaded`: a source the
+ * caller has just read itself (the cup's or the Libertadores' own page, #210), which isn't in the data cache yet
+ * within the same render.
+ */
+async function sources(cupCode: string | undefined, preloaded: BerthSources = {}, build = buildPhase()): Promise<BerthSources & { complete: boolean }> {
   let complete = true;
   const quiet = (what: string) => (error: unknown) => {
     complete = false;
     if (!isNotCached(error)) console.warn(`berths: ${what} unavailable:`, error);
     // Which read was cold, and what refused it (NotCached names the work: "ESPN", "season from source"…), for the runtime logs.
-    else perfLog({ op: "berths-cold", key: what, ms: 0, cache: "miss", reason: error.message.replace(/^not in the data cache \(cache-only read\): /, "") });
+    else perfLog(coldEntry(what, error.message, cacheScope()));
     return undefined;
   };
   const cup = cupCode ? CUPS.find((c) => c.code === cupCode) : undefined;
   const lib = getLeagueByCode("LIB");
-  const [cupData, libData] = await Promise.all([
-    cup ? cacheOnly(() => getCupDraw(cup)).catch(quiet(cup.code)) : undefined,
-    lib ? cacheOnly(() => getLeagueData(lib)).catch(quiet("LIB")) : undefined,
+  const [cupData, continental] = await Promise.all([
+    preloaded.cup ?? (cup ? readFor(build, () => getCupDraw(cup)).catch(quiet(cup.code)) : undefined),
+    preloaded.continental ?? (lib ? readFor(build, () => getLeagueData(lib)).then((data) => continentalSource(lib, data)).catch(quiet("LIB")) : undefined),
   ]);
   return {
     complete,
     ...(cupData ? { cup: { season: cupData.season, teams: cupData.teams, real: cupData.real } } : {}),
-    ...(libData && lib ? { continental: { season: libData.season, teams: libData.teams, postseason: libData.postseason ?? [], settled: seasonSettled(lib, libData) } } : {}),
+    ...(continental ? { continental } : {}),
   };
 }
+
+/** The [perf] entry of a cold read (#210): the competition, what refused it and the cache scope it was looked up in. */
+export const coldEntry = (what: string, reason: string, scope: string): PerfEntry => ({
+  op: "berths-cold",
+  key: what,
+  ms: 0,
+  cache: "miss",
+  reason: reason.replace(/^not in the data cache \(cache-only read\): /, ""),
+  scope,
+});
 
 const seasonOf = (data: LeagueData) => data.seasonYear ?? Number.parseInt(data.season, 10);
 
@@ -54,11 +86,11 @@ const seasonOf = (data: LeagueData) => data.seasonYear ?? Number.parseInt(data.s
  * The season's berth holders as the cached data says now (`complete` false when the cup's or the Libertadores'
  * data wasn't there to read). Undefined for a league whose places don't move with berths.
  */
-export async function currentBerths(league: LeagueConfig, data: LeagueData): Promise<{ holders: BerthHolder[]; complete: boolean } | undefined> {
+export async function currentBerths(league: LeagueConfig, data: LeagueData, preloaded: BerthSources = {}): Promise<{ holders: BerthHolder[]; complete: boolean } | undefined> {
   const config = berthConfig(league.code);
   const year = seasonOf(data);
   if (!config || !Number.isFinite(year)) return undefined;
-  const { complete, ...found } = await sources(config.cup?.code);
+  const { complete, ...found } = await sources(config.cup?.code, preloaded);
   return { holders: berthHolders(config, year, data.teams, found), complete };
 }
 
@@ -140,11 +172,54 @@ export const storedBerths = (league: LeagueConfig, data: LeagueData, holders: Be
 /** The same holders, whatever their order (what the refresh job compares). */
 export const berthsKey = (holders: readonly BerthHolder[]) => holders.map((h) => `${h.teamId}:${h.reason}`).sort().join(",");
 
+/** One answer per data object (one per render: getLeagueData is shared within it), so a render asks, and logs, once (#210). */
+const asked = new WeakMap<object, Promise<BerthHolder[]>>();
+export const onceFor = <T,>(map: WeakMap<object, Promise<T>>, key: object, make: () => Promise<T>): Promise<T> => {
+  const known = map.get(key);
+  if (known) return known;
+  const made = make();
+  map.set(key, made);
+  return made;
+};
+
 /** The league's data with its season's berth holders (`berths`), when its places move with them; else as it is. */
 export async function withBerths(league: LeagueConfig, data: LeagueData): Promise<LeagueData> {
   if (!berthConfig(league.code) || data.berths || !Number.isFinite(seasonOf(data))) return data;
-  const holders = await keptBerths(league, data);
+  const holders = await onceFor(asked, data, () => keptBerths(league, data));
   return holders.length ? { ...data, berths: holders } : data;
+}
+
+/**
+ * Keeps the complete berths from a render that has just read the cup's or the Libertadores' data itself (their own
+ * page: the one place that data is read at runtime, #210). On a prebuilt deployment (uat) what the build's prerenders
+ * kept isn't in the runtime data cache, and the Brasileirão's regeneration can only read what's cached: so the
+ * competition's own page leaves the complete copy (berths-v2, the entry the Brasileirão's pages peek at) there once
+ * it has both competitions' data. Nothing incomplete is kept, nothing is fetched (the other competition's data is a
+ * cache-only read) and a copy already kept is left alone (the refresh job expires it when the holders change).
+ * Returns the leagues whose complete copy was written or already there.
+ */
+export async function warmBerths(
+  kind: "cup" | "continental",
+  code: string,
+  preloaded: BerthSources,
+  {
+    leagueData = (league) => cacheOnly(() => getLeagueData(league)).catch(() => undefined),
+    current = currentBerths,
+    keep = keepInDataCache,
+  }: { leagueData?: (league: LeagueConfig) => Promise<LeagueData | undefined>; current?: typeof currentBerths; keep?: KeepBerths } = {},
+): Promise<string[]> {
+  const warmed: string[] = [];
+  for (const league of LEAGUES) {
+    const config = berthConfig(league.code);
+    if (!config || (kind === "cup" ? config.cup?.code !== code : code !== "LIB")) continue;
+    const data = await leagueData(league);
+    if (!data) continue;
+    const found = await current(league, data, preloaded);
+    if (!found?.complete) continue;
+    await keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, berthTag(league.code));
+    warmed.push(league.code);
+  }
+  return warmed;
 }
 
 /** The competitions a league's berths come from, by name, for the note under its table ("Copa do Brasil"). */
