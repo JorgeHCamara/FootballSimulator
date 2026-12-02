@@ -290,7 +290,7 @@
     "promotionPlayoff": "Playoff de acesso",
     "relegationPlayoff": "Playoff de rebaixamento",
     "relegation": "Rebaixamento",
-    "playoffs": "Playoffs da MLS Cup",
+    "playoffs": "Direto à primeira fase",
     "playoffWildCard": "Repescagem (wild card)",
     "knockoutRoundOf16": "Oitavas de final",
     "knockoutPlayoff": "Playoff",
@@ -984,6 +984,16 @@
     "startFrom": "Começar deste palpite"
   },
   "Club": {
+    "trendTitle": "Chances de {club}, rodada a rodada",
+    "trendNote": "Após cada rodada, a partir das {count} temporadas simuladas dos relatórios de chances.",
+    "trendAria": "{chance}: {first} após a {firstRound}, {last} após a {lastRound}",
+    "trendLegend": "{kind, select, title {Título} playoffWin {{name}} continental {{zone}} promotion {Acesso} playoffs {Playoffs} relegation {Rebaixamento} other {Chance}}",
+    "swingChance": "{kind, select, direct {a chance de ir direto à primeira fase} title {a chance de título} playoffWin {a chance de ganhar a {name}} continental {a chance de vaga na {zone}} promotion {a chance de acesso} playoffs {a chance de playoffs} relegation {o risco de rebaixamento} other {a chance}}",
+    "swingGame": "A maior oscilação veio após a {round}: {result, select, win {a vitória por {score}} draw {o empate por {score}} other {a derrota por {score}}} {venue, select, home {em casa contra {opponent}} other {fora de casa contra {opponent}}} {direction, select, up {elevou} other {reduziu}} {chance} de {from} para {to}.",
+    "swingIdle": "A maior oscilação veio após a {round}, numa rodada em que o clube não jogou: os outros resultados {direction, select, up {elevaram} other {reduziram}} {chance} de {from} para {to}.",
+    "nextTitle": "Próximos jogos",
+    "nextPreview": "Prévia do jogo",
+    "moreIn": "Mais competições do país",
     "h1": "{club} {season}: chances de {topics}",
     "h1Plain": "{club} {season}: chances na temporada",
     "topic": {
