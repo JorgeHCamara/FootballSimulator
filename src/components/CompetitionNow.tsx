@@ -5,7 +5,7 @@ import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { listOf, ordinal, percent } from "../lib/clubText.ts";
-import { competitionGender, cupNowLines, leagueNowLines, nowFaq, relatedCompetitions, type CupNow, type LeagueNow, type NowFormat } from "../lib/competitionNow.ts";
+import { capitalize, competitionGender, roundsCount, cupNowLines, withArticle, leagueNowLines, nowFaq, relatedCompetitions, type CupNow, type LeagueNow, type NowFormat } from "../lib/competitionNow.ts";
 
 /** The section's numbers and names in the page's language. */
 export async function nowFormat(teams: readonly Pick<Team, "id" | "name">[], lang: SiteLocale): Promise<NowFormat> {
@@ -54,13 +54,13 @@ export async function CompetitionNow({
   const model = isCup
     ? (() => {
         const c = competition as CupConfig;
-        const twoLegs = c.rounds.filter((r) => r.legs === 2).map((r) => round(r.key).toLowerCase());
+        const twoLegs = c.rounds.filter((r) => r.legs === 2).map((r) => withArticle(round(r.key).toLowerCase(), lang));
         const venue = c.rounds.at(-1)?.venue;
         return t("modelCup", {
           competition: c.name,
           g,
           rounds: c.rounds.length,
-          twoLegs: twoLegs.length ? t("modelTwoLegs", { rounds: listOf(twoLegs, lang) }) : "",
+          twoLegs: twoLegs.length ? t("modelTwoLegs", { rounds: capitalize(listOf(twoLegs, lang)), count: roundsCount(twoLegs) }) : "",
           venue: venue ? t("modelVenue", { venue }) : "",
         });
       })()
