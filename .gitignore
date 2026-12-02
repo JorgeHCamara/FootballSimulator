@@ -15,3 +15,6 @@ backtest-results/
 # Home redesign reference and screenshots (local only)
 design-reference/
 redesign-screens/
+
+# IndexNow: the last run's sitemap list (scripts/indexnow.ts; the workflow keeps it in the Actions cache)
+/.indexnow/

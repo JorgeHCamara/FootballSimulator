@@ -1,0 +1,71 @@
+name: IndexNow
+
+# Tells Bing (and Yandex, Seznam, Naver) which of footsimu.com's addresses are new, changed or gone, through IndexNow
+# (scripts/indexnow.ts, docs/INDEXNOW.md, issue #178). It reads the live sitemap and compares it with the last run's
+# list, kept in the Actions cache (never committed); the first run sends the whole sitemap once. Nothing runs on the
+# site itself: no route, no runtime cost.
+#
+# When: after a push to main that changes what the sitemap lists (its code, the index policy, the snapshots), once
+# the deployment has had time to go live; every day after the odds snapshots (06:41 UTC), whose commits to main
+# don't start this workflow (a GITHUB_TOKEN push starts none) or a deployment; and by hand, with a dry run option.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/sitemap*.ts"
+      - "src/lib/indexPolicy.ts"
+      - "src/lib/clubPage.ts"
+      - "src/lib/oddsPage.ts"
+      - "src/app/sitemap*"
+      - "src/app/sitemaps/**"
+      - "src/data/snapshots/**"
+      - "src/config/leagues.ts"
+      - "src/config/cups.ts"
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print the addresses without sending them"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A failed submission never fails anything else: it's logged, and the next run sends the addresses again.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # The last run's list: the newest cache entry (each run saves a new one).
+      - uses: actions/cache/restore@v4
+        with:
+          path: .indexnow
+          key: indexnow-${{ github.run_id }}
+          restore-keys: indexnow-
+      # After a push, the deployment it starts goes live within a few minutes: read the sitemap once it has.
+      - if: github.event_name == 'push'
+        run: sleep 600
+      - name: Send the sitemap's changes to IndexNow
+        env:
+          INDEXNOW_DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node scripts/indexnow.ts
+      # Only a list the script saved (everything sent): a dry run or a failed send keeps the last one.
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('.indexnow/urls.json') != ''
+        with:
+          path: .indexnow
+          key: indexnow-${{ github.run_id }}
