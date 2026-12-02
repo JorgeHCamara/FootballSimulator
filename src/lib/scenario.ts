@@ -22,6 +22,8 @@ export const SCENARIO_SEED = 2026;
 export interface ScenarioData {
   teams: readonly Team[];
   fixtures: readonly Fixture[];
+  /** A new season's games not published yet (LeagueData.unscheduled): simulated, never in the table's own games. */
+  unscheduled?: readonly Fixture[];
   groups?: readonly { id: string; teamIds: readonly number[] }[];
   firstPhaseIds?: readonly number[];
   deductions?: Readonly<Record<number, number>>;
@@ -191,7 +193,8 @@ export function scenarioSimulation(league: LeagueConfig, data: ScenarioData, pre
     played = [...fixtures];
     const effective = effectiveResults(played, predictions);
     rows = computeStandings(teams, played, effective, base);
-    input = { teams, fixtures: played, fixed: effective, model, standings: base };
+    // A new season shown from its first round (issue #177): the games it still owes are simulated too.
+    input = { teams, fixtures: data.unscheduled?.length ? [...played, ...data.unscheduled] : played, fixed: effective, model, standings: base };
   }
 
   // The season's chances allow for the ratings being estimates (domestic leagues: see SEASON_RATING_NOISE).

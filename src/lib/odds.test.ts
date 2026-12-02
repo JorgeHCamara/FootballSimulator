@@ -117,6 +117,17 @@ describe("domestic starting ratings", () => {
     assert.equal(domesticPriors("PL", undefined, seasons), undefined);
   });
 
+  it("the Brasileirão 2027 before its own ratings are built: 2026's, and a club with no Série A data below average (issue #177)", () => {
+    const bsa = getLeagueByCode("BSA")!;
+    const priors = domesticPriors("BSA", 2027)!;
+    assert.deepEqual(priors, domesticPriors("BSA", 2026));
+    // Novorizontino (Série B champions 2026, id 18127): no Série A season in the file, so the model's missing prior.
+    assert.equal(priors[18127], undefined);
+    const options = domesticModelOptions(bsa, 2027);
+    assert.deepEqual(options.missingPrior, NO_DATA_PRIOR);
+    assert.ok(NO_DATA_PRIOR.attack < 1 && NO_DATA_PRIOR.defence > 1, "below average");
+  });
+
   it("every Premier League club of 2026/27 has one, the promoted clubs below average", () => {
     const priors = domesticPriors("PL", 2026)!;
     for (const team of snapshot.teams) assert.ok(priors[team.id], team.name);

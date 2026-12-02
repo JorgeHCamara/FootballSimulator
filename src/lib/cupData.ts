@@ -1,7 +1,7 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { domesticModelOptions } from "./priors.ts";
-import type { CupConfig, CupRoundKey } from "../config/cups.ts";
+import { cupForSeason, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 import { LEAGUES, type CompetitionCode } from "../config/leagues.ts";
 import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
@@ -135,7 +135,7 @@ async function loadFeeders(cup: CupConfig) {
 }
 
 /** A cup's own data as ESPN gives it (its draw so far, round dates and clubs), before the feeder leagues are added. */
-interface CupDraw {
+export interface CupDraw {
   year: number;
   real: RealCupTie[];
   roundDates: Partial<Record<CupRoundKey, string>>;
@@ -174,7 +174,7 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
   const { year, real, roundDates, teams: drawn } = await keptEspnCupDraw(cup);
   const feeders = await loadFeeders(cup);
   const entrants: Partial<Record<CupRoundKey, TeamId[]>> = {};
-  for (const round of cup.rounds) {
+  for (const round of cupForSeason(cup, year).rounds) {
     if (!round.entrantsFrom) continue;
     // A round the real draw has filled takes no one else (and a past season's
     // cup mustn't take this season's league clubs).
@@ -203,7 +203,8 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
   };
 }
 
-async function loadEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
+/** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
+export async function loadEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
   const init = { next: { revalidate: REVALIDATE_SECONDS, tags: [`cup:${cup.code}`] } };
   const current = currentSeasonYear(cup);
   for (const year of [current, current - 1]) {
@@ -214,17 +215,19 @@ async function loadEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
     const all = [...events.values()];
     // The season's own board carries the round calendar.
     const calendar = boards.find((b) => b.leagues?.[0]?.season?.year === year)?.leagues?.[0]?.calendar?.[0]?.entries ?? [];
-    const byRound = cup.rounds.map((round) => all.filter((e) => eventRound(e, cup.rounds, calendar)?.key === round.key));
+    // That season's own rounds (CupConfig.formats: the Copa do Brasil's change with its number of clubs).
+    const { rounds } = cupForSeason(cup, year);
+    const byRound = rounds.map((round) => all.filter((e) => eventRound(e, rounds, calendar)?.key === round.key));
     // A new season counts once a round is (at least half) drawn: the first,
     // or a later one when a season skips its opening round (the EFL Cup's
     // preliminary round is only held when the numbers need it).
-    if (!cup.rounds.some((round, r) => byRound[r]!.length >= round.ties / 2)) continue;
+    if (!rounds.some((round, r) => byRound[r]!.length >= round.ties / 2)) continue;
 
-    const real: RealCupTie[] = cup.rounds.flatMap((round, r) =>
+    const real: RealCupTie[] = rounds.flatMap((round, r) =>
       groupLegs(espnFixtures(byRound[r]!)).map((legs) => ({ round: round.key, homeId: legs[0]!.homeId, awayId: legs[0]!.awayId, legs })),
     );
     const roundDates: Partial<Record<CupRoundKey, string>> = {};
-    cup.rounds.forEach((round, r) => {
+    rounds.forEach((round, r) => {
       // Scheduled games (even with clubs still "TBD") carry the real kick-off;
       // otherwise near the end of the round's calendar window (a window opens
       // as soon as the previous round ends, so its start is too early).
