@@ -242,6 +242,12 @@
     "playoffZonePlace": "{position}º da {group}",
     "tournament": "Torneio",
     "annualQualifiedNote": "Já classificado à Libertadores como campeão de torneio: {champions}. As vagas desta tabela passam aos clubes seguintes.",
+    "berthNote": "Já na próxima {competition}: {clubs}. As vagas que teriam pela tabela passam aos clubes seguintes.",
+    "berthHeld": "Na zona de rebaixamento: {clubs}. Essa vaga na {competition} não passa adiante enquanto continuar lá.",
+    "berthClub": "{club} ({reasons})",
+    "berthCupWinner": "campeão da {cup}",
+    "berthCupFinalist": "finalista da {cup}",
+    "berthChampion": "campeão da {competition}",
     "annualChampion": "{club} (campeão do {tournament})",
     "playoffRuleTwoLegsPenalties": "{higher} decide em casa. Empate no agregado: direto para os pênaltis.",
     "annualNotes": {
@@ -254,6 +260,7 @@
     },
     "pointsDeducted": "{points} pontos descontados",
     "aclEliteChance": "ACL Elite",
+    "qualifyingChance": "Pré-Lib.",
     "chancesEarlyNote": "No começo da temporada, essas chances são estimativas aproximadas, com base na fase atual e nos resultados da temporada passada.",
     "shareMenu": "Opções de compartilhamento",
     "shareNative": "Compartilhar…",
@@ -1720,6 +1727,16 @@
       "cupWon": "Campeão da copa! {club} venceu {cup}, batendo {loser} por {score} na final.",
       "cupWonPens": "Campeão da copa! {club} venceu {cup}, batendo {loser} nos pênaltis ({score}) na final.",
       "next": "Iniciar próxima temporada"
+    },
+    "card": {
+      "shareTitle": "{club} no Meu mundo, {season}",
+      "shareNote": "Compartilhe esta temporada como um card",
+      "eyebrow": "Resultado no Meu mundo",
+      "metaTitle": "{club} no Meu mundo, {season}",
+      "metaDescription": "Como foi {club} em {season}, uma temporada jogada no Meu mundo do FootSimu. Escolha um clube e jogue suas próprias temporadas.",
+      "trophies": "Troféus",
+      "footer": "Meu mundo · {season}",
+      "cta": "Jogar o Meu mundo"
     },
     "outNotice": "{club} está n{lower} nesta temporada, depois de cair da {back} em {season}: volta à {back} ao fim dela.",
     "goneNotice": "{club} saiu da Football League em {season}, antes de o Meu mundo ter a National League: comece um novo mundo para continuar jogando.",

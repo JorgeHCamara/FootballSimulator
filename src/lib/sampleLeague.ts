@@ -9,21 +9,12 @@ import { createRng } from "../engine/rng.ts";
 import { doubleRoundRobin } from "../engine/schedule.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
 import type { CupData } from "./cupData.ts";
+import { hash, sampleTeams, SUFFIXES, TOWNS } from "./sampleTeams.ts";
 
 // Deterministic, clearly fictional leagues used when no football-data.org API key
 // is configured, so the site runs locally out of the box. No real clubs are used:
 // generated results must never pass for real ones.
 
-const TOWNS = [
-  "Northbridge", "Ashford Vale", "Kingsport", "Millbrook", "Redcastle", "Stonehaven",
-  "Westmere", "Oakhurst", "Ravenford", "Silverton", "Eastwick", "Highcliff",
-  "Lakeside", "Brightwater", "Thornbury", "Fairhaven", "Greywood", "Port Alder",
-  "Elmstead", "Copperfield", "Marlow Heath", "Dunmore", "Westbury", "Hollowmere",
-  "Kestrel Bay", "Ironbridge", "Cedar Falls", "Pinecrest", "Harborview", "Granite Ridge",
-];
-const SUFFIXES = ["FC", "United", "City", "Athletic", "Rovers", "Wanderers", "Town", "Albion"];
-
-const hash = (text: string) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
 export interface SampleLeague {
   teams: Team[];
@@ -32,18 +23,7 @@ export interface SampleLeague {
 
 export function sampleLeague(league: LeagueConfig, playedShare = 0.4): SampleLeague {
   const rng = createRng(hash(league.code));
-  const offset = hash(league.code) % TOWNS.length;
-  const teams: Team[] = Array.from({ length: league.teams }, (_, i) => {
-    const town = TOWNS[(offset + i) % TOWNS.length]!;
-    // Leagues with reserve sides get two, so their promotion rules can be seen locally:
-    // a prefix ("Jong ") gets a town, a full name ("Real Sociedad II") is used as is.
-    const reserve = league.reserveTeams?.[i % league.reserveTeams.length];
-    const name =
-      reserve && i < 2 && (reserve.endsWith(" ") || i < league.reserveTeams!.length)
-        ? reserve.endsWith(" ") ? `${reserve}${town}` : reserve
-        : `${town} ${SUFFIXES[(offset + i * 3) % SUFFIXES.length]}`;
-    return { id: i + 1, name, shortName: town, tla: town.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() };
-  });
+  const teams = sampleTeams(league);
 
   // Hidden "true" strengths so the generated first part of the season has a
   // believable spread between strong and weak sides.

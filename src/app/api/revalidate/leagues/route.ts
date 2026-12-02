@@ -68,6 +68,6 @@ export async function GET(request: NextRequest) {
   // One [perf] line for the run (each ESPN request has its own, op "espn-fetch"): how many leagues were checked,
   // downloaded and refreshed, and which ones were refreshed.
   const unavailable = run.results.filter((r) => r.reason === "unavailable").length;
-  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(",") });
+  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(","), ...(run.berths.length ? { berths: run.berths.join(",") } : {}) });
   return Response.json(run, noStore);
 }

@@ -1,7 +1,8 @@
 import type { LeagueConfig, SiteLocale, Zone, ZoneKind } from "../config/leagues.ts";
 import { likelyFinishRange, mostLikelyPlaces, type FinishRange } from "../engine/finishes.ts";
 import { expectedGoals, expectedGoalsNeutral, outcomeProbabilities } from "../engine/match.ts";
-import { runMonteCarlo, runMonteCarloVariants, type MonteCarloInput, type MonteCarloResult } from "../engine/montecarlo.ts";
+import { reallocateZones } from "../engine/berths.ts";
+import { runMonteCarlo, runMonteCarloVariants, zoneChance, type MonteCarloInput, type MonteCarloResult } from "../engine/montecarlo.ts";
 import { buildLeagueModel, type LeagueModel } from "../engine/ratings.ts";
 import { realResults } from "../engine/results.ts";
 import { computeStandings, sortFixtures, type StandingsOptions } from "../engine/standings.ts";
@@ -117,7 +118,7 @@ const family = (kind: ZoneKind) => kind.replace(/Qualifying$/, "") as ZoneKind;
  * play-offs (when there is no title in the table), relegation, each when the
  * league has it. `share` gives the chance of a range of places.
  */
-export function headlineChances(zones: readonly ZoneChance[], share: (from: number, to: number) => number, passedDown = false): HeadlineChance[] {
+export function headlineChances(zones: readonly ZoneChance[], share: (from: number, to: number) => number, passedDown = false, perRun = false): HeadlineChance[] {
   const out: HeadlineChance[] = [];
   const title = zones.find((z) => z.kind === "title");
   if (title) out.push({ kind: "title", zone: "title", chance: title.chance });
@@ -129,7 +130,10 @@ export function headlineChances(zones: readonly ZoneChance[], share: (from: numb
     const ranges = zones.filter((z) => family(z.kind) === top).flatMap((z) => z.ranges);
     const from = fromTop ? 1 : Math.min(...ranges.map((r) => r[0]));
     const to = Math.max(...ranges.map((r) => r[1]));
-    out.push({ kind: "continental", zone: top, chance: passedDown ? 1 : Math.min(1, share(from, to)) });
+    // Places that move with each run's berths (perRun, issue #195): the family's zones' own chances, added up (the
+    // champion's runs are among them: the top place is a Libertadores one).
+    const chance = perRun ? zones.filter((z) => family(z.kind) === top).reduce((sum, z) => sum + z.chance, 0) : share(from, to);
+    out.push({ kind: "continental", zone: top, chance: passedDown ? 1 : Math.min(1, chance) });
   }
   const promotion = zones.find((z) => z.kind === "promotion");
   if (promotion) out.push({ kind: "promotion", zone: "promotion", chance: promotion.chance });
@@ -286,7 +290,8 @@ export function outlookSetup(league: LeagueConfig, data: LeagueData): OutlookSet
       rows,
       input,
       offset,
-      places: facts.places,
+      // The season's berths (issue #195): the places they leave on the table now.
+      places: input.berths ? reallocateZones(rows.map((r) => r.teamId), input.berths.zones, input.berths.berths, input.berths.rules).zones : facts.places,
       scope: "table",
       // A final classification (Série C) puts the play-off's champion 1st.
       title: !league.playoff?.title || Boolean(input.classification),
@@ -402,6 +407,9 @@ export function outlookFromRun(league: LeagueConfig, data: LeagueData, s: Outloo
       return n;
     };
     let zones = zoneChances(s.places, s.title, share);
+    // Places that move with the berths (issue #195): each run's own, counted per run, not a fixed range of places.
+    const perRun = Boolean(result.zoneCounts);
+    if (perRun) zones = zones.map((z) => (z.kind === "relegation" || z.kind === "title" ? z : { ...z, chance: zoneChance(result, row.teamId, z.kind) }));
     // Promotion by the champions and the annual table (Primera B): its own chance, ahead of the table's places (no place of its own).
     if (promoted) zones = [{ kind: "promotion", ranges: [], chance: promoted.get(row.teamId) ?? 0 }, ...zones];
     // Already in the first zone's competition (a tournament champion): there whatever the table, its places passed down.
@@ -422,7 +430,7 @@ export function outlookFromRun(league: LeagueConfig, data: LeagueData, s: Outloo
       distribution,
       zones,
       // A final classification (Série C) already has the final's winner as champion: no second title chance.
-      headline: withPlayoff(headlineChances(zones, share, passedDown.has(row.teamId)), zones, s.input.classification ? undefined : playoff),
+      headline: withPlayoff(headlineChances(zones, share, passedDown.has(row.teamId), perRun), zones, s.input.classification ? undefined : playoff),
       ...(playoff ? { playoff } : {}),
       likeliest,
       likelyRange: likelyFinishRange(distribution),
@@ -541,6 +549,8 @@ export function dataVersion(data: LeagueData): string {
   add(data.groups?.map((g) => g.teamIds.join(",")).join("|") ?? "");
   // Nothing added for a league without xG: its fingerprint is what it was before xG counted here.
   for (const [id, xg] of Object.entries(data.xg ?? {}).sort(([a], [b]) => Number(a) - Number(b))) add(`x${id}:${xg[0]},${xg[1]};`);
+  // The season's berths (issue #195): nothing added without them.
+  for (const b of data.berths ?? []) add(`b${b.teamId}:${b.reason};`);
   return `${data.seasonKey}:${fixtures.length}:${hash.toString(36)}`;
 }
 

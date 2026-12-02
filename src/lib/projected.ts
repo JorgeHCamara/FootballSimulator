@@ -1,5 +1,8 @@
 import type { LeagueConfig, SiteLocale, ZoneKind } from "../config/leagues.ts";
+import type { MonteCarloInput } from "../engine/montecarlo.ts";
 import type { TeamId } from "../engine/types.ts";
+import { withBerths } from "./berthData.ts";
+import { berthSetup } from "./berthHolders.ts";
 import type { LeagueOutlook } from "./clubOutlook.ts";
 import type { LeagueData } from "./leagueData.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
@@ -46,6 +49,8 @@ export interface ProjectedHistory {
   entries: ProjectedEntry[];
   /** The places the league's config lists (colours), title aside. */
   zones: { kind: ZoneKind; from: number; to: number }[];
+  /** The season's berths (issue #195): each projected table's places after them (a lifted finalist's row blue). */
+  berths?: NonNullable<MonteCarloInput["berths"]>;
   iterations: number;
 }
 
@@ -108,7 +113,8 @@ function fromOutlook(outlook: LeagueOutlook): Record<string, ProjectedClub> {
 
 /** A domestic league's projected table now and after each round of its current season (undefined: none to show). */
 export async function projectedHistory(league: LeagueConfig, data: LeagueData): Promise<ProjectedHistory | undefined> {
-  const [file, outlook] = await Promise.all([readSnapshots(league.code, { quiet: true }), sharedLeagueOutlook(league, data)]);
+  const [file, outlook, withHolders] = await Promise.all([readSnapshots(league.code, { quiet: true }), sharedLeagueOutlook(league, data), withBerths(league, data)]);
+  const berths = berthSetup(league, withHolders.berths);
   const season = seasonReports(file, data.seasonKey);
   const snapshots = season?.seasonKey === data.seasonKey ? season.snapshots : [];
   const first = outlook?.clubs.values().next().value;
@@ -123,5 +129,6 @@ export async function projectedHistory(league: LeagueConfig, data: LeagueData): 
   const now = outlook
     ? { played: data.fixtures.filter((f) => f.result).length, scope: outlook.scope, iterations: outlook.iterations, teams: fromOutlook(outlook) }
     : undefined;
-  return buildProjectedHistory(snapshots, now, groups, zones);
+  const history = buildProjectedHistory(snapshots, now, groups, berths ? league.zones.map((z) => ({ ...z })) : zones);
+  return history && berths ? { ...history, berths } : history;
 }

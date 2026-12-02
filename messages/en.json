@@ -242,6 +242,12 @@
     "playoffZonePlace": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} in {group}",
     "tournament": "Tournament",
     "annualQualifiedNote": "Already in the Copa Libertadores as tournament champion: {champions}. Their places in this table pass down to the next clubs.",
+    "berthNote": "Already in the next {competition}: {clubs}. Their places in the table pass down to the next clubs.",
+    "berthHeld": "In the relegation zone: {clubs}. That {competition} place isn't passed down while they stay there.",
+    "berthClub": "{club} ({reasons})",
+    "berthCupWinner": "{cup} winners",
+    "berthCupFinalist": "{cup} finalists",
+    "berthChampion": "{competition} champions",
     "annualChampion": "{club} ({tournament} champion)",
     "playoffRuleTwoLegsPenalties": "{higher} hosts the 2nd leg. Level on aggregate: straight to penalties.",
     "annualNotes": {
@@ -254,6 +260,7 @@
     },
     "pointsDeducted": "{points} points deducted",
     "aclEliteChance": "ACL Elite",
+    "qualifyingChance": "Qualifying",
     "chancesEarlyNote": "Early in the season these chances are rough estimates, based on current form and last season's results.",
     "shareMenu": "Share options",
     "shareNative": "Share…",
@@ -1719,6 +1726,16 @@
       "cupWon": "Cup winners! {club} won {cup}, beating {loser} {score} in the final.",
       "cupWonPens": "Cup winners! {club} won {cup}, beating {loser} on penalties ({score}) in the final.",
       "next": "Start next season"
+    },
+    "card": {
+      "shareTitle": "{club} in My World, {season}",
+      "shareNote": "Share this season as a card",
+      "eyebrow": "My World result",
+      "metaTitle": "{club} in My World, {season}",
+      "metaDescription": "How {club} did in {season}, a season played in My World on FootSimu. Pick a club and play your own seasons.",
+      "trophies": "Trophies",
+      "footer": "My World · {season}",
+      "cta": "Play My World"
     },
     "outNotice": "{club} are in {lower} this season, after going down from {back} in {season}: they come back up to {back} at the end of it.",
     "goneNotice": "{club} dropped out of the Football League in {season}, before My World had a National League: start a new world to play on.",

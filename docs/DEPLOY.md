@@ -88,6 +88,7 @@ To set it up again from scratch:
 ## Day to day
 
 - Make changes on a branch and open a pull request. Vercel posts a preview link on it.
+- Merging into `uat` deploys the preview (`football-simulator-bay.vercel.app`, behind Vercel Authentication), built on GitHub Actions: see "uat on GitHub Actions" below.
 - Merging into `main` deploys to footsimu.com.
 - If a deploy breaks something, use **Deployments → … → Promote to Production** on the previous deploy to roll back instantly.
 
@@ -98,4 +99,25 @@ To set it up again from scratch:
 
 ## Data commits don't deploy
 
-The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit, every other branch and every manual **Redeploy** builds as before. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
+The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit to `main` and every manual **Redeploy** builds as before; `uat` is built on GitHub Actions instead (below) and other branches aren't built. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
+
+## uat on GitHub Actions
+
+`uat` isn't built on Vercel's machines (issue #200): `.github/workflows/deploy-uat.yml` builds it on GitHub Actions on every push to `uat` (or by hand, **Actions → Deploy uat → Run workflow** on `uat`) and uploads the result as a prebuilt deployment, so the preview costs no Vercel build minutes. `main` is still built by Vercel from Git, exactly as before.
+
+What the workflow does, in order:
+
+1. `vercel pull --environment=preview --git-branch=uat`: the preview environment's variables for `uat` (`FOOTBALL_DATA_API_KEY`, `NEXT_PUBLIC_SITE_URL`; never the production-only `REVALIDATE_TOKEN` or `NEXT_PUBLIC_ADSENSE_CLIENT`).
+2. `scripts/uat-env.sh` (issue #202): a sensitive variable pulls as an empty string, so `NEXT_PUBLIC_SITE_URL` is set in the pulled `.vercel/.env.preview.local` to `https://footsimu.com` (the value uat is built with); then any project variable still empty, or a missing `FOOTBALL_DATA_API_KEY`, fails the job by name (never its value). Vercel's own `VERCEL_*` variables are left out.
+3. `vercel build` on Node.js 26 (as the Vercel project), with `VERCEL=1` and `VERCEL_ENV=preview`: as on Vercel, a league whose live data can't be loaded fails the build instead of falling back to the sample leagues (`src/lib/leagueData.ts`), so a failed fetch never ships sample data. `FOOTSIMU_SAMPLE_DATA` and `FOOTSIMU_DATA_URL` stay unset.
+4. `vercel deploy --prebuilt` (a preview deployment, never `--prod`), then `vercel alias set <deployment> football-simulator-bay.vercel.app`: a prebuilt deployment isn't given the branch's domain the way a Git build is, so the workflow points `uat`'s address at it. Vercel Authentication stays on that address. The job's summary shows the deployment and the commit.
+
+Vercel's own Git build of `uat` is skipped by `scripts/vercel-ignore.mjs` ("branch uat: built on GitHub Actions (prebuilt deploy), skipped here"; it shows as **Canceled**, "Ignored Build Step"). A newer push cancels a deploy still running (the latest commit wins).
+
+**Secrets.** The workflow needs three repository secrets, set in GitHub (**Settings → Secrets and variables → Actions**): `VERCEL_TOKEN` (a token from Vercel's **Account Settings → Tokens**), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the project's `.vercel/project.json` after `vercel link`, or the project's settings). Without one of them the job fails at its first step and names it, and `uat` stops updating (its Git build is skipped), so set them before merging a change to this setup.
+
+**Rolling back** needs no Vercel dashboard change:
+
+1. Revert the `uat` skip in `decide()` (`scripts/vercel-ignore.mjs`): `uat`'s Git builds run again.
+2. Disable or delete `.github/workflows/deploy-uat.yml` (or revert the pull request that added both).
+3. Push to `uat`: Vercel builds it and assigns `football-simulator-bay.vercel.app` to it as before.

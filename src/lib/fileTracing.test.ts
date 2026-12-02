@@ -19,7 +19,7 @@ const READERS: Record<string, TracedGroup> = {
   "src/lib/winnersData.ts": "history",
   "src/lib/oddsReports.ts": "snapshots",
   "src/lib/xgStore.ts": "xg",
-  "src/lib/shareCard.tsx": "cards",
+  "src/lib/cardFonts.ts": "cards",
 };
 
 const importsOf = new Map<string, string[]>();

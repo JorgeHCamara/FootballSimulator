@@ -2964,8 +2964,10 @@ async function step(name, fn) {
       }
       // Between 1024 and 1179px the fixtures rail sits beside the table and the card is narrower (576–656px): a table with
       // five number columns (the Brasileirão's Title, Libertadores, Sudamericana, Relegation) shows its final-position
-      // strip only when the card has room for it (a container query), and never spills out (#175 follow-up).
-      for (const width of [1024, 1056, 1104, 1366]) {
+      // strip only when the card has room for it (a container query), and never spills out (#175 follow-up). Six or more
+      // (with the qualifying round, #195) halve the number columns' padding. With room to spare: the review's browser
+      // draws text a little wider than this one, so the table must also fit with its text spaced 8% wider.
+      for (const width of [1024, 1056, 1104, 1180, 1280, 1366]) {
         const d = await browser.newPage({ viewport: { width, height: 900 } });
         for (const slug of ["brasileirao", "championship"]) {
           for (const locale of ["en", "pt", "es"]) {
@@ -2974,6 +2976,12 @@ async function step(name, fn) {
             await grid.locator("tbody tr").first().waitFor();
             const fit = await grid.evaluate((g) => {
               const wrap = g.querySelector(".grid-wrap");
+              const wider = () => {
+                g.style.letterSpacing = "0.08em";
+                const over = wrap.scrollWidth - wrap.clientWidth;
+                g.style.letterSpacing = "";
+                return over;
+              };
               const right = g.getBoundingClientRect().right;
               const outside = [...g.querySelectorAll("tbody tr")].filter((r) => r.getBoundingClientRect().right > right + 0.5).length;
               const scrolling = [];
@@ -2981,14 +2989,16 @@ async function step(name, fn) {
                 const s = getComputedStyle(e);
                 if ((/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1) || (/(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1 && e.contains(g))) scrolling.push(e.className);
               }
-              return { over: wrap.scrollWidth - wrap.clientWidth, outside, scrolling, strip: getComputedStyle(g.querySelector("tbody td:last-child")).display };
+              return { over: wrap.scrollWidth - wrap.clientWidth, outside, scrolling, strip: getComputedStyle(g.querySelector("tbody td:last-child")).display, wider: wider() };
             });
             const label = `${slug} ${locale} at ${width}px`;
             assert.ok(fit.over <= 1, `${label}: the table is ${fit.over}px wider than its card`);
+            assert.ok(fit.wider <= 1, `${label}: with text 8% wider, the table is ${fit.wider}px wider than its card`);
             assert.equal(fit.outside, 0, `${label}: rows past the card's edge`);
             assert.deepEqual(fit.scrolling.filter((c) => !/sim-rail/.test(c)), [], `${label}: no scroll box around the table`);
-            // The Premier League's and the Championship's tables keep their strip; the Brasileirão's shows it at 1366.
-            if (slug === "championship" || width === 1366) assert.equal(fit.strip, "table-cell", `${label}: the final-position strip`);
+            // The Championship's table keeps its strip; the Brasileirão's (six number columns) shows it only in a card of
+            // 46rem, so not beside the fixtures rail on a desktop.
+            assert.equal(fit.strip, slug === "championship" ? "table-cell" : "none", `${label}: the final-position strip`);
           }
         }
         await d.close();
@@ -3006,6 +3016,16 @@ async function step(name, fn) {
       assert.equal(wrap.bar, "none", "no scrollbar");
       assert.equal(wrap.team, "sticky", "the clubs stay in view");
       assert.ok(wrap.name >= 40, `a readable club name (${wrap.name}px)`);
+      // The Brasileirão's places move with the cup and continental berths (issue #195): the qualifying round has its own
+      // column, counted per simulated season. The sample data has no berth (no final decided), so the table keeps the
+      // base places: 1st–4th Libertadores, 5th qualifying, 6th–11th Sul-Americana, 17th–20th relegation.
+      const qualifying = ph.locator('[data-testid="chances"] thead th', { hasText: "Pré-Lib." });
+      assert.equal(await qualifying.getAttribute("title"), "Pré-Libertadores");
+      assert.equal(await ph.getByTestId("qualifying-chance").count(), 20);
+      await ph.getByRole("tab", { name: "Tabela" }).click();
+      const placesNow = await ph.getByTestId("standings-row").evaluateAll((rows) => rows.map((r) => r.dataset.zone));
+      assert.deepEqual(placesNow, [...Array(4).fill("libertadores"), "libertadoresQualifying", ...Array(6).fill("sudamericana"), ...Array(5).fill(""), ...Array(4).fill("relegation")]);
+      assert.equal(await ph.getByTestId("qualified-note").count(), 0);
       await ph.close();
 
       // A competition without club pages (the Champions League): no links in its table.
@@ -3449,6 +3469,41 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-left-card").count(), 0);
       assert.equal(Number(await world.getAttribute("data-year")), year + 1);
       assert.ok((await p.getByTestId("world-review-headline").innerText()).includes(name));
+      // The season as a result card to share (issue #180): its link holds the result; the card and its page come from it alone.
+      const resultShare = p.getByTestId("world-result-share");
+      await resultShare.locator('[data-testid="share-button"]:visible').click();
+      const cardImage = await resultShare.getByTestId("share-download").getAttribute("href");
+      assert.match(cardImage, /^\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image$/);
+      const cardPage = cardImage.replace(/\/opengraph-image$/, "");
+      const png = await p.request.get(`${BASE_URL}${cardImage}`);
+      assert.equal(png.status(), 200);
+      assert.equal(png.headers()["content-type"], "image/png");
+      assert.match(png.headers()["cache-control"], /s-maxage=31536000/, "a card that can't change: kept a year");
+      const shared = await browser.newPage();
+      await shared.goto(`${BASE_URL}${cardPage}`);
+      assert.equal((await shared.getByTestId("world-card-headline").innerText()).trim(), (await p.getByTestId("world-review-headline").innerText()).trim());
+      assert.equal(await shared.locator('meta[name="robots"]').getAttribute("content"), "noindex, follow");
+      assert.match(await shared.locator('meta[property="og:image"]').getAttribute("content"), /\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image/);
+      assert.match(await shared.locator('meta[name="twitter:image"]').getAttribute("content"), /\/opengraph-image/);
+      assert.equal(await shared.getByTestId("world-card-cta").getAttribute("href"), "/en/my-world");
+      await shared.close();
+      // Only a real club, by its id (PR #196's review): a link naming a club (the first links, or a made-up one) or
+      // with an id that isn't a club is a 404, nothing drawn and nothing kept a year.
+      const minted = (payload) => Buffer.from(JSON.stringify(payload)).toString("base64url");
+      const fakes = [
+        "bogus",
+        minted([1, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, 99999998, "PL", 1, "C", 2031, ["FAC"]]),
+      ];
+      for (const code of fakes) {
+        for (const path of [`/en/my-world/card/${code}`, `/en/my-world/card/${code}/opengraph-image`, `/xx/my-world/card/${code}/opengraph-image`]) {
+          const res = await p.request.get(`${BASE_URL}${path}`);
+          assert.equal(res.status(), 404, path);
+          assert.doesNotMatch(res.headers()["cache-control"] ?? "", /s-maxage=31536000/, `${path}: not kept a year`);
+        }
+      }
+      await p.keyboard.press("Escape");
       // Who went up and down: 3, 3, 4 between the leagues, 2 from League Two down to the National League and its 2 clubs up.
       for (const [upper, n] of [["PL", 3], ["ELC", 3], ["EL1", 4], ["EL2", 2]]) {
         assert.equal(await p.locator(`[data-testid="world-moves"][data-upper="${upper}"] li`).count(), 2 * n, upper);
