@@ -164,3 +164,51 @@ describe("the refresh job's comparison without xG", () => {
     assert.equal(attachXg(cached, stores[3]!).xg, undefined, "no xG for a game without its result");
   });
 });
+
+describe("a refresh run: the Brasileirão's berths (#197's review)", () => {
+  const holders = (...h: [number, "cupWinner" | "cupFinalist" | "continentalChampion"][]) => h.map(([teamId, reason]) => ({ teamId, reason }));
+  const quiet = data([game(9, now - 30 * 24 * HOUR, { home: 0, away: 0 })]);
+  const run = (now_: { holders: ReturnType<typeof holders>; complete: boolean } | undefined, kept: ReturnType<typeof holders>, expired: string[]) =>
+    refreshLeagues(
+      { only: "BSA" },
+      { expire: (tag) => expired.push(tag), now, cached: async () => quiet, fresh: async () => quiet, scoreboard: async () => [], berthsNow: async () => now_, berthsKept: async () => kept },
+    );
+
+  it("the holders changed (a final decided, or the pages' copy made before the cup's data was cached): only the berth tag expires", async () => {
+    const expired: string[] = [];
+    const result = await run({ holders: holders([2029, "cupFinalist"], [6273, "cupFinalist"], [2029, "continentalChampion"]), complete: true }, [], expired);
+    assert.deepEqual(expired, ["berths:BSA"]);
+    assert.deepEqual(result.berths, ["BSA"]);
+  });
+
+  it("the same holders, in any order: nothing expired (no extra render)", async () => {
+    const expired: string[] = [];
+    const result = await run({ holders: holders([6273, "cupFinalist"], [2029, "cupWinner"]), complete: true }, holders([2029, "cupWinner"], [6273, "cupFinalist"]), expired);
+    assert.deepEqual(expired, []);
+    assert.deepEqual(result.berths, []);
+  });
+
+  it("the cup's or the Libertadores' data not cached: nothing compared, nothing expired (it would read as no berths)", async () => {
+    const expired: string[] = [];
+    await run({ holders: [], complete: false }, holders([2029, "cupWinner"]), expired);
+    await run(undefined, holders([2029, "cupWinner"]), expired);
+    assert.deepEqual(expired, []);
+  });
+
+  it("only leagues whose places move with berths are compared (the Brasileirão)", async () => {
+    const asked: string[] = [];
+    await refreshLeagues(
+      { full: true },
+      {
+        expire: () => {},
+        now,
+        cached: async () => quiet,
+        fresh: async () => quiet,
+        scoreboard: async () => [],
+        berthsNow: async (league) => (asked.push(league.code), { holders: [], complete: true }),
+        berthsKept: async () => [],
+      },
+    );
+    assert.deepEqual(asked, ["BSA"]);
+  });
+});

@@ -1,4 +1,7 @@
+import { berthConfig } from "../config/berths.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { berthsKey, berthTag, currentBerths, keptBerths } from "./berthData.ts";
+import type { BerthHolder } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
 import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
@@ -31,6 +34,10 @@ export interface RefreshDeps {
   /** The small feed: the scoreboard's events between two times (fetchEspnDays). */
   scoreboard?: (slug: string, from: number, to: number) => Promise<EspnEvent[]>;
   now?: number;
+  /** A league's berths as the cached cup and Libertadores data say now (currentBerths). */
+  berthsNow?: (league: LeagueConfig, data: LeagueData) => Promise<{ holders: BerthHolder[]; complete: boolean } | undefined>;
+  /** The berths its pages read (keptBerths). */
+  berthsKept?: (league: LeagueConfig, data: LeagueData) => Promise<BerthHolder[]>;
 }
 
 export interface RefreshResult {
@@ -103,7 +110,32 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
   // `fetched`: seasons downloaded; `scoreboards`: leagues the small feed cleared on its own.
   const fetched = results.filter((r) => r.via === "season").length;
   const scoreboards = results.filter((r) => r.via === "scoreboard").length;
-  return { checked: results.length, fetched, scoreboards, refreshed, results };
+  const berths = await refreshBerths(leagues, cachedOf, deps);
+  return { checked: results.length, fetched, scoreboards, refreshed, berths, results };
+}
+
+/**
+ * The berths a league's pages read (keptBerths) against what the cached cup and Libertadores data say now
+ * (currentBerths, cache-only: no ESPN): when the holders differ (a Copa do Brasil semi-final or final decided, the
+ * Libertadores final played, or the pages' copy worked out before that data was cached), the league's berth tag is
+ * expired, so every page that reads them, in every language, gets the new ones on its next visit. Not the league's
+ * data tag: its season isn't downloaded again for this. Nothing is compared when the cup's or the Libertadores' data
+ * isn't cached (it would read as "no berths"); the next run tries again. Returns the leagues whose berths changed.
+ */
+async function refreshBerths(leagues: readonly LeagueConfig[], cachedOf: (league: LeagueConfig) => Promise<LeagueData | undefined>, deps: RefreshDeps): Promise<string[]> {
+  const now = deps.berthsNow ?? currentBerths;
+  const kept = deps.berthsKept ?? keptBerths;
+  const changed: string[] = [];
+  for (const league of leagues.filter((l) => berthConfig(l.code))) {
+    const data = await cachedOf(league).catch(() => undefined);
+    if (!data) continue;
+    const found = await now(league, data).catch(() => undefined);
+    if (!found?.complete) continue;
+    if (berthsKey(found.holders) === berthsKey(await kept(league, data))) continue;
+    deps.expire(berthTag(league.code));
+    changed.push(league.code);
+  }
+  return changed;
 }
 
 /**
