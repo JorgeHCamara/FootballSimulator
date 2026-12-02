@@ -95,9 +95,20 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const firstIsPlace = Boolean((league.groups && !titleZone) || result.playoffWins);
   const firstHeader = firstIsPlace ? t("firstPlaceChance") : t("titleChance");
   const firstIsTitle = !firstIsPlace && links?.title === "table";
+  // The table's number columns (Avg pts and the chances). Five or more (the Brasileirão's Title, Libertadores,
+  // Sudamericana and Relegation) don't fit beside the final-position strip in a narrow card (1024–1179px wide, the
+  // fixtures rail beside it): there the strip shows only when the card has room for it, 43rem (a container query on
+  // the card), and the club names give way instead of the table spilling out (issue #175).
+  const numberColumns =
+    1 +
+    (continental ? 3 + (knockout ? 1 : 0) : showFirst ? 1 : 0) +
+    [playoffs, reducido, libertadores, aclElite, sudamericana, relegation].filter(Boolean).length +
+    (!continental && result.playoffWins ? (titleRound ? 2 : 1) : 0);
+  const wide = numberColumns >= 5;
+  const stripClass = wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances">
+    <section className="@container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined}>
       <p className="border-b border-zinc-100 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-800">
         {t("basedOn", { count: format.number(result.iterations) })}
         {/* Domestic leagues rate clubs from this season's form and last season's results. */}
@@ -140,7 +151,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               ) : (
                 !continental && result.playoffWins && <th className="px-2 text-right">{t("winChance")}</th>
               )}
-              <th className="hidden pr-3 pl-4 text-left md:table-cell md:w-full">{t("positionHeatmap")}</th>
+              <th className={`${stripClass} w-full pr-3 pl-4 text-left`}>{t("positionHeatmap")}</th>
             </tr>
           </thead>
           <tbody>
@@ -150,7 +161,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               return (
                 <tr key={row.teamId} className="border-t border-zinc-100 dark:border-zinc-800">
                   {/* Phones: the club's name takes the room the numbers leave, cut short if it must (never under 6rem with its badge). */}
-                  <td className="grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24">
+                  <td className={`grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24 ${wide ? "@max-[43rem]:w-full @max-[43rem]:max-w-0 @max-[43rem]:min-w-24" : ""}`}>
                     <span className="flex min-w-0 items-center gap-2">
                       <TeamBadge team={team} />
                       {team.page ? (
@@ -236,7 +247,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                       </td>
                     )
                   )}
-                  <td className="hidden py-1.5 pr-3 pl-4 md:table-cell">
+                  <td className={`${stripClass} py-1.5 pr-3 pl-4`}>
                     {/* Each place's cell shrinks to fit the table's width (never past it), up to its own 16px (10px past 24 clubs). */}
                     <span className="flex gap-px">
                       {positions.map((p) => {
