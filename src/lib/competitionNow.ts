@@ -5,6 +5,7 @@ import { realResults } from "../engine/results.ts";
 import { computeStandings } from "../engine/standings.ts";
 import type { Fixture, FormResult, Team, TeamId } from "../engine/types.ts";
 import type { OddsSnapshot } from "./snapshots.ts";
+import { listOf } from "./clubText.ts";
 
 /*
  * "{Competition} right now" (src/components/CompetitionNow.tsx): what a league or cup page can say about the
@@ -231,4 +232,35 @@ export function relatedCompetitions<C extends Linkable>(competition: C, all: rea
   const continental = competition.continental ? [] : all.filter((c) => leadsTo.has(c.code));
   const feeders = competition.continental ? all.filter((c) => !c.continental && zoneKinds(c).some((k) => CONTINENTAL_BY_ZONE[k] === competition.code)) : [];
   return { country, continental, feeders };
+}
+
+/**
+ * A cup round's name with its article, to open a sentence's list ("the semi-finals", "as oitavas de final",
+ * "los octavos de final"): in Portuguese every round's name is feminine (fase, oitavas, quartas, semifinais,
+ * final), plural when it ends in -s; in Spanish octavos, cuartos and dieciseisavos are masculine, the others
+ * (ronda, eliminatoria, semifinales, final) feminine.
+ */
+export function withArticle(name: string, lang: "en" | "pt" | "es"): string {
+  const plural = pluralName(name);
+  if (lang === "pt") return `${plural ? "as" : "a"} ${name}`;
+  if (lang === "es") return `${/^(octavos|cuartos|dieciseisavos|treintaidosavos)/.test(name) ? "los" : plural ? "las" : "la"} ${name}`;
+  return `the ${name}`;
+}
+/** A round's name is plural when its first word is ("oitavas de final", "semifinales", "semi-finals"). */
+const pluralName = (name: string) => /s$/.test(name.split(" ")[0]!);
+
+/** The verb's number for a list of rounds ("are played", "têm", "se juegan"): plural for two or more, or one plural name. */
+export const roundsCount = (names: readonly string[]) => (names.length > 1 || (names[0] !== undefined && pluralName(names[0])) ? 2 : 1);
+
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * The cup paragraph's two-legged rounds: their names with their articles, as one capitalized list to open a
+ * sentence, and the verb's number, worked out from the bare names (before any article: "the semi-finals" is
+ * plural, as "semi-finals" is). The component builds the sentence from exactly this.
+ */
+export function twoLegRounds(names: readonly string[], lang: "en" | "pt" | "es"): { rounds: string; count: number } | undefined {
+  if (!names.length) return undefined;
+  const bare = names.map((n) => n.toLowerCase());
+  return { rounds: capitalize(listOf(bare.map((n) => withArticle(n, lang)), lang)), count: roundsCount(bare) };
 }
