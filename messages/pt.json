@@ -1879,5 +1879,14 @@
       "aLeftContinental": "{left, plural, =0 {Faltam # jogos} one {Falta # jogo} other {Faltam # jogos}}, de {total}; {played, plural, =0 {# já foram disputados} one {# já foi disputado} other {# já foram disputados}}."
     },
     "gamesContinental": "{played} de {total, plural, =0 {# jogos} one {# jogo} other {# jogos}} disputados, {left, plural, =0 {faltam #} one {falta #} other {faltam #}}."
+  },
+  "OgCards": {
+    "myWorldTitle": "Meu mundo",
+    "myWorldTagline": "Leve seu clube ao topo do futebol, temporada após temporada",
+    "oddsTitle": "Últimas probabilidades",
+    "oddsTagline": "Quem subiu e quem caiu após cada rodada, em cada liga",
+    "quizTitle": "Quiz diário de futebol",
+    "quizTagline": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada",
+    "pastWinnersTagline": "Campeão, vice e terceiro colocado de cada temporada"
   }
 }

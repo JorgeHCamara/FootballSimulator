@@ -55,6 +55,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
   "/[locale]/[league]/past-winners/page": ["history"],
+  // Its card (issue #180): drawn at build time, one per Past Winners page (the history files say which).
+  "/[locale]/[league]/past-winners/opengraph-image/route": ["history"],
   "/[locale]/[league]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/odds/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/odds/[round]/page": ["snapshots", "xg"],

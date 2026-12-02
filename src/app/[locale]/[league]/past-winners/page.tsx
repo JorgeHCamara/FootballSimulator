@@ -66,9 +66,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // No history yet (the cups): out of search results until it comes.
     ...(rows.length === 0 ? { robots: { index: false, follow: true } } : {}),
     alternates: alternates(locale, path),
-    // The league's own card (a nested page has none of its own).
-    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], images: [{ url: `/${locale}/${league.slug}/opengraph-image`, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: [`/${locale}/${league.slug}/opengraph-image`] },
+    // Its own card (opengraph-image.tsx beside this page, issue #180), added by Next with its cache-busting query.
+    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

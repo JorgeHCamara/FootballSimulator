@@ -1878,5 +1878,14 @@
       "aLeftContinental": "{left} of {total, plural, one {# game} other {# games}} {left, plural, one {is} other {are}} left; {played} {played, plural, one {has} other {have}} been played."
     },
     "gamesContinental": "{played} of {total, plural, one {# game} other {# games}} played, {left} left."
+  },
+  "OgCards": {
+    "myWorldTitle": "My World",
+    "myWorldTagline": "Take your club up the football pyramid, season after season",
+    "oddsTitle": "Latest odds",
+    "oddsTagline": "Who rose and who fell after each round, in every league",
+    "quizTitle": "Daily football quiz",
+    "quizTagline": "Six questions a day on past champions and this season's chances",
+    "pastWinnersTagline": "Every champion, runner-up and third place, season by season"
   }
 }
