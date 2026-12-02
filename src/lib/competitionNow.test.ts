@@ -6,7 +6,7 @@ import { COMPETITIONS } from "../config/competitions.ts";
 import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
-import { competitionGender, cupNow, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
+import { capitalize, competitionGender, cupNow, roundsCount, withArticle, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
 import type { OddsSnapshot } from "./snapshots.ts";
 
 const messages = (lang: string) => JSON.parse(readFileSync(new URL(`../../messages/${lang}.json`, import.meta.url), "utf8"));
@@ -79,7 +79,7 @@ describe("a league right now", () => {
       "Club 1's last 2 games: 2 wins, 0 draws, 0 losses.",
       "4 of 6 league games played, 2 left.",
       "Matchday 3: 2 games to play.",
-      "The biggest by the table: Club 1 v Club 4, Club 2 v Club 3.",
+      "Biggest games by league position: Club 1 v Club 4, Club 2 v Club 3.",
       "In the relegation places now (4th to 4th): Club 4.",
       "Title chances after Matchday 2 (10,000 simulated seasons): Club 1 62%, Club 2 30%.",
       "Most at risk of relegation: Club 4 40%, Club 2 5%.",
@@ -188,5 +188,33 @@ describe("related competitions, from the config", () => {
     const r = relatedCompetitions(getLeagueByCode("LIB")! as never, COMPETITIONS as never) as { country: unknown[]; feeders: { code: string }[] };
     assert.deepEqual(r.country, []);
     assert.ok(r.feeders.some((c) => c.code === "BSA"));
+  });
+});
+
+describe("a cup's model paragraph and the key games, as sentences", () => {
+  const model = (lang: "en" | "pt" | "es", rounds: string[], venue: string) => {
+    const tr = t(lang);
+    const names = rounds.map((r) => withArticle(r.toLowerCase(), lang));
+    const list = capitalize(new Intl.ListFormat(lang, { type: "conjunction" }).format(names));
+    return tr("modelCup", { competition: "Copa do Brasil", g: "f", rounds: 9, twoLegs: tr("modelTwoLegs", { rounds: list, count: roundsCount(rounds.map((r) => r.toLowerCase())) }), venue: tr("modelVenue", { venue }) });
+  };
+  it("Portuguese: the rounds, then which have two legs, then the final's ground, each a sentence", () => {
+    assert.equal(
+      model("pt", ["Quinta fase", "Oitavas de final", "Quartas de final", "Semifinais"], "Mané Garrincha"),
+      "O FootSimu joga o resto da Copa do Brasil fase a fase a partir do sorteio real. São 9 fases ao todo. A quinta fase, as oitavas de final, as quartas de final e as semifinais têm jogos de ida e volta. A final é no estádio Mané Garrincha. Os clubes são avaliados pelos resultados na sua própria liga, ajustados pela força dessa liga.",
+    );
+  });
+  it("Spanish and English: the same three sentences, one two-legged round said in the singular", () => {
+    assert.match(model("es", ["Eliminatoria previa", "Semifinales"], "La Cartuja"), / Son 9 rondas en total\. La eliminatoria previa y las semifinales se juegan a ida y vuelta\. La final es en el estadio La Cartuja\. /);
+    // One round, its verb agreeing with its name: plural (los octavos, the semi-finals), or singular (the final).
+    assert.match(model("es", ["Octavos de final"], "La Cartuja"), / Los octavos de final se juegan a ida y vuelta\./);
+    assert.match(model("en", ["Semi-finals"], "Wembley"), / There are 9 rounds in all\. The semi-finals are played over two legs\. The final is at Wembley\. /);
+    assert.match(model("pt", ["Final"], "Maracanã"), / A final tem jogos de ida e volta\./);
+  });
+  it("the key games line in every language", () => {
+    const now = { continental: false, played: 1, total: 2, next: { matchday: 2, games: 1, key: [{ homeId: 1, awayId: 2 }] } };
+    assert.ok(leagueNowLines(now, t(), f).includes("Biggest games by league position: Club 1 v Club 2."));
+    assert.ok(leagueNowLines(now, t("pt"), fmt("pt")).includes("Jogos de maior destaque pela classificação: Club 1 x Club 2."));
+    assert.ok(leagueNowLines(now, t("es"), fmt("es")).includes("Los partidos más destacados según la clasificación: Club 1 vs Club 2."));
   });
 });

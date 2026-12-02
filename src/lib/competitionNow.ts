@@ -232,3 +232,23 @@ export function relatedCompetitions<C extends Linkable>(competition: C, all: rea
   const feeders = competition.continental ? all.filter((c) => !c.continental && zoneKinds(c).some((k) => CONTINENTAL_BY_ZONE[k] === competition.code)) : [];
   return { country, continental, feeders };
 }
+
+/**
+ * A cup round's name with its article, to open a sentence's list ("the semi-finals", "as oitavas de final",
+ * "los octavos de final"): in Portuguese every round's name is feminine (fase, oitavas, quartas, semifinais,
+ * final), plural when it ends in -s; in Spanish octavos, cuartos and dieciseisavos are masculine, the others
+ * (ronda, eliminatoria, semifinales, final) feminine.
+ */
+export function withArticle(name: string, lang: "en" | "pt" | "es"): string {
+  const plural = pluralName(name);
+  if (lang === "pt") return `${plural ? "as" : "a"} ${name}`;
+  if (lang === "es") return `${/^(octavos|cuartos|dieciseisavos|treintaidosavos)/.test(name) ? "los" : plural ? "las" : "la"} ${name}`;
+  return `the ${name}`;
+}
+/** A round's name is plural when its first word is ("oitavas de final", "semifinales", "semi-finals"). */
+const pluralName = (name: string) => /s$/.test(name.split(" ")[0]!);
+
+/** The verb's number for a list of rounds ("are played", "têm", "se juegan"): plural for two or more, or one plural name. */
+export const roundsCount = (names: readonly string[]) => (names.length > 1 || (names[0] !== undefined && pluralName(names[0])) ? 2 : 1);
+
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
