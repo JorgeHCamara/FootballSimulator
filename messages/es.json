@@ -290,7 +290,7 @@
     "promotionPlayoff": "Playoff de ascenso",
     "relegationPlayoff": "Promoción de descenso",
     "relegation": "Descenso",
-    "playoffs": "Playoffs de la MLS Cup",
+    "playoffs": "Directo a la primera ronda",
     "playoffWildCard": "Comodín (wild card)",
     "knockoutRoundOf16": "Octavos de final",
     "knockoutPlayoff": "Playoff",
@@ -984,6 +984,16 @@
     "startFrom": "Empezar desde este pronóstico"
   },
   "Club": {
+    "trendTitle": "Las probabilidades de {club}, jornada a jornada",
+    "trendNote": "Tras cada jornada, de las {count} temporadas simuladas de los informes de probabilidades.",
+    "trendAria": "{chance}: {first} tras la {firstRound}, {last} tras la {lastRound}",
+    "trendLegend": "{kind, select, title {Título} playoffWin {{name}} continental {{zone}} promotion {Ascenso} playoffs {Playoffs} relegation {Descenso} other {Probabilidad}}",
+    "swingChance": "{kind, select, title {la probabilidad de título} playoffWin {la probabilidad de ganar la {name}} continental {la probabilidad de jugar la {zone}} promotion {la probabilidad de ascenso} playoffs {la probabilidad de playoffs} relegation {el riesgo de descenso} other {la probabilidad}}",
+    "swingGame": "Su mayor oscilación llegó tras la {round}: {result, select, win {la victoria por {score}} draw {el empate ({score})} other {la derrota por {score}}} {venue, select, home {en casa ante {opponent}} other {a domicilio ante {opponent}}} {direction, select, up {subió} other {bajó}} {chance} del {from} al {to}.",
+    "swingIdle": "Su mayor oscilación llegó tras la {round}, una jornada en la que no jugó: los demás resultados {direction, select, up {subieron} other {bajaron}} {chance} del {from} al {to}.",
+    "nextTitle": "Próximos partidos",
+    "nextPreview": "Previa del partido",
+    "moreIn": "Más en {country}",
     "h1": "{club} {season}: probabilidades de {topics}",
     "h1Plain": "{club} {season}: probabilidades de la temporada",
     "topic": {

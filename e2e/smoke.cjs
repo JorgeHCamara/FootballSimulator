@@ -40,7 +40,10 @@ async function windowGames(request, slug) {
     const html = await (await request.get(`${BASE_URL}${club}`)).text();
     for (const m of html.matchAll(new RegExp(`href="(/en/${slug}/match/[a-z0-9-]+)"`, "g"))) games.add(m[1]);
   }
-  return [...games].sort();
+  // Club pages also link their next three games, wherever they fall (issue #181): only those inside the window.
+  const day = 86_400_000;
+  const inWindow = (path) => Math.abs(Date.parse(`${path.slice(-10)}T12:00:00Z`) - Date.now()) <= 8 * day;
+  return [...games].filter(inWindow).sort();
 }
 
 /** E2E_ONLY="match pages" runs only the steps whose name contains it (for a quick rerun of one check). */
@@ -2250,6 +2253,19 @@ async function step(name, fn) {
       assert.ok(fixtures > 0);
       assert.equal(await p.locator('[data-testid="club-toughest"] li').count(), Math.min(3, fixtures));
       assert.equal(await p.locator('[data-testid="club-others"] li').count(), 19);
+      // The season so far (issue #181): its chances after each round, the round that moved its main chance most, its
+      // next three games (each to its preview and its opponent's page), and its country's other competitions.
+      const trend = p.getByTestId("club-trend");
+      assert.equal(await trend.locator("svg polyline").count(), await trend.locator(".trend-legend li").count());
+      assert.match(await trend.locator(".trend-legend").innerText(), /Title[\s\S]*\d+%/);
+      assert.match(await p.getByTestId("club-swing").innerText(), /^Their biggest swing came after Matchday \d+(: a \d+–\d+ (win|draw|defeat) (at home to|away at) .+|, a round they didn't play in: results elsewhere) (lifted|cut) their .+ from (\d+|<1)% to (\d+|<1)%\.$/);
+      const next = p.locator('[data-testid="club-next"] li');
+      assert.equal(await next.count(), 3);
+      for (const href of await next.locator("a.pv").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/match\/[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
+      for (const href of await next.locator("a:not(.pv)").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/team\/[a-z0-9-]+$/);
+      const more = await p.locator('[data-testid="club-more"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href")));
+      assert.match(await p.locator('[data-testid="club-more"] h2').innerText(), /^More in England$/);
+      for (const path of ["/en/premier-league/odds", "/en/fa-cup", "/en/efl-cup", "/en/champions-league"]) assert.ok(more.includes(path), `${path} in ${more.join(", ")}`);
       assert.equal(await p.getByTestId("club-simulate").getAttribute("href"), "/en/premier-league");
       // The card.
       const card = await p.request.get(`${BASE_URL}${href}/opengraph-image`);
@@ -2315,6 +2331,8 @@ async function step(name, fn) {
       const mls = p.getByTestId("club-playoff");
       assert.equal(await mls.getAttribute("data-kind"), "title");
       assert.match(await mls.innerText(), /Wins the MLS Cup[\s\S]*\d+%/);
+      // Its 1st–7th: straight into Round One (issue #181: "MLS Cup playoffs 0%" read as no play-off at all for a wild card).
+      assert.match(await p.locator('[data-testid="club-chances"] [data-zone="playoffs"]').innerText(), /^Direct to Round One/);
       assert.match(await p.getByTestId("club-subtitle").innerText(), /MLS Cup chances$/);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.

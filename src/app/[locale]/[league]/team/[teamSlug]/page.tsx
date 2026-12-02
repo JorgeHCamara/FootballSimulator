@@ -24,6 +24,10 @@ import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubTex
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
 import { clubPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
+import { biggestSwing, clubTrend, nextGames } from "../../../../../lib/clubTrend.ts";
+import { latestReportPath, readSnapshots, seasonReports } from "../../../../../lib/oddsReports.ts";
+import { relatedCompetitions } from "../../../../../lib/competitionNow.ts";
+import { COMPETITIONS, type CompetitionConfig } from "../../../../../config/competitions.ts";
 
 /**
  * As the league page: rebuilt when the league's results change, else every six hours at most (see its revalidate).
@@ -72,9 +76,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 const FORM: Record<FormResult, { icon: IconName; className: string }> = {
-  W: { icon: "check", className: "bg-pitch-600 text-white" },
-  D: { icon: "minus", className: "bg-zinc-400 text-white dark:bg-zinc-500" },
-  L: { icon: "x", className: "bg-red-500 text-white" },
+  W: { icon: "check", className: "form-w" },
+  D: { icon: "minus", className: "form-d" },
+  L: { icon: "x", className: "form-l" },
 };
 
 /** A card (`.panel` in globals.css: one short class, repeated on every club page). */
@@ -92,7 +96,14 @@ export default async function ClubPage({ params }: { params: Params }) {
   const loaded = await loadClub(slug, teamSlug);
   if (!loaded) notFound();
   const lang = langOf(locale);
-  const [t, tz, seo, chancesT] = await Promise.all([getTranslations("Club"), getTranslations("Zones"), getTranslations("Seo"), getTranslations("Chances")]);
+  const [t, tz, seo, chancesT, oddsT, countryT] = await Promise.all([
+    getTranslations("Club"),
+    getTranslations("Zones"),
+    getTranslations("Seo"),
+    getTranslations("Chances"),
+    getTranslations("Odds"),
+    getTranslations("Countries"),
+  ]);
   const { league, data, outlook, club, team, season } = loaded;
   const teams = new Map<TeamId, Team>(data.teams.map((x) => [x.id, x]));
   const pct = (share: number) => percent(share, lang);
@@ -148,6 +159,42 @@ export default async function ClubPage({ params }: { params: Params }) {
     : [];
   const others = data.teams.filter((x) => x.id !== team.id && outlook.clubs.has(x.id)).sort((a, b) => a.name.localeCompare(b.name, lang));
 
+  // The season so far (issue #181), from the odds snapshots the reports read: the club's headline chances after each
+  // round, and the round that moved its main chance most, with the game behind it. This season's only.
+  const reports = seasonReports(await readSnapshots(league.code, { quiet: true }), data.seasonKey);
+  const snapshots = reports?.seasonKey === data.seasonKey ? reports.snapshots : [];
+  const trend = clubTrend(snapshots, team.id, club.headline);
+  const swing = trend ? biggestSwing(trend, snapshots, team.id, data.fixtures) : undefined;
+  const roundName = (n: number) => oddsT("round", { n });
+  const chanceName = (line: { kind: string; zone: ZoneKind; name?: string }) => t("swingChance", { kind: line.kind, zone: tz(line.zone), name: line.name ?? "" });
+  const swingText = swing
+    ? swing.game
+      ? t("swingGame", {
+          round: roundName(swing.round),
+          result: swing.game.result,
+          score: `${swing.game.goalsFor}–${swing.game.goalsAgainst}`,
+          venue: swing.game.home ? "home" : "away",
+          opponent: teams.get(swing.game.opponentId)?.name ?? "",
+          direction: swing.to > swing.from ? "up" : "down",
+          chance: chanceName(swing.line),
+          from: pct(swing.from),
+          to: pct(swing.to),
+        })
+      : t("swingIdle", { round: roundName(swing.round), direction: swing.to > swing.from ? "up" : "down", chance: chanceName(swing.line), from: pct(swing.from), to: pct(swing.to) })
+    : undefined;
+  // The chart's frame: rounds along, 0–100% up (a small margin so a 0% or 100% line shows).
+  const TREND_W = 600;
+  const TREND_H = 160;
+  const trendRounds = trend ? [...new Set(trend.flatMap((l) => l.points.map((p) => p.round)))].sort((a, b) => a - b) : [];
+  const trendX = (round: number) => (trendRounds.length > 1 ? (trendRounds.indexOf(round) / (trendRounds.length - 1)) * TREND_W : 0);
+  const trendY = (chance: number) => 6 + (1 - chance) * (TREND_H - 12);
+  // The club's next three games, each to its preview (out of search, linked all the same) and its opponent's page.
+  const upcoming = nextGames(data.fixtures, team.id);
+  // Its country's other competitions on FootSimu and the continental ones its places lead to, and its league's latest report.
+  const related = relatedCompetitions(league as never, COMPETITIONS as never) as { country: CompetitionConfig[]; continental: CompetitionConfig[] };
+  const relatedLinks = [...related.country, ...related.continental];
+  const hasReport = snapshots.length > 1;
+
   const venue = (f: ClubFixture) => (
     <span
       className={f.home ? "venue-home" : "venue-away"}
@@ -167,7 +214,7 @@ export default async function ClubPage({ params }: { params: Params }) {
       </>
     );
     return other.page ? (
-      <IntentLink href={other.page} className="flex min-w-0 items-center gap-2 hover:underline">
+      <IntentLink href={other.page} className="opp-link">
         {name}
       </IntentLink>
     ) : (
@@ -216,7 +263,7 @@ export default async function ClubPage({ params }: { params: Params }) {
           {withPreview(f, dateFormat.format(new Date(f.fixture.utcDate)))} · {t("opponentPosition", { position: ordinal(f.opponentPosition, lang) })}
         </p>
       </div>
-      <span className="shrink-0 text-sm font-bold tabular-nums text-pitch-700 dark:text-pitch-300">{t("winChance", { pct: pct(f.win) })}</span>
+      <span className="win-pct">{t("winChance", { pct: pct(f.win) })}</span>
     </li>
   );
 
@@ -305,7 +352,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                 <span className="text-sm text-zinc-500">{t("formEmpty")}</span>
               ) : (
                 row.form.map((result, i) => (
-                  <span key={i} className={`inline-flex h-6 w-6 items-center justify-center rounded-md ${FORM[result].className}`} data-result={result}>
+                  <span key={i} className={FORM[result].className} data-result={result}>
                     <Icon name={FORM[result].icon} size={14} strokeWidth={3} title={t(`formResult.${result}`)} />
                   </span>
                 ))
@@ -333,7 +380,7 @@ export default async function ClubPage({ params }: { params: Params }) {
       </header>
 
       <section className="space-y-3" data-testid="club-chances">
-        <h2 className="text-xl font-bold tracking-tight">{t("chancesTitle")}</h2>
+        <h2 className="sec-h">{t("chancesTitle")}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {club.zones.map((zone) => (
             <div key={zone.kind} className={card} data-zone={zone.kind}>
@@ -341,7 +388,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                 <span className={`mt-px h-3 w-3 shrink-0 rounded-sm ${ZONE_STYLES[zone.kind].dot}`} />
                 <span className="text-xs font-semibold leading-tight">{tz(zone.kind)}</span>
               </div>
-              <p className="mt-2 text-2xl font-extrabold tabular-nums">{pct(zone.chance)}</p>
+              <p className="stat-n">{pct(zone.chance)}</p>
               {zone.ranges.length > 0 && <p className="text-xs text-zinc-500">{zone.ranges.map(([from, to]) => placeRange(from, to, lang)).join(", ")}</p>}
               <div className="chance-track">
                 <div className="h-full rounded-full" style={{ width: barWidth(zone.chance), background: zoneHex(zone.kind) }} />
@@ -355,7 +402,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                 <Icon name="trophy" size={14} className="mt-px shrink-0 text-zinc-500" />
                 <span className="leading-tight">{t(`playoff.${club.playoff.kind}`, { name: club.playoff.name ?? "" })}</span>
               </div>
-              <p className="mt-2 text-2xl font-extrabold tabular-nums">{pct(club.playoff.win)}</p>
+              <p className="stat-n">{pct(club.playoff.win)}</p>
               <p className="text-xs text-zinc-500">{t("playoff.final", { pct: pct(club.playoff.final) })}</p>
               {club.playoff.promoted !== undefined && (
                 <p className="text-xs text-zinc-500" data-testid="club-promoted">
@@ -383,7 +430,7 @@ export default async function ClubPage({ params }: { params: Params }) {
               <Icon name="chart-column" size={14} className="shrink-0 text-zinc-500" />
               <span className="leading-tight">{t("averagePoints")}</span>
             </div>
-            <p className="mt-2 text-2xl font-extrabold tabular-nums">{Math.round(club.averagePoints)}</p>
+            <p className="stat-n">{Math.round(club.averagePoints)}</p>
           </div>
         </div>
         <p className="text-xs text-zinc-500">{t("chancesNote", { count })}</p>
@@ -392,10 +439,7 @@ export default async function ClubPage({ params }: { params: Params }) {
           <ul className="flex flex-wrap gap-2" data-testid="club-chance-links">
             {chanceLinks.map((c) => (
               <li key={c.outcome}>
-                <IntentLink
-                  href={clubChancePath(team.page!, c.outcome)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
-                >
+                <IntentLink href={clubChancePath(team.page!, c.outcome)} className="chip-link">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: zoneHex(c.zone) }} />
                   {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
                   <Icon name="chevron-right" size={16} className="shrink-0 text-zinc-400" />
@@ -414,8 +458,56 @@ export default async function ClubPage({ params }: { params: Params }) {
         />
       </section>
 
+      {trend && (
+        <section className="space-y-3" data-testid="club-trend">
+          <h2 id="club-trend-h" className="sec-h">{t("trendTitle", { club: team.shortName })}</h2>
+          <div className={card}>
+            <svg
+              viewBox={`0 0 ${TREND_W} ${TREND_H}`}
+              preserveAspectRatio="none"
+              className="h-32 w-full sm:h-40"
+              role="img"
+              aria-labelledby="club-trend-h club-trend-legend"
+            >
+              {/* 0% and 100%: where the lines can go. */}
+              <path d={`M0 ${trendY(0)}H${TREND_W}M0 ${trendY(1)}H${TREND_W}`} className="trend-grid" vectorEffect="non-scaling-stroke" />
+              {trend.map((l) => (
+                <polyline
+                  key={l.zone}
+                  points={l.points.map((p) => `${Math.round(trendX(p.round))},${Math.round(trendY(p.chance))}`).join(" ")}
+                  fill="none"
+                  stroke={zoneHex(l.zone)}
+                  strokeWidth={2.5}
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+            <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
+              <span>{roundName(trendRounds[0]!)}</span>
+              <span>{roundName(trendRounds.at(-1)!)}</span>
+            </div>
+            <ul id="club-trend-legend" className="trend-legend">
+              {trend.map((l) => (
+                <li key={l.zone}>
+                  <i style={{ background: zoneHex(l.zone) }} />
+                  <b>{t("trendLegend", { kind: l.kind, zone: tz(l.zone), name: l.name ?? "" })}</b>
+                  {pct(l.points.at(-1)!.chance)}
+                </li>
+              ))}
+            </ul>
+            {swingText && (
+              <p className="mt-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-swing">
+                {swingText}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-zinc-500">{t("trendNote", { count })}</p>
+          </div>
+        </section>
+      )}
+
       <section className="space-y-3" data-testid="club-distribution">
-        <h2 className="text-xl font-bold tracking-tight">{t("distributionTitle")}</h2>
+        <h2 className="sec-h">{t("distributionTitle")}</h2>
         <div className={card}>
           <div className="flex h-36 items-end gap-px sm:gap-1" role="img" aria-label={t("distributionNote", { club: team.shortName })}>
             {club.distribution.map((share, i) => {
@@ -445,17 +537,46 @@ export default async function ClubPage({ params }: { params: Params }) {
       {/* A reserved ad placement, after the chances and finishing positions: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />
 
+      {upcoming.length > 0 && (
+        <section className="space-y-3" data-testid="club-next">
+          <h2 className="sec-h">{t("nextTitle")}</h2>
+          {/* Short classes (.next-list, src/app/globals.css): the club page stays within its budget. */}
+          <ul className={`${card} next-list`}>
+            {upcoming.map((f) => {
+              const home = f.homeId === team.id;
+              const other = teams.get(home ? f.awayId : f.homeId);
+              const slug = matchSlug(league, f, teams.get(f.homeId), teams.get(f.awayId));
+              return (
+                <li key={f.id}>
+                  <span className={home ? "venue-home" : "venue-away"} title={t(home ? "home" : "away")}>
+                    <span aria-hidden>{t(home ? "homeShort" : "awayShort")}</span>
+                    <span className="sr-only">{t(home ? "home" : "away")}</span>
+                  </span>
+                  <span className="text-zinc-500">{dateFormat.format(new Date(f.utcDate))}</span>
+                  {other && (other.page ? <IntentLink href={other.page}>{other.name}</IntentLink> : <b>{other.name}</b>)}
+                  {slug && (
+                    <IntentLink href={matchPath(league, slug)} className="pv">
+                      {t("nextPreview")}
+                    </IntentLink>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {club.fixtures.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="space-y-3" data-testid="club-toughest">
-            <h2 className="text-xl font-bold tracking-tight">{t("toughestTitle")}</h2>
+            <h2 className="sec-h">{t("toughestTitle")}</h2>
             <div className={card}>
               <p className="text-xs text-zinc-500">{t("toughestNote", { club: team.shortName })}</p>
               <ul className="mt-1 divide-y divide-zinc-200/70 dark:divide-zinc-800">{toughest.map(keyGame)}</ul>
             </div>
           </section>
           <section className="space-y-3" data-testid="club-must-win">
-            <h2 className="text-xl font-bold tracking-tight">{t("mustWinTitle")}</h2>
+            <h2 className="sec-h">{t("mustWinTitle")}</h2>
             <div className={card}>
               <p className="text-xs text-zinc-500">{t("mustWinNote", { club: team.shortName })}</p>
               {mustWin.length ? (
@@ -469,7 +590,7 @@ export default async function ClubPage({ params }: { params: Params }) {
       )}
 
       <section className="space-y-3" data-testid="club-fixtures">
-        <h2 className="text-xl font-bold tracking-tight">{t("fixturesTitle")}</h2>
+        <h2 className="sec-h">{t("fixturesTitle")}</h2>
         {club.fixtures.length === 0 ? (
           <p className="text-sm text-zinc-500">{t("fixturesEmpty")}</p>
         ) : (
@@ -490,7 +611,7 @@ export default async function ClubPage({ params }: { params: Params }) {
       </section>
 
       <section className="space-y-3" data-testid="club-others">
-        <h2 className="text-xl font-bold tracking-tight">{t("otherClubs", { league: league.name })}</h2>
+        <h2 className="sec-h">{t("otherClubs", { league: league.name })}</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {others.map((other) => (
             <li key={other.id}>
@@ -505,6 +626,24 @@ export default async function ClubPage({ params }: { params: Params }) {
           ))}
         </ul>
       </section>
+
+      {(relatedLinks.length > 0 || hasReport) && (
+        <section className="space-y-3" data-testid="club-more">
+          <h2 className="sec-h">{t("moreIn", { country: countryT.has(league.country as never) ? countryT(league.country as never) : league.country })}</h2>
+          <ul className="now-links">
+            {hasReport && (
+              <li>
+                <IntentLink href={latestReportPath(league)}>{chancesT("latestReport")}</IntentLink>
+              </li>
+            )}
+            {relatedLinks.map((c) => (
+              <li key={c.code}>
+                <IntentLink href={`/${c.slug}`}>{c.name}</IntentLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
   return <ClientMessages scope={SHARE_MENU_SCOPE}>{page}</ClientMessages>;

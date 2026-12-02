@@ -1414,3 +1414,70 @@ html[data-world-playing] .world-hero .world-hero-extra {
     background: var(--color-zinc-900);
   }
 }
+
+/*
+ * The club page's season-so-far blocks (src/app/[locale]/[league]/team/[teamSlug]/page.tsx, issue #181), and two of
+ * its repeated pieces: short classes, the same look as the utilities they stand for, so the page stays within its
+ * size budget (e2e/budget.cjs).
+ */
+@layer components {
+  .trend-grid {
+    @apply fill-none stroke-zinc-200 dark:stroke-zinc-700;
+  }
+  .trend-legend {
+    @apply mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-500;
+  }
+  .trend-legend > li {
+    @apply flex items-center gap-1.5;
+  }
+  .trend-legend i {
+    @apply h-2.5 w-2.5 shrink-0 rounded-sm;
+  }
+  .trend-legend b {
+    @apply font-semibold text-zinc-900 dark:text-zinc-100;
+  }
+  .next-list {
+    @apply divide-y divide-zinc-200/70 py-1 text-sm dark:divide-zinc-800;
+  }
+  .next-list > li {
+    @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2;
+  }
+  .next-list a,
+  .next-list b {
+    @apply font-semibold hover:underline;
+  }
+  .next-list a.pv {
+    @apply ml-auto text-xs text-pitch-700 dark:text-pitch-100;
+  }
+  .chip-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30;
+  }
+  .win-pct {
+    @apply shrink-0 text-sm font-bold tabular-nums text-pitch-700;
+  }
+}
+@layer components {
+  .sec-h {
+    @apply text-xl font-bold tracking-tight;
+  }
+  .stat-n {
+    @apply mt-2 text-2xl font-extrabold tabular-nums;
+  }
+  .form-w,
+  .form-d,
+  .form-l {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-md text-white;
+  }
+  .form-w {
+    @apply bg-pitch-600;
+  }
+  .form-d {
+    @apply bg-zinc-400 dark:bg-zinc-500;
+  }
+  .form-l {
+    @apply bg-red-500;
+  }
+  .opp-link {
+    @apply flex min-w-0 items-center gap-2 hover:underline;
+  }
+}
