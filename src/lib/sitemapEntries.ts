@@ -88,8 +88,8 @@ async function leagueEntries(league: LeagueConfig, now: number): Promise<Metadat
   };
   return [
     ...clubs.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.7 })),
-    // Chance pages: a league's ("/premier-league/chances/title"); a club's are out of search (src/lib/indexPolicy.ts).
-    ...chances.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: path.includes("/team/") ? 0.6 : 0.8 })),
+    // Chance pages: a club's, were they in search (src/lib/indexPolicy.ts); a league's races are on its page (#chances).
+    ...chances.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.6 })),
     ...matches.flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.6 })),
     ...reports.latest.map((r) => r.path).flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.9 })),
     ...reports.rounds.map((r) => r.path).flatMap((path) => entries(path, dates, { changeFrequency: "daily", priority: 0.5 })),

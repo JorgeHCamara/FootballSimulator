@@ -29,7 +29,8 @@ import { Icon } from "../../../components/Icon.tsx";
 import { hasClubPages } from "../../../lib/clubs.ts";
 import { pageClock } from "../../../lib/sharedOutlook.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../lib/oddsReports.ts";
-import { leagueChancePath, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
+import { chanceAnchor, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
+import { chanceRacesSlot } from "../../../components/ChanceRaces.tsx";
 import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
 import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
@@ -221,9 +222,13 @@ export default async function LeaguePage({ params }: { params: Params }) {
       : undefined;
   const nowCup = loaded.kind === "cup" ? cupNow(loaded.config, loaded.data.real) : undefined;
   const nowTeams = loaded.data.teams;
+  // Every club's title, promotion, play-off and relegation chances (the league's chance pages until issue #171), in
+  // the simulator's Chances view, with the questions they answer added to the FAQ.
+  const chanceRaces = loaded.kind === "league" && hasClubPages(loaded.config) ? await chanceRacesSlot({ slug: loaded.config.slug, locale: locale as SiteLocale }) : null;
   // The FAQ: the competition's own questions, then those the section's data answers (the same on the page and in its structured data).
   const faq = [
     ...(faqT.raw(faqPath) as FaqItem[]).map((item) => ({ q: fill(item.q, faqValues), a: fill(item.a, faqValues) })),
+    ...(chanceRaces?.faq ?? []),
     ...(await competitionNowFaq({ ...(nowLeague ? { league: nowLeague } : {}), ...(nowCup ? { cup: nowCup } : {}) }, nowTeams, { competition: config.name, season: pageSeason(data) }, lang)),
   ];
   const pageUrl = `${SITE_URL}/${locale}/${config.slug}`;
@@ -368,17 +373,18 @@ export default async function LeaguePage({ params }: { params: Params }) {
           </IntentLink>
         )}
         {chanceLinks.length > 0 && (
-          // Every club's title, promotion, play-off and relegation chances, each on its own page.
+          // Every club's title, promotion, play-off and relegation chances: each race in the Chances view (a plain
+          // anchor, so the simulator hears the hash change and opens the view).
           <ul className="flex gap-2 whitespace-nowrap sm:flex-wrap" data-testid="league-chances">
             {chanceLinks.map((c) => (
               <li key={c.outcome}>
-                <IntentLink
-                  href={leagueChancePath(config, c.outcome)}
+                <a
+                  href={`#${chanceAnchor(c.outcome)}`}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
                 >
                   <Icon name="chart-column" size={16} className="shrink-0 text-zinc-500" />
                   {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
-                </IntentLink>
+                </a>
               </li>
             ))}
           </ul>
@@ -423,11 +429,14 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(loaded.data.fallbackOrder ? { fallbackOrder: loaded.data.fallbackOrder } : {})}
             {...(pastWinners ? { pastWinners } : {})}
             {...(projected ? { projected } : {})}
+            {...(chanceRaces ? { chances: chanceRaces.node } : {})}
           />
         )}
       </ClientMessages>
 
       {loaded.kind === "league" && tournamentSwitch && hasClubPages(loaded.config) && <ProjectedSection league={loaded.config} data={loaded.data} locale={locale as SiteLocale} />}
+      {/* The tournaments' switch has no Chances view of the site's own: the races below it, as the projected table. */}
+      {tournamentSwitch && chanceRaces?.node}
 
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />

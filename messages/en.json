@@ -1324,6 +1324,7 @@
       "relegation": "Relegation chance"
     },
     "chip": "{Topic} chances",
+    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these."},
     "columns": {
       "club": "Club",
       "position": "Pos.",

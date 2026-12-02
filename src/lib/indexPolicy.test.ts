@@ -81,35 +81,30 @@ describe("a club's chance pages: out of search", () => {
   });
 });
 
-describe("odds reports: the latest at /odds, the two rounds before it indexable, older ones out of search", () => {
+describe("odds reports: only the latest is indexable (at /odds), every older one out of search", () => {
   const at12 = (round: number, first = false) => reportIndexing({ round, latestRound: 12, first });
 
-  it("keeps two past rounds", () => assert.equal(ODDS_ARCHIVE_INDEXED_ROUNDS, 2));
+  it("keeps no past rounds", () => assert.equal(ODDS_ARCHIVE_INDEXED_ROUNDS, 0));
 
-  it("a league at round 12: 10 and 11 indexable, 2 to 9 not, 12 the /odds page's twin", () => {
+  it("a league at round 12: 12 is the /odds page's twin, every earlier round noindex", () => {
     assert.equal(at12(12), "latest");
-    assert.equal(at12(11), "indexed");
-    assert.equal(at12(10), "indexed");
-    for (let round = 2; round <= 9; round++) assert.equal(at12(round), "noindex", `round ${round}`);
-    // The season's first report: noindex, even inside the window.
+    for (let round = 2; round <= 11; round++) assert.equal(at12(round), "noindex", `round ${round}`);
     assert.equal(at12(1, true), "noindex");
-    assert.equal(at12(11, true), "noindex");
     // A round past the latest (another season's numbering): out.
     assert.equal(at12(13), "noindex");
   });
 
-  it("the sitemap lists only the indexable rounds (not the latest: /odds is listed instead)", () => {
-    assert.deepEqual(sitemapReportRounds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), [10, 11]);
-    // Rounds without a report in between: by round number.
-    assert.deepEqual(sitemapReportRounds([1, 5, 9, 11, 12]), [11]);
+  it("moves with the data: when round 13 is published, 12 leaves the index and 13 is the latest", () => {
+    assert.equal(reportIndexing({ round: 13, latestRound: 13, first: false }), "latest");
+    assert.equal(reportIndexing({ round: 12, latestRound: 13, first: false }), "noindex");
   });
 
-  it("a league with one or two reports: nothing but /odds (the first report has no changes)", () => {
+  it("the sitemap lists no round reports (the latest is listed as /odds instead)", () => {
+    assert.deepEqual(sitemapReportRounds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), []);
+    assert.deepEqual(sitemapReportRounds([1, 5, 9, 11, 12]), []);
     assert.deepEqual(sitemapReportRounds([]), []);
     assert.deepEqual(sitemapReportRounds([3]), []);
     assert.equal(reportIndexing({ round: 3, latestRound: 3, first: true }), "latest");
-    assert.deepEqual(sitemapReportRounds([3, 4]), []);
-    assert.deepEqual(sitemapReportRounds([3, 4, 5]), [4]);
   });
 
   it("the latest round's page points its canonical and hreflang at /odds, in every language", () => {

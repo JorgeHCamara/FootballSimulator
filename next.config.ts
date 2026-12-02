@@ -4,6 +4,17 @@ import { tracingExcludes, tracingIncludes } from "./src/config/fileTracing.ts";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/**
+ * A league's chance pages (/{league}/chances/{outcome}) were folded into the league page's Chances view
+ * (issue #171): their old addresses go there for good (308), in the same language, at the edge (no function).
+ * The outcome's race has its own anchor there (src/lib/chancePages.ts: leagueChancePath).
+ */
+const LEGACY_CHANCE_REDIRECT = {
+  source: "/:locale(en|pt|es)/:league/chances/:outcome(title|promotion|playoffs|relegation)",
+  destination: "/:locale/:league#chances-:outcome",
+  permanent: true,
+};
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Leaves room for the football-data.org rate-limit wait (up to ~65s, twice)
@@ -17,11 +28,14 @@ const nextConfig: NextConfig = {
   // One address per card: the pages' twitter:image is their opengraph-image (the twitter-image files are gone), so a
   // card is drawn and kept once, not twice. Old links to a twitter-image are sent to it at the edge (no function).
   async redirects() {
-    return ["team/:teamSlug", "match/:matchSlug", "share/:code", "odds", "odds/:round"].map((page) => ({
-      source: `/:locale/:league/${page}/twitter-image`,
-      destination: `/:locale/:league/${page}/opengraph-image`,
-      permanent: true,
-    }));
+    return [
+      ...["team/:teamSlug", "match/:matchSlug", "share/:code", "odds", "odds/:round"].map((page) => ({
+        source: `/:locale/:league/${page}/twitter-image`,
+        destination: `/:locale/:league/${page}/opengraph-image`,
+        permanent: true,
+      })),
+      LEGACY_CHANCE_REDIRECT,
+    ];
   },
   experimental: {
     // Generate all pages in one worker so each league is fetched once per build
