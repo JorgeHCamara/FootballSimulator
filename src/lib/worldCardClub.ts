@@ -1,4 +1,5 @@
 import { WORLD_CLUBS } from "../data/worldClubs.ts";
+import { sampleTeams } from "./sampleTeams.ts";
 import { decodeWorldResult, type WorldResult } from "./worldCard.ts";
 import { COUNTRY_LEAGUES, divisionConfig, divisionCountry, type DivisionCode } from "./worldCountries.ts";
 
@@ -13,10 +14,9 @@ import { COUNTRY_LEAGUES, divisionConfig, divisionCountry, type DivisionCode } f
 export async function worldClubName(code: DivisionCode, clubId: number): Promise<string | undefined> {
   const country = divisionCountry(code);
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") {
-    const { sampleLeague } = await import("./sampleLeague.ts");
     // Sample clubs are numbered within each league: the card's own division first.
     for (const division of [code, ...COUNTRY_LEAGUES[country].filter((c) => c !== code)]) {
-      const team = sampleLeague(divisionConfig(division)).teams.find((t) => t.id === clubId);
+      const team = sampleTeams(divisionConfig(division)).find((t) => t.id === clubId);
       if (team) return team.name;
     }
     return undefined;
