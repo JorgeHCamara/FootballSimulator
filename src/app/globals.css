@@ -1318,3 +1318,16 @@ html[data-world-playing] .world-hero .world-hero-extra {
     transition: none;
   }
 }
+
+/* "{Competition} right now" (src/components/CompetitionNow.tsx): its lines, and the related competitions as chips. */
+@layer components {
+  .now-lines {
+    @apply list-disc space-y-1 pl-5 text-sm leading-relaxed text-zinc-700 marker:text-pitch-600 dark:text-zinc-300;
+  }
+  .now-links {
+    @apply flex flex-wrap gap-2 text-sm font-semibold;
+  }
+  .now-links a {
+    @apply inline-flex min-h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 hover:border-pitch-500 dark:border-zinc-700 dark:bg-zinc-900;
+  }
+}

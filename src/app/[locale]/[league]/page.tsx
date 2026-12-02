@@ -31,6 +31,8 @@ import { pageClock } from "../../../lib/sharedOutlook.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../lib/oddsReports.ts";
 import { leagueChancePath, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
 import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
+import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
+import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
 
 /**
  * Rebuilt when the league's results change, else every six hours at most:
@@ -204,7 +206,26 @@ export default async function LeaguePage({ params }: { params: Params }) {
   const faqValues = loaded.kind === "cup" ? { ...values, ratingNote: cupT(`ratingNote.${loaded.config.code}`) } : values;
   // Group-stage formats differ per competition (Libertadores, Sudamericana).
   const faqPath = wording === "continentalGroups" ? `${faqKey}.${config.code}` : faqKey;
-  const faq = (faqT.raw(faqPath) as FaqItem[]).map((item) => ({ q: fill(item.q, faqValues), a: fill(item.a, faqValues) }));
+  // "{Competition} right now" (src/lib/competitionNow.ts): only from the data this page has already loaded.
+  const lang = locale as SiteLocale;
+  const nowLeague =
+    loaded.kind === "league"
+      ? leagueNow({
+          league: loaded.config,
+          teams: loaded.data.teams,
+          fixtures: loaded.data.fixtures,
+          ...(loaded.data.groups ? { groups: loaded.data.groups } : {}),
+          ...(loaded.data.deductions ? { deductions: loaded.data.deductions } : {}),
+          ...(latestSnapshot ? { snapshot: latestSnapshot } : {}),
+        })
+      : undefined;
+  const nowCup = loaded.kind === "cup" ? cupNow(loaded.config, loaded.data.real) : undefined;
+  const nowTeams = loaded.data.teams;
+  // The FAQ: the competition's own questions, then those the section's data answers (the same on the page and in its structured data).
+  const faq = [
+    ...(faqT.raw(faqPath) as FaqItem[]).map((item) => ({ q: fill(item.q, faqValues), a: fill(item.a, faqValues) })),
+    ...(await competitionNowFaq({ ...(nowLeague ? { league: nowLeague } : {}), ...(nowCup ? { cup: nowCup } : {}) }, nowTeams, { competition: config.name, season: pageSeason(data) }, lang)),
+  ];
   const pageUrl = `${SITE_URL}/${locale}/${config.slug}`;
   const intro =
     wording === "cupBracket"
@@ -410,6 +431,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
 
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />
+
+      <CompetitionNow competition={config} {...(nowLeague ? { league: nowLeague } : {})} {...(nowCup ? { cup: nowCup } : {})} teams={nowTeams} lang={lang} />
 
       {loaded.kind === "league" && <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} />}
 

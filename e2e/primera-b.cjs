@@ -163,7 +163,11 @@ const thirdParty = (hosts) => [...new Set(hosts)].filter((h) => /espn|wiki|twimg
       await openContinent(menu, "South America");
       assert.ok((await menu.locator("#menu-co a").allInnerTexts()).map((x) => x.trim()).includes("Primera B"));
       const sitemap = await fullSitemap(BASE_URL);
-      for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`, `/es/${LEAGUE}/team/envigado`]) assert.match(sitemap, new RegExp(path.replace(/\//g, "\\/")));
+      for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`]) assert.match(sitemap, new RegExp(`${path.replace(/\//g, "\\/")}<`));
+      // Its club pages load but are out of search (only the home leagues' are indexable: src/lib/indexPolicy.ts).
+      assert.ok(!sitemap.includes(`/es/${LEAGUE}/team/envigado<`), "club page not in the sitemap");
+      await page.goto(`${BASE_URL}/es/${LEAGUE}/team/envigado`);
+      assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /^noindex,\s*follow$/);
       await page.goto(`${BASE_URL}/en/${LEAGUE}`);
       const facts = await page.getByTestId("league-facts").innerText();
       assert.match(facts, /the top 8 go into two groups \(Group A, Group B\): the top 2 head one each and the others are drawn/);

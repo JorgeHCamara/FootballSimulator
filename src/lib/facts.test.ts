@@ -129,14 +129,17 @@ describe("the sitemap", () => {
     }
   });
 
-  it("lists every club page of every domestic league, in every language, with its alternates", async () => {
+  it("lists every club page of the home leagues (and no other league's: src/lib/indexPolicy.ts), in every language, with its alternates", async () => {
     const entries = await sitemap();
     const clubs = entries.filter((e) => e.url.includes("/team/") && !e.url.includes("/chances/"));
-    for (const code of ["PL", "BSA", "MLS", "ARG", "GSL"]) {
+    for (const code of ["PL", "BSA", "MLS"]) {
       const l = league(code);
       const own = clubs.filter((e) => e.url.includes(`/en/${l.slug}/team/`));
       assert.equal(own.length, l.teams, code);
     }
+    for (const code of ["ARG", "GSL", "COL", "BSB"]) assert.equal(clubs.filter((e) => e.url.includes(`/${league(code).slug}/team/`)).length, 0, `${code}: noindex, not listed`);
+    // Under the 1,500 addresses aimed at, every kind of page and language together.
+    assert.ok(entries.length <= 1500, `${entries.length} addresses`);
     assert.ok(!clubs.some((e) => e.url.includes("/champions-league/")), "no club pages for continental competitions");
     for (const locale of ["pt", "es"]) assert.equal(clubs.filter((e) => e.url.includes(`/${locale}/`)).length, clubs.length / 3);
     const first = clubs[0]!;
@@ -163,63 +166,11 @@ describe("the sitemap", () => {
     assert.equal(new Set(urls).size, urls.length, "no duplicates");
   });
 
-  it("lists every league game from the past 6 days to the next 7, in every language", async () => {
-    const entries = await sitemap();
-    const games = entries.filter((e) => e.url.includes("/match/"));
-    assert.ok(games.length > 0);
+  it("lists no match page (out of search for now: MATCH_PAGES_INDEXED), whenever it is made; the other kinds stay", async () => {
     const day = 86_400_000;
-    for (const e of games) {
-      const date = Date.parse(`${e.url.slice(-10)}T12:00:00Z`);
-      // The address has the local day: up to a day either side of the window in UTC.
-      assert.ok(date >= Date.now() - 7 * day && date <= Date.now() + 8 * day, e.url);
-      assert.match(e.url, /\/(en|pt|es)\/[a-z0-9-]+\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
-    }
-    for (const locale of ["pt", "es"]) assert.equal(games.filter((e) => e.url.includes(`/${locale}/`)).length, games.length / 3);
-    assert.ok(!games.some((e) => e.url.includes("/champions-league/")));
-    assert.deepEqual(games.filter((e) => matchOutsideWindow(e.url)).map((e) => e.url), []);
-  });
-
-  it("works the window out from the moment it's made, not the build's: a sitemap made days later moves with it", async () => {
-    const day = 86_400_000;
-    for (const shift of [-12, 9, 20]) {
-      const now = Date.now() + shift * day;
-      const games = (await sitemap(now)).filter((e) => e.url.includes("/match/"));
-      assert.ok(games.length > 0, `games ${shift} days on`);
-      assert.deepEqual(games.filter((e) => matchOutsideWindow(e.url, now)).map((e) => e.url), [], `${shift} days on`);
-    }
-  });
-
-  it("leaves a game out a day before its page turns noindex, so a piece served a day old lists none", async () => {
-    const day = 86_400_000;
-    const now = Date.now();
-    assert.equal(SITEMAP_PAST_DAYS, 6);
-    const games = (await sitemap(now)).filter((e) => e.url.includes("/match/"));
-    const oldest = games.map((e) => Date.parse(`${e.url.slice(-10)}T12:00:00Z`)).sort((a, b) => a - b)[0]!;
-    // The address has the local day: a day's leeway.
-    assert.ok(oldest >= now - (SITEMAP_PAST_DAYS + 1) * day, new Date(oldest).toISOString());
-    for (const e of games) assert.ok(!matchOutsideWindow(e.url, now + day), `${e.url}, a day later`);
-  });
-
-  it("lists only indexable match pages: none would say noindex now, or when the piece is SITEMAP_MAX_AGE_DAYS old", async () => {
-    const day = 86_400_000;
-    // Each match page's kick-off, by its address in every language.
-    const kickoffs = new Map<string, string>();
-    for (const l of LEAGUES.filter(hasClubPages)) {
-      for (const m of leagueMatches(l, await getLeagueData(l))) for (const locale of ["en", "pt", "es"]) kickoffs.set(`https://footsimu.com/${locale}${m.path}`, m.fixture.utcDate);
-    }
-    for (const shift of [0, -5, 4]) {
-      const now = Date.now() + shift * day;
-      const entries = await sitemap(now);
-      const games = entries.filter((e) => e.url.includes("/match/"));
-      assert.ok(games.length > 0, `games ${shift} days on`);
-      for (const locale of ["en", "pt", "es"]) assert.ok(games.some((e) => e.url.includes(`/${locale}/`)), `${locale}, ${shift} days on`);
-      for (const e of games) {
-        const kickoff = kickoffs.get(e.url);
-        assert.ok(kickoff, `${e.url} is a league game`);
-        assert.ok(inIndexWindow(kickoff, now), `${e.url} (${kickoff}) indexable when listed, ${shift} days on`);
-        assert.ok(inIndexWindow(kickoff, now + SITEMAP_MAX_AGE_DAYS * day), `${e.url} (${kickoff}) still indexable when the piece is ${SITEMAP_MAX_AGE_DAYS} day old`);
-      }
-      // The other kinds are listed as before: clubs, chances, the hubs, the site's pages.
+    for (const shift of [0, -5, 4, 9]) {
+      const entries = await sitemap(Date.now() + shift * day);
+      assert.deepEqual(entries.filter((e) => e.url.includes("/match/")).map((e) => e.url), [], `${shift} days on`);
       for (const kind of ["/team/", "/chances/", "/odds"]) assert.ok(entries.some((e) => e.url.includes(kind)), `${kind}, ${shift} days on`);
     }
   });
@@ -231,8 +182,9 @@ describe("the sitemap", () => {
     const now = Date.now();
     const seen = new Map<string, string>();
     for (const id of ids) {
-      const entries = (await sitemapEntries(id, now))!;
-      assert.ok(entries.length > 0, id);
+      const entries = await sitemapEntries(id, now);
+      // A league's piece can be empty now (no indexable club pages, no reports or chance pages yet).
+      assert.ok(entries, id);
       for (const e of entries) {
         assert.ok(!seen.has(e.url), `${e.url} in ${seen.get(e.url)} and ${id}`);
         seen.set(e.url, id);

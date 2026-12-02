@@ -8,9 +8,9 @@ export function Faq({ title, items }: { title: string; items: FaqItem[] }) {
         {title}
       </h2>
       <div className="divide-y divide-slate-200 rounded-[14px] border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-        {items.map((item) => (
+        {items.map((item, i) => (
           // Short classes (src/app/globals.css: .faq-*): an FAQ's every question repeats them, in the HTML and the RSC.
-          <details key={item.q} className="group faq-item">
+          <details key={i} className="group faq-item">
             <summary className="faq-q">
               <h3 className="text-base">{item.q}</h3>
               <Icon name="plus" size={18} className="faq-icon" />

@@ -169,7 +169,11 @@ function watchRequests(page) {
       await openContinent(menu, "South America");
       assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
       const sitemap = await fullSitemap(BASE_URL);
-      for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`, `/pt/${LEAGUE}/team/santa-cruz`]) assert.match(sitemap, new RegExp(path.replace(/\//g, "\\/")));
+      for (const path of [`/en/${LEAGUE}`, `/pt/${LEAGUE}`, `/es/${LEAGUE}`]) assert.match(sitemap, new RegExp(`${path.replace(/\//g, "\\/")}<`));
+      // Its club pages load but are out of search (only the home leagues' are indexable: src/lib/indexPolicy.ts).
+      assert.ok(!sitemap.includes(`/pt/${LEAGUE}/team/santa-cruz<`), "club page not in the sitemap");
+      await page.goto(`${BASE_URL}/pt/${LEAGUE}/team/santa-cruz`);
+      assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /^noindex,\s*follow$/);
       await page.goto(`${BASE_URL}/en/${LEAGUE}`);
       assert.match(await page.getByTestId("league-facts").innerText(), /top 8 go into two groups \(1st, 4th, 5th, 8th: Group A; 2nd, 3rd, 6th, 7th: Group B\)/);
       await page.close();

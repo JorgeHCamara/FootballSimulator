@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SETTLED_MATCH_DAYS } from "./costChoices.ts";
-import { CLUB_CHANCE_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow, ODDS_ARCHIVE_INDEXED_ROUNDS, reportIndexing, sitemapReportRounds } from "./indexPolicy.ts";
+import { CLUB_CHANCE_PAGES_INDEXED, clubPagesIndexed, INDEXED_CLUB_LEAGUES, matchPageIndexed, MATCH_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow, ODDS_ARCHIVE_INDEXED_ROUNDS, reportIndexing, sitemapReportRounds } from "./indexPolicy.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { latestReportPath, reportPath } from "./oddsReports.ts";
 import { alternates } from "./site.ts";
@@ -120,5 +120,25 @@ describe("odds reports: the latest at /odds, the two rounds before it indexable,
       assert.deepEqual(Object.values(links.languages).sort(), ["/en/premier-league/odds", "/en/premier-league/odds", "/es/premier-league/odds", "/pt/premier-league/odds"]);
       assert.equal(alternates(locale, reportPath(pl, 11)).canonical, `/${locale}/premier-league/odds/matchday-11`);
     }
+  });
+});
+
+describe("index trimming (Dec 2026): no match pages, the home leagues' club pages only", () => {
+  it("match pages: none indexable, even a game kicking off now", () => {
+    assert.equal(MATCH_PAGES_INDEXED, false);
+    const now = Date.parse("2026-12-02T12:00:00Z");
+    for (const offset of [-3, 0, 3]) assert.equal(matchPageIndexed(new Date(now + offset * 86_400_000).toISOString(), now), false);
+  });
+
+  it("club pages: the home leagues' clubs indexable, every other league's not", () => {
+    assert.deepEqual([...INDEXED_CLUB_LEAGUES], ["PL", "ELC", "PD", "BL1", "SA", "FL1", "PPL", "BSA", "MLS"]);
+    for (const code of INDEXED_CLUB_LEAGUES) assert.equal(clubPagesIndexed(code), true, code);
+    for (const code of ["COL", "ECU", "ARG", "BSB", "EL1", "SB", "DED"]) assert.equal(clubPagesIndexed(code), false, code);
+  });
+
+  it("the indexable club pages stay well under 1,500 addresses in three languages", async () => {
+    const { getLeagueByCode } = await import("../config/leagues.ts");
+    const clubs = INDEXED_CLUB_LEAGUES.reduce((n, code) => n + getLeagueByCode(code as never)!.teams, 0);
+    assert.ok(clubs * 3 < 700, `${clubs} clubs`);
   });
 });
