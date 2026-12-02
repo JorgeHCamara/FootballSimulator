@@ -6,6 +6,7 @@ import { zoneHex } from "../components/zones.ts";
 import type { LeagueConfig, ZoneKind } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
 import { CARD_CACHE_HEADERS, ownCrestOrigins, type CardCache } from "./cardCache.ts";
+import { interFonts } from "./cardFonts.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 import { cardRows, legendKinds, type ScenarioOutcome } from "./scenario.ts";
 
@@ -13,19 +14,6 @@ const PITCH_700 = "#166534";
 
 const PITCH_900 = "#0b3b20";
 
-/** Inter, bundled (src/assets/fonts, SIL Open Font License): next/og needs the font files themselves. */
-let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 700 | 800; style: "normal" }[]> | null = null;
-export function interFonts() {
-  fonts ??= Promise.all(
-    ([400, 600, 700, 800] as const).map(async (weight) => ({
-      name: "Inter",
-      data: await readFile(join(process.cwd(), `src/assets/fonts/Inter-${weight}.woff`)),
-      weight,
-      style: "normal" as const,
-    })),
-  );
-  return fonts;
-}
 
 /** The card's text, already translated for the link's language. */
 export interface ShareCardText {

@@ -3449,6 +3449,41 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-left-card").count(), 0);
       assert.equal(Number(await world.getAttribute("data-year")), year + 1);
       assert.ok((await p.getByTestId("world-review-headline").innerText()).includes(name));
+      // The season as a result card to share (issue #180): its link holds the result; the card and its page come from it alone.
+      const resultShare = p.getByTestId("world-result-share");
+      await resultShare.locator('[data-testid="share-button"]:visible').click();
+      const cardImage = await resultShare.getByTestId("share-download").getAttribute("href");
+      assert.match(cardImage, /^\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image$/);
+      const cardPage = cardImage.replace(/\/opengraph-image$/, "");
+      const png = await p.request.get(`${BASE_URL}${cardImage}`);
+      assert.equal(png.status(), 200);
+      assert.equal(png.headers()["content-type"], "image/png");
+      assert.match(png.headers()["cache-control"], /s-maxage=31536000/, "a card that can't change: kept a year");
+      const shared = await browser.newPage();
+      await shared.goto(`${BASE_URL}${cardPage}`);
+      assert.equal((await shared.getByTestId("world-card-headline").innerText()).trim(), (await p.getByTestId("world-review-headline").innerText()).trim());
+      assert.equal(await shared.locator('meta[name="robots"]').getAttribute("content"), "noindex, follow");
+      assert.match(await shared.locator('meta[property="og:image"]').getAttribute("content"), /\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image/);
+      assert.match(await shared.locator('meta[name="twitter:image"]').getAttribute("content"), /\/opengraph-image/);
+      assert.equal(await shared.getByTestId("world-card-cta").getAttribute("href"), "/en/my-world");
+      await shared.close();
+      // Only a real club, by its id (PR #196's review): a link naming a club (the first links, or a made-up one) or
+      // with an id that isn't a club is a 404, nothing drawn and nothing kept a year.
+      const minted = (payload) => Buffer.from(JSON.stringify(payload)).toString("base64url");
+      const fakes = [
+        "bogus",
+        minted([1, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, 99999998, "PL", 1, "C", 2031, ["FAC"]]),
+      ];
+      for (const code of fakes) {
+        for (const path of [`/en/my-world/card/${code}`, `/en/my-world/card/${code}/opengraph-image`, `/xx/my-world/card/${code}/opengraph-image`]) {
+          const res = await p.request.get(`${BASE_URL}${path}`);
+          assert.equal(res.status(), 404, path);
+          assert.doesNotMatch(res.headers()["cache-control"] ?? "", /s-maxage=31536000/, `${path}: not kept a year`);
+        }
+      }
+      await p.keyboard.press("Escape");
       // Who went up and down: 3, 3, 4 between the leagues, 2 from League Two down to the National League and its 2 clubs up.
       for (const [upper, n] of [["PL", 3], ["ELC", 3], ["EL1", 4], ["EL2", 2]]) {
         assert.equal(await p.locator(`[data-testid="world-moves"][data-upper="${upper}"] li`).count(), 2 * n, upper);

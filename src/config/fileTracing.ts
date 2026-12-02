@@ -14,7 +14,7 @@
  *   history, chance pages, the sitemap);
  * - xg: src/lib/xgStore.ts and src/lib/impactCache.ts (every league model
  *   with xG in its ratings);
- * - cards: src/lib/shareCard.tsx (the card images' fonts).
+ * - cards: src/lib/cardFonts.ts (the card images' fonts).
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -73,6 +73,10 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/[league]/match/[matchSlug]/opengraph-image/route": ["cards", "xg"],
   "/[locale]/[league]/share/[code]/page": ["xg"],
   "/[locale]/[league]/share/[code]/opengraph-image/route": ["cards", "xg"],
+  // My World's result card (issue #180): drawn from its link alone, with the fonts; its page reads nothing (Next
+  // imports the card into the page's metadata, so the page is listed too, for the fonts to be left out of it).
+  "/[locale]/my-world/card/[code]/page": [],
+  "/[locale]/my-world/card/[code]/opengraph-image/route": ["cards"],
   "/api/revalidate/leagues/route": ["xg"],
   "/sitemaps/sitemap/[__metadata_id__]/route": ["history", "snapshots", "xg"],
 };
