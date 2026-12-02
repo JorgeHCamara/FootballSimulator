@@ -16,18 +16,20 @@ describe("the ignored build step", () => {
     assert.equal(decide({ ...main, changed: ["src/data/snapshots.ts"] }).build, true);
   });
 
-  it("builds whenever it can't be sure", () => {
-    assert.equal(decide({ ref: "uat", previous: "abc1234", changed: ["src/data/xg/PL.json"] }).build, true);
+  it("builds main whenever it can't be sure", () => {
     assert.equal(decide({ ref: "main", previous: undefined, changed: ["src/data/xg/PL.json"] }).build, true);
     assert.equal(decide({ ...main, changed: undefined }).build, true);
     // A redeploy of the commit already live (a new environment variable): nothing differs, and it must build.
     assert.equal(decide({ ...main, changed: [] }).build, true);
   });
 
-  it("always builds uat, even a commit that only changes published data", () => {
-    assert.equal(decide({ ref: "uat", previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, true);
-    assert.equal(decide({ ref: "uat", previous: "abc1234", changed: ["src/data/snapshots/PL.json"] }).build, true);
-    assert.equal(decide({ ref: "uat", previous: undefined, changed: undefined }).build, true);
+  it("skips uat, whatever changed: it's built on GitHub Actions and deployed prebuilt (issue #200)", () => {
+    for (const changed of [["src/lib/espn.ts"], ["src/data/snapshots/PL.json"], ["src/data/xg/PL.json"], [], undefined]) {
+      const { build, why } = decide({ ref: "uat", previous: "abc1234", changed });
+      assert.equal(build, false, JSON.stringify(changed));
+      assert.match(why, /^branch uat: built on GitHub Actions \(prebuilt deploy\), skipped here$/);
+    }
+    assert.equal(decide({ ref: "uat", previous: undefined, changed: undefined }).build, false);
   });
 
   it("skips every other branch", () => {
@@ -35,7 +37,7 @@ describe("the ignored build step", () => {
       assert.equal(decide({ ref, previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, false, ref);
   });
 
-  it("matches uat and main exactly: a near-miss name is skipped", () => {
+  it("matches main exactly: a near-miss name is skipped", () => {
     for (const ref of ["uat-preview", "main-backup", "UAT", "Main", "feature/main", " uat"])
       assert.equal(decide({ ref, previous: "abc1234", changed: ["src/lib/espn.ts"] }).build, false, JSON.stringify(ref));
   });

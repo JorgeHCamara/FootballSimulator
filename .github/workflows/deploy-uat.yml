@@ -1,0 +1,89 @@
+name: Deploy uat
+
+# uat is built here, on GitHub's runners (free for a public repository), and uploaded to Vercel as a prebuilt
+# deployment (issue #200): `vercel build` + `vercel deploy --prebuilt`, so the preview costs no Vercel build minutes.
+# main is still built by Vercel from Git, as before. Vercel's own Git build of uat is skipped by vercel.json's
+# ignoreCommand (scripts/vercel-ignore.mjs). Rollback: docs/DEPLOY.md, "uat on GitHub Actions".
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions): VERCEL_TOKEN, VERCEL_ORG_ID and
+# VERCEL_PROJECT_ID. Without them the job fails at its first step, saying which is missing.
+on:
+  push:
+    branches: [uat]
+  workflow_dispatch:
+
+# The latest uat commit wins: a newer push cancels a deploy still running.
+concurrency:
+  group: deploy-uat
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  # uat's own address on Vercel (a project domain behind Vercel Authentication), never a production domain.
+  UAT_ALIAS: football-simulator-bay.vercel.app
+
+jobs:
+  deploy:
+    # Only the uat branch itself (a manual run from another branch does nothing).
+    if: github.ref == 'refs/heads/uat'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the Vercel secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
+          [ -n "$VERCEL_ORG_ID" ] || missing="$missing VERCEL_ORG_ID"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing. Set them in Settings → Secrets and variables → Actions (docs/DEPLOY.md)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      # The Vercel project builds with Node.js 26.x: the same here (CI's Node 22 is unchanged).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      # Next's build cache between runs, as Vercel keeps it between its own builds.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-uat-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-uat-${{ hashFiles('package-lock.json') }}-
+
+      - name: Install the Vercel CLI
+        run: npm install --global vercel@latest
+
+      # The preview environment's variables for the uat branch (FOOTBALL_DATA_API_KEY, NEXT_PUBLIC_SITE_URL); the
+      # production-only ones (REVALIDATE_TOKEN, NEXT_PUBLIC_ADSENSE_CLIENT) aren't part of it.
+      - name: Pull the uat settings
+        run: vercel pull --yes --environment=preview --git-branch=uat --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # VERCEL=1, as on Vercel's own build machines: a league whose live data can't be loaded then fails the build
+      # (src/lib/leagueData.ts, src/lib/cupData.ts) instead of falling back to the sample leagues, so a failed fetch
+      # never ships sample data to uat. FOOTSIMU_SAMPLE_DATA and FOOTSIMU_DATA_URL stay unset.
+      - name: Build
+        env:
+          VERCEL: "1"
+          VERCEL_ENV: preview
+        run: vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # A preview deployment (never --prod), then uat's address pointed at it: a prebuilt deployment isn't given the
+      # branch's domain the way a Git build is.
+      - name: Deploy
+        run: |
+          url=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "Deployed: $url"
+          vercel alias set "$url" "$UAT_ALIAS" --token="${{ secrets.VERCEL_TOKEN }}"
+          echo "### uat deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url, now https://$UAT_ALIAS (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
