@@ -3422,8 +3422,21 @@ async function step(name, fn) {
       assert.match(await shared.locator('meta[name="twitter:image"]').getAttribute("content"), /\/opengraph-image/);
       assert.equal(await shared.getByTestId("world-card-cta").getAttribute("href"), "/en/my-world");
       await shared.close();
-      for (const broken of ["/en/my-world/card/bogus", "/en/my-world/card/bogus/opengraph-image", "/xx/my-world/card/bogus/opengraph-image"]) {
-        assert.equal((await p.request.get(`${BASE_URL}${broken}`)).status(), 404, broken);
+      // Only a real club, by its id (PR #196's review): a link naming a club (the first links, or a made-up one) or
+      // with an id that isn't a club is a 404, nothing drawn and nothing kept a year.
+      const minted = (payload) => Buffer.from(JSON.stringify(payload)).toString("base64url");
+      const fakes = [
+        "bogus",
+        minted([1, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
+        minted([2, 99999998, "PL", 1, "C", 2031, ["FAC"]]),
+      ];
+      for (const code of fakes) {
+        for (const path of [`/en/my-world/card/${code}`, `/en/my-world/card/${code}/opengraph-image`, `/xx/my-world/card/${code}/opengraph-image`]) {
+          const res = await p.request.get(`${BASE_URL}${path}`);
+          assert.equal(res.status(), 404, path);
+          assert.doesNotMatch(res.headers()["cache-control"] ?? "", /s-maxage=31536000/, `${path}: not kept a year`);
+        }
       }
       await p.keyboard.press("Escape");
       // Who went up and down: 3, 3, 4 between the leagues, 2 from League Two down to the National League and its 2 clubs up.

@@ -3,9 +3,11 @@ import { ordinal } from "./clubText.ts";
 import { COUNTRY_CUPS, divisionCountry, isDivision, LOWER_LEAGUE, neighbours, seasonLabelFor, type DivisionCode, type WorldCupCode } from "./worldCountries.ts";
 
 /*
- * My World's result card (issue #180): a finished season of the visitor's club, shared as a link. Everything the card
- * shows is in the link (nothing is stored, nothing is read to draw it): the club's name, its division and final
- * place, the row's note (champions, promoted, play-offs, relegated) and the cups it won.
+ * My World's result card (issue #180): a finished season of the visitor's club, shared as a link. The link holds the
+ * result (nothing is stored): the club, by its id in the site's data (a real club, the one the visitor picked; never
+ * a name, so a card can't be made for a club that isn't one: PR #196's review), its division and final place, the
+ * row's note (champions, promoted, play-offs, relegated) and the cups it won. The card and its page name the club
+ * from the site's own list (src/lib/worldCardClub.ts); an id that isn't there is a 404.
  */
 
 /** A row's note in a finished season's table (as myWorld.ts's RowNote). */
@@ -13,7 +15,8 @@ type Note = "" | "C" | "P" | "W" | "O" | "R";
 const NOTES: readonly Note[] = ["", "C", "P", "W", "O", "R"];
 
 export interface WorldResult {
-  club: string;
+  /** The club's id in the site's data (WorldClub.realId: ESPN's, or the CBF's for Série C). */
+  clubId: number;
   code: DivisionCode;
   /** Its final place, 1-based. */
   position: number;
@@ -24,10 +27,9 @@ export interface WorldResult {
   cups: WorldCupCode[];
 }
 
-/** The longest club name a card takes (the world's longest real or new name is well under it). */
-export const CLUB_MAX = 40;
 const CODE_MAX = 200;
-const VERSION = 1;
+/** 2: the club by id (1, the first links, named it: they're 404s now). */
+const VERSION = 2;
 
 const toBase64Url = (bytes: Uint8Array) => {
   let binary = "";
@@ -41,7 +43,7 @@ const fromBase64Url = (code: string) => {
 
 /** The link's code: the result as a short JSON array, base64url (works in the browser and on the server). */
 export function encodeWorldResult(r: WorldResult): string {
-  return toBase64Url(new TextEncoder().encode(JSON.stringify([VERSION, r.club.slice(0, CLUB_MAX), r.code, r.position, r.note, r.year, r.cups])));
+  return toBase64Url(new TextEncoder().encode(JSON.stringify([VERSION, r.clubId, r.code, r.position, r.note, r.year, r.cups])));
 }
 
 /** A code's result, or undefined for anything that isn't one (broken, edited, another version). */
@@ -55,14 +57,15 @@ export function decodeWorldResult(code: string): WorldResult | undefined {
   }
   if (!Array.isArray(value) || value.length !== 7 || value[0] !== VERSION) return undefined;
   const [, club, division, position, note, year, cups] = value as unknown[];
-  if (typeof club !== "string" || !club.trim() || club.length > CLUB_MAX || /[\u0000-\u001f\u007f]/.test(club)) return undefined;
+  // An id, never a name (a link from before, or one made up).
+  if (!Number.isInteger(club) || (club as number) < 1 || (club as number) > 99_999_999) return undefined;
   if (typeof division !== "string" || !isDivision(division)) return undefined;
   if (!Number.isInteger(position) || (position as number) < 1 || (position as number) > 64) return undefined;
   if (typeof note !== "string" || !NOTES.includes(note as Note)) return undefined;
   if (!Number.isInteger(year) || (year as number) < 2026 || (year as number) > 2500) return undefined;
   const allowed = COUNTRY_CUPS[divisionCountry(division)];
   if (!Array.isArray(cups) || cups.some((c) => !allowed.includes(c as WorldCupCode)) || new Set(cups).size !== cups.length) return undefined;
-  return { club, code: division, position: position as number, note: note as Note, year: year as number, cups: allowed.filter((c) => (cups as string[]).includes(c)) };
+  return { clubId: club as number, code: division, position: position as number, note: note as Note, year: year as number, cups: allowed.filter((c) => (cups as string[]).includes(c)) };
 }
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -71,7 +74,7 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
  * The season's headline for the club, as the review says it ("Promoted! Hull City finished 2nd in the Championship
  * and go up to the Premier League."): World's `review.*` messages, from the result alone.
  */
-export function resultHeadline(r: Pick<WorldResult, "club" | "code" | "position" | "note">, locale: SiteLocale, t: Translate): string {
+export function resultHeadline(r: Pick<WorldResult, "code" | "position" | "note"> & { club: string }, locale: SiteLocale, t: Translate): string {
   const { note } = r;
   const next = neighbours(r.code);
   const country = divisionCountry(r.code);

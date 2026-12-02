@@ -6,20 +6,22 @@ import { CARD_CACHE_HEADERS, cardNotFound } from "./cardCache.ts";
 import type { SiteLocale } from "../config/leagues.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 import { interFonts } from "./cardFonts.ts";
-import { decodeWorldResult, resultHeadline, resultSeason } from "./worldCard.ts";
+import { resultHeadline, resultSeason } from "./worldCard.ts";
+import { resolveWorldResult } from "./worldCardClub.ts";
 import { divisionConfig } from "./worldCountries.ts";
 
 /**
  * My World's result card (issue #180): the club, its season's headline (as the review says it), the cups it won and
- * the season, from the link alone. Nothing is read or simulated to draw it, and the same link always draws the same
- * card, so the CDN keeps it a year. An unknown language or a code that isn't a result is a 404.
+ * the season, from the link alone (the club's name from the site's list, src/lib/worldCardClub.ts). Nothing is read or
+ * simulated to draw it, and the same link always draws the same card, so the CDN keeps it a year. An unknown language,
+ * a code that isn't a result, or a club that isn't on the list is a 404, drawn nothing and kept a day.
  */
 const LANGS: readonly SiteLocale[] = ["en", "pt", "es"];
 const cardLang = (locale: string) => LANGS.find((l) => l === locale);
 
 export async function worldResultCard(locale: string, code: string): Promise<Response> {
   const lang = cardLang(locale);
-  const result = decodeWorldResult(code);
+  const result = await resolveWorldResult(code);
   if (!lang || !result) return cardNotFound();
   const t = await getTranslations({ locale: lang, namespace: "World" });
   const headline = resultHeadline(result, lang, t);

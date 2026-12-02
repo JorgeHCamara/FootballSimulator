@@ -723,9 +723,12 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
   const note = mine ? mine.rows[at]![8] : "";
   const country = mine ? divisionCountry(mine.code) : clubCountry(world.clubs[world.userClub]!);
   // The club's season, as its result card has it (src/lib/worldCard.ts): the headline and the link to share.
-  const result: WorldResult | undefined = mine
+  // The card names the club by its id in the site's data (a real club: the one the visitor picked), never by name.
+  const realId = world.clubs[world.userClub]?.realId;
+  const result: (WorldResult & { club: string }) | undefined = mine
     ? {
         club: name(world.userClub),
+        clubId: realId ?? 0,
         code: mine.code,
         position: at + 1,
         note,
@@ -734,7 +737,7 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
       }
     : undefined;
   const headline = result ? resultHeadline(result, locale, t) : "";
-  const cardPath = result ? worldCardPath(locale, encodeWorldResult(result)) : undefined;
+  const cardPath = result && realId !== undefined ? worldCardPath(locale, encodeWorldResult(result)) : undefined;
   const good = note === "C" || note === "P" || note === "W";
   // The country whose champions and moves show: the visitor's club's, each season.
   const [shown, setShown] = useState<WorldCountry>(country);

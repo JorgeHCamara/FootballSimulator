@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Icon } from "../../../../../components/Icon.tsx";
 import { Link } from "../../../../../i18n/navigation.ts";
 import { alternates, OG_LOCALE, SITE_NAME } from "../../../../../lib/site.ts";
-import { decodeWorldResult, resultHeadline, resultSeason, worldCardPath } from "../../../../../lib/worldCard.ts";
+import { resultHeadline, resultSeason, worldCardPath } from "../../../../../lib/worldCard.ts";
+import { resolveWorldResult } from "../../../../../lib/worldCardClub.ts";
 
 type Params = Promise<{ locale: string; code: string }>;
 const LANGS = ["en", "pt", "es"] as const;
@@ -12,7 +13,7 @@ const langOf = (locale: string) => LANGS.find((l) => l === locale);
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, code } = await params;
-  const result = decodeWorldResult(code);
+  const result = await resolveWorldResult(code);
   if (!result || !langOf(locale)) return {};
   const t = await getTranslations({ locale, namespace: "World" });
   const values = { club: result.club, season: resultSeason(result) };
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function WorldCardPage({ params }: { params: Params }) {
   const { locale, code } = await params;
   const lang = langOf(locale);
-  const result = decodeWorldResult(code);
+  const result = await resolveWorldResult(code);
   if (!lang || !result) notFound();
   setRequestLocale(lang);
   const t = await getTranslations("World");
