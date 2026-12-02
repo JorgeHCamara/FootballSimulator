@@ -178,6 +178,8 @@
     "playoffChance": "Playoffs",
     "relegationChance": "Relegation",
     "positionHeatmap": "Chance of each final position",
+    "gridChanceLink": "{club}: {column} {pct}. Chance page",
+    "gridOddsLink": "{club}: {points} average points. Latest odds report",
     "replacedNotice": "{count, plural, one {# prediction was} other {# predictions were}} replaced by real results.",
     "sharedLoaded": "Loaded a shared simulation.",
     "dismiss": "Dismiss",
@@ -1324,7 +1326,7 @@
       "relegation": "Relegation chance"
     },
     "chip": "{Topic} chances",
-    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these."},
+    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these.", "top": "The three likeliest clubs in each race. Every club's chances are in the table above, each linked to its own page."},
     "columns": {
       "club": "Club",
       "position": "Pos.",

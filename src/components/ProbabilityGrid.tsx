@@ -8,17 +8,36 @@ import { TeamBadge } from "./TeamBadge.tsx";
 import { ITERATIONS, useMonteCarlo } from "./useMonteCarlo.ts";
 import { ZONE_STYLES } from "./zones.ts";
 import { Icon } from "./Icon.tsx";
+import { IntentLink } from "./IntentLink.tsx";
+import { clubChancePath, type Outcome } from "../lib/chancePages.ts";
+import type { ReactNode } from "react";
 
 export { ITERATIONS };
+
+/**
+ * Which of each club's chance pages exist (src/components/ChanceRaces.tsx, from the shared outlook): by club id, the
+ * outcomes it has a page for; and which title the league's is, the table's or a play-off's (the MLS Cup).
+ */
+export interface GridChanceLinks {
+  clubs: Record<number, Outcome[]>;
+  title?: "table" | "playoff";
+}
+
+/** The table's links (issue #173): each club's page and chance pages, and the league's latest odds report. */
+export interface GridLinks extends Partial<GridChanceLinks> {
+  /** The latest odds report (/{league}/odds), for the average points. */
+  odds?: string;
+}
 
 interface Props {
   league: LeagueConfig;
   input: MonteCarloInput | null;
   rows: StandingRow[];
   teams: Map<TeamId, Team>;
+  links?: GridLinks;
 }
 
-export function ProbabilityGrid({ league, input, rows, teams }: Props) {
+export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const t = useTranslations("Simulator");
   const tz = useTranslations("Zones");
   const passDown = input?.passDown ? new Set(input.passDown) : undefined;
@@ -51,6 +70,19 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
   const positions = Array.from({ length: rows.length }, (_, i) => i + 1);
   const pct = (p: number) => (p === 0 ? "–" : p < 0.001 ? "<0.1%" : format.number(p, { style: "percent", maximumFractionDigits: p < 0.1 ? 1 : 0 }));
 
+  // A cell's link, when its page exists: a club's chance page only for the outcomes it has one for.
+  const chanceHref = (team: Team, outcome: Outcome) => (team.page && links?.clubs?.[team.id]?.includes(outcome) ? clubChancePath(team.page, outcome) : undefined);
+  const linked = (content: ReactNode, href: string | undefined, label: string) =>
+    href ? (
+      <IntentLink href={href} className="grid-link" aria-label={label}>
+        {content}
+      </IntentLink>
+    ) : (
+      content
+    );
+  const chanceCell = (team: Team, outcome: Outcome | undefined, column: string, value: string) =>
+    linked(value, outcome && value !== "–" ? chanceHref(team, outcome) : undefined, t("gridChanceLink", { club: team.name, column, pct: value }));
+
   if (!result) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
@@ -58,6 +90,11 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
       </div>
     );
   }
+
+  // In a league of separate tables, or with a title play-off, 1st place isn't the title (nor a link to its page).
+  const firstIsPlace = Boolean((league.groups && !titleZone) || result.playoffWins);
+  const firstHeader = firstIsPlace ? t("firstPlaceChance") : t("titleChance");
+  const firstIsTitle = !firstIsPlace && links?.title === "table";
 
   return (
     <section className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances">
@@ -85,7 +122,7 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
                   <th className="px-2 text-right">{t("winChance")}</th>
                 </>
               ) : showFirst ? (
-                <th className="px-2 text-right">{(league.groups && !titleZone) || result.playoffWins ? t("firstPlaceChance") : t("titleChance")}</th>
+                <th className="px-2 text-right">{firstHeader}</th>
               ) : null}
               {playoffs && <th className="px-2 text-right">{t("playoffChance")}</th>}
               {reducido && <th className="px-2 text-right">{t("reducidoChance")}</th>}
@@ -114,10 +151,18 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
                   <td className="py-1.5 pl-3">
                     <span className="flex items-center gap-2">
                       <TeamBadge team={team} />
-                      <span className="truncate font-medium">{team.shortName}</span>
+                      {team.page ? (
+                        <IntentLink href={team.page} className="grid-club" title={team.name}>
+                          {team.shortName}
+                        </IntentLink>
+                      ) : (
+                        <span className="truncate font-medium">{team.shortName}</span>
+                      )}
                     </span>
                   </td>
-                  <td className="px-2 text-right tabular-nums">{result.averagePoints[row.teamId]!.toFixed(1)}</td>
+                  <td className="px-2 text-right tabular-nums" data-testid="avg-points">
+                    {linked(result.averagePoints[row.teamId]!.toFixed(1), links?.odds, t("gridOddsLink", { club: team.name, points: result.averagePoints[row.teamId]!.toFixed(1) }))}
+                  </td>
                   {continental ? (
                     <>
                       <td className="px-2 text-right tabular-nums text-blue-700 dark:text-blue-300" data-testid="top8-chance">
@@ -137,12 +182,12 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
                     </>
                   ) : showFirst ? (
                     <td className="px-2 text-right font-semibold tabular-nums" data-testid="title-chance">
-                      {pct(probabilityInRange(result, row.teamId, 1, 1))}
+                      {chanceCell(team, firstIsTitle ? "title" : undefined, firstHeader, pct(probabilityInRange(result, row.teamId, 1, 1)))}
                     </td>
                   ) : null}
                   {playoffs && (
                     <td className="px-2 text-right tabular-nums text-blue-700 dark:text-blue-300" data-testid="playoff-chance">
-                      {pct(probabilityInRange(result, row.teamId, playoffs.from, playoffs.to))}
+                      {chanceCell(team, "playoffs", t("playoffChance"), pct(probabilityInRange(result, row.teamId, playoffs.from, playoffs.to)))}
                     </td>
                   )}
                   {reducido && (
@@ -166,8 +211,8 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
                     </td>
                   )}
                   {relegation && (
-                    <td className="px-2 text-right tabular-nums text-red-600 dark:text-red-400">
-                      {pct(probabilityInRange(result, row.teamId, relegation.from, relegation.to))}
+                    <td className="px-2 text-right tabular-nums text-red-600 dark:text-red-400" data-testid="relegation-chance">
+                      {chanceCell(team, "relegation", t("relegationChance"), pct(probabilityInRange(result, row.teamId, relegation.from, relegation.to)))}
                     </td>
                   )}
                   {!continental && result.playoffWins && titleRound ? (
@@ -184,7 +229,8 @@ export function ProbabilityGrid({ league, input, rows, teams }: Props) {
                     !continental &&
                     result.playoffWins && (
                       <td className="px-2 text-right font-semibold tabular-nums" data-testid="win-chance">
-                        {pct((result.playoffWins[row.teamId] ?? 0) / result.iterations)}
+                        {/* A title won in a play-off (the MLS Cup): the club's title chance page is about winning it. */}
+                        {chanceCell(team, links?.title === "playoff" ? "title" : undefined, t("winChance"), pct((result.playoffWins[row.teamId] ?? 0) / result.iterations))}
                       </td>
                     )
                   )}

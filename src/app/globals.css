@@ -1371,3 +1371,17 @@ html[data-world-playing] .world-hero .world-hero-extra {
     @apply block h-full rounded-full;
   }
 }
+
+/*
+ * The simulator's chances table (src/components/ProbabilityGrid.tsx): a club's name to its page, a chance to the club's
+ * chance page, the average points to the latest odds report. Dotted underlines (a table of links shouldn't shout), a
+ * solid one and a tint on hover, a ring on focus, and a 36px tap target that doesn't make the rows taller.
+ */
+@layer components {
+  .grid-link {
+    @apply -my-1.5 inline-flex min-h-9 min-w-9 items-center justify-end rounded px-1 underline decoration-current/40 decoration-dotted underline-offset-4 hover:bg-zinc-100 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600 dark:hover:bg-zinc-800;
+  }
+  .grid-club {
+    @apply -my-2 block min-w-0 truncate rounded py-2 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600;
+  }
+}

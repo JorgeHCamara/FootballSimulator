@@ -2835,7 +2835,9 @@ async function step(name, fn) {
         const races = p.getByTestId("hub-chance");
         assert.deepEqual(await races.evaluateAll((els) => els.map((e) => [e.id, e.dataset.outcome])), [["chances-title", "title"], ["chances-relegation", "relegation"]], locale);
         assert.match(await races.first().locator("h3").textContent(), title, locale);
-        assert.ok((await races.first().getByTestId("chance-row").count()) >= 2, locale);
+        // Each race: its heading, its sentence and only its three likeliest clubs (issue #173: the rest are in the table).
+        for (const race of await races.all()) assert.equal(await race.getByTestId("chance-row").count(), 3, locale);
+        assert.equal(await p.getByTestId("chance-rest").count(), 0);
         // The races' questions in the page's FAQ and its structured data.
         const faq = (await jsonLd()).find((d) => d["@type"] === "FAQPage").mainEntity.map((q) => q.name);
         if (locale === "en") {
@@ -2863,6 +2865,52 @@ async function step(name, fn) {
       for (let i = 1; i < pcts.length; i++) assert.ok(pcts[i - 1] >= pcts[i], "likeliest first");
       for (const href of await rows.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/team\/[a-z0-9-]+\/chances\/title$/);
       assert.match(await p.locator("#chances-title p").first().innerText(), /^.+ win the title in (\d+|<1)% of 10,000 simulated seasons\. Next: .+ \((\d+|<1)%\)/);
+
+      // The chances table (worked out in the browser): each club's name to its page, its average points to the latest
+      // odds report, its title and relegation chances to its own chance pages; no link where there's no page.
+      for (const locale of ["en", "pt", "es"]) {
+        await p.goto(`${BASE_URL}/${locale}/premier-league#chances`);
+        const grid = p.getByTestId("chances");
+        await grid.locator("tbody tr").first().waitFor();
+        const rows = await grid.locator("tbody tr").evaluateAll((trs) =>
+          trs.map((tr) => {
+            const href = (sel) => tr.querySelector(`${sel} a`)?.getAttribute("href") ?? null;
+            return { club: tr.querySelector("td a")?.getAttribute("href"), avg: href('[data-testid="avg-points"]'), title: href('[data-testid="title-chance"]'), titleText: tr.querySelector('[data-testid="title-chance"]').textContent, relegation: href('[data-testid="relegation-chance"]'), relegationText: tr.querySelector('[data-testid="relegation-chance"]').textContent, label: tr.querySelector('[data-testid="relegation-chance"] a')?.getAttribute("aria-label") };
+          }),
+        );
+        assert.equal(rows.length, 20, locale);
+        for (const r of rows) {
+          assert.match(r.club, new RegExp(`^/${locale}/premier-league/team/[a-z0-9-]+$`), `${locale} club`);
+          assert.equal(r.avg, `/${locale}/premier-league/odds`, `${locale} avg pts`);
+          assert.equal(r.title, r.titleText === "–" ? null : `${r.club}/chances/title`, `${locale} title: ${r.titleText}`);
+          assert.equal(r.relegation, r.relegationText === "–" ? null : `${r.club}/chances/relegation`, `${locale} relegation: ${r.relegationText}`);
+        }
+        assert.ok(rows.some((r) => r.title) && rows.some((r) => r.relegation), `${locale}: linked chances`);
+        const labelled = rows.find((r) => r.label);
+        if (locale === "en") assert.match(labelled.label, /^.+: Relegation .+%\. Chance page$/);
+        // Every link leads to a page that exists.
+        const targets = [...new Set(rows.flatMap((r) => [r.club, r.avg, r.title, r.relegation]).filter(Boolean))];
+        for (const href of [...targets.slice(0, 4), ...rows.slice(-2).flatMap((r) => [r.title, r.relegation]).filter(Boolean)]) {
+          assert.equal((await p.request.get(`${BASE_URL}${href}`)).status(), 200, href);
+        }
+      }
+      // Hover and focus: the link shows it (a solid underline, a ring), and it's a 36px target.
+      const firstLink = p.locator('[data-testid="chances"] [data-testid="avg-points"] a').first();
+      const box = await firstLink.boundingBox();
+      assert.ok(box.height >= 35.5, `tap target ${box.height}px`);
+      // MLS: its title is the MLS Cup, so "1st place" links nowhere (its clubs' MLS Cup chances are on their pages);
+      // the play-offs link each club's play-off page.
+      await p.goto(`${BASE_URL}/en/mls#chances`);
+      const mls = p.getByTestId("chances");
+      await mls.locator("tbody tr").first().waitFor();
+      assert.equal(await mls.locator('[data-testid="title-chance"] a').count(), 0, "1st place isn't the title");
+      const playoffLinks = await mls.locator('[data-testid="playoff-chance"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href")));
+      assert.ok(playoffLinks.length > 0);
+      for (const href of playoffLinks) assert.match(href, /^\/en\/mls\/team\/[a-z0-9-]+\/chances\/playoffs$/);
+      // A competition without club pages (the Champions League): no links in its table.
+      await p.goto(`${BASE_URL}/en/champions-league#chances`);
+      await p.getByTestId("chances").locator("tbody tr").first().waitFor();
+      assert.equal(await p.getByTestId("chances").locator("a").count(), 0, "no club pages, no links");
 
       // The old chance pages: a permanent redirect (308) to their race, in the same language, for every outcome.
       for (const locale of ["en", "pt", "es"]) {

@@ -39,10 +39,13 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * in the server HTML. With the race rows on short classes (.race, src/app/globals.css) the league page went from
  * 71.6-73.0 KB to 83.8-85.6 KB of RSC and from 197.8-199.8 KB to 234.1-237.0 KB of HTML (uat → branch, sample build). Flagged in the PR, and raised to 88 KB
  * and 240 KB for it; the league chance page's own budget (33 KB / 88 KB) went with its page.
+ * Issue #173 (2026-12-02) cut each race to its three likeliest clubs (every club's chance is in the simulator's
+ * chances table, now linked to each club's chance pages): 79.8-81.6 KB of RSC and 215-218 KB of HTML. Lowered to
+ * 83 KB and 221 KB.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 56_000, html: 120_000 },
-  league: { path: "/premier-league", rsc: 88_000, html: 240_000 },
+  league: { path: "/premier-league", rsc: 83_000, html: 221_000 },
   club: { path: "club", rsc: 66_000, html: 158_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
   clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },

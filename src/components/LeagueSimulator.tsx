@@ -42,7 +42,7 @@ import { Link } from "../i18n/navigation.ts";
 import { emptySeason, useSimStore } from "../store/simStore.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { FixtureList, PLAYOFF_MATCHDAY } from "./FixtureList.tsx";
-import { ITERATIONS, ProbabilityGrid } from "./ProbabilityGrid.tsx";
+import { ITERATIONS, ProbabilityGrid, type GridLinks } from "./ProbabilityGrid.tsx";
 import { PlayoffChampion } from "./PlayoffChampion.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
 import { StandingsTable } from "./StandingsTable.tsx";
@@ -99,6 +99,8 @@ interface Props {
    * shown in the Chances view under the visitor's own chances; each race has its own anchor (#chances-title).
    */
   chances?: ReactNode;
+  /** The chances table's links (src/components/ProbabilityGrid.tsx): each club's chance pages, the latest odds report. */
+  gridLinks?: GridLinks;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -138,6 +140,7 @@ export function LeagueSimulator({
   pastWinners,
   projected,
   chances,
+  gridLinks,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
@@ -974,7 +977,7 @@ export function LeagueSimulator({
           )}
           <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
             {/* Worked out in the browser, only while it's open. */}
-            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} />}
+            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
             {chances}
           </div>
         </div>
