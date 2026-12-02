@@ -62,7 +62,10 @@ async function samplePaths(page, live) {
     if (!recent && kickoff > Date.now() - 6 * day && href.slice(-10) < today) recent = href;
     if (kickoff < Date.now() - 10 * day) played = href;
   }
-  const round = [...sitemap.matchAll(/<loc>[^<]*?(\/en\/premier-league\/odds\/matchday-\d+)<\/loc>/g)].map((m) => m[1])[0];
+  // A past round's report: none is in the sitemap any more (only the latest, as /odds: issue #171), so one the latest
+  // report's archive links to (its second link: the first is the latest round's own page).
+  await page.goto(`${BASE_URL}/en/premier-league/odds`);
+  const round = (await page.$$eval('[data-testid="odds-archive"] a', (as) => as.map((a) => a.getAttribute("href"))))[1];
   const strip = (path) => path.replace(/^\/en/, "");
   const paths = {
     home: "",
@@ -75,7 +78,6 @@ async function samplePaths(page, live) {
     continental: "/champions-league",
     club: strip(club),
     clubChance: clubChance && strip(clubChance),
-    leagueChance: "/premier-league/chances/title",
     matchUpcoming: upcoming && strip(upcoming),
     matchPlayed: played && strip(played),
     matchRecent: recent && strip(recent),
@@ -171,9 +173,10 @@ function checkInvariants(url, view, { indexable }) {
         const view = await readPage(page);
         await phonePage.goto(url);
         view.phoneText = (await phonePage.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").trim();
-        // A match far from today and a club's chance page are noindex by design (src/lib/indexPolicy.ts); every
-        // other page is indexable. The site's own pages (about, privacy, contact) are only compared, not checked.
-        if (!SITE_PAGES.includes(kind)) checkInvariants(url, view, { indexable: !kind.startsWith("match") && kind !== "clubChance" });
+        // Match pages, a club's chance page and a past round's odds report are noindex by design
+        // (src/lib/indexPolicy.ts); every other page is indexable. The site's own pages (about, privacy, contact) are
+        // only compared, not checked.
+        if (!SITE_PAGES.includes(kind)) checkInvariants(url, view, { indexable: !kind.startsWith("match") && kind !== "clubChance" && kind !== "oddsRound" });
         // Hydrated: no error, no message a client component lacks.
         await live.goto(url);
         await live.waitForLoadState("networkidle");

@@ -19,9 +19,12 @@ export function viewAvailable(view: LeagueView, { projected, rounds, wide }: Vie
   return true;
 }
 
-/** The view an address's hash ("#rounds", "", "#chances") asks for, or the table. */
+/** A race's anchor in the Chances view ("#chances-title" → "chances-title"), or undefined. */
+export const chanceAnchorOf = (hash: string): string | undefined => (/^#?(chances-[a-z]+)$/.exec(hash)?.[1]);
+
+/** The view an address's hash ("#rounds", "", "#chances", a race's "#chances-title") asks for, or the table. */
 export function parseView(hash: string, options: ViewOptions): LeagueView {
-  const name = hash.replace(/^#/, "");
+  const name = chanceAnchorOf(hash) ? "chances" : hash.replace(/^#/, "");
   const view = (LEAGUE_VIEWS as readonly string[]).includes(name) ? (name as LeagueView) : "table";
   return viewAvailable(view, options) ? view : "table";
 }

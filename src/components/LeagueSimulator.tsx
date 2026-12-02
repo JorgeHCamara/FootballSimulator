@@ -42,12 +42,12 @@ import { Link } from "../i18n/navigation.ts";
 import { emptySeason, useSimStore } from "../store/simStore.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { FixtureList, PLAYOFF_MATCHDAY } from "./FixtureList.tsx";
-import { ITERATIONS, ProbabilityGrid } from "./ProbabilityGrid.tsx";
+import { ITERATIONS, ProbabilityGrid, type GridLinks } from "./ProbabilityGrid.tsx";
 import { PlayoffChampion } from "./PlayoffChampion.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
 import { StandingsTable } from "./StandingsTable.tsx";
 import { matchPath, matchSlug } from "../lib/matchSlug.ts";
-import { parseView, viewHash, type LeagueView } from "../lib/leagueView.ts";
+import { chanceAnchorOf, parseView, viewHash, type LeagueView } from "../lib/leagueView.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props {
@@ -94,6 +94,15 @@ interface Props {
    * the Projected and Round by round views; `rounds` when it has a round-by-round grid.
    */
   projected?: { node: ReactNode; rounds: boolean };
+  /**
+   * Every club's chance of each outcome from the shared outlook, rendered by the server (src/components/ChanceRaces.tsx),
+   * shown in the Chances view under the visitor's own chances; each race has its own anchor (#chances-title).
+   */
+  chances?: ReactNode;
+  /** The chances table's links (src/components/ProbabilityGrid.tsx): each club's chance pages, the latest odds report. */
+  gridLinks?: GridLinks;
+  /** A new season's games not published yet (LeagueData.unscheduled, packed): in the chances only, never shown. */
+  unscheduled?: FixtureInput;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -132,9 +141,13 @@ export function LeagueSimulator({
   fallbackOrder,
   pastWinners,
   projected,
+  chances,
+  gridLinks,
+  unscheduled: givenUnscheduled,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
+  const unscheduled = useMemo(() => (givenUnscheduled ? unpackFixtures(givenUnscheduled) : []), [givenUnscheduled]);
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
@@ -159,9 +172,34 @@ export function LeagueSimulator({
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${viewHash(next)}`);
   };
 
+  /**
+   * To a race in the Chances view (#chances-title): its heading 12px under the sticky bar, measured now (the bar's
+   * height changes with the width and the language: its tabs and actions wrap to two rows), not a fixed margin.
+   * Once there, measured again: anything that moved (the bar sticking, fonts) is corrected.
+   */
+  const toRace = (anchor: string) => {
+    const race = document.getElementById(anchor);
+    const bar = barRef.current;
+    if (!race || !bar) return;
+    const heading = race.querySelector("h3") ?? race;
+    // Where the bar's bottom is once stuck: its sticky top (under the site header) and its height.
+    const stuckBottom = () => (Number.parseFloat(getComputedStyle(bar).top) || headerHeight()) + bar.offsetHeight;
+    window.scrollTo({ top: Math.max(0, heading.getBoundingClientRect().top + window.scrollY - stuckBottom() - 12), behavior: "instant" });
+    requestAnimationFrame(() => {
+      const covered = Math.max(stuckBottom(), bar.getBoundingClientRect().bottom) + 12 - heading.getBoundingClientRect().top;
+      if (Math.abs(covered) > 1) window.scrollBy({ top: -covered, behavior: "instant" });
+    });
+  };
+
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
-    const fromHash = () => setView(parseView(window.location.hash, viewOptions(wide.matches)));
+    const fromHash = () => {
+      const next = parseView(window.location.hash, viewOptions(wide.matches));
+      setView(next);
+      // A race's anchor (#chances-title, from a chip or an old chance page's address): to it once its view shows.
+      const anchor = chanceAnchorOf(window.location.hash);
+      if (next === "chances" && anchor) requestAnimationFrame(() => requestAnimationFrame(() => toRace(anchor)));
+    };
     fromHash();
     // A phone turned into a desktop (a wider window): no Matches view there, the fixtures are beside the table.
     const widen = () => {
@@ -682,7 +720,8 @@ export function LeagueSimulator({
       tab === "chances" && hydrated
         ? {
             teams,
-            fixtures: allFixtures,
+            // A new season shown from its first round: the games it still owes too (issue #177).
+            fixtures: unscheduled.length ? [...allFixtures, ...unscheduled] : allFixtures,
             fixed: effective,
             model,
             standings: standingsOptions,
@@ -729,7 +768,7 @@ export function LeagueSimulator({
               : {}),
           }
         : null,
-    [tab, hydrated, teams, allFixtures, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
+    [tab, hydrated, teams, allFixtures, unscheduled, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.
@@ -834,8 +873,9 @@ export function LeagueSimulator({
               <Icon name={v.icon} size={16} className="shrink-0" />
               {v.short ? (
                 <>
-                  <span className="lg:hidden">{v.short}</span>
-                  <span className="max-lg:hidden">{v.label}</span>
+                  {/* The short label on phones and desktops up to 1535px (the bar is tight, #193), in full beyond. */}
+                  <span className="2xl:hidden">{v.short}</span>
+                  <span className="max-2xl:hidden">{v.label}</span>
                 </>
               ) : (
                 v.label
@@ -943,7 +983,8 @@ export function LeagueSimulator({
           )}
           <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
             {/* Worked out in the browser, only while it's open. */}
-            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} />}
+            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
+            {chances}
           </div>
         </div>
 

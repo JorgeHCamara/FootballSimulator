@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { isCup, type CompetitionConfig } from "../config/competitions.ts";
-import type { CupConfig } from "../config/cups.ts";
+import { cupForSeason, cupSeasonYear, type CupConfig } from "../config/cups.ts";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { percent } from "./clubText.ts";
@@ -73,8 +73,11 @@ async function leagueView(league: LeagueConfig, data: LeagueData, outlook: Leagu
 }
 
 /** A cup's view, from its data (as its page reads it). */
-async function cupView(cup: CupConfig, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
-  const next = cupNextRound(cup, await getCupData(cup), now);
+async function cupView(given: CupConfig, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
+  const data = await getCupData(given);
+  // The season's own rounds (CupConfig.formats), as its page plays them.
+  const cup = cupForSeason(given, cupSeasonYear(data.seasonKey));
+  const next = cupNextRound(cup, data, now);
   if (!next || !("cupRound" in next.round)) return undefined;
   const [t, c] = await Promise.all([getTranslations({ locale, namespace: "NextUp" }), getTranslations({ locale, namespace: "Cup" })]);
   const round = c(`round.${next.round.cupRound.key}`);

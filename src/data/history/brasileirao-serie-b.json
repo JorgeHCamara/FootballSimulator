@@ -3,7 +3,7 @@
   "footsimuSlug": "brasileirao-serie-b",
   "footsimuCode": "BSB",
   "country": "Brazil",
-  "scope": "Brazilian second division (Campeonato Brasileiro Série B), CBF-recognised editions 1971-2025: 1971-72, 1980-85 (1980-84 as the Taça de Prata), 1988-92, 1994-99, 2001-2025. Not held / not recognised: 1973-79, 1986 (Torneio Paralelo), 1987 (Copa União modules), 1993, 2000 (Copa João Havelange Yellow Module), each with a note. Up to 2005 the title was decided by finals or a final group (format \"final\"/\"playoff\"); league format (double round robin) from 2006",
+  "scope": "Brazilian second division (Campeonato Brasileiro Série B), CBF-recognised editions 1971-2026: 1971-72, 1980-85 (1980-84 as the Taça de Prata), 1988-92, 1994-99, 2001-2026. Not held / not recognised: 1973-79, 1986 (Torneio Paralelo), 1987 (Copa União modules), 1993, 2000 (Copa João Havelange Yellow Module), each with a note. Up to 2005 the title was decided by finals or a final group (format \"final\"/\"playoff\"); league format (double round robin) from 2006",
   "source": [
     "https://en.wikipedia.org/wiki/Campeonato_Brasileiro_Série_B (revision 1381845091; champions, runners-up, third)",
     "https://pt.wikipedia.org/wiki/Predefinição:Campeões_do_Campeonato_Brasileiro_de_Futebol_-_Série_B (revision 72743294; champion, final scores, runner-up, 3rd and 4th place every edition)",
@@ -11,7 +11,8 @@
     "Wikipedia season articles (YYYY Campeonato Brasileiro Série B): tables and points",
     "https://www.rsssf.org/tablesb/braz2champ.html and https://rsssfbrasil.com/tablesae/br2camp.htm (champions; notes on 1986/1987/2000)",
     "https://rsssfbrasil.com/tablesae/brYYYYl2.htm (RSSSF Brasil season files 1971-2005: final groups / final tables)",
-    "https://site.api.espn.com/apis/v2/sports/soccer/bra.2/standings?season=YYYY (2006-2025, cross-check)"
+    "https://site.api.espn.com/apis/v2/sports/soccer/bra.2/standings?season=YYYY (2006-2025, cross-check)",
+    "https://site.api.espn.com/apis/v2/sports/soccer/bra.2/standings?season=2026 (ESPN final standings, 2026: champion, runner-up, third; read 2026-12-02)"
   ],
   "retrievedAt": "2026-11-07T02:13:32+00:00",
   "fieldNotes": {
@@ -1700,6 +1701,41 @@
         "points": 62
       },
       "notes": []
+    },
+    {
+      "season": "2026",
+      "startYear": 2026,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Campeonato Brasileiro Série B",
+      "format": "league",
+      "champion": {
+        "name": "Novorizontino",
+        "currentName": "Novorizontino",
+        "footsimuId": 18127,
+        "footsimuSlug": "novorizontino",
+        "footsimuPath": "/brasileirao-serie-b/team/novorizontino",
+        "points": 73
+      },
+      "runnerUp": {
+        "name": "Juventude",
+        "currentName": "Juventude",
+        "footsimuId": 6270,
+        "footsimuSlug": "juventude",
+        "footsimuPath": "/brasileirao-serie-b/team/juventude",
+        "points": 71
+      },
+      "third": {
+        "name": "Vila Nova",
+        "currentName": "Vila Nova",
+        "footsimuId": 9973,
+        "footsimuSlug": "vila-nova",
+        "footsimuPath": "/brasileirao-serie-b/team/vila-nova",
+        "points": 66
+      },
+      "notes": [
+        "From ESPN's final 2026 standings (38 games each, all played), read on 2 Dec 2026"
+      ]
     }
   ]
 }

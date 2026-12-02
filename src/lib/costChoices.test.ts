@@ -52,7 +52,7 @@ describe("the cost choices, as shipped", () => {
   });
 
   it("the pages the safety net covers carry the longer literal, so the entries they read set their clock (the outlook marker or pageClock)", () => {
-    const pages = ["[locale]/quiz/page.tsx", "[locale]/[league]/page.tsx", "[locale]/[league]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/page.tsx"];
+    const pages = ["[locale]/quiz/page.tsx", "[locale]/[league]/page.tsx", "[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx", "[locale]/[league]/team/[teamSlug]/page.tsx"];
     // The match page's literal is a settled game's 30 days (decision C, src/lib/settledMatch.ts); its live way reads
     // the same outlook marker as the others.
     assert.match(readFileSync(new URL("../app/[locale]/[league]/match/[matchSlug]/page.tsx", import.meta.url), "utf8"), /export const revalidate = 2592000;/);

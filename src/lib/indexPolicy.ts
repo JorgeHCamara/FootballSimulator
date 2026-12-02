@@ -13,7 +13,10 @@
  * and (a day tighter on the past side: SITEMAP_PAST_DAYS) the sitemap.
  */
 
-import { HOME_LEAGUES } from "../config/leagues.ts";
+import { HOME_LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { realChampion, tieCounts } from "../engine/playoffs.ts";
+import type { Fixture } from "../engine/types.ts";
+import type { LeagueData } from "./leagueData.ts";
 
 const DAY = 86_400_000;
 
@@ -49,7 +52,9 @@ export const inIndexWindow = (utcDate: string, now = Date.now()) => {
  * as near-duplicate, low-value content (AdSense review, Nov 2026). They still
  * load for visitors and stay linked from the club and league chance pages,
  * but say `noindex, follow` in every language and aren't in the sitemap. A
- * league's chance pages (/{league}/chances/{outcome}) stay indexable.
+ * league's chance pages (/{league}/chances/{outcome}) are gone (issue #171):
+ * their races are in the league page's Chances view, and their old addresses
+ * are sent there for good (308, next.config.ts).
  */
 export const CLUB_CHANCE_PAGES_INDEXED = false;
 
@@ -57,18 +62,18 @@ export const CLUB_CHANCE_PAGES_INDEXED = false;
  * Past-round odds reports (/{league}/odds/matchday-{n}) that stay indexable: the rounds just before a league's
  * latest. Every archived report is the same template with other numbers ("X won 2–0 at Y, and their title
  * chances rose from 18% to 30%"), so hundreds of them read as scaled, auto-generated pages (AdSense review,
- * Dec 2026: "low value content"). 2 keeps last weekend's and the one before findable (a matchweek's story still
- * searched for, as the 7-day match window does); 0 would leave only the latest, one round of hindsight lost; 5+
- * (a month of rounds) keeps most of the near-duplicates. The older ones still load and stay linked from the
- * latest report and the hub, but say `noindex, follow` and leave the sitemap.
+ * Dec 2026: "low value content"). 0 (issue #171, Dec 2026): only the latest report is in search, as
+ * /{league}/odds, and it moves by itself when a new round's snapshot is published. It was 2 (#165), which still
+ * left ~300 near-identical reports in the sitemap. The older ones still load and stay linked from the latest
+ * report and the hub, but say `noindex, follow` and leave the sitemap.
  */
-export const ODDS_ARCHIVE_INDEXED_ROUNDS = 2;
+export const ODDS_ARCHIVE_INDEXED_ROUNDS = 0;
 
 /**
  * What a round's report page tells search engines, from its round and its season's latest:
  * - "latest": the latest round's own page is the same report as /{league}/odds, so it points its canonical
  *   (and hreflang) there and stays out of the sitemap;
- * - "indexed": one of the ODDS_ARCHIVE_INDEXED_ROUNDS rounds before it;
+ * - "indexed": one of the ODDS_ARCHIVE_INDEXED_ROUNDS rounds before it (none while that is 0);
  * - "noindex": older (or from another season), or the season's first report (no changes to show).
  * The same in every language.
  */
@@ -109,3 +114,34 @@ export const INDEXED_CLUB_LEAGUES: readonly string[] = HOME_LEAGUES;
 
 /** Is a league's club pages indexable (the club page's metadata and the sitemap, so they can't drift)? */
 export const clubPagesIndexed = (leagueCode: string) => INDEXED_CLUB_LEAGUES.includes(leagueCode);
+
+/** A tie's clubs, either way round ("12-31"). */
+const pairKey = (f: Pick<Fixture, "homeId" | "awayId">) => [f.homeId, f.awayId].sort((a, b) => a - b).join("-");
+
+/**
+ * Is a league's season settled: every league game of the current season played, and the play-off the page models
+ * (the MLS Cup, a promotion play-off, Série C's final) over? Then its club pages and latest odds report only say
+ * "no games left" and 0% or 100% (thin pages: AdSense review, Dec 2026, issue #176), so they leave search (see
+ * clubPageIndexed; the odds page and the sitemap for the report). It reads only the season's own data: once the next season's data is live
+ * (leagueData.ts's rollover: its first games not yet played), they're indexable again with no change here.
+ *
+ * The play-off is over once the feed has listed a game of every one of its ties (tieCounts: the bracket's size)
+ * and the last of them is decided (realChampion): between the semi-finals and the final being listed, the last game
+ * played is a semi-final and a tie is still missing. When the data can't tell, the answer is "not settled" (the
+ * pages stay as they were): a play-off with no games listed (one that wasn't held, Serie B's when 3rd is clear,
+ * isn't told from one not started), and a promotion path (Primera B: its final and play-off are its own data).
+ */
+export function seasonSettled(league: Pick<LeagueConfig, "playoff" | "promotionPath">, data: Pick<LeagueData, "fixtures" | "postseason">): boolean {
+  if (!data.fixtures.length || data.fixtures.some((f) => !f.result)) return false;
+  if (league.promotionPath) return false;
+  if (!league.playoff) return true;
+  const games = data.postseason ?? [];
+  if (!games.length || games.some((f) => !f.result)) return false;
+  const ties = tieCounts(league.playoff).reduce((a, b) => a + b, 0);
+  return new Set(games.map(pairKey)).size >= ties && realChampion(games) !== null;
+}
+
+/** Is a club page indexable: its league's clubs are (clubPagesIndexed) and its season isn't settled? Its metadata and the sitemap. */
+export const clubPageIndexed = (league: Pick<LeagueConfig, "code" | "playoff" | "promotionPath">, data: Pick<LeagueData, "fixtures" | "postseason">) =>
+  clubPagesIndexed(league.code) && !seasonSettled(league, data);
+

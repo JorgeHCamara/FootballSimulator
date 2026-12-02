@@ -51,11 +51,15 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   // The home page's "Simulate rest of season" pack: its league's data (with xG) and outlook, as the home page reads them.
   "/api/home-sim/[code]/route": ["snapshots", "xg"],
   "/[locale]/quiz/page": ["xg"],
+  // My World (issue #179): the page (static) hashes the history for its link; the two static files carry the data.
   "/[locale]/my-world/page": ["history", "xg"],
+  "/data/my-world/winners.json/route": ["history"],
+  "/data/my-world/start.json/route": ["xg"],
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
   "/[locale]/[league]/past-winners/page": ["history"],
-  "/[locale]/[league]/chances/[outcome]/page": ["snapshots", "xg"],
+  // Its card (issue #180): drawn at build time, one per Past Winners page (the history files say which).
+  "/[locale]/[league]/past-winners/opengraph-image/route": ["history"],
   "/[locale]/[league]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/odds/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/odds/[round]/page": ["snapshots", "xg"],

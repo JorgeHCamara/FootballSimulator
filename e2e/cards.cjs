@@ -65,7 +65,8 @@ async function assertNotFound(path) {
   const odds = await (await fetch(`${BASE_URL}/en/premier-league/odds`)).text();
   const round = [...odds.matchAll(/href="\/en(\/premier-league\/odds\/matchday-\d+)"/g)].map((m) => m[1]).find(Boolean);
   assert.ok(round, "a past round's report");
-  const pages = [club, match, "/premier-league/odds", round];
+  // Issue #180: My World, the odds hub, the quiz and Past Winners have cards of their own (drawn at build time).
+  const pages = [club, match, "/premier-league/odds", round, "/my-world", "/odds", "/quiz", "/premier-league/past-winners", "/copa-do-brasil/past-winners"];
 
   // One stable address per card, the same in every language and on every render.
   const hashes = new Map();
@@ -107,6 +108,8 @@ async function assertNotFound(path) {
   }
   // The site's and the leagues' own cards are drawn at build time only: any other address is a 404.
   assert.equal((await fetch(`${BASE_URL}/en/no-such-league/opengraph-image`)).status, 404);
+  assert.equal((await fetch(`${BASE_URL}/en/no-such-league/past-winners/opengraph-image`)).status, 404);
+  assert.equal((await fetch(`${BASE_URL}/en/mls/past-winners/opengraph-image`)).status, 404, "no Past Winners page, no card");
 
   // An old twitter-image address: sent to the card at the edge.
   for (const page of [club, match, "/premier-league/odds", round]) {

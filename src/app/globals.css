@@ -1169,28 +1169,30 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .sim-bar[data-stuck] {
     @apply border-zinc-200 dark:border-zinc-800;
   }
-  /* The views: phones, a row of pills that scrolls sideways; desktop, the segmented switch. */
+  /* The views: phones, a row of pills that scrolls sideways; desktop, the segmented switch. Desktop: snug padding in
+     the tabs and the actions, so both stay on one row in every language with room to spare (#193); below 1280px the
+     tabs go without their icons too (below). */
   .sim-tabs {
     @apply -mx-4 flex min-w-0 max-w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 lg:mx-0 lg:max-w-full lg:gap-0 lg:rounded-lg lg:bg-zinc-200/70 lg:p-1 dark:lg:bg-zinc-800;
   }
   .sim-tab {
-    @apply flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 lg:h-auto lg:rounded-md lg:border-0 lg:bg-transparent lg:py-1.5 lg:text-zinc-600 lg:hover:text-zinc-900 dark:lg:bg-transparent dark:lg:text-zinc-300 dark:lg:hover:text-zinc-100;
+    @apply flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 lg:h-auto lg:gap-1 lg:px-2.5 lg:rounded-md lg:border-0 lg:bg-transparent lg:py-1.5 lg:text-zinc-600 lg:hover:text-zinc-900 dark:lg:bg-transparent dark:lg:text-zinc-300 dark:lg:hover:text-zinc-100;
   }
   .sim-tab[aria-selected="true"] {
     @apply border-pitch-600 bg-pitch-600 text-white lg:bg-white lg:text-zinc-900 lg:shadow-sm dark:lg:bg-zinc-700 dark:lg:text-zinc-100;
   }
   /* The actions: in the bar on the right (desktop); a bar fixed over the tab bar (phones, below). */
   .sim-actions {
-    @apply lg:ml-auto lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-2;
+    @apply lg:ml-auto lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-1.5;
   }
   .sim-btn {
-    @apply inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+    @apply inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 lg:px-2.5;
   }
   .sim-btn-primary {
     @apply border-pitch-600 bg-pitch-600 font-semibold text-white hover:bg-pitch-700 dark:border-pitch-600 dark:bg-pitch-600 dark:hover:bg-pitch-700;
   }
   .sim-icon {
-    @apply w-9 shrink-0 px-0;
+    @apply w-9 shrink-0 px-0 lg:px-0;
   }
   /* Desktop: the fixtures beside the views, stuck under the bar, scrolling on their own. Phones: the Matches view. */
   .sim-rail {
@@ -1263,6 +1265,18 @@ html[data-world-playing] .world-hero .world-hero-extra {
     display: none;
   }
 }
+/* Narrow desktops (1024–1279px): the views by their words alone, so they and the actions (whole: icon and label)
+   share one row in every language, with room to spare for wider fonts (#193). */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .sim-tab > svg {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1099.98px) {
+  .sim-tab {
+    padding-inline: 0.5rem;
+  }
+}
 
 /*
  * My World's "Your world" panel (src/components/MyWorld.tsx, Setup): a card beside the set-up's steps, stuck under
@@ -1329,5 +1343,155 @@ html[data-world-playing] .world-hero .world-hero-extra {
   }
   .now-links a {
     @apply inline-flex min-h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 hover:border-pitch-500 dark:border-zinc-700 dark:bg-zinc-900;
+  }
+}
+
+/*
+ * A chance race's rows (src/components/ChanceRaceList.tsx: the league page's Chances view, a club's chance page): short
+ * classes for markup repeated on every club of every race, the same look as the utilities they stand for.
+ */
+@layer components {
+  .race {
+    @apply divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  .race > li {
+    @apply flex items-center gap-3 px-3 py-2.5 sm:px-4;
+  }
+  .race > li[aria-current] {
+    @apply bg-pitch-50 dark:bg-pitch-900/30;
+  }
+  .race-n {
+    @apply w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-zinc-500;
+  }
+  .race-c {
+    @apply min-w-0 flex-1;
+  }
+  .race-c > :first-child {
+    @apply block truncate font-semibold;
+  }
+  .race-c > a:first-child {
+    @apply hover:underline;
+  }
+  .race-s {
+    @apply block text-xs text-zinc-500;
+  }
+  .race-v {
+    @apply flex w-14 shrink-0 items-center gap-2 sm:w-52;
+  }
+  .race-t {
+    @apply hidden h-2 flex-1 overflow-hidden rounded-full bg-zinc-200 sm:block dark:bg-zinc-700;
+  }
+  .race-t > span {
+    @apply block h-full rounded-full;
+  }
+}
+
+/*
+ * The simulator's chances table (src/components/ProbabilityGrid.tsx): a club's name to its page, a chance to the club's
+ * chance page, the average points to the latest odds report. Dotted underlines (a table of links shouldn't shout), a
+ * solid one and a tint on hover, a ring on focus, and a 36px tap target that doesn't make the rows taller.
+ */
+@layer components {
+  .grid-link {
+    @apply -my-1.5 inline-flex min-h-9 min-w-9 items-center justify-end rounded px-1 underline decoration-current/40 decoration-dotted underline-offset-4 hover:bg-zinc-100 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600 dark:hover:bg-zinc-800;
+  }
+  .grid-club {
+    @apply -my-2 block min-w-0 truncate rounded py-2 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600;
+  }
+}
+
+/*
+ * The simulator's chances table's box (src/components/ProbabilityGrid.tsx, issue #175): no scroll box of its own. The
+ * table fits its width (the final-position strip's cells shrink, the club names give way on phones), so every row
+ * shows at full height and nothing is cut at the right. Phones only, should a long name still not fit: it may slide
+ * sideways, without a scrollbar and never up and down.
+ */
+@media (max-width: 767.98px) {
+  .grid-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .grid-wrap::-webkit-scrollbar {
+    display: none;
+  }
+  /* A table with more columns than fit (the Brasileirão's zones, a continental knockout): the clubs stay in view. */
+  .grid-team {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-white);
+  }
+}
+@media (max-width: 767.98px) and (prefers-color-scheme: dark) {
+  .grid-team {
+    background: var(--color-zinc-900);
+  }
+}
+
+/*
+ * The club page's season-so-far blocks (src/app/[locale]/[league]/team/[teamSlug]/page.tsx, issue #181), and two of
+ * its repeated pieces: short classes, the same look as the utilities they stand for, so the page stays within its
+ * size budget (e2e/budget.cjs).
+ */
+@layer components {
+  .trend-grid {
+    @apply fill-none stroke-zinc-200 dark:stroke-zinc-700;
+  }
+  .trend-legend {
+    @apply mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-500;
+  }
+  .trend-legend > li {
+    @apply flex items-center gap-1.5;
+  }
+  .trend-legend i {
+    @apply h-2.5 w-2.5 shrink-0 rounded-sm;
+  }
+  .trend-legend b {
+    @apply font-semibold text-zinc-900 dark:text-zinc-100;
+  }
+  .next-list {
+    @apply divide-y divide-zinc-200/70 py-1 text-sm dark:divide-zinc-800;
+  }
+  .next-list > li {
+    @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2;
+  }
+  .next-list a,
+  .next-list b {
+    @apply font-semibold hover:underline;
+  }
+  .next-list a.pv {
+    @apply ml-auto text-xs text-pitch-700 dark:text-pitch-100;
+  }
+  .chip-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30;
+  }
+  .win-pct {
+    @apply shrink-0 text-sm font-bold tabular-nums text-pitch-700;
+  }
+}
+@layer components {
+  .sec-h {
+    @apply text-xl font-bold tracking-tight;
+  }
+  .stat-n {
+    @apply mt-2 text-2xl font-extrabold tabular-nums;
+  }
+  .form-w,
+  .form-d,
+  .form-l {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-md text-white;
+  }
+  .form-w {
+    @apply bg-pitch-600;
+  }
+  .form-d {
+    @apply bg-zinc-400 dark:bg-zinc-500;
+  }
+  .form-l {
+    @apply bg-red-500;
+  }
+  .opp-link {
+    @apply flex min-w-0 items-center gap-2 hover:underline;
   }
 }

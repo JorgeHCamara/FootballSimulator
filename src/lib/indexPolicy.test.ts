@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SETTLED_MATCH_DAYS } from "./costChoices.ts";
-import { CLUB_CHANCE_PAGES_INDEXED, clubPagesIndexed, INDEXED_CLUB_LEAGUES, matchPageIndexed, MATCH_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow, ODDS_ARCHIVE_INDEXED_ROUNDS, reportIndexing, sitemapReportRounds } from "./indexPolicy.ts";
+import { CLUB_CHANCE_PAGES_INDEXED, clubPageIndexed, clubPagesIndexed, seasonSettled, INDEXED_CLUB_LEAGUES, matchPageIndexed, MATCH_PAGES_INDEXED, INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow, ODDS_ARCHIVE_INDEXED_ROUNDS, reportIndexing, sitemapReportRounds } from "./indexPolicy.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { latestReportPath, reportPath } from "./oddsReports.ts";
 import { alternates } from "./site.ts";
@@ -81,35 +81,30 @@ describe("a club's chance pages: out of search", () => {
   });
 });
 
-describe("odds reports: the latest at /odds, the two rounds before it indexable, older ones out of search", () => {
+describe("odds reports: only the latest is indexable (at /odds), every older one out of search", () => {
   const at12 = (round: number, first = false) => reportIndexing({ round, latestRound: 12, first });
 
-  it("keeps two past rounds", () => assert.equal(ODDS_ARCHIVE_INDEXED_ROUNDS, 2));
+  it("keeps no past rounds", () => assert.equal(ODDS_ARCHIVE_INDEXED_ROUNDS, 0));
 
-  it("a league at round 12: 10 and 11 indexable, 2 to 9 not, 12 the /odds page's twin", () => {
+  it("a league at round 12: 12 is the /odds page's twin, every earlier round noindex", () => {
     assert.equal(at12(12), "latest");
-    assert.equal(at12(11), "indexed");
-    assert.equal(at12(10), "indexed");
-    for (let round = 2; round <= 9; round++) assert.equal(at12(round), "noindex", `round ${round}`);
-    // The season's first report: noindex, even inside the window.
+    for (let round = 2; round <= 11; round++) assert.equal(at12(round), "noindex", `round ${round}`);
     assert.equal(at12(1, true), "noindex");
-    assert.equal(at12(11, true), "noindex");
     // A round past the latest (another season's numbering): out.
     assert.equal(at12(13), "noindex");
   });
 
-  it("the sitemap lists only the indexable rounds (not the latest: /odds is listed instead)", () => {
-    assert.deepEqual(sitemapReportRounds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), [10, 11]);
-    // Rounds without a report in between: by round number.
-    assert.deepEqual(sitemapReportRounds([1, 5, 9, 11, 12]), [11]);
+  it("moves with the data: when round 13 is published, 12 leaves the index and 13 is the latest", () => {
+    assert.equal(reportIndexing({ round: 13, latestRound: 13, first: false }), "latest");
+    assert.equal(reportIndexing({ round: 12, latestRound: 13, first: false }), "noindex");
   });
 
-  it("a league with one or two reports: nothing but /odds (the first report has no changes)", () => {
+  it("the sitemap lists no round reports (the latest is listed as /odds instead)", () => {
+    assert.deepEqual(sitemapReportRounds([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), []);
+    assert.deepEqual(sitemapReportRounds([1, 5, 9, 11, 12]), []);
     assert.deepEqual(sitemapReportRounds([]), []);
     assert.deepEqual(sitemapReportRounds([3]), []);
     assert.equal(reportIndexing({ round: 3, latestRound: 3, first: true }), "latest");
-    assert.deepEqual(sitemapReportRounds([3, 4]), []);
-    assert.deepEqual(sitemapReportRounds([3, 4, 5]), [4]);
   });
 
   it("the latest round's page points its canonical and hreflang at /odds, in every language", () => {
@@ -140,5 +135,71 @@ describe("index trimming (Dec 2026): no match pages, the home leagues' club page
     const { getLeagueByCode } = await import("../config/leagues.ts");
     const clubs = INDEXED_CLUB_LEAGUES.reduce((n, code) => n + getLeagueByCode(code as never)!.teams, 0);
     assert.ok(clubs * 3 < 700, `${clubs} clubs`);
+  });
+});
+
+describe("settled seasons out of search (issue #176): club pages and the latest odds report", () => {
+  let id = 0;
+  const game = (homeId: number, awayId: number, played = true, utcDate = "2026-10-01T18:00:00Z") => ({
+    id: ++id,
+    matchday: 1,
+    utcDate,
+    homeId,
+    awayId,
+    result: played ? { home: 2, away: 1 } : null,
+  });
+  // A league season: every club once against the next, played or not.
+  const season = (played: boolean | "half", clubs = 20) =>
+    Array.from({ length: clubs }, (_, i) => game(i + 1, ((i + 1) % clubs) + 1, played === "half" ? i % 2 === 0 : played));
+  const pl = getLeagueByCode("PL")!;
+  const mls = getLeagueByCode("MLS")!;
+  const elc = getLeagueByCode("ELC")!;
+
+  it("mid-season: not settled, the club pages stay indexable", () => {
+    assert.equal(seasonSettled(pl, { fixtures: season("half") }), false);
+    assert.equal(clubPageIndexed(pl, { fixtures: season("half") }), true);
+  });
+
+  it("every game played, no play-off: settled, its club pages out (in every language: one rule for all)", () => {
+    const data = { fixtures: season(true) };
+    assert.equal(seasonSettled(pl, data), true);
+    assert.equal(clubPageIndexed(pl, data), false);
+  });
+
+  it("the next season's data live (its first games not played yet): indexable again, nothing to change", () => {
+    assert.equal(seasonSettled(pl, { fixtures: season(false) }), false);
+    assert.equal(clubPageIndexed(pl, { fixtures: season(false) }), true);
+    // Before the feed lists any game.
+    assert.equal(seasonSettled(pl, { fixtures: [] }), false);
+  });
+
+  it("the regular season over, the MLS Cup still running: not settled", () => {
+    const fixtures = season(true, 30);
+    // No play-off games listed yet, then a round under way, then every tie but the final played.
+    assert.equal(seasonSettled(mls, { fixtures }), false);
+    const sixteen = Array.from({ length: 16 }, (_, i) => game(100 + i * 2, 101 + i * 2, true, `2026-11-${String(1 + (i % 20)).padStart(2, "0")}T20:00:00Z`));
+    assert.equal(seasonSettled(mls, { fixtures, postseason: [...sixteen, game(200, 201, false, "2026-12-06T20:00:00Z")] }), false, "final listed, not played");
+    assert.equal(seasonSettled(mls, { fixtures, postseason: sixteen }), false, "conference finals played, final not listed yet");
+    // The MLS Cup played: settled.
+    assert.equal(seasonSettled(mls, { fixtures, postseason: [...sixteen, game(200, 201, true, "2026-12-06T20:00:00Z")] }), true);
+    assert.equal(clubPageIndexed(mls, { fixtures, postseason: [...sixteen, game(200, 201, true, "2026-12-06T20:00:00Z")] }), false);
+  });
+
+  it("a promotion play-off (the Championship): over once its final is decided; a level final waits for its shoot-out", () => {
+    const fixtures = season(true, 24);
+    const semis = [game(3, 6), game(6, 3), game(4, 5), game(5, 4), game(5, 8), game(6, 7)];
+    assert.equal(seasonSettled(elc, { fixtures, postseason: semis }), false);
+    const level = { ...game(3, 4, true, "2027-05-24T14:00:00Z"), result: { home: 1, away: 1 } };
+    assert.equal(seasonSettled(elc, { fixtures, postseason: [...semis, level] }), false, "level, no shoot-out");
+    assert.equal(seasonSettled(elc, { fixtures, postseason: [...semis, { ...level, penalties: { home: 4, away: 3 } }] }), true);
+  });
+
+  it("when the data can't tell, the pages stay: a play-off with no games listed, a promotion path", () => {
+    assert.equal(seasonSettled(elc, { fixtures: season(true, 24) }), false);
+    assert.equal(seasonSettled({ promotionPath: { promotedTo: "COL" } }, { fixtures: season(true) }), false);
+  });
+
+  it("only the home leagues' clubs at all: a settled season never makes another league's indexable", () => {
+    assert.equal(clubPageIndexed(getLeagueByCode("DED")!, { fixtures: season("half") }), false);
   });
 });

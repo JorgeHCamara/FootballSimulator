@@ -298,7 +298,8 @@ export function WorldSeason({
   const [playoffStage, setPlayoffStage] = useState<number | null>(null);
   // Past Winners instead of the table and fixtures: the league's real history with this world's finished seasons on top.
   const [winners, setWinners] = useState(false);
-  const real = useRealWinners();
+  // Read when the view first opens (issue #179: a static file, not the page's HTML).
+  const real = useRealWinners(winners);
   const { code, picks } = state;
   const playoff = state.playoff;
   // A pyramid play-off's places before its clubs are known: "16th in the Bundesliga" v "3rd in the 2. Bundesliga".
@@ -374,7 +375,18 @@ export function WorldSeason({
       </div>
     </div>
   );
-  if (winners) {
+  if (winners && !real) {
+    return (
+      <div className={grid}>
+        {picker}
+        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500 lg:col-span-3 lg:col-start-1 lg:row-start-2" data-testid="world-winners-loading">
+          <Icon name="loader-circle" size={18} className="animate-spin" />
+          {t("winnersLoading")}
+        </div>
+      </div>
+    );
+  }
+  if (winners && real) {
     const rows = worldWinners(world, code, real[code] ?? null);
     return (
       <div className={grid}>

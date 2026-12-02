@@ -15,6 +15,8 @@ import { readXg } from "./xgStore.ts";
 import { isCacheOnly, isNotCached, refuseWork } from "./cacheOnly.ts";
 import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
+import { realChampion } from "../engine/playoffs.ts";
+import { unscheduledGames } from "./unscheduled.ts";
 
 export interface LeagueData {
   teams: Team[];
@@ -28,6 +30,11 @@ export interface LeagueData {
   source: "live" | "sample";
   /** Real post-season games (e.g. play-off legs) once the feed lists them. */
   postseason?: Fixture[];
+  /**
+   * A new season shown before its calendar is all out (issue #177, src/lib/unscheduled.ts): the games it still owes,
+   * for the simulations only (the season's chances), never shown as games. Replaced by the real ones as they come.
+   */
+  unscheduled?: Fixture[];
   /** Clubs of each separate table (MLS conferences), in the league config's group order. */
   groups?: { id: string; teamIds: number[] }[];
   /**
@@ -250,8 +257,18 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
     const realPostseason = (events: EspnEvent[]) => espnFixtures(events.filter((e) => e.status.type.name !== "STATUS_CANCELED"));
     const { league: events, postseason } = split(stages);
     const fixtures = espnFixtures(events, weeklyRounds ? { weekly: true } : { roundCount: perTeam });
-    // Skip a year until at least half of its games are published.
-    if (fixtures.length < (league.teams * perTeam) / 4) continue;
+    // Skip a year until at least half of its games are published, unless it's a calendar year's new season of one
+    // double round robin (the Brasileirão) with its first round out and the last season over (issue #177): then it's
+    // shown from its first round, the games it still owes standing in for the unpublished ones (src/lib/unscheduled.ts).
+    let unscheduled: Fixture[] = [];
+    if (fixtures.length < (league.teams * perTeam) / 4) {
+      if (years || !earlyRollover(league, year, current, fixtures)) continue;
+      // The last season still on (or its play-off): that's the season to show (and the next year tried anyway).
+      const previous = await loadEspn(league, [year - 1], fresh, limits).catch(() => undefined);
+      if (previous && !seasonOver(league, previous)) return previous;
+      unscheduled = unscheduledGames(fixtures, perTeam);
+      if (!unscheduled.length) continue;
+    }
     // A season of several tournaments: each one with games, with its own predictions.
     const tournaments: Tournament[] = [];
     const tournamentEvents: EspnEvent[] = [];
@@ -296,6 +313,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
       provider: "espn",
       venues: espnVenues([...events, ...tournamentEvents]),
       ...(league.playoff && postseason.length ? { postseason: realPostseason(postseason) } : {}),
+      ...(unscheduled.length ? { unscheduled } : {}),
       ...(groups ? { groups } : {}),
       ...(tournaments.length > 1 ? { tournaments } : {}),
       ...(Object.keys(deductions).length ? { deductions } : {}),
@@ -304,6 +322,26 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
     };
   }
   throw new Error(`No ${league.code} fixtures on ESPN for ${(years ?? [current, current - 1]).join(" or ")}`);
+}
+
+/**
+ * May a new season be shown from its first round (issue #177)? A calendar year's league of one double round robin
+ * (the Brasileirão, Série B, Chile: no groups, stages, split or weekly rounds), this year's season, its first round
+ * published in full. Split seasons (August–May), tournaments and groups keep the half-published rule.
+ */
+export function earlyRollover(league: LeagueConfig, year: number, current: number, fixtures: readonly Fixture[]): boolean {
+  const feed = league.espn;
+  if (!feed || feed.seasons !== "calendar" || year !== current || feed.stages || feed.weeklyRounds || league.groups || league.split) return false;
+  if (gamesPerTeam(league) !== 2 * (league.teams - 1)) return false;
+  return fixtures.filter((f) => f.matchday === 1).length >= league.teams / 2;
+}
+
+/** Is a season over: every league game played and, for a league with a play-off, its last game decided? */
+export function seasonOver(league: Pick<LeagueConfig, "playoff">, data: Pick<LeagueData, "fixtures" | "postseason">): boolean {
+  if (!data.fixtures.length || data.fixtures.some((f) => !f.result)) return false;
+  if (!league.playoff) return true;
+  const games = data.postseason ?? [];
+  return games.length > 0 && games.every((f) => f.result) && realChampion(games) !== null;
 }
 
 /** Abandoned games whose score stood (EspnFeed.resultsStand) count as played, with that score. */

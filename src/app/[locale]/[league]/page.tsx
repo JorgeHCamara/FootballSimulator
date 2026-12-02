@@ -14,7 +14,8 @@ import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LeagueSimulator } from "../../../components/LeagueSimulator.tsx";
 import { TournamentSwitch } from "../../../components/TournamentSwitch.tsx";
 import { COMPETITIONS, getCompetitionBySlug, type CompetitionConfig } from "../../../config/competitions.ts";
-import type { CupConfig } from "../../../config/cups.ts";
+import { cupForSeason, cupSeasonOver, cupSeasonYear, type CupConfig } from "../../../config/cups.ts";
+import { dateLocale } from "../../../lib/oddsText.ts";
 import type { LeagueConfig, SiteLocale } from "../../../config/leagues.ts";
 import { CUP_SCOPE, LEAGUE_SCOPE } from "../../../i18n/clientMessages.ts";
 import { Link } from "../../../i18n/navigation.ts";
@@ -22,16 +23,18 @@ import { IntentLink } from "../../../components/IntentLink.tsx";
 import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
-import { getLeagueData, type LeagueData } from "../../../lib/leagueData.ts";
+import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { hasClubPages } from "../../../lib/clubs.ts";
 import { pageClock } from "../../../lib/sharedOutlook.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../lib/oddsReports.ts";
-import { leagueChancePath, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
+import { chanceAnchor, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
+import { chanceRacesSlot } from "../../../components/ChanceRaces.tsx";
 import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
 import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
+import { hubMeta, hubWording, META_KEYS, seoValues, type Wording } from "../../../lib/hubMeta.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
 
 /**
@@ -50,19 +53,8 @@ export function generateStaticParams() {
   return routing.locales.flatMap((locale) => COMPETITIONS.map((c) => ({ locale, league: c.slug })));
 }
 
-function seoValues(competition: CompetitionConfig, locale: string, season: string) {
-  const lang = locale as SiteLocale;
-  return { simulator: competition.simulatorName[lang], league: competition.name, aka: competition.aka[lang], season };
-}
-
 /** The season a page covers: a season of several tournaments ("Clausura 2026") is shown by its year. */
 const pageSeason = (data: { season: string; tournaments?: unknown[] }) => (data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season);
-
-/** Leagues decided by playoffs rather than relegation and European places (MLS) get their own wording. */
-const playoffWording = (league: LeagueConfig) => league.zones.some((z) => z.kind === "playoffs");
-
-/** Which set of texts a page uses: league, play-off league, continental competition, or cup. */
-type Wording = "league" | "stages" | "promotionPath" | "reducido" | "leagueAmericas" | "leagueAsia" | "zones" | "tournaments" | "liguilla" | "playoffs" | "continental" | "continentalGroups" | "cup" | "cupBracket";
 
 type Loaded = { kind: "league"; config: LeagueConfig; data: LeagueData; wording: Wording } | { kind: "cup"; config: CupConfig; data: CupData; wording: "cup" | "cupBracket" };
 
@@ -70,83 +62,23 @@ async function load(slug: string): Promise<Loaded | undefined> {
   const competition = getCompetitionBySlug(slug);
   if (!competition) return undefined;
   if (competition.kind === "cup") {
-    // A fixed bracket (Coppa Italia) has no draws to talk about.
-    const wording = competition.cup.rounds.some((r) => r.bracket) ? "cupBracket" : "cup";
-    return { kind: "cup", config: competition.cup, data: await getCupData(competition.cup), wording };
+    const data = await getCupData(competition.cup);
+    // The cup as the season shown plays it (CupConfig.formats: the Copa do Brasil's rounds change with its clubs).
+    const cup = cupForSeason(competition.cup, cupSeasonYear(data.seasonKey));
+    return { kind: "cup", config: cup, data, wording: hubWording({ kind: "cup", cup }) as "cup" | "cupBracket" };
   }
   const { league } = competition;
-  const wording: Wording = league.continental
-    ? league.groups
-      ? "continentalGroups"
-      : "continental"
-    : league.promotionPath
-      ? "promotionPath" // Primera B: two tournaments (round robin, groups, final), the aggregate table and the promotion path
-      : league.split && league.playoff?.seedFromGroups
-      ? "stages" // Série C: a first stage, promotion groups and a final
-      : league.playoff?.titleRound !== undefined
-      ? "reducido" // Primera Nacional: zone tables, the zone winners' final and the Reducido
-      : league.playoff?.seedFromGroups
-      ? "zones" // Argentina: zone tables and a title play-off
-      : league.annual
-        ? "tournaments" // several tournaments a year and an annual table (Colombia, Uruguay, Paraguay)
-        : league.playoff?.title && !league.groups
-          ? "liguilla" // one table and a title play-off (Liga MX)
-      : playoffWording(league)
-        ? "playoffs"
-        : [...league.zones, ...(league.groups ?? []).flatMap((g) => g.zones ?? [])].some((z) => z.kind === "libertadores")
-          ? "leagueAmericas" // continental places are the Libertadores, not Europe
-          : league.zones.some((z) => z.kind === "aclElite")
-            ? "leagueAsia" // the AFC Champions League
-            : "league";
+  const wording = hubWording(competition);
   return { kind: "league", config: league, data: await getLeagueData(league), wording };
 }
-
-const META_KEYS: Record<
-  Wording,
-  {
-    title: "leagueTitle" | "continentalTitle" | "continentalGroupsTitle" | "cupTitle" | "cupTitleBracket";
-    description:
-      | "leagueDescription"
-      | "leagueDescriptionPlayoffs"
-      | "leagueDescriptionAmericas"
-      | "leagueDescriptionAsia"
-      | "zonesDescription"
-      | "stagesDescription"
-      | "promotionPathDescription"
-      | "reducidoDescription"
-      | "tournamentsDescription"
-      | "liguillaDescription"
-      | "continentalDescription"
-      | "continentalGroupsDescription"
-      | "cupDescription"
-      | "cupDescriptionBracket";
-  }
-> = {
-  league: { title: "leagueTitle", description: "leagueDescription" },
-  leagueAmericas: { title: "leagueTitle", description: "leagueDescriptionAmericas" },
-  leagueAsia: { title: "leagueTitle", description: "leagueDescriptionAsia" },
-  zones: { title: "leagueTitle", description: "zonesDescription" },
-  stages: { title: "leagueTitle", description: "stagesDescription" },
-  promotionPath: { title: "leagueTitle", description: "promotionPathDescription" },
-  reducido: { title: "leagueTitle", description: "reducidoDescription" },
-  tournaments: { title: "leagueTitle", description: "tournamentsDescription" },
-  liguilla: { title: "leagueTitle", description: "liguillaDescription" },
-  continental: { title: "continentalTitle", description: "continentalDescription" },
-  continentalGroups: { title: "continentalGroupsTitle", description: "continentalGroupsDescription" },
-  playoffs: { title: "leagueTitle", description: "leagueDescriptionPlayoffs" },
-  cup: { title: "cupTitle", description: "cupDescription" },
-  cupBracket: { title: "cupTitleBracket", description: "cupDescriptionBracket" },
-};
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, league: slug } = await params;
   const loaded = await load(slug);
   if (!loaded) return {};
   const t = await getTranslations({ locale, namespace: "Metadata" });
-  const values = seoValues(loaded.config, locale, pageSeason(loaded.data));
-  const keys = META_KEYS[loaded.wording];
-  const title = t(keys.title, values);
-  const description = t(keys.description, values);
+  // Its title and description (src/lib/hubMeta.ts: tested for every page and language).
+  const { title, description } = hubMeta(loaded.config, loaded.wording, locale as SiteLocale, pageSeason(loaded.data), t as never);
   return {
     title,
     description,
@@ -186,7 +118,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
     getTranslations("Metadata"),
   ]);
   const { config, data, wording } = loaded;
-  const values = seoValues(config, locale, pageSeason(data));
+  const values = seoValues(config, locale as SiteLocale, pageSeason(data));
   const faqKey =
     wording === "cup" ||
     wording === "cupBracket" ||
@@ -221,9 +153,13 @@ export default async function LeaguePage({ params }: { params: Params }) {
       : undefined;
   const nowCup = loaded.kind === "cup" ? cupNow(loaded.config, loaded.data.real) : undefined;
   const nowTeams = loaded.data.teams;
+  // Every club's title, promotion, play-off and relegation chances (the league's chance pages until issue #171), in
+  // the simulator's Chances view, with the questions they answer added to the FAQ.
+  const chanceRaces = loaded.kind === "league" && hasClubPages(loaded.config) ? await chanceRacesSlot({ slug: loaded.config.slug, locale: locale as SiteLocale }) : null;
   // The FAQ: the competition's own questions, then those the section's data answers (the same on the page and in its structured data).
   const faq = [
     ...(faqT.raw(faqPath) as FaqItem[]).map((item) => ({ q: fill(item.q, faqValues), a: fill(item.a, faqValues) })),
+    ...(chanceRaces?.faq ?? []),
     ...(await competitionNowFaq({ ...(nowLeague ? { league: nowLeague } : {}), ...(nowCup ? { cup: nowCup } : {}) }, nowTeams, { competition: config.name, season: pageSeason(data) }, lang)),
   ];
   const pageUrl = `${SITE_URL}/${locale}/${config.slug}`;
@@ -303,8 +239,18 @@ export default async function LeaguePage({ params }: { params: Params }) {
   const tournamentSwitch = loaded.kind === "league" && Boolean(loaded.data.tournaments && loaded.config.annual);
   const projected = loaded.kind === "league" && hasClubPages(loaded.config) && !tournamentSwitch ? await projectedSlot({ league: loaded.config, data: loaded.data, locale: locale as SiteLocale }) : null;
 
+  // Between seasons (issue #177): the season over (its last game, or its final, played), and the next one's first day
+  // while it's still ahead and later than the season shown.
+  // Not for a season of several tournaments (Argentina): its current one can end before the next is listed.
+  const seasonDone = loaded.kind === "cup" ? cupSeasonOver(loaded.config, loaded.data.real) : !loaded.data.tournaments && seasonOver(loaded.config, loaded.data);
+  const nextSeason = config.nextSeason;
+  const nextStart =
+    seasonDone && nextSeason && nextSeason.season > pageSeason(data) && Date.parse(`${nextSeason.start}T23:59:59Z`) > Date.now()
+      ? new Intl.DateTimeFormat(dateLocale(locale as SiteLocale), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${nextSeason.start}T12:00:00Z`))
+      : undefined;
+
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
-  const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("title") } : undefined;
+  const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
   return (
     <div className="space-y-3 sm:space-y-4" data-source={data.source}>
@@ -353,7 +299,17 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <ClampedIntro more={t("introMore")} less={t("introLess")}>
           {seo(intro, values)}
         </ClampedIntro>
-        {data.source === "live" && <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>}
+        {data.source === "live" &&
+          (seasonDone ? (
+            // Between seasons (issue #177): no "updated hourly" claim, the season's end and when the next one starts.
+            <p className="text-xs text-zinc-500" data-testid="season-over">
+              {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
+              {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
+              {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
+          ))}
         {(latestOdds || chanceLinks.length > 0) && (
           // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps.
           <div className="no-scrollbar -mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:*:shrink sm:overflow-visible sm:px-0">
@@ -368,17 +324,18 @@ export default async function LeaguePage({ params }: { params: Params }) {
           </IntentLink>
         )}
         {chanceLinks.length > 0 && (
-          // Every club's title, promotion, play-off and relegation chances, each on its own page.
+          // Every club's title, promotion, play-off and relegation chances: each race in the Chances view (a plain
+          // anchor, so the simulator hears the hash change and opens the view).
           <ul className="flex gap-2 whitespace-nowrap sm:flex-wrap" data-testid="league-chances">
             {chanceLinks.map((c) => (
               <li key={c.outcome}>
-                <IntentLink
-                  href={leagueChancePath(config, c.outcome)}
+                <a
+                  href={`#${chanceAnchor(c.outcome)}`}
                   className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
                 >
                   <Icon name="chart-column" size={16} className="shrink-0 text-zinc-500" />
                   {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
-                </IntentLink>
+                </a>
               </li>
             ))}
           </ul>
@@ -411,6 +368,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             league={loaded.config}
             teams={leagueTeams}
             fixtures={packFixtures(loaded.data.fixtures)}
+            {...(loaded.data.unscheduled?.length ? { unscheduled: packFixtures(loaded.data.unscheduled) } : {})}
             seasonKey={loaded.data.seasonKey}
             season={loaded.data.season}
             {...(loaded.data.postseason ? { postseason: loaded.data.postseason } : {})}
@@ -423,11 +381,15 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(loaded.data.fallbackOrder ? { fallbackOrder: loaded.data.fallbackOrder } : {})}
             {...(pastWinners ? { pastWinners } : {})}
             {...(projected ? { projected } : {})}
+            {...(chanceRaces ? { chances: chanceRaces.node } : {})}
+            {...(chanceRaces || latestOdds ? { gridLinks: { ...chanceRaces?.links, ...(latestOdds ? { odds: latestReportPath(config) } : {}) } } : {})}
           />
         )}
       </ClientMessages>
 
       {loaded.kind === "league" && tournamentSwitch && hasClubPages(loaded.config) && <ProjectedSection league={loaded.config} data={loaded.data} locale={locale as SiteLocale} />}
+      {/* The tournaments' switch has no Chances view of the site's own: the races below it, as the projected table. */}
+      {tournamentSwitch && chanceRaces?.node}
 
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />

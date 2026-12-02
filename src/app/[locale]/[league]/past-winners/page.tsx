@@ -1,3 +1,4 @@
+import { pastWinnersArticle } from "../../../../lib/winners.ts";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -41,12 +42,6 @@ function competitionOf(slug: string) {
 type Params = Promise<{ locale: string; league: string }>;
 const langOf = (locale: string) => (["en", "pt", "es"].includes(locale) ? locale : "en") as SiteLocale;
 
-/**
- * The article the league's name takes: none for "La Liga" ("of La Liga", not "of the La Liga") and, in English,
- * "Serie A" (Spanish keeps "de la Serie A"); masculine for the Brasileirão ("do Brasileirão", "del Brasileirão").
- */
-const articleOf = (name: string, locale: string) => (/^La /.test(name) || (locale === "en" && /^Serie /.test(name)) ? "none" : /^Brasileirão/.test(name) ? "masc" : "other");
-
 /** The oldest season played (the page says "since" it). */
 const oldest = (rows: WinnerRow[]) => [...rows].reverse().find((r) => r.status === "completed") ?? rows.at(-1)!;
 
@@ -56,7 +51,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!found) return {};
   const { competition: league, rows } = found;
   const t = await getTranslations({ locale, namespace: "PastWinners" });
-  const article = articleOf(league.name, locale);
+  const article = pastWinnersArticle(league.name, locale);
   const title = rows.length > 0 ? t("metaTitle", { league: league.name, article, year: String(oldest(rows).startYear) }) : t("heading", { league: league.name, article });
   const description = rows.length > 0 ? t("metaDescription", { league: league.name, article, year: String(oldest(rows).startYear) }) : t("comingSoon");
   const path = pastWinnersPath(league);
@@ -66,9 +61,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // No history yet (the cups): out of search results until it comes.
     ...(rows.length === 0 ? { robots: { index: false, follow: true } } : {}),
     alternates: alternates(locale, path),
-    // The league's own card (a nested page has none of its own).
-    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], images: [{ url: `/${locale}/${league.slug}/opengraph-image`, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: [`/${locale}/${league.slug}/opengraph-image`] },
+    // Its own card (opengraph-image.tsx beside this page, issue #180), added by Next with its cache-busting query.
+    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -84,7 +79,7 @@ export default async function PastWinnersPage({ params }: { params: Params }) {
   const leaguePath = `/${league.slug}`;
   const path = pastWinnersPath(league);
   const pageUrl = `${SITE_URL}/${locale}${path}`;
-  const heading = t("heading", { league: league.name, article: articleOf(league.name, locale) });
+  const heading = t("heading", { league: league.name, article: pastWinnersArticle(league.name, locale) });
   // The league page's view switch, with this view selected: Table and Chances go back to the simulator.
   const tab = (active: boolean) => `rounded-md px-3 py-1.5 text-sm font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`;
 
@@ -121,7 +116,7 @@ export default async function PastWinnersPage({ params }: { params: Params }) {
           <span>{heading}</span>
         </h1>
         {rows.length > 0 && (
-          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("intro", { league: league.name, article: articleOf(league.name, locale), season: oldest(rows).season })}</p>
+          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("intro", { league: league.name, article: pastWinnersArticle(league.name, locale), season: oldest(rows).season })}</p>
         )}
       </header>
 

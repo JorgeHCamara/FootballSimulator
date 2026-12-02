@@ -123,6 +123,12 @@ export type FlagCode = "gb-eng" | "es" | "de" | "it" | "fr" | "pt" | "nl" | "br"
 
 export type SiteLocale = "en" | "pt" | "es";
 
+/** A competition's next season: its label and first day ("2027-01-27"), as the organiser published them. */
+export interface NextSeason {
+  season: string;
+  start: string;
+}
+
 export interface LeagueConfig {
   code: CompetitionCode;
   slug: string;
@@ -191,6 +197,11 @@ export interface LeagueConfig {
    * called for it (see src/lib/firstParty.ts).
    */
   firstParty?: FirstPartySource;
+  /**
+   * The next season's first day, once the organiser has published it: between seasons the page says when it starts
+   * (issue #177) rather than claiming to be live. Dropped once that season is under way.
+   */
+  nextSeason?: NextSeason;
   /**
    * Reserve sides, which can't be promoted or play the play-off, by the start of
    * their name (Eerste Divisie: "Jong "; Segunda División: "Real Sociedad II").
@@ -919,6 +930,8 @@ export const LEAGUES: readonly LeagueConfig[] = [
   },
   {
     code: "BSA",
+    // CBF's 2027 calendar (published 9 Oct 2026, cbf.com.br): Série A from 2027-01-27.
+    nextSeason: { season: "2027", start: "2027-01-27" },
     slug: "brasileirao",
     name: "Brasileirão Série A",
     country: "Brazil",
@@ -939,6 +952,8 @@ export const LEAGUES: readonly LeagueConfig[] = [
   },
   {
     code: "BSB",
+    // CBF's 2027 calendar (published 9 Oct 2026, cbf.com.br): Série B from 2027-03-20.
+    nextSeason: { season: "2027", start: "2027-03-20" },
     slug: "brasileirao-serie-b",
     name: "Brasileirão Série B",
     country: "Brazil",
@@ -964,6 +979,8 @@ export const LEAGUES: readonly LeagueConfig[] = [
   },
   {
     code: "BSC",
+    // CBF's 2027 calendar (published 9 Oct 2026, cbf.com.br): Série C from 2027-04-04.
+    nextSeason: { season: "2027", start: "2027-04-04" },
     slug: "brasileirao-serie-c",
     name: "Brasileirão Série C",
     country: "Brazil",
