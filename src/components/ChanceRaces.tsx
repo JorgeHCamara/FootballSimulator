@@ -7,6 +7,10 @@ import { leagueChanceText, type ChanceTranslators } from "../lib/chanceText.ts";
 import { loadLeague } from "../lib/clubPage.ts";
 import type { FaqItem } from "../lib/site.ts";
 import { ChanceRace } from "./ChanceRace.tsx";
+import type { GridChanceLinks } from "./ProbabilityGrid.tsx";
+
+/** How many clubs each race shows: the likeliest; the rest are in the simulator's chances table, linked to their pages. */
+export const RACE_TOP = 3;
 import { zoneHex } from "./zones.ts";
 
 /**
@@ -16,7 +20,7 @@ import { zoneHex } from "./zones.ts";
  * race with its own anchor (#chances-title), and the FAQ answers they carried, for the page's FAQ.
  * Null for a league without club pages or an outlook.
  */
-export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: SiteLocale }): Promise<{ node: ReactNode; faq: FaqItem[] } | null> {
+export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: SiteLocale }): Promise<{ node: ReactNode; faq: FaqItem[]; links: GridChanceLinks } | null> {
   const loaded = await loadLeague(slug);
   if (!loaded) return null;
   const outcomes = leagueOutcomes(loaded.outlook);
@@ -39,16 +43,25 @@ export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: 
         <section key={outcome} id={chanceAnchor(outcome)} className="space-y-3" data-testid="hub-chance" data-outcome={outcome}>
           <h3 className="text-lg font-bold tracking-tight">{text.h1}</h3>
           {text.lead && <p className="max-w-3xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{text.lead}</p>}
-          <ChanceRace rows={text.rows} teams={teams} outcome={outcome} color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
-          {text.rest > 0 && <p className="text-xs text-zinc-500">{t("league.rest", { count: text.rest, iterations: count })}</p>}
+          {/* The three likeliest (issue #173): every club's chance is in the table above, each linking to its own page. */}
+          <ChanceRace rows={text.rows.slice(0, RACE_TOP)} teams={teams} outcome={outcome} color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
         </section>
       ))}
-      <p className="text-xs text-zinc-500">{tc("chancesNote", { count })}</p>
+      <p className="text-xs text-zinc-500">
+        {t("hub.top")} {tc("chancesNote", { count })}
+      </p>
     </section>
   );
   // Each race's own question and answer, then how they're worked out (once: the first outcome's wording), how often
   // they change and that they aren't betting odds.
   const [first] = races;
   const faq = [...races.map(({ text }) => text.faq[0]!), ...first!.text.faq.slice(1)];
-  return { node, faq };
+  // The simulator's chances table (src/components/ProbabilityGrid.tsx): which of each club's chance pages exist (a
+  // club chance page needs the club's own headline chance of it), and which kind of title the league's is.
+  const titleRace = races.find((r) => r.outcome === "title");
+  const links: GridChanceLinks = {
+    clubs: Object.fromEntries([...outlook.clubs.values()].flatMap((c) => (c.team.page ? [[c.team.id, outcomes.filter((o) => outcomeChance(c, o))]] : []))),
+    ...(titleRace ? { title: titleRace.text.key === "titlePlayoff" ? "playoff" : "table" } : {}),
+  };
+  return { node, faq, links };
 }

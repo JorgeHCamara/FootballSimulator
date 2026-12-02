@@ -178,6 +178,8 @@
     "playoffChance": "Playoffs",
     "relegationChance": "Rebaixamento",
     "positionHeatmap": "Chance de cada posição final",
+    "gridChanceLink": "{club}: {column} {pct}. Página de chances",
+    "gridOddsLink": "{club}: {points} pontos em média. Último relatório de chances",
     "replacedNotice": "{count, plural, one {# palpite foi substituído} other {# palpites foram substituídos}} por resultados reais.",
     "sharedLoaded": "Simulação compartilhada carregada.",
     "dismiss": "Fechar",
@@ -1325,7 +1327,7 @@
       "relegation": "Chance de rebaixamento"
     },
     "chip": "Chances de {topic}",
-    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números."},
+    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números.", "top": "Os três clubes mais prováveis em cada disputa. As chances de todos os clubes estão na tabela acima, cada uma com link para a sua página."},
     "columns": {
       "club": "Clube",
       "position": "Pos.",

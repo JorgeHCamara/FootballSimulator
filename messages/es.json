@@ -178,6 +178,8 @@
     "playoffChance": "Playoffs",
     "relegationChance": "Descenso",
     "positionHeatmap": "Probabilidad de cada posición final",
+    "gridChanceLink": "{club}: {column} {pct}. Página de probabilidades",
+    "gridOddsLink": "{club}: {points} puntos de media. Último informe de probabilidades",
     "replacedNotice": "{count, plural, one {# pronóstico fue sustituido} other {# pronósticos fueron sustituidos}} por resultados reales.",
     "sharedLoaded": "Simulación compartida cargada.",
     "dismiss": "Cerrar",
@@ -1324,7 +1326,7 @@
       "relegation": "Probabilidad de descenso"
     },
     "chip": "Probabilidades de {topic}",
-    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras."},
+    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras.", "top": "Los tres clubes más probables en cada carrera. Las probabilidades de todos los clubes están en la tabla de arriba, cada una con enlace a su página."},
     "columns": {
       "club": "Club",
       "position": "Pos.",

@@ -430,6 +430,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(pastWinners ? { pastWinners } : {})}
             {...(projected ? { projected } : {})}
             {...(chanceRaces ? { chances: chanceRaces.node } : {})}
+            {...(chanceRaces || latestOdds ? { gridLinks: { ...chanceRaces?.links, ...(latestOdds ? { odds: latestReportPath(config) } : {}) } } : {})}
           />
         )}
       </ClientMessages>
