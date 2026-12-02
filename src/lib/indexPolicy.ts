@@ -13,6 +13,8 @@
  * and (a day tighter on the past side: SITEMAP_PAST_DAYS) the sitemap.
  */
 
+import { HOME_LEAGUES } from "../config/leagues.ts";
+
 const DAY = 86_400_000;
 
 /**
@@ -81,3 +83,29 @@ export const sitemapReportRounds = (rounds: readonly number[]): number[] => {
   const latestRound = rounds.at(-1);
   return latestRound === undefined ? [] : rounds.filter((round, i) => reportIndexing({ round, latestRound, first: i === 0 }) === "indexed");
 };
+
+/**
+ * Match pages (/{league}/match/{slug}): out of search for now. After Google dropped the site on 12 Nov 2026
+ * ("Crawled, currently not indexed": a quality verdict, not a block), Search Console showed match pages brought
+ * 10 clicks from 502 impressions in ten days, about 2% of the traffic, while ~1,500 of them (three languages) made
+ * up a third of the sitemap: templated predictions that read as scaled content. So every match page says
+ * `noindex, follow` and leaves the sitemap; it still loads and stays linked (club pages, fixtures). The 7-day
+ * window above still sets which games club pages link to, and is what comes back if this is turned on again.
+ */
+export const MATCH_PAGES_INDEXED = false;
+
+/** Is a match page indexable (its metadata and the sitemap)? Only while match pages are, and inside the window. */
+export const matchPageIndexed = (utcDate: string, now = Date.now()) => MATCH_PAGES_INDEXED && inIndexWindow(utcDate, now);
+
+/**
+ * The leagues whose club pages stay indexable: the home page's leagues (HOME_LEAGUES in src/config/leagues.ts:
+ * the Premier League, Championship, La Liga, Bundesliga, Serie A, Ligue 1, Primeira Liga, Brasileirão and MLS),
+ * the clubs most searched for and with the most to show (European places, title races, a full season of data).
+ * Every other club page (about 500 of ~700) says `noindex, follow` and leaves the sitemap, but stays linked from
+ * its league's table. Club pages brought 17 clicks from 1,836 impressions before the drop (Search Console,
+ * 2–11 Nov 2026). With these, the sitemap stays near 1,200 addresses in three languages (under the 1,500 aimed at).
+ */
+export const INDEXED_CLUB_LEAGUES: readonly string[] = HOME_LEAGUES;
+
+/** Is a league's club pages indexable (the club page's metadata and the sitemap, so they can't drift)? */
+export const clubPagesIndexed = (leagueCode: string) => INDEXED_CLUB_LEAGUES.includes(leagueCode);

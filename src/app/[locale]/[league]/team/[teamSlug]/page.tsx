@@ -22,6 +22,7 @@ import { outcomeKey } from "../../../../../lib/chanceText.ts";
 import { clubDescription, clubHeading, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
 import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
+import { clubPagesIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
 
 /**
@@ -61,6 +62,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title,
     description,
     alternates: alternates(locale, path),
+    // Only the home leagues' clubs are pointed at search engines (src/lib/indexPolicy.ts); the rest load, noindex.
+    ...(clubPagesIndexed(loaded.league.code) ? {} : { robots: { index: false, follow: true } }),
     // The card comes from the opengraph-image and twitter-image files next to this page.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title, description },

@@ -18,7 +18,7 @@ import { ordinal, percent } from "../../../../../lib/clubText.ts";
 import { loadMatchView, type MatchView } from "../../../../../lib/matchView.ts";
 import { h1Names, matchVerdict, verdictValues } from "../../../../../lib/matchVerdict.ts";
 import type { ClubCard } from "../../../../../lib/settledMatch.ts";
-import { inIndexWindow } from "../../../../../lib/matches.ts";
+import { matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
 
 /**
@@ -97,7 +97,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // Games far from today (kicked off over INDEX_PAST_DAYS ago, or over INDEX_NEXT_DAYS ahead: src/lib/indexPolicy.ts):
     // the page loads, search engines are pointed at the current ones. A page's `robots` replaces the layout's whole
     // (metadata merges shallowly), its `googleBot` with it, so no indexable googlebot tag is left behind.
-    ...(inIndexWindow(loaded.match.fixture.utcDate) ? {} : { robots: { index: false, follow: true } }),
+    ...(matchPageIndexed(loaded.match.fixture.utcDate) ? {} : { robots: { index: false, follow: true } }),
     // The card comes from the opengraph-image and twitter-image files next to this page.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
     twitter: { card: "summary_large_image", title, description },

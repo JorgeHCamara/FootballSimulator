@@ -41,21 +41,26 @@ async function samplePaths(page, live) {
   const clubChance = clubHrefs.find((h) => /^\/en\/premier-league\/team\/[^/]+\/chances\//.test(h));
   const sitemap = await fullSitemap(BASE_URL);
   const today = new Date().toISOString().slice(0, 10);
-  // Played games: the newest in the sitemap (its last 6 days) still follows its league. A settled one (over a
-  // week old, src/lib/settledMatch.ts) has left the index window and the sitemap (src/lib/indexPolicy.ts), so
-  // it's an earlier matchday's game on the league page (picked with JavaScript, the matchday menu).
+  // Played games: the club's newest result linked from its page (the 7-day window; match pages are out of the
+  // sitemap, src/lib/indexPolicy.ts) still follows its league. A settled one (over a week old,
+  // src/lib/settledMatch.ts) is an earlier matchday's game on the league page (picked with JavaScript, the matchday menu).
   const day = 86_400_000;
-  const playedGames = [...sitemap.matchAll(/<loc>[^<]*?(\/en\/premier-league\/match\/[^<]*-(\d{4}-\d{2}-\d{2}))<\/loc>/g)]
+  const playedGames = clubHrefs
+    .map((h) => /^(\/en\/premier-league\/match\/.*-(\d{4}-\d{2}-\d{2}))$/.exec(h))
+    .filter(Boolean)
     .filter((m) => m[2] < today)
     .sort((a, b) => (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
-  const recent = playedGames.filter((m) => Date.parse(`${m[2]}T12:00:00Z`) > Date.now() - 6 * day).at(-1)?.[1];
+  let recent = playedGames.filter((m) => Date.parse(`${m[2]}T12:00:00Z`) > Date.now() - 6 * day).at(-1)?.[1];
   let played;
   await live.goto(`${BASE_URL}/en/premier-league`);
   const matchdays = live.getByTestId("matchday-select");
   for (let md = Number(await matchdays.inputValue()) - 1; md >= 1 && !played; md--) {
     await matchdays.selectOption(String(md));
     const href = await live.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).first().getAttribute("href");
-    if (Date.parse(`${href.slice(-10)}T12:00:00Z`) < Date.now() - 10 * day) played = href;
+    const kickoff = Date.parse(`${href.slice(-10)}T12:00:00Z`);
+    // The latest result within six days (club pages link only the games to come).
+    if (!recent && kickoff > Date.now() - 6 * day && href.slice(-10) < today) recent = href;
+    if (kickoff < Date.now() - 10 * day) played = href;
   }
   const round = [...sitemap.matchAll(/<loc>[^<]*?(\/en\/premier-league\/odds\/matchday-\d+)<\/loc>/g)].map((m) => m[1])[0];
   const strip = (path) => path.replace(/^\/en/, "");

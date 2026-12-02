@@ -26,6 +26,23 @@ async function tableOrder(page) {
   return page.locator('[data-testid="standings-row"] td:nth-child(2)').allInnerTexts();
 }
 
+/**
+ * A league's club pages (from its own table's links), and the games inside the 7-day window (from those clubs'
+ * fixture links): match pages are out of the sitemap (src/lib/indexPolicy.ts), so the tests find them on the site.
+ */
+async function clubPaths(request, slug) {
+  const html = await (await request.get(`${BASE_URL}/en/${slug}`)).text();
+  return [...new Set([...html.matchAll(new RegExp(`href="(/en/${slug}/team/[a-z0-9-]+)"`, "g"))].map((m) => m[1]))];
+}
+async function windowGames(request, slug) {
+  const games = new Set();
+  for (const club of await clubPaths(request, slug)) {
+    const html = await (await request.get(`${BASE_URL}${club}`)).text();
+    for (const m of html.matchAll(new RegExp(`href="(/en/${slug}/match/[a-z0-9-]+)"`, "g"))) games.add(m[1]);
+  }
+  return [...games].sort();
+}
+
 /** E2E_ONLY="match pages" runs only the steps whose name contains it (for a quick rerun of one check). */
 const ONLY = process.env.E2E_ONLY;
 
@@ -2242,11 +2259,21 @@ async function step(name, fn) {
       assert.match(await p.getByTestId("club-subtitle").innerText(), / · Probabilidades de título, Champions League y descenso$/);
       // Conferences (MLS) and annual tables (Argentina) have pages too; continental competitions don't.
       const sitemap = await fullSitemap(BASE_URL);
-      for (const slug of ["mls", "argentina-primera-division", "greek-super-league", "brasileirao"]) {
-        const url = sitemap.match(new RegExp(`https://footsimu.com/en/${slug}/team/[a-z0-9-]+`))?.[0];
+      // Only the home leagues' club pages are indexable and in the sitemap (src/lib/indexPolicy.ts); the others
+      // load, linked from their tables, `noindex, follow`, in every language.
+      for (const [slug, indexed] of [["mls", true], ["brasileirao", true], ["argentina-primera-division", false], ["greek-super-league", false]]) {
+        const url = (await clubPaths(p.request, slug))[0];
         assert.ok(url, slug);
-        const res = await p.goto(url.replace("https://footsimu.com", BASE_URL));
-        assert.equal(res.status(), 200, url);
+        for (const locale of ["en", "pt", "es"]) {
+          const localized = url.replace(/^\/en/, `/${locale}`);
+          const res = await p.goto(`${BASE_URL}${localized}`);
+          assert.equal(res.status(), 200, localized);
+          assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${localized}`);
+          const robots = (await p.locator('meta[name="robots"]').getAttribute("content")) ?? "";
+          if (indexed) assert.doesNotMatch(robots, /noindex/, localized);
+          else assert.match(robots, /^noindex,\s*follow$/, localized);
+          assert.equal(sitemap.includes(`https://footsimu.com${localized}<`), indexed, `${localized} in the sitemap: ${indexed}`);
+        }
         assert.ok((await p.locator('[data-testid="club-chances"] [data-zone]').count()) > 0, url);
       }
       assert.doesNotMatch(sitemap, /champions-league\/team\//);
@@ -2274,7 +2301,8 @@ async function step(name, fn) {
     await step("club pages: play-off chances (Championship promotion, the MLS Cup) next to the play-off places", async () => {
       const sitemap = await fullSitemap(BASE_URL);
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const first = (slug) => sitemap.match(new RegExp(`https://footsimu\\.com(/en/${slug}/team/[a-z0-9-]+)`))[1];
+      const firsts = { championship: (await clubPaths(p.request, "championship"))[0], mls: (await clubPaths(p.request, "mls"))[0], "premier-league": (await clubPaths(p.request, "premier-league"))[0] };
+      const first = (slug) => firsts[slug];
       await p.goto(`${BASE_URL}${first("championship")}`);
       const elc = p.getByTestId("club-playoff");
       assert.equal(await elc.getAttribute("data-kind"), "promotion");
@@ -2293,8 +2321,10 @@ async function step(name, fn) {
 
     await step("match pages: odds, scores, dice, what each result means, played games, SEO, card, redirects, sitemap", async () => {
       const sitemap = await fullSitemap(BASE_URL);
-      const urls = [...sitemap.matchAll(/<loc>https:\/\/footsimu\.com(\/en\/premier-league\/match\/[a-z0-9-]+)<\/loc>/g)].map((m) => m[1]);
-      assert.ok(urls.length > 0, "games in the sitemap");
+      // Match pages are out of the sitemap (src/lib/indexPolicy.ts): the games inside the window, from the club pages' links.
+      const urls = await windowGames(page.request, "premier-league");
+      assert.ok(urls.length > 0, "games inside the window");
+      assert.ok(!/\/match\//.test(sitemap), "no match page in the sitemap");
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       // An upcoming game.
       let upcoming;
@@ -2371,13 +2401,21 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}${upcoming.replace(/^\/en/, "/es")}`);
       assert.match(await p.getByTestId("match-subtitle").innerText(), /^Pronóstico, probabilidades y marcadores simulados · Premier League · Jornada \d+$/);
       // A played game: the final score on top, the pre-match odds kept, no "what it means".
+      // The last matchday's games (club pages link only the games to come): from the league page's matchday picker.
       let playedUrl;
-      for (const url of [...urls].reverse()) {
-        await p.goto(`${BASE_URL}${url}`);
-        if ((await p.getByTestId("match-page").getAttribute("data-state")) === "played") {
-          playedUrl = url;
-          break;
+      await p.goto(`${BASE_URL}/en/premier-league`);
+      const picker = p.getByTestId("matchday-select");
+      for (let md = Number(await picker.inputValue()) - 1; md >= 1 && !playedUrl; md--) {
+        await picker.selectOption(String(md));
+        const previews = await p.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+        for (const url of previews) {
+          await p.goto(`${BASE_URL}${url}`);
+          if ((await p.getByTestId("match-page").getAttribute("data-state")) === "played") {
+            playedUrl = url;
+            break;
+          }
         }
+        if (!playedUrl) await p.goto(`${BASE_URL}/en/premier-league`);
       }
       assert.ok(playedUrl, "a played game");
       assert.match(await p.getByTestId("match-final-score").innerText(), /^\d+–\d+$/);
@@ -2390,11 +2428,10 @@ async function step(name, fn) {
       // Played: no dice (it has its real score).
       assert.equal(await p.getByTestId("match-dice").count(), 0);
       assert.equal(await p.locator('nav[aria-label="Breadcrumb"]').count(), 1);
-      // Inside the index window: indexable.
-      assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0);
-      // The index window (src/lib/indexPolicy.ts): 7 days either side of kick-off. In every language, a page
-      // loads (200) with its canonical and hreflang; inside the window it's indexable, outside it says
-      // `noindex, follow` (no googlebot tag left saying otherwise) and isn't in the sitemap.
+      // Out of search (MATCH_PAGES_INDEXED, src/lib/indexPolicy.ts), even inside the window.
+      assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex,\s*follow/);
+      // In every language, a page loads (200) with its canonical and hreflang, says `noindex, follow` (no googlebot
+      // tag left saying otherwise) and isn't in the sitemap, inside the 7-day window or outside it.
       const DAY = 86_400_000;
       const slugDay = (url) => Date.parse(`${url.slice(-10)}T12:00:00Z`);
       const indexing = async (url, indexable, label) => {
@@ -2419,11 +2456,11 @@ async function step(name, fn) {
           }
         }
       };
-      // A near upcoming game and a recent result (both from the sitemap: within 7 days).
+      // A near upcoming game and a recent result (both from the club pages: within 7 days).
       assert.ok(slugDay(upcoming) <= Date.now() + 8 * DAY, `${upcoming} within a week`);
       assert.ok(slugDay(playedUrl) >= Date.now() - 8 * DAY, `${playedUrl} within a week`);
-      await indexing(upcoming, true, "near upcoming");
-      await indexing(playedUrl, true, "recent result");
+      await indexing(upcoming, false, "near upcoming");
+      await indexing(playedUrl, false, "recent result");
       // An older result (over 7 days after kick-off): an earlier matchday's game, from the league page.
       await p.goto(`${BASE_URL}${playedUrl}`);
       const playedMatchday = Number((await p.getByTestId("match-subtitle").innerText()).match(/Matchday (\d+)$/)[1]);
@@ -2466,13 +2503,14 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}${upcoming.replace(/^\/en/, "/es")}`);
       assert.equal(await p.locator('nav[aria-label="Ruta de navegación"]').count(), 1);
       // From a club page's fixture list: only games inside the window are links; the rest are plain text.
-      const club = sitemap.match(/https:\/\/footsimu\.com(\/en\/premier-league\/team\/[a-z0-9-]+)/)[1];
+      const club = (await clubPaths(p.request, "premier-league"))[0];
       await p.goto(`${BASE_URL}${club}`);
       const clubLinks = await p.locator('[data-testid="club-fixture"] [data-testid="club-match-link"]').evaluateAll((links) => links.map((a) => a.getAttribute("href")));
       assert.ok(clubLinks.length > 0);
       for (const href of clubLinks) {
         assert.match(href, /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
-        assert.ok(sitemap.includes(`https://footsimu.com${href}<`), `${href} is in the window (the sitemap's)`);
+        assert.ok(urls.includes(href), `${href} is in the window`);
+        assert.ok(!sitemap.includes(`https://footsimu.com${href}<`), `${href} not in the sitemap`);
       }
       assert.ok((await p.getByTestId("club-fixture").count()) > clubLinks.length, "later games are plain text");
       await p.close();
@@ -4466,11 +4504,13 @@ async function step(name, fn) {
       const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({ loc: /<loc>([^<]+)<\/loc>/.exec(m[1])[1], lastmod: /<lastmod>([^<]+)<\/lastmod>/.exec(m[1])?.[1] }));
       const path = (e) => new URL(e.loc).pathname;
       const of = (pathname) => entries.find((e) => path(e) === pathname);
-      assert.ok(entries.length > 1000, `${entries.length} addresses`);
+      // Between a thousand and the 1,500 aimed at (src/lib/indexPolicy.ts), every kind and language together.
+      assert.ok(entries.length > 1000 && entries.length <= 1500, `${entries.length} addresses`);
       for (const locale of ["en", "pt", "es"]) {
         for (const page of ["", "/premier-league", "/fa-cup", "/about", "/privacy", "/contact", "/odds", "/quiz", "/premier-league/past-winners", "/premier-league/odds"]) assert.ok(of(`/${locale}${page}`), `/${locale}${page}`);
         assert.ok(entries.filter((e) => path(e).startsWith(`/${locale}/premier-league/team/`) && !path(e).includes("/chances/")).length === 20, `${locale}: the 20 club pages`);
-        assert.ok(entries.some((e) => path(e).startsWith(`/${locale}/premier-league/match/`)), `${locale}: match pages`);
+        // No match pages: out of search for now (MATCH_PAGES_INDEXED, src/lib/indexPolicy.ts).
+        assert.ok(!entries.some((e) => path(e).startsWith(`/${locale}/premier-league/match/`)), `${locale}: no match pages`);
         assert.ok(entries.some((e) => path(e).startsWith(`/${locale}/premier-league/chances/`)), `${locale}: chance pages`);
         assert.ok(entries.some((e) => /^\/[a-z]{2}\/premier-league\/odds\/matchday-\d+$/.test(path(e))), `${locale}: past rounds' reports`);
       }
@@ -4481,7 +4521,7 @@ async function step(name, fn) {
       assert.ok(league, "the league's latest result");
       assert.ok(Date.parse(league) < started - 60_000, `not the build's time: ${league}`);
       const own = entries.filter((e) => /^\/(en|pt|es)\/premier-league(\/(team|match|chances)\/.+)?$/.test(path(e)));
-      assert.ok(own.length > 100);
+      assert.ok(own.length > 60, `${own.length} Premier League addresses`);
       // A settled game's page (src/lib/settledMatch.ts: its final score in, kicked off over a week ago, settled on its
       // address's date plus eight days, noon UTC) has left the index window by then: none is listed, so every
       // listed page follows the league.
