@@ -1,8 +1,9 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { zoneForPosition, type LeagueConfig } from "../config/leagues.ts";
-import { probabilityInRange, type MonteCarloInput } from "../engine/montecarlo.ts";
+import { zoneForPosition, type LeagueConfig, type ZoneKind } from "../config/leagues.ts";
+import { probabilityInRange, zoneChance, type MonteCarloInput } from "../engine/montecarlo.ts";
+import { berthRules } from "../lib/berthHolders.ts";
 import type { StandingRow, Team, TeamId } from "../engine/types.ts";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { ITERATIONS, useMonteCarlo } from "./useMonteCarlo.ts";
@@ -54,6 +55,11 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const titleZone = league.zones.some((z) => z.kind === "title");
   const showFirst = !groupZones || titleZone;
   const sudamericana = league.zones.find((z) => z.kind === "sudamericana");
+  // Places that move with the season's berths (the Brasileirão's, issue #195): each run's own, so the qualifying
+  // round gets its column too (7th can be a qualifying place in one run and not in another).
+  const perRun = Boolean(input?.berths);
+  const qualifying = berthRules(league) ? league.zones.find((z) => z.kind === "libertadoresQualifying") : undefined;
+  const inZone = (id: TeamId, zone: { kind: ZoneKind; from: number; to: number }) => (!result ? 0 : perRun ? zoneChance(result, id, zone.kind) : probabilityInRange(result, id, zone.from, zone.to, true));
   // MLS: the chance of any playoff place, wild card included.
   const playoffZones = league.zones.filter((z) => z.kind === "playoffs" || z.kind === "playoffWildCard" || z.kind === "titlePlayoffs");
   // A title won in an earlier round than the last (Primera Nacional's final): champion, and promoted by either route.
@@ -102,7 +108,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const numberColumns =
     1 +
     (continental ? 3 + (knockout ? 1 : 0) : showFirst ? 1 : 0) +
-    [playoffs, reducido, libertadores, aclElite, sudamericana, relegation].filter(Boolean).length +
+    [playoffs, reducido, libertadores, qualifying, aclElite, sudamericana, relegation].filter(Boolean).length +
     (!continental && result.playoffWins ? (titleRound ? 2 : 1) : 0);
   const wide = numberColumns >= 5;
   const stripClass = wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
@@ -139,6 +145,12 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               {playoffs && <th className="px-2 text-right">{t("playoffChance")}</th>}
               {reducido && <th className="px-2 text-right">{t("reducidoChance")}</th>}
               {libertadores && <th className="px-2 text-right">{tz("libertadores")}</th>}
+              {/* Short (the Brasileirão's table has six number columns), its full name on hover. */}
+              {qualifying && (
+                <th className="px-2 text-right" title={tz("libertadoresQualifying")}>
+                  {t("qualifyingChance")}
+                </th>
+              )}
               {aclElite && <th className="px-2 text-right">{t("aclEliteChance")}</th>}
               {sudamericana && <th className="px-2 text-right">{tz("sudamericana")}</th>}
               {relegation && <th className="px-2 text-right">{t("relegationChance")}</th>}
@@ -210,7 +222,12 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                   )}
                   {libertadores && (
                     <td className="px-2 text-right tabular-nums text-blue-700 dark:text-blue-300" data-testid="libertadores-chance">
-                      {passDown?.has(row.teamId) ? <Icon name="check" size={14} strokeWidth={3} className="ml-auto" /> : pct(probabilityInRange(result, row.teamId, libertadores.from, libertadores.to, true))}
+                      {passDown?.has(row.teamId) ? <Icon name="check" size={14} strokeWidth={3} className="ml-auto" /> : pct(inZone(row.teamId, libertadores))}
+                    </td>
+                  )}
+                  {qualifying && (
+                    <td className="px-2 text-right tabular-nums text-sky-700 dark:text-sky-300" data-testid="qualifying-chance">
+                      {pct(inZone(row.teamId, qualifying))}
                     </td>
                   )}
                   {aclElite && (
@@ -220,7 +237,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                   )}
                   {sudamericana && (
                     <td className="px-2 text-right tabular-nums text-emerald-700 dark:text-emerald-300">
-                      {passDown?.has(row.teamId) ? "–" : pct(probabilityInRange(result, row.teamId, sudamericana.from, sudamericana.to, true))}
+                      {passDown?.has(row.teamId) ? "–" : pct(inZone(row.teamId, sudamericana))}
                     </td>
                   )}
                   {relegation && (

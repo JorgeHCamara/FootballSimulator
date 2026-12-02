@@ -3006,6 +3006,16 @@ async function step(name, fn) {
       assert.equal(wrap.bar, "none", "no scrollbar");
       assert.equal(wrap.team, "sticky", "the clubs stay in view");
       assert.ok(wrap.name >= 40, `a readable club name (${wrap.name}px)`);
+      // The Brasileirão's places move with the cup and continental berths (issue #195): the qualifying round has its own
+      // column, counted per simulated season. The sample data has no berth (no final decided), so the table keeps the
+      // base places: 1st–4th Libertadores, 5th qualifying, 6th–11th Sul-Americana, 17th–20th relegation.
+      const qualifying = ph.locator('[data-testid="chances"] thead th', { hasText: "Pré-Lib." });
+      assert.equal(await qualifying.getAttribute("title"), "Pré-Libertadores");
+      assert.equal(await ph.getByTestId("qualifying-chance").count(), 20);
+      await ph.getByRole("tab", { name: "Tabela" }).click();
+      const placesNow = await ph.getByTestId("standings-row").evaluateAll((rows) => rows.map((r) => r.dataset.zone));
+      assert.deepEqual(placesNow, [...Array(4).fill("libertadores"), "libertadoresQualifying", ...Array(6).fill("sudamericana"), ...Array(5).fill(""), ...Array(4).fill("relegation")]);
+      assert.equal(await ph.getByTestId("qualified-note").count(), 0);
       await ph.close();
 
       // A competition without club pages (the Champions League): no links in its table.

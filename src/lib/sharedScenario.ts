@@ -1,6 +1,7 @@
 import { getLeagueBySlug, type LeagueConfig } from "../config/leagues.ts";
 import type { ResultMap } from "../engine/types.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
+import { withBerths } from "./berthData.ts";
 import { decodeResults } from "./shareCodec.ts";
 import { shareCardSupported, shareFixtureList } from "./splitSetup.ts";
 
@@ -19,7 +20,8 @@ export interface SharedScenario {
 export async function loadSharedScenario(slug: string, code: string): Promise<SharedScenario | undefined> {
   const league = getLeagueBySlug(slug);
   if (!league || !shareCardSupported(league)) return undefined;
-  const data = await getLeagueData(league);
+  // The season's berths, where they move the places (the Brasileirão's, issue #195): read cache-only, never fetched.
+  const data = await withBerths(league, await getLeagueData(league));
   const predictions = decodeResults(shareFixtureList(league, data.fixtures, data.teams, data.groups), code);
   return { league, data, predictions };
 }

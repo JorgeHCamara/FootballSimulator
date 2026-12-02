@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { reallocateZones } from "../engine/berths.ts";
+import { berthSetup, type BerthHolder } from "../lib/berthHolders.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import { unpackFixtures, type FixtureInput } from "../lib/fixturePack.ts";
@@ -74,6 +76,12 @@ interface Props {
   qualifiedElsewhere?: number[];
   /** Note under the table for `qualifiedElsewhere`, e.g. who the champions are. */
   qualifiedNote?: string;
+  /**
+   * The season's continental berths won outside the table (the Brasileirão's Copa do Brasil finalists and
+   * Libertadores champion, issue #195), with the competitions' names for the note: the places move with them
+   * (src/engine/berths.ts), on the table as it stands and in every simulated season.
+   */
+  berths?: { holders: BerthHolder[]; names: { cup?: string; continental: string } };
   /** Points deducted by the league (ESPN's standings), by club. */
   deductions?: Record<number, number>;
   /** A split league: its first phase's games, by the feed's stage tag. */
@@ -134,6 +142,7 @@ export function LeagueSimulator({
   externalSeeds,
   qualifiedElsewhere,
   qualifiedNote,
+  berths,
   deductions,
   firstPhaseIds,
   scenario,
@@ -445,6 +454,31 @@ export function LeagueSimulator({
   const firstTeams = (table: StandingRow[]) =>
     passesDown ? table.filter((r) => !isReserve(r.teamId)).map((r, i) => ({ ...r, position: i + 1 })) : table;
   const playoffRows = useMemo(() => firstTeams(rows), [rows, qualified]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The season's berths (issue #195): the table's places after them, each holder marked, and a note saying who and why.
+  const berthInput = useMemo(() => (groupTabs.length || phase ? undefined : berthSetup(league, berths?.holders)), [league, berths, groupTabs.length, phase]);
+  const moved = useMemo(
+    () => (berthInput && !showRegular ? reallocateZones(rows.map((r) => r.teamId), berthInput.zones, berthInput.berths, berthInput.rules) : undefined),
+    [berthInput, rows, showRegular],
+  );
+  const berthZones = useMemo(
+    () => (moved ? new Map([...moved.zoneOf].map(([id, kind]) => [id, moved.zones.find((z) => z.kind === kind) ?? league.zones.find((z) => z.kind === kind)!] as const)) : undefined),
+    [moved, league.zones],
+  );
+  const holders = useMemo(() => new Set(berths?.holders.map((h) => h.teamId) ?? []), [berths]);
+  const berthNote = useMemo(() => {
+    if (!moved || !berths) return undefined;
+    const name = (id: number) => teamMap.get(id)?.name ?? "";
+    const reason = (r: BerthHolder["reason"]) =>
+      r === "continentalChampion" ? t("berthChampion", { competition: berths.names.continental }) : t(r === "cupWinner" ? "berthCupWinner" : "berthCupFinalist", { cup: berths.names.cup ?? "" });
+    const clubs = (ids: number[]) =>
+      ids.map((id) => t("berthClub", { club: name(id), reasons: berths.holders.filter((h) => h.teamId === id).map((h) => reason(h.reason)).join(", ") })).join("; ");
+    const held = new Set(moved.held);
+    const inNow = [...holders].filter((id) => !held.has(id));
+    return [
+      ...(inNow.length ? [t("berthNote", { competition: berths.names.continental, clubs: clubs(inNow) })] : []),
+      ...(held.size ? [t("berthHeld", { competition: berths.names.continental, clubs: clubs([...held]) })] : []),
+    ].join(" ");
+  }, [moved, berths, holders, teamMap, t]);
   /** Position that decides each club's zone (none for a reserve side or a club qualified elsewhere). */
   const zonePositions = useMemo(
     () => (passesDown ? new Map(rows.map((r) => [r.teamId, playoffRows.find((p) => p.teamId === r.teamId)?.position ?? null])) : undefined),
@@ -747,6 +781,8 @@ export function LeagueSimulator({
               ? { project: { afterRound: splitRound, afterDate: lastReal.utcDate, groups: splitConfig.groups } }
               : {}),
             ...(qualifiedElsewhere?.length ? { passDown: qualifiedElsewhere } : {}),
+            // Each run's places after the season's berths (issue #195).
+            ...(berthInput ? { berths: berthInput } : {}),
             // The ratings are estimates: as the server's outlook (club pages, snapshots), domestic leagues only.
             ...(ratingNoise ? { ratingNoise } : {}),
             // Continental competitions: the chance of winning it takes the knockout phase too.
@@ -768,7 +804,7 @@ export function LeagueSimulator({
               : {}),
           }
         : null,
-    [tab, hydrated, teams, allFixtures, unscheduled, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
+    [tab, hydrated, teams, allFixtures, unscheduled, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions, berthInput], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.
@@ -929,11 +965,13 @@ export function LeagueSimulator({
               rows={rows}
               teams={displayTeams}
               {...(carried ? { carried } : {})}
-              {...(zoneByTeam ? { zoneByTeam } : {})}
+              {...(berthZones ? { zoneByTeam: berthZones } : zoneByTeam ? { zoneByTeam } : {})}
               {...(slotGroup ? { note: t("slotNote", { phase: (regularTab?.name ?? "").toLowerCase() }) } : {})}
               {...(zonePositions ? { zonePositions } : {})}
-              {...(qualified.size ? { qualified } : {})}
-              {...(qualifiedNote ? { qualifiedNote } : {})}
+              {...(berthNote ? { qualified: holders, qualifiedNote: berthNote } : {
+                ...(qualified.size ? { qualified } : {}),
+                ...(qualifiedNote ? { qualifiedNote } : {}),
+              })}
               {...(deductions && !group ? { deductions } : {})}
             />
             {playoff?.title && bracket.length > 0 && (

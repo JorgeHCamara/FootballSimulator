@@ -24,6 +24,7 @@ import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
+import { berthNames, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
 import { Icon } from "../../../components/Icon.tsx";
@@ -69,7 +70,8 @@ async function load(slug: string): Promise<Loaded | undefined> {
   }
   const { league } = competition;
   const wording = hubWording(competition);
-  return { kind: "league", config: league, data: await getLeagueData(league), wording };
+  // The season's berths, where they move the places (the Brasileirão's, issue #195): read cache-only, never fetched.
+  return { kind: "league", config: league, data: await withBerths(league, await getLeagueData(league)), wording };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -382,6 +384,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(pastWinners ? { pastWinners } : {})}
             {...(projected ? { projected } : {})}
             {...(chanceRaces ? { chances: chanceRaces.node } : {})}
+            {...(loaded.data.berths?.length ? { berths: { holders: loaded.data.berths, names: berthNames(loaded.config) } } : {})}
             {...(chanceRaces || latestOdds ? { gridLinks: { ...chanceRaces?.links, ...(latestOdds ? { odds: latestReportPath(config) } : {}) } } : {})}
           />
         )}

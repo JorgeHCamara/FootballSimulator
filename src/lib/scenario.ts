@@ -1,5 +1,6 @@
 import { zoneForPosition, type LeagueConfig, type Zone, type ZoneKind } from "../config/leagues.ts";
-import { runMonteCarlo, type MonteCarloInput } from "../engine/montecarlo.ts";
+import { reallocateZones } from "../engine/berths.ts";
+import { runMonteCarlo, zoneChance, type MonteCarloInput } from "../engine/montecarlo.ts";
 import { buildLeagueModel, type LeagueModel } from "../engine/ratings.ts";
 import { effectiveResults, realResults } from "../engine/results.ts";
 import { stagedClassification } from "../engine/classification.ts";
@@ -7,6 +8,7 @@ import { buildBracket, playoffIds, seedByGroupPlace, tieOutcome } from "../engin
 import { buildSplitPhase, placedGroups, splitFixtures, splitGroupTable, splitGroupsFrom } from "../engine/split.ts";
 import { computeStandings, type StandingsOptions } from "../engine/standings.ts";
 import type { Fixture, ResultMap, StandingRow, Team, TeamId } from "../engine/types.ts";
+import { berthSetup, type BerthHolder } from "./berthHolders.ts";
 import { leagueFacts } from "./leagueFacts.ts";
 import { seasonRatingNoise } from "./seasonNoise.ts";
 import { domesticModelOptions, domesticPriors } from "./priors.ts";
@@ -34,6 +36,8 @@ export interface ScenarioData {
   postseason?: readonly Fixture[];
   /** Order of fully level clubs (LeagueData.fallbackOrder). */
   fallbackOrder?: readonly number[];
+  /** The season's continental berths won outside the table (LeagueData.berths, issue #195). */
+  berths?: readonly BerthHolder[];
 }
 
 export interface ScenarioRow extends StandingRow {
@@ -194,7 +198,9 @@ export function scenarioSimulation(league: LeagueConfig, data: ScenarioData, pre
     const effective = effectiveResults(played, predictions);
     rows = computeStandings(teams, played, effective, base);
     // A new season shown from its first round (issue #177): the games it still owes are simulated too.
-    input = { teams, fixtures: data.unscheduled?.length ? [...played, ...data.unscheduled] : played, fixed: effective, model, standings: base };
+    // The season's berths (issue #195): each run's places after them.
+    const berths = berthSetup(league, data.berths);
+    input = { teams, fixtures: data.unscheduled?.length ? [...played, ...data.unscheduled] : played, fixed: effective, model, standings: base, ...(berths ? { berths } : {}) };
   }
 
   // The season's chances allow for the ratings being estimates (domestic leagues: see SEASON_RATING_NOISE).
@@ -224,7 +230,7 @@ export function scenarioOutcome(league: LeagueConfig, data: ScenarioData, predic
     for (let p = from; p <= to; p++) n += at(p);
     return n / result.iterations;
   };
-  return outcomeOf(league, data, predictions, simulation, { share, iterations: result.iterations });
+  return outcomeOf(league, data, predictions, simulation, { share, ...(result.zoneCounts ? { zone: (id: TeamId, kind: ZoneKind) => zoneChance(result, id, kind) } : {}), iterations: result.iterations });
 }
 
 /**
@@ -246,20 +252,28 @@ function outcomeOf(
   data: ScenarioData,
   predictions: ResultMap,
   simulation: ScenarioSimulation,
-  run: { share: (id: TeamId, from: number, to: number) => number; iterations: number } | null,
+  run: { share: (id: TeamId, from: number, to: number) => number; zone?: (id: TeamId, kind: ZoneKind) => number; iterations: number } | null,
 ): ScenarioOutcome {
   const { facts, rows, played, input } = simulation;
   const { teams } = data;
   const share = run?.share;
-  const places = facts.places;
-  const zoneAt = (position: number) => zoneForPosition({ ...league, zones: [...places] }, position);
+  // With berths (issue #195): the places after them on this table, a lifted club's row in the group stage.
+  const moved = input.berths ? reallocateZones(rows.map((r) => r.teamId), input.berths.zones, input.berths.berths, input.berths.rules) : undefined;
+  const places = moved?.zones ?? facts.places;
+  const zoneOf = (row: StandingRow) => {
+    if (!moved) return zoneForPosition({ ...league, zones: [...places] }, row.position);
+    const kind = moved.zoneOf.get(row.teamId);
+    return kind ? (places.find((z) => z.kind === kind) ?? { kind, from: row.position, to: row.position }) : undefined;
+  };
   // The champion is highlighted on its own (with its title chance), unless a
   // play-off decides the title (Liga MX).
   // A final classification (Série C) has the play-off's champion 1st.
   const championRow = !league.playoff?.title || Boolean(input.classification);
   const scenarioRows: ScenarioRow[] = rows.map((row) => {
-    const zone = championRow && row.position === 1 ? { kind: "title" as const, from: 1, to: 1 } : zoneAt(row.position);
-    return { ...row, ...(zone ? { zone, ...(share ? { chance: share(row.teamId, zone.from, zone.to) } : {}) } : {}) };
+    const zone = championRow && row.position === 1 ? { kind: "title" as const, from: 1, to: 1 } : zoneOf(row);
+    // A place the berths move: its chance from each run's places, not a fixed range.
+    const chance = run?.zone && moved && zone && zone.kind !== "relegation" && zone.kind !== "title" ? run.zone(row.teamId, zone.kind) : share?.(row.teamId, zone?.from ?? 0, zone?.to ?? 0);
+    return { ...row, ...(zone ? { zone, ...(share ? { chance: chance ?? 0 } : {}) } : {}) };
   });
   const effectiveAll = effectiveResults(played, predictions);
   const complete = played.every((f) => effectiveAll[f.id]) && !input.project;
