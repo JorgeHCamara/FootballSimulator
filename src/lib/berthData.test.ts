@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { getLeagueByCode } from "../config/leagues.ts";
 import type { BerthHolder } from "./berthHolders.ts";
-import { KEPT_BERTHS_SECONDS, keptBerths, PENDING_BERTHS_SECONDS, storedBerths, type KeepBerths, type PeekBerths } from "./berthData.ts";
+import { coldEntry, KEPT_BERTHS_SECONDS, keptBerths, onceFor, PENDING_BERTHS_SECONDS, readFor, storedBerths, warmBerths, type KeepBerths, type PeekBerths } from "./berthData.ts";
+import { isCacheOnly } from "./cacheOnly.ts";
+import { PERF_LINE_MAX, perfLine } from "./perfLog.ts";
 import { CUPS } from "../config/cups.ts";
 import { cupSeasonLabel } from "./cupData.ts";
 import type { LeagueData } from "./leagueData.ts";
@@ -107,5 +109,65 @@ describe("the cup's season, as the berths read it (#208)", () => {
     const cdb = CUPS.find((c) => c.code === "CDB")!;
     assert.equal(cupSeasonLabel(cdb, 2026), "2026");
     assert.equal(cupSeasonLabel({ espn: { slug: "x", seasons: "split" } }, 2026), "2026/27");
+  });
+});
+
+describe("berths on a prebuilt deployment (#210)", () => {
+  it("a locale whose first read is incomplete, after another locale of the same deployment kept a complete copy, gets it and writes nothing pending", async () => {
+    const cache = dataCache();
+    const complete = async () => ({ holders: FINALISTS, complete: true });
+    const cold = async () => ({ holders: [], complete: false });
+    // PT (and ES) prerendered with the data; EN's read was cold, whatever the order of the renders.
+    assert.deepEqual(await keptBerths(BSA, data, { current: complete, keep: cache.keep, peek: cache.peek }), FINALISTS);
+    assert.deepEqual(await keptBerths(BSA, data, { current: cold, keep: cache.keep, peek: cache.peek }), FINALISTS);
+    assert.deepEqual([...cache.entries.keys()], ["berths-v2|BSA|2026"]);
+  });
+
+  it("the build reads the cup's and the Libertadores' data freely; the running site only cache-only", async () => {
+    assert.equal(await readFor(true, async () => isCacheOnly()), false, "at the build: not cache-only (the build already downloads the data)");
+    assert.equal(await readFor(false, async () => isCacheOnly()), true, "at runtime: cache-only, no ESPN at a page's render");
+  });
+
+  it("the cup's own page leaves the complete berths for the Brasileirão's regenerations (the build's don't reach a prebuilt runtime)", async () => {
+    const cache = dataCache();
+    const asked: unknown[] = [];
+    const current = async (_league: unknown, _data: unknown, preloaded: unknown) => (asked.push(preloaded), { holders: FINALISTS, complete: true });
+    const preloaded = { cup: { season: "2026", teams: [], real: [] } };
+    const warmed = await warmBerths("cup", "CDB", preloaded, { leagueData: async () => data, current: current as never, keep: cache.keep });
+    assert.deepEqual(warmed, ["BSA"]);
+    assert.deepEqual(asked, [preloaded], "the page's own read is used, not a data-cache read it hasn't written yet");
+    assert.equal(cache.entries.get("berths-v2|BSA|2026")?.seconds, KEPT_BERTHS_SECONDS);
+    // A regeneration of any language now peeks at it, even when its own cup read is cold.
+    assert.deepEqual(await keptBerths(BSA, data, { current: async () => ({ holders: [], complete: false }), keep: cache.keep, peek: cache.peek }), FINALISTS);
+  });
+
+  it("the warm step keeps nothing incomplete, nothing when the league's data isn't cached, and only the competition's own leagues", async () => {
+    const cache = dataCache();
+    const cold = async () => ({ holders: FINALISTS.slice(2), complete: false });
+    assert.deepEqual(await warmBerths("cup", "CDB", {}, { leagueData: async () => data, current: cold, keep: cache.keep }), []);
+    assert.deepEqual(await warmBerths("cup", "CDB", {}, { leagueData: async () => undefined, current: async () => ({ holders: FINALISTS, complete: true }), keep: cache.keep }), []);
+    // Another cup (Copa Argentina) or a competition no league's berths come from: none of the Brasileirão's.
+    assert.deepEqual(await warmBerths("cup", "CAR", {}, { leagueData: async () => data, current: async () => ({ holders: FINALISTS, complete: true }), keep: cache.keep }), []);
+    // The Libertadores' own page warms every league that has berths (its champion is one of them).
+    assert.deepEqual(await warmBerths("continental", "LIB", {}, { leagueData: async () => data, current: async () => ({ holders: FINALISTS, complete: true }), keep: cache.keep }), ["BSA"]);
+    assert.equal(cache.entries.size, 1);
+  });
+
+  it("a render asks once per data object, however many places call withBerths: one read, one log line", async () => {
+    const map = new WeakMap<object, Promise<number>>();
+    const a = {};
+    let reads = 0;
+    const make = async () => ++reads;
+    assert.deepEqual(await Promise.all([onceFor(map, a, make), onceFor(map, a, make), onceFor(map, a, make)]), [1, 1, 1]);
+    assert.equal(await onceFor(map, {}, make), 2, "another render's data: its own read");
+    assert.equal(reads, 2);
+  });
+
+  it("the cold line names the competition, what refused it and the cache scope, within the line limit", () => {
+    const entry = coldEntry("CDB", "not in the data cache (cache-only read): ESPN", "preview:dpl_9ReWRsxbrLjreCLtwGun9LBCQHyj");
+    assert.equal(entry.reason, "ESPN");
+    const line = perfLine(entry);
+    assert.ok(`[perf] ${line}`.length <= PERF_LINE_MAX, `${line.length} bytes`);
+    assert.deepEqual(JSON.parse(line), { op: "berths-cold", key: "CDB", ms: 0, cache: "miss", reason: "ESPN", scope: "preview:dpl_9ReWRsxbrLjreCLtwGun9LBCQHyj" });
   });
 });

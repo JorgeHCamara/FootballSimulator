@@ -24,7 +24,7 @@ import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
-import { berthNames, withBerths } from "../../../lib/berthData.ts";
+import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
 import { Icon } from "../../../components/Icon.tsx";
@@ -74,6 +74,18 @@ async function load(slug: string): Promise<Loaded | undefined> {
   return { kind: "league", config: league, data: await withBerths(league, await getLeagueData(league)), wording };
 }
 
+/** Leaves the complete berths in the data cache from a cup's or the Libertadores' page (never fails the page). */
+async function warmBerthsFrom(loaded: Loaded): Promise<void> {
+  try {
+    if (loaded.kind === "cup") {
+      const { season, teams, real } = loaded.data;
+      await warmBerths("cup", loaded.config.code, { cup: { season, teams, real } });
+    } else if (loaded.config.code === "LIB") await warmBerths("continental", "LIB", { continental: continentalSource(loaded.config, loaded.data) });
+  } catch (error) {
+    console.warn("berths: not warmed:", error);
+  }
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, league: slug } = await params;
   const loaded = await load(slug);
@@ -102,6 +114,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
   setRequestLocale(locale);
   const loaded = await load(slug);
   if (!loaded) notFound();
+  // The cup's and the Libertadores' own pages are where their data is read at runtime: they leave the complete berths
+  // the Brasileirão's pages read in the data cache (#210), which what the build kept doesn't reach on a prebuilt deploy.
+  await warmBerthsFrom(loaded);
   // A cup's or a continental competition's page reads no outlook marker (the safety net every page with club
   // pages reads, see markPage), and a render that shares another language's load in flight (a build) reads no
   // entry of its own: the net, as before this page's literal became the longer one.
