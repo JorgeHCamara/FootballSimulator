@@ -141,7 +141,7 @@
     "simulateRest": "Simular resto de temporada",
     "views": "Vistas del simulador",
     "viewProjected": "Proyección",
-    "viewRounds": "Jornada a jornada",
+    "viewRounds": "Por jornada",
     "viewRoundsShort": "Jornadas",
     "viewMatches": "Partidos",
     "simulateRestShort": "Simular resto",
@@ -1417,6 +1417,7 @@
   },
   "PastWinners": {
     "title": "Campeones anteriores",
+    "tab": "Campeones",
     "breadcrumb": "Campeones anteriores",
     "heading": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}",
     "metaTitle": "Campeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}",

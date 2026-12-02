@@ -873,8 +873,9 @@ export function LeagueSimulator({
               <Icon name={v.icon} size={16} className="shrink-0" />
               {v.short ? (
                 <>
-                  <span className="lg:hidden">{v.short}</span>
-                  <span className="max-lg:hidden">{v.label}</span>
+                  {/* The short label on phones and on narrow desktops (1024–1279px, where the bar is tight). */}
+                  <span className="xl:hidden">{v.short}</span>
+                  <span className="max-xl:hidden">{v.label}</span>
                 </>
               ) : (
                 v.label
