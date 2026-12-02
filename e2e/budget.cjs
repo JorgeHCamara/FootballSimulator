@@ -34,13 +34,17 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * it, the related competitions, three FAQ answers worked out from the data, in the page and its JSON-LD): their
  * RSC went from 66-67 KB to 72-73 KB (the HTML stays far under its budget). The RSC budget was raised to 74 KB
  * for it, the only budget changed.
+ * On 2026-12-02 (issue #171) the league's chance pages were folded into the league page's Chances view: every
+ * club's race for each outcome (the Premier League's title and relegation, ~35 rows) and their five FAQ answers,
+ * in the server HTML. With the race rows on short classes (.race, src/app/globals.css) the league page went from
+ * 72-73 KB to 84-86 KB of RSC and from 205-208 KB to 234-237 KB of HTML. Flagged in the PR, and raised to 88 KB
+ * and 240 KB for it; the league chance page's own budget (33 KB / 88 KB) went with its page.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 56_000, html: 120_000 },
-  league: { path: "/premier-league", rsc: 74_000, html: 212_000 },
+  league: { path: "/premier-league", rsc: 88_000, html: 240_000 },
   club: { path: "club", rsc: 66_000, html: 158_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
-  leagueChance: { path: "/premier-league/chances/title", rsc: 33_000, html: 88_000 },
   clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },
   oddsLatest: { path: "/premier-league/odds", rsc: 102_000, html: 210_000 },
   oddsRound: { path: "oddsRound", rsc: 104_000, html: 212_000 },
