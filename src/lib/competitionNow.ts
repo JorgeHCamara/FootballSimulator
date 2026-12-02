@@ -5,6 +5,7 @@ import { realResults } from "../engine/results.ts";
 import { computeStandings } from "../engine/standings.ts";
 import type { Fixture, FormResult, Team, TeamId } from "../engine/types.ts";
 import type { OddsSnapshot } from "./snapshots.ts";
+import { listOf } from "./clubText.ts";
 
 /*
  * "{Competition} right now" (src/components/CompetitionNow.tsx): what a league or cup page can say about the
@@ -252,3 +253,14 @@ const pluralName = (name: string) => /s$/.test(name.split(" ")[0]!);
 export const roundsCount = (names: readonly string[]) => (names.length > 1 || (names[0] !== undefined && pluralName(names[0])) ? 2 : 1);
 
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * The cup paragraph's two-legged rounds: their names with their articles, as one capitalized list to open a
+ * sentence, and the verb's number, worked out from the bare names (before any article: "the semi-finals" is
+ * plural, as "semi-finals" is). The component builds the sentence from exactly this.
+ */
+export function twoLegRounds(names: readonly string[], lang: "en" | "pt" | "es"): { rounds: string; count: number } | undefined {
+  if (!names.length) return undefined;
+  const bare = names.map((n) => n.toLowerCase());
+  return { rounds: capitalize(listOf(bare.map((n) => withArticle(n, lang)), lang)), count: roundsCount(bare) };
+}

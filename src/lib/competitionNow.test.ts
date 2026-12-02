@@ -6,7 +6,7 @@ import { COMPETITIONS } from "../config/competitions.ts";
 import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
-import { capitalize, competitionGender, cupNow, roundsCount, withArticle, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
+import { capitalize, competitionGender, cupNow, roundsCount, twoLegRounds, withArticle, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
 import type { OddsSnapshot } from "./snapshots.ts";
 
 const messages = (lang: string) => JSON.parse(readFileSync(new URL(`../../messages/${lang}.json`, import.meta.url), "utf8"));
@@ -217,4 +217,22 @@ describe("a cup's model paragraph and the key games, as sentences", () => {
     assert.ok(leagueNowLines(now, t("pt"), fmt("pt")).includes("Jogos de maior destaque pela classificação: Club 1 x Club 2."));
     assert.ok(leagueNowLines(now, t("es"), fmt("es")).includes("Los partidos más destacados según la clasificación: Club 1 vs Club 2."));
   });
+});
+
+describe("the cup paragraph's two-legged rounds, as the component builds them (config, round names, twoLegRounds)", () => {
+  const sentence = (code: string, lang: "en" | "pt" | "es") => {
+    const cup = CUPS.find((c) => c.code === code)!;
+    const names = messages(lang).Cup.round as Record<string, string>;
+    const legs = twoLegRounds(cup.rounds.filter((r) => r.legs === 2).map((r) => names[r.key]!), lang)!;
+    return t(lang)("modelTwoLegs", legs).trim();
+  };
+  it("the EFL Cup's one two-legged round, plural, agrees in every language", () => {
+    assert.equal(sentence("EFC", "en"), "The semi-finals are played over two legs.");
+    assert.equal(sentence("EFC", "pt"), "As semifinais têm jogos de ida e volta.");
+    assert.equal(sentence("EFC", "es"), "Las semifinales se juegan a ida y vuelta.");
+  });
+  it("the Coppa Italia (its semi-finals two-legged too) reads the same way", () => {
+    assert.equal(sentence("CIT", "en"), "The semi-finals are played over two legs.");
+  });
+  it("none two-legged: no clause", () => assert.equal(twoLegRounds([], "en"), undefined));
 });
