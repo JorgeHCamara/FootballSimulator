@@ -1,6 +1,6 @@
 import { berthConfig } from "../config/berths.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
-import { berthsKey, berthTag, currentBerths, keptBerths } from "./berthData.ts";
+import { berthsKey, berthTag, currentBerths, storedBerths } from "./berthData.ts";
 import type { BerthHolder } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
@@ -36,7 +36,7 @@ export interface RefreshDeps {
   now?: number;
   /** A league's berths as the cached cup and Libertadores data say now (currentBerths). */
   berthsNow?: (league: LeagueConfig, data: LeagueData) => Promise<{ holders: BerthHolder[]; complete: boolean } | undefined>;
-  /** The berths its pages read (keptBerths). */
+  /** The complete copy its pages read (storedBerths). */
   berthsKept?: (league: LeagueConfig, data: LeagueData) => Promise<BerthHolder[]>;
 }
 
@@ -115,7 +115,7 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
 }
 
 /**
- * The berths a league's pages read (keptBerths) against what the cached cup and Libertadores data say now
+ * The complete copy of the berths a league's pages read (storedBerths) against what the cached cup and Libertadores data say now
  * (currentBerths, cache-only: no ESPN): when the holders differ (a Copa do Brasil semi-final or final decided, the
  * Libertadores final played, or the pages' copy worked out before that data was cached), the league's berth tag is
  * expired, so every page that reads them, in every language, gets the new ones on its next visit. Not the league's
@@ -124,14 +124,14 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
  */
 async function refreshBerths(leagues: readonly LeagueConfig[], cachedOf: (league: LeagueConfig) => Promise<LeagueData | undefined>, deps: RefreshDeps): Promise<string[]> {
   const now = deps.berthsNow ?? currentBerths;
-  const kept = deps.berthsKept ?? keptBerths;
   const changed: string[] = [];
   for (const league of leagues.filter((l) => berthConfig(l.code))) {
     const data = await cachedOf(league).catch(() => undefined);
     if (!data) continue;
     const found = await now(league, data).catch(() => undefined);
     if (!found?.complete) continue;
-    if (berthsKey(found.holders) === berthsKey(await kept(league, data))) continue;
+    const kept = deps.berthsKept ? await deps.berthsKept(league, data) : await storedBerths(league, data, found.holders);
+    if (berthsKey(found.holders) === berthsKey(kept)) continue;
     deps.expire(berthTag(league.code));
     changed.push(league.code);
   }
