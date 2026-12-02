@@ -4512,15 +4512,17 @@ async function step(name, fn) {
       const entries = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({ loc: /<loc>([^<]+)<\/loc>/.exec(m[1])[1], lastmod: /<lastmod>([^<]+)<\/lastmod>/.exec(m[1])?.[1] }));
       const path = (e) => new URL(e.loc).pathname;
       const of = (pathname) => entries.find((e) => path(e) === pathname);
-      // Between a thousand and the 1,500 aimed at (src/lib/indexPolicy.ts), every kind and language together.
-      assert.ok(entries.length > 1000 && entries.length <= 1500, `${entries.length} addresses`);
+      // Under 900 since issue #171 (867 on the sample data: no chance page, no round report), every kind and language
+      // together; well above a few hundred (the home leagues' clubs alone are 564).
+      assert.ok(entries.length > 600 && entries.length <= 900, `${entries.length} addresses`);
       for (const locale of ["en", "pt", "es"]) {
         for (const page of ["", "/premier-league", "/fa-cup", "/about", "/privacy", "/contact", "/odds", "/quiz", "/premier-league/past-winners", "/premier-league/odds"]) assert.ok(of(`/${locale}${page}`), `/${locale}${page}`);
         assert.ok(entries.filter((e) => path(e).startsWith(`/${locale}/premier-league/team/`) && !path(e).includes("/chances/")).length === 20, `${locale}: the 20 club pages`);
         // No match pages: out of search for now (MATCH_PAGES_INDEXED, src/lib/indexPolicy.ts).
         assert.ok(!entries.some((e) => path(e).startsWith(`/${locale}/premier-league/match/`)), `${locale}: no match pages`);
-        assert.ok(entries.some((e) => path(e).startsWith(`/${locale}/premier-league/chances/`)), `${locale}: chance pages`);
-        assert.ok(entries.some((e) => /^\/[a-z]{2}\/premier-league\/odds\/matchday-\d+$/.test(path(e))), `${locale}: past rounds' reports`);
+        // No chance page (a league's races are on its page) and no past round's report (only /odds): issue #171.
+        assert.ok(!entries.some((e) => path(e).startsWith(`/${locale}/premier-league/chances/`)), `${locale}: no chance pages`);
+        assert.ok(!entries.some((e) => /^\/[a-z]{2}\/premier-league\/odds\/matchday-\d+$/.test(path(e))), `${locale}: no past rounds' reports`);
       }
       // No date where none is known.
       for (const page of ["/en/about", "/en/privacy", "/en/contact", "/en/fa-cup", "/en/premier-league/past-winners"]) assert.equal(of(page).lastmod, undefined, page);
