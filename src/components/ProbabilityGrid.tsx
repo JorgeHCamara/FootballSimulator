@@ -107,11 +107,12 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
           </span>
         )}
       </p>
-      <div className="overflow-x-auto">
+      {/* No scroll box of its own (issue #175): the table fits its width, every row at full height (src/app/globals.css: .grid-wrap). */}
+      <div className="grid-wrap">
         <table className="w-full text-sm">
           <thead className="text-xs text-zinc-500">
             <tr>
-              <th className="py-2 pl-3 text-left">{t("team")}</th>
+              <th className="grid-team py-2 pl-3 text-left">{t("team")}</th>
               <th className="px-2 text-right">{t("averagePoints")}</th>
               {/* In a league of separate tables, or with a title play-off, 1st place isn't the title. */}
               {continental ? (
@@ -139,7 +140,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               ) : (
                 !continental && result.playoffWins && <th className="px-2 text-right">{t("winChance")}</th>
               )}
-              <th className="hidden pr-3 pl-4 text-left md:table-cell">{t("positionHeatmap")}</th>
+              <th className="hidden pr-3 pl-4 text-left md:table-cell md:w-full">{t("positionHeatmap")}</th>
             </tr>
           </thead>
           <tbody>
@@ -148,8 +149,9 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               const counts = result.positionCounts[row.teamId] ?? [];
               return (
                 <tr key={row.teamId} className="border-t border-zinc-100 dark:border-zinc-800">
-                  <td className="py-1.5 pl-3">
-                    <span className="flex items-center gap-2">
+                  {/* Phones: the club's name takes the room the numbers leave, cut short if it must (never under 6rem with its badge). */}
+                  <td className="grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24">
+                    <span className="flex min-w-0 items-center gap-2">
                       <TeamBadge team={team} />
                       {team.page ? (
                         <IntentLink href={team.page} className="grid-club" title={team.name}>
@@ -235,6 +237,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                     )
                   )}
                   <td className="hidden py-1.5 pr-3 pl-4 md:table-cell">
+                    {/* Each place's cell shrinks to fit the table's width (never past it), up to its own 16px (10px past 24 clubs). */}
                     <span className="flex gap-px">
                       {positions.map((p) => {
                         const share = (counts[p - 1] ?? 0) / result.iterations;
@@ -243,7 +246,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                           <span
                             key={p}
                             title={`${p}: ${pct(share)}`}
-                            className={`h-5 ${rows.length > 24 ? "w-2.5" : "w-4"} rounded-[2px] ${zone ? ZONE_STYLES[zone.kind].dot : "bg-zinc-500"}`}
+                            className={`h-5 min-w-0 flex-1 ${rows.length > 24 ? "max-w-2.5" : "max-w-4"} rounded-[2px] ${zone ? ZONE_STYLES[zone.kind].dot : "bg-zinc-500"}`}
                             style={{ opacity: share === 0 ? 0.06 : 0.15 + 0.85 * Math.sqrt(share) }}
                           />
                         );
