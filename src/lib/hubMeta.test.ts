@@ -102,10 +102,10 @@ describe("the other pages' titles and descriptions fit (issue #182)", () => {
     });
   }
 
-  it("the brand is FootSimu in every message (the About, Privacy and Contact pages' own words aside)", () => {
+  it("the brand is FootSimu in every message but the About, Privacy and Contact pages' (Legal: not touched while the site is under AdSense review)", () => {
     for (const locale of ["en", "pt", "es"] as const) {
-      const text = JSON.stringify(messages(locale));
-      assert.doesNotMatch(text, /Foot Simu/, locale);
+      const { Legal: _legal, ...rest } = messages(locale) as Record<string, unknown>;
+      assert.doesNotMatch(JSON.stringify(rest), /Foot Simu/, locale);
     }
   });
 });
