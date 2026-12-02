@@ -69,6 +69,11 @@ jobs:
       - name: Pull the uat settings
         run: vercel pull --yes --environment=preview --git-branch=uat --token="${{ secrets.VERCEL_TOKEN }}"
 
+      # A sensitive variable pulls empty (NEXT_PUBLIC_SITE_URL): set it in the pulled file to the value uat is built
+      # with, then fail, by name and never value, on any project variable still empty (issue #202, scripts/uat-env.sh).
+      - name: Check the uat settings
+        run: bash scripts/uat-env.sh .vercel/.env.preview.local
+
       # VERCEL=1, as on Vercel's own build machines: a league whose live data can't be loaded then fails the build
       # (src/lib/leagueData.ts, src/lib/cupData.ts) instead of falling back to the sample leagues, so a failed fetch
       # never ships sample data to uat. FOOTSIMU_SAMPLE_DATA and FOOTSIMU_DATA_URL stay unset.
