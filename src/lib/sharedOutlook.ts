@@ -2,6 +2,7 @@
 import { unstable_cache } from "next/cache.js";
 import { cache } from "react";
 import type { LeagueConfig } from "../config/leagues.ts";
+import { withBerths } from "./berthData.ts";
 import { runMonteCarlo, type MonteCarloResult } from "../engine/montecarlo.ts";
 import { dataVersion, outlookFromRun, outlookSetup, peekLeagueOutlook, primeLeagueOutlook, type LeagueOutlook, type OutlookSetup } from "./clubOutlook.ts";
 import type { LeagueData } from "./leagueData.ts";
@@ -135,8 +136,10 @@ function sharedRun(league: LeagueConfig, setup: OutlookSetup, version: string): 
  * Once per render for the same data (React's cache): a page and its metadata
  * read its marker and run once, not twice.
  */
-export const sharedLeagueOutlook = cache(async function sharedLeagueOutlook(league: LeagueConfig, data: LeagueData): Promise<LeagueOutlook | null> {
+export const sharedLeagueOutlook = cache(async function sharedLeagueOutlook(league: LeagueConfig, given: LeagueData): Promise<LeagueOutlook | null> {
   await markPage(league.code);
+  // The season's berths, where they move the places (the Brasileirão's, issue #195): read cache-only, never fetched.
+  const data = await withBerths(league, given);
   const setup = outlookSetup(league, data);
   if (!setup) {
     primeLeagueOutlook(league, data, null, null);

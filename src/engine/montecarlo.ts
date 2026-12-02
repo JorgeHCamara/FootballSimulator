@@ -1,3 +1,5 @@
+import type { Zone, ZoneKind } from "../config/leagues.ts";
+import { reallocateZones, type Berth, type BerthRules } from "./berths.ts";
 import { clampRate, expectedGoals, sampleDixonColes, sampleNormal, sampleScore, scoreSampler, venueFactor, type ScoreSampler } from "./match.ts";
 import { playoffCancelled, seedByGroupPlace, simulatePlayoff, tieOutcome, type BracketOptions, type PlayoffConfig, type PlayoffTie } from "./playoffs.ts";
 import type { LeagueModel } from "./ratings.ts";
@@ -50,6 +52,13 @@ export interface MonteCarloInput {
    */
   passDown?: readonly TeamId[];
   /**
+   * Continental berths won outside the table (the Brasileirão's cup finalists and Libertadores champion, issue #195):
+   * each run's final table gets its places from them (src/engine/berths.ts), and each club's zone is counted per run
+   * (`zoneCounts`): whether 7th is a qualifying place, or a finalist is relegated, depends on that run's table. One
+   * table only (not with `groups`).
+   */
+  berths?: { berths: readonly Berth[]; zones: readonly Zone[]; rules: BerthRules };
+  /**
    * Rating uncertainty, off unless given (the site's season outlook gives
    * SEASON_RATING_NOISE, src/lib/seasonNoise.ts; the season backtest tries
    * others): at the start of each simulated season every club's
@@ -83,6 +92,8 @@ export interface MonteCarloResult {
   averagePoints: Record<TeamId, number>;
   /** With `passDown`: zonePositionCounts[teamId][p] = runs at position p+1 among clubs not passing down. */
   zonePositionCounts?: Record<TeamId, number[]>;
+  /** With `berths`: zoneCounts[teamId][kind] = runs the club ended in that zone (after the berths). */
+  zoneCounts?: Record<TeamId, Partial<Record<ZoneKind, number>>>;
   /** With `playoff`: playoffReached[teamId][r] = runs the club played in knockout round r. */
   playoffReached?: Record<TeamId, number[]>;
   /** With `playoff`: runs the club won the knockout phase (its last round). */
@@ -176,21 +187,25 @@ export function runMonteCarloVariants(input: Omit<MonteCarloInput, "override">, 
   const playoff = !grouped || input.playoff?.config.seedFromGroups || input.playoff?.config.groupStage ? input.playoff : undefined;
   const groupStage = Boolean(grouped && playoff?.config.groupStage);
   const passDown = new Set(input.passDown ?? []);
+  const berths = !grouped && input.berths?.berths.length ? input.berths : undefined;
   // Each variant's counts.
   const counts = variants.map(() => {
     const positionCounts: Record<TeamId, number[]> = {};
     const pointsTotal: Record<TeamId, number> = {};
     const zonePositionCounts: Record<TeamId, number[]> = {};
+    const zoneCounts: Record<TeamId, Partial<Record<ZoneKind, number>>> = {};
     for (const t of teams) {
       const size = input.classification ? teams.length : (tables.find((table) => table.includes(t))?.length ?? teams.length);
       positionCounts[t.id] = new Array<number>(size).fill(0);
       pointsTotal[t.id] = 0;
       if (passDown.size) zonePositionCounts[t.id] = new Array<number>(teams.length).fill(0);
+      if (berths) zoneCounts[t.id] = {};
     }
     return {
       positionCounts,
       pointsTotal,
       zonePositionCounts,
+      zoneCounts,
       playoffReached: {} as Record<TeamId, number[]>,
       playoffWins: {} as Record<TeamId, number>,
       playoffTitles: {} as Record<TeamId, number>,
@@ -288,6 +303,13 @@ export function runMonteCarloVariants(input: Omit<MonteCarloInput, "override">, 
             count.pointsTotal[row.teamId]! += row.points;
             if (passDown.size && !passDown.has(row.teamId)) count.zonePositionCounts[row.teamId]![zonePosition++]!++;
           }
+          // This run's places after the berths: O(clubs), next to nothing beside the season's games.
+          if (berths) {
+            for (const [id, kind] of reallocateZones(rows.map((r) => r.teamId), berths.zones, berths.berths, berths.rules, { ranges: false }).zoneOf) {
+              const own = count.zoneCounts[id]!;
+              own[kind] = (own[kind] ?? 0) + 1;
+            }
+          }
         }
         groupRows.push(rows);
       }
@@ -345,7 +367,7 @@ export function runMonteCarloVariants(input: Omit<MonteCarloInput, "override">, 
     }
   }
 
-  return counts.map(({ positionCounts, pointsTotal, zonePositionCounts, playoffReached, playoffWins, playoffTitles, playoffSkips }) => {
+  return counts.map(({ positionCounts, pointsTotal, zonePositionCounts, zoneCounts, playoffReached, playoffWins, playoffTitles, playoffSkips }) => {
     const averagePoints: Record<TeamId, number> = {};
     for (const t of teams) averagePoints[t.id] = iterations > 0 ? pointsTotal[t.id]! / iterations : 0;
     return {
@@ -353,6 +375,7 @@ export function runMonteCarloVariants(input: Omit<MonteCarloInput, "override">, 
       positionCounts,
       averagePoints,
       ...(passDown.size ? { zonePositionCounts } : {}),
+      ...(berths ? { zoneCounts } : {}),
       ...(playoff
         ? {
             playoffReached,
@@ -375,4 +398,9 @@ export function probabilityInRange(result: MonteCarloResult, teamId: TeamId, fro
   let n = 0;
   for (let p = from; p <= to; p++) n += counts[p - 1] ?? 0;
   return n / result.iterations;
+}
+
+/** With `berths`: the chance a club ends the season in a zone, after each run's berths. */
+export function zoneChance(result: MonteCarloResult, teamId: TeamId, kind: ZoneKind): number {
+  return result.iterations ? (result.zoneCounts?.[teamId]?.[kind] ?? 0) / result.iterations : 0;
 }

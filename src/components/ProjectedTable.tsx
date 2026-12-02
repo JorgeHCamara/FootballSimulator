@@ -5,6 +5,7 @@ import type { ZoneKind } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import type { ProjectedHistory } from "../lib/projected.ts";
+import { reallocateZones } from "../engine/berths.ts";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { unpackHistory, type PackedHistory } from "../lib/projectedPack.ts";
@@ -88,6 +89,26 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   const entry = entries[index]!;
   const before = index > 0 ? entries[index - 1] : undefined;
   const zoneOf = (place: number) => zones.find((z) => place >= z.from && place <= z.to)?.kind;
+  // The season's berths (issue #195): each projected table's places after them, so a finalist lifted into the
+  // Libertadores is blue wherever it's projected to finish (and a relegated one stays red).
+  const { berths } = history;
+  const moved = useMemo(
+    () =>
+      berths
+        ? entries.map((e) =>
+            reallocateZones(
+              Object.keys(e.teams)
+                .map(Number)
+                .sort((a, b) => e.teams[a]!.place - e.teams[b]!.place || a - b),
+              berths.zones,
+              berths.berths,
+              berths.rules,
+            ),
+          )
+        : undefined,
+    [berths, entries],
+  );
+  const zoneAt = (i: number, id: number, place: number) => (moved ? moved[i]!.zoneOf.get(id) : zoneOf(place));
   const legend = [...new Set(zones.map((z) => z.kind))];
   const order = (teamIds: readonly number[], e = entry) =>
     [...teamIds].sort((a, b) => (e.teams[a]?.place ?? Infinity) - (e.teams[b]?.place ?? Infinity) || a - b);
@@ -200,7 +221,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                   const club = entry.teams[id];
                   const team = byId.get(id);
                   if (!club || !team) return null;
-                  const zone = zoneOf(club.place);
+                  const zone = zoneAt(index, id, club.place);
                   return (
                     <tr key={id} className={`row-line ${zone ? ZONE_STYLES[zone].row : ""}`} data-testid="projected-row">
                       <td className="py-2 pl-3 font-bold">{club.place}</td>
@@ -291,7 +312,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                           </th>
                           {entries.map((e, i) => {
                             const place = e.teams[id]?.place;
-                            const zone = place === undefined ? undefined : zoneOf(place);
+                            const zone = place === undefined ? undefined : zoneAt(i, id, place);
                             return (
                               <td
                                 key={i}

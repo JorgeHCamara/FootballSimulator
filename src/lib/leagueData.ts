@@ -1,5 +1,6 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
+import type { BerthHolder } from "./berthHolders.ts";
 import { cache } from "react";
 import { gamesPerTeam, isStage, seasonsOf, type EspnStages, type LeagueConfig } from "../config/leagues.ts";
 import { withFallbackCrests } from "../config/crests.ts";
@@ -35,6 +36,12 @@ export interface LeagueData {
    * for the simulations only (the season's chances), never shown as games. Replaced by the real ones as they come.
    */
   unscheduled?: Fixture[];
+  /**
+   * The season's continental berths won outside the table (issue #195: the Copa do Brasil's finalists, the
+   * Libertadores champion), for a league whose places they move (src/config/berths.ts). Set by withBerths
+   * (src/lib/berthData.ts), never stored with the league's own data.
+   */
+  berths?: BerthHolder[];
   /** Clubs of each separate table (MLS conferences), in the league config's group order. */
   groups?: { id: string; teamIds: number[] }[];
   /**
