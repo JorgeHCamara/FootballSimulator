@@ -2962,6 +2962,37 @@ async function step(name, fn) {
         }
         await d.close();
       }
+      // Between 1024 and 1179px the fixtures rail sits beside the table and the card is narrower (576–656px): a table with
+      // five number columns (the Brasileirão's Title, Libertadores, Sudamericana, Relegation) shows its final-position
+      // strip only when the card has room for it (a container query), and never spills out (#175 follow-up).
+      for (const width of [1024, 1056, 1104, 1366]) {
+        const d = await browser.newPage({ viewport: { width, height: 900 } });
+        for (const slug of ["brasileirao", "championship"]) {
+          for (const locale of ["en", "pt", "es"]) {
+            await d.goto(`${BASE_URL}/${locale}/${slug}#chances`);
+            const grid = d.getByTestId("chances");
+            await grid.locator("tbody tr").first().waitFor();
+            const fit = await grid.evaluate((g) => {
+              const wrap = g.querySelector(".grid-wrap");
+              const right = g.getBoundingClientRect().right;
+              const outside = [...g.querySelectorAll("tbody tr")].filter((r) => r.getBoundingClientRect().right > right + 0.5).length;
+              const scrolling = [];
+              for (let e = g.parentElement; e && e !== document.body; e = e.parentElement) {
+                const s = getComputedStyle(e);
+                if ((/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1) || (/(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1 && e.contains(g))) scrolling.push(e.className);
+              }
+              return { over: wrap.scrollWidth - wrap.clientWidth, outside, scrolling, strip: getComputedStyle(g.querySelector("tbody td:last-child")).display };
+            });
+            const label = `${slug} ${locale} at ${width}px`;
+            assert.ok(fit.over <= 1, `${label}: the table is ${fit.over}px wider than its card`);
+            assert.equal(fit.outside, 0, `${label}: rows past the card's edge`);
+            assert.deepEqual(fit.scrolling.filter((c) => !/sim-rail/.test(c)), [], `${label}: no scroll box around the table`);
+            // The Premier League's and the Championship's tables keep their strip; the Brasileirão's shows it at 1366.
+            if (slug === "championship" || width === 1366) assert.equal(fit.strip, "table-cell", `${label}: the final-position strip`);
+          }
+        }
+        await d.close();
+      }
       // Phones: a 20-club league fits a 360px screen in Portuguese (the longest headings); a table with more columns
       // (the Brasileirão's zones) slides sideways with no scrollbar and never up and down, its clubs pinned in view.
       const ph = await browser.newPage({ viewport: { width: 360, height: 760 } });
