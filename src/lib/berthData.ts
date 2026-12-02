@@ -4,6 +4,7 @@ import { getLeagueByCode, type LeagueConfig } from "../config/leagues.ts";
 import { unstable_cache } from "next/cache.js";
 import { berthHolders, type BerthHolder, type BerthSources } from "./berthHolders.ts";
 import { cacheOnly, isNotCached } from "./cacheOnly.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
 import { getCupData } from "./cupData.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
@@ -62,7 +63,8 @@ export async function currentBerths(league: LeagueConfig, data: LeagueData): Pro
 export async function keptBerths(league: LeagueConfig, data: LeagueData): Promise<BerthHolder[]> {
   const load = async () => (await currentBerths(league, data))?.holders ?? [];
   try {
-    return await unstable_cache(load, ["berths", league.code, String(seasonOf(data))], { tags: [berthTag(league.code)], revalidate: 86_400 })();
+    // Keyed by its parts alone (keyedByParts): the refresh job's route and the pages read the same entry.
+    return await unstable_cache(keyedByParts(load), ["berths", league.code, String(seasonOf(data))], { tags: [berthTag(league.code)], revalidate: 86_400 })();
   } catch (error) {
     if (noDataCache(error)) return load();
     throw error;
