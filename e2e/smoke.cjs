@@ -2696,12 +2696,10 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/odds`);
       assert.equal(await p.locator("h1").count(), 1);
       assert.ok((await p.getByTestId("odds-hub-item").count()) >= 30);
-      // In the sitemap: the hub, each league's latest report (/odds) and the two rounds before it, no other round.
+      // In the sitemap: the hub and each league's latest report (/odds), no round report (issue #171).
       const sitemap = await fullSitemap(BASE_URL);
-      const listed = archive.filter((_, i) => rounds[i] < round && rounds[i] >= round - 2 && i < archive.length - 1);
-      assert.ok(listed.length >= 1, "a past round in the sitemap");
-      for (const path of ["/en/odds", "/pt/premier-league/odds", ...listed.map((a) => a.replace(/^\/en/, "/es"))]) assert.ok(sitemap.includes(`https://footsimu.com${path}<`), path);
-      assert.equal([...sitemap.matchAll(/<loc>https:\/\/footsimu\.com\/en\/premier-league\/odds\/matchday-\d+<\/loc>/g)].length, listed.length, "no other round");
+      for (const path of ["/en/odds", "/pt/premier-league/odds", "/es/premier-league/odds"]) assert.ok(sitemap.includes(`https://footsimu.com${path}<`), path);
+      assert.equal([...sitemap.matchAll(/<loc>https:\/\/footsimu\.com\/[a-z]{2}\/[^<]+\/odds\/matchday-\d+<\/loc>/g)].length, 0, "no round report");
       await p.close();
       // Phones: nothing past the screen's edge; the menu's link.
       for (const width of [360, 390]) {
