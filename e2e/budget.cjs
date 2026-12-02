@@ -30,10 +30,14 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * Club pages (rebuilt in three languages, all of a league's, on each of its new results) came to 66-67 KB of
  * RSC and 159-162 KB of HTML; on 2026-12-01 their cards, chance tracks, finishing-positions chart and fixture
  * rows took short classes: 61-62 / 145-148, pixel for pixel the same page. Budget lowered to keep it there.
+ * League pages got "{Competition} right now" on 2026-12-02 (issue #167: the season so far, how FootSimu models
+ * it, the related competitions, three FAQ answers worked out from the data, in the page and its JSON-LD): their
+ * RSC went from 66-67 KB to 72-73 KB (the HTML stays far under its budget). The RSC budget was raised to 74 KB
+ * for it, the only budget changed.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 56_000, html: 120_000 },
-  league: { path: "/premier-league", rsc: 70_000, html: 212_000 },
+  league: { path: "/premier-league", rsc: 74_000, html: 212_000 },
   club: { path: "club", rsc: 66_000, html: 158_000 },
   match: { path: "match", rsc: 46_000, html: 99_000 },
   leagueChance: { path: "/premier-league/chances/title", rsc: 33_000, html: 88_000 },
