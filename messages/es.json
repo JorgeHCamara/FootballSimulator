@@ -1488,6 +1488,9 @@
     },
     "missing": "Ahora no se puede empezar un mundo: los datos en vivo de {leagues} no cargaron. Inténtalo más tarde.",
     "loading": "Cargando tu mundo…",
+    "winnersLoading": "Cargando los campeones anteriores…",
+    "loadFailed": "Los datos del juego no se cargaron. Revisa tu conexión e inténtalo de nuevo.",
+    "loadRetry": "Reintentar",
     "leagues": {
       "PL": {
         "name": "Premier League",

@@ -3270,6 +3270,36 @@ async function step(name, fn) {
       }
     });
 
+    await step("My World's weight (issue #179): no history or start data in the page; the start data read once in the browser, the history only with Past Winners", async () => {
+      for (const locale of ["en", "pt", "es"]) {
+        const html = await (await fetch(`${BASE_URL}/${locale}/my-world`)).text();
+        assert.ok(Buffer.byteLength(html) <= 200_000, `${locale}: ${Buffer.byteLength(html)} bytes`);
+        assert.doesNotMatch(html, /\\"champion\\":\{|"champion":\{/, `${locale}: no Past Winners in the page`);
+        assert.doesNotMatch(html, /\\"leagues\\":\[\{\\"code\\"|"leagues":\[\{"code"/, `${locale}: no start pack in the page`);
+        assert.match(html, /\/data\/my-world\/winners\.json\?v=[0-9a-f]{12}/, `${locale}: the history's hashed address`);
+      }
+      // Static files, served as such: the history kept for good (its address changes with it), the start data shared.
+      const winners = await fetch(`${BASE_URL}/data/my-world/winners.json?v=check`);
+      assert.equal(winners.status, 200);
+      assert.match(winners.headers.get("cache-control") ?? "", /immutable/);
+      assert.ok(Object.keys(await winners.json()).includes("PL"));
+      const start = await fetch(`${BASE_URL}/data/my-world/start.json`);
+      assert.equal(start.status, 200);
+      assert.ok(Array.isArray((await start.json()).leagues));
+      // In the browser: the start data once, before the set-up; the history only when Past Winners opens.
+      const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const asked = [];
+      p.on("request", (r) => {
+        const path = new URL(r.url()).pathname;
+        if (path.startsWith("/data/my-world/")) asked.push(path);
+      });
+      await p.goto(`${BASE_URL}/en/my-world`);
+      await p.getByTestId("world-hero-intro").waitFor();
+      await p.getByTestId("world-setup").waitFor();
+      assert.deepEqual(asked, ["/data/my-world/start.json"]);
+      await p.close();
+    });
+
     await step("My World: from the home page and the menu (in the sitemap, indexed), set up a world, every league and cup played by its own buttons, the games left in each, End season (promotion and relegation, the cup winners, the review), Start next season, saved on reload, past seasons' tables, results and cups in the season picker, a new world; EN/PT/ES on phones and desktops", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       // Entry points: the home page (the hero's button on the first screen, and the game mode's card) and the menu; in the sitemap, and indexed.
@@ -4098,6 +4128,8 @@ async function step(name, fn) {
       // Past Winners, in My World only: the Apertura's and the Clausura's champions, no real history yet.
       await p.locator('[data-testid="world-tabs"] [data-league="ARG"]').click();
       await p.getByTestId("world-past-winners").click();
+      // The real history is a static file read when the view first opens (issue #179).
+      await p.getByTestId("world-winners").waitFor();
       const rows = p.locator('[data-testid="world-winners"] [data-testid="past-winners-row"]');
       assert.equal(await rows.count(), 2);
       assert.match(await rows.nth(0).innerText(), /Clausura/);

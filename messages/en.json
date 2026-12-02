@@ -1486,6 +1486,9 @@
     },
     "missing": "A new world can't start right now: the live data for {leagues} didn't load. Please try again later.",
     "loading": "Loading your world…",
+    "winnersLoading": "Loading Past Winners…",
+    "loadFailed": "The game's data didn't load. Check your connection and try again.",
+    "loadRetry": "Try again",
     "leagues": {
       "PL": {
         "name": "Premier League",
