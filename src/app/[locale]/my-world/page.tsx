@@ -2,26 +2,20 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
 import { MyWorld } from "../../../components/MyWorld.tsx";
-import { PastWinnersProvider, type RealWinners } from "../../../components/PastWinnersProvider.tsx";
+import { PastWinnersProvider } from "../../../components/PastWinnersProvider.tsx";
 import { WorldHero } from "../../../components/WorldHero.tsx";
 import { WorldPlayingFlag } from "../../../components/WorldPlayingFlag.tsx";
 import type { SiteLocale } from "../../../config/leagues.ts";
 import { MY_WORLD_SCOPE } from "../../../i18n/clientMessages.ts";
-import { divisionConfig, WORLD_LEAGUES } from "../../../lib/myWorld.ts";
-import { worldStartPack } from "../../../lib/myWorldStart.ts";
-import { leagueWinners } from "../../../lib/winnersData.ts";
+import { WORLD_START_PATH, worldWinnersUrl } from "../../../lib/worldStatic.ts";
 import { MY_WORLD_LISTED, OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
 import { PLAY_ANCHOR } from "../../../lib/worldHero.ts";
 
 /**
- * The live data a new world starts from, refreshed as the league pages are:
- * every six hours at most while /api/revalidate/leagues brings new results in
- * (the leagues' data and each cup's start, keptStartCup, are kept that long),
- * hourly without it. A saved world needs none of it.
+ * Static (issue #179): the page carries no data. The live data a new world starts from and the leagues' real Past
+ * Winners are static files of their own (src/app/data/my-world), read by the browser when a world needs them.
  */
-export const revalidate = 21600;
-/** Room for the four leagues' data on a cold server. */
-export const maxDuration = 60;
+export const dynamic = "force-static";
 
 type Params = Promise<{ locale: string }>;
 const langOf = (locale: string) => (["en", "pt", "es"].includes(locale) ? locale : "en") as SiteLocale;
@@ -46,14 +40,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function Page({ params }: { params: Params }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const pack = await worldStartPack();
-  // Each league's real Past Winners (src/data/history), for the world's own seasons to go on top of; a league without a file shows the world's only.
-  const realWinners: RealWinners = Object.fromEntries(
-    WORLD_LEAGUES.flatMap((code) => {
-      const rows = leagueWinners(divisionConfig(code).slug);
-      return rows ? [[code, rows]] : [];
-    }),
-  );
+  // Each league's real Past Winners: a static file, its address with a hash of its content (src/lib/worldStatic.ts).
+  const winnersUrl = worldWinnersUrl();
   return (
     <div className="space-y-6" data-testid="my-world">
       {/* A world already being played: the hero goes, its H1 kept for screen readers (before the hero, so it never shows). */}
@@ -63,8 +51,8 @@ export default async function Page({ params }: { params: Params }) {
       {/* The game's own words, the league simulator's (its fixtures and dice) and the cups': the rest of the site's client messages aren't needed inside it. */}
       <div id={PLAY_ANCHOR} className="scroll-mt-4">
         <ClientMessages scope={MY_WORLD_SCOPE}>
-          <PastWinnersProvider value={realWinners}>
-            <MyWorld pack={pack} locale={langOf(locale)} />
+          <PastWinnersProvider url={winnersUrl}>
+            <MyWorld packUrl={WORLD_START_PATH} locale={langOf(locale)} />
           </PastWinnersProvider>
         </ClientMessages>
       </div>

@@ -65,16 +65,36 @@ const secondary = "flex h-11 items-center justify-center gap-2 rounded-lg border
  * happens in the browser and is saved there after every step
  * (src/lib/myWorldStorage.ts).
  */
-export function MyWorld({ pack, locale }: { pack: StartPack; locale: SiteLocale }) {
+export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLocale }) {
   const [view, setView] = useState<View>({ kind: "loading" });
+  // The live data a new world starts from (issue #179: read from its own address once in the browser, not the page's HTML).
+  const [pack, setPack] = useState<StartPack | null>(null);
+  const [packFailed, setPackFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // The worlds before each change in the season in progress, for Undo.
   const [past, setPast] = useState<World[]>([]);
 
-  // The saved world, once in the browser (the server has none); the live data is for a world from before the cups (see upgradeWorld).
   useEffect(() => {
+    let live = true;
+    setPackFailed(false);
+    fetch(packUrl)
+      .then((res) => (res.ok ? (res.json() as Promise<StartPack>) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((value) => live && setPack(value))
+      .catch((error: unknown) => {
+        console.warn("my world: no start data:", error);
+        if (live) setPackFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [packUrl, attempt]);
+
+  // The saved world, once in the browser (the server has none) and the live data is in; the live data is for a world from before the cups (see upgradeWorld).
+  useEffect(() => {
+    if (!pack || view.kind !== "loading") return;
     const found = loadWorld(browserStore(), pack);
     setView(found.world ? { kind: "world", world: found.world, saved: true } : { kind: "setup", ...(found.reason === "incompatible" || found.reason === "unreadable" ? { reset: found.reason } : {}) });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A world being played: the page's hero goes (it's for visitors yet to start one); back on a reset.
   useEffect(() => {
@@ -102,7 +122,7 @@ export function MyWorld({ pack, locale }: { pack: StartPack; locale: SiteLocale 
     keep(previous);
   };
 
-  if (view.kind === "loading") return <Loading />;
+  if (view.kind === "loading" || !pack) return <Loading failed={packFailed} onRetry={() => setAttempt((n) => n + 1)} />;
   if (view.kind === "setup") {
     const onCreate = (league: DivisionCode, club: number, countries: WorldCountry[]) => {
       commit(createWorld(pack, { league, club, countries }));
@@ -130,13 +150,25 @@ export function MyWorld({ pack, locale }: { pack: StartPack; locale: SiteLocale 
   );
 }
 
-function Loading() {
+function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   const t = useTranslations("World");
   // As tall as the set-up's first step (the country cards), so nothing below moves when it appears.
   return (
     <div className={`${card} mt-4 flex min-h-[520px] items-start gap-2 text-sm text-zinc-500 sm:min-h-[400px] lg:mt-6 lg:min-h-[396px]`} data-testid="world-loading">
-      <Icon name="loader-circle" size={18} className="animate-spin" />
-      {t("loading")}
+      {failed ? (
+        <div className="space-y-3" data-testid="world-load-failed">
+          <p>{t("loadFailed")}</p>
+          <button type="button" onClick={onRetry} className={secondary}>
+            <Icon name="rotate-ccw" size={16} />
+            {t("loadRetry")}
+          </button>
+        </div>
+      ) : (
+        <>
+          <Icon name="loader-circle" size={18} className="animate-spin" />
+          {t("loading")}
+        </>
+      )}
     </div>
   );
 }

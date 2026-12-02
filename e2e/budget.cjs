@@ -51,6 +51,9 @@ const BUDGETS = {
   clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },
   oddsLatest: { path: "/premier-league/odds", rsc: 102_000, html: 210_000 },
   oddsRound: { path: "oddsRound", rsc: 104_000, html: 212_000 },
+  // My World (issue #179): its history and start data are static files of their own (src/app/data/my-world), read by the
+  // browser when a world needs them; the page was 1.15 MB of HTML and 1.0 MB of RSC with them, 97-99 / 58-60 KB without.
+  myWorld: { path: "/my-world", rsc: 64_000, html: 200_000 },
 };
 
 const size = async (url, headers = {}) => {
