@@ -165,6 +165,25 @@ export function LeagueSimulator({
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${viewHash(next)}`);
   };
 
+  /**
+   * To a race in the Chances view (#chances-title): its heading 12px under the sticky bar, measured now (the bar's
+   * height changes with the width and the language: its tabs and actions wrap to two rows), not a fixed margin.
+   * Once there, measured again: anything that moved (the bar sticking, fonts) is corrected.
+   */
+  const toRace = (anchor: string) => {
+    const race = document.getElementById(anchor);
+    const bar = barRef.current;
+    if (!race || !bar) return;
+    const heading = race.querySelector("h3") ?? race;
+    // Where the bar's bottom is once stuck: its sticky top (under the site header) and its height.
+    const stuckBottom = () => (Number.parseFloat(getComputedStyle(bar).top) || headerHeight()) + bar.offsetHeight;
+    window.scrollTo({ top: Math.max(0, heading.getBoundingClientRect().top + window.scrollY - stuckBottom() - 12), behavior: "instant" });
+    requestAnimationFrame(() => {
+      const covered = Math.max(stuckBottom(), bar.getBoundingClientRect().bottom) + 12 - heading.getBoundingClientRect().top;
+      if (Math.abs(covered) > 1) window.scrollBy({ top: -covered, behavior: "instant" });
+    });
+  };
+
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
     const fromHash = () => {
@@ -172,7 +191,7 @@ export function LeagueSimulator({
       setView(next);
       // A race's anchor (#chances-title, from a chip or an old chance page's address): to it once its view shows.
       const anchor = chanceAnchorOf(window.location.hash);
-      if (next === "chances" && anchor) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" })));
+      if (next === "chances" && anchor) requestAnimationFrame(() => requestAnimationFrame(() => toRace(anchor)));
     };
     fromHash();
     // A phone turned into a desktop (a wider window): no Matches view there, the fixtures are beside the table.

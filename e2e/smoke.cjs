@@ -2878,6 +2878,30 @@ async function step(name, fn) {
       await p.locator('.sim[data-view="chances"]').waitFor();
       await p.waitForFunction(() => { const r = document.getElementById("chances-relegation").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
       assert.match(await p.locator("#chances-relegation h3").innerText(), /: probabilidades de descenso$/);
+      // The race's heading is never under the sticky header, tabs and actions (their height depends on the width and the
+      // language: in Portuguese at 1366px the bar wraps to two rows), after the redirect from an old chance page.
+      for (const width of [1024, 1366]) {
+        for (const locale of ["en", "pt"]) {
+          const w = await browser.newPage({ viewport: { width, height: 900 } });
+          await w.goto(`${BASE_URL}/${locale}/premier-league/chances/relegation`);
+          await w.locator('.sim[data-view="chances"]').waitFor();
+          const clear = () => w.evaluate(() => {
+            const h3 = document.querySelector("#chances-relegation h3").getBoundingClientRect();
+            const covers = [...document.querySelectorAll("body *")]
+              .filter((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position))
+              .map((e) => e.getBoundingClientRect())
+              // At the top of the viewport and over the heading's columns (not the fixtures rail beside it on desktop).
+              .filter((r) => r.height > 0 && r.top < innerHeight / 3 && r.bottom > 0 && r.left < h3.right && r.right > h3.left);
+            return { top: h3.top, bottom: Math.max(0, ...covers.map((r) => r.bottom)) };
+          });
+          // Settled: the same place two frames apart.
+          await w.waitForFunction(() => new Promise((done) => { const a = scrollY; requestAnimationFrame(() => requestAnimationFrame(() => done(scrollY === a && scrollY > 0))); }));
+          const { top, bottom } = await clear();
+          assert.ok(top >= bottom, `${locale} at ${width}px: the heading at ${top}px, under the sticky bar ending at ${bottom}px`);
+          assert.ok(top <= bottom + 40, `${locale} at ${width}px: the heading at ${top}px, right under the bar (${bottom}px)`);
+          await w.close();
+        }
+      }
       // Other leagues: a second division's promotion, the MLS Cup (its play-off) and the MLS play-offs.
       await p.goto(`${BASE_URL}/en/championship`);
       assert.match(await p.locator("#chances-promotion h3").textContent(), /^Championship .+ promotion odds$/);

@@ -36,7 +36,7 @@ export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: 
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("hub.intro")}</p>
       </div>
       {races.map(({ outcome, text }) => (
-        <section key={outcome} id={chanceAnchor(outcome)} className="scroll-mt-36 space-y-3" data-testid="hub-chance" data-outcome={outcome}>
+        <section key={outcome} id={chanceAnchor(outcome)} className="space-y-3" data-testid="hub-chance" data-outcome={outcome}>
           <h3 className="text-lg font-bold tracking-tight">{text.h1}</h3>
           {text.lead && <p className="max-w-3xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{text.lead}</p>}
           <ChanceRace rows={text.rows} teams={teams} outcome={outcome} color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
