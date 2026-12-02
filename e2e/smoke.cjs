@@ -3052,8 +3052,10 @@ async function step(name, fn) {
         }
       }
       // The views and the actions on one row on desktop in every language (#193: the Spanish tabs' labels wrapped the bar
-      // to two rows): "Por jornada" and "Campeones" in Spanish, a little less padding below 1280px.
-      for (const width of [1024, 1280, 1366]) {
+      // to two rows): "Por jornada" and "Campeones" in Spanish, the short rounds label below 1536px, snug padding, the
+      // tabs without icons below 1280px. Rendered, with room to spare: a font a little wider than this browser's (the
+      // review's measured the bar about 40px wider) must still fit, so at least 60px are left over here.
+      for (const width of [1024, 1100, 1280, 1366]) {
         const d = await browser.newPage({ viewport: { width, height: 900 } });
         for (const slug of ["premier-league", "brasileirao", "la-liga"]) {
           for (const locale of ["en", "pt", "es"]) {
@@ -3061,20 +3063,33 @@ async function step(name, fn) {
             await d.getByTestId("actions").waitFor();
             const row = await d.evaluate(() => {
               const tabs = document.querySelector(".sim-tabs");
+              const bar = document.querySelector(".sim-bar");
               const t = tabs.getBoundingClientRect(), a = document.querySelector(".sim-actions").getBoundingClientRect();
-              return { sameRow: Math.abs(t.top - a.top) < 8 && a.height < 50, clipped: tabs.scrollWidth - tabs.clientWidth };
+              const width = (el) => [...el.children].filter((c) => c.offsetParent !== null).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+              const gaps = (el) => Math.max(0, [...el.children].filter((c) => c.offsetParent !== null).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
+              const pad = (el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
+              const used = width(tabs) + pad(tabs) + width(document.querySelector(".sim-actions")) + gaps(document.querySelector(".sim-actions")) + parseFloat(getComputedStyle(bar).columnGap);
+              return { sameRow: Math.abs(t.top - a.top) < 8 && a.height < 50, height: bar.getBoundingClientRect().height, clipped: tabs.scrollWidth - tabs.clientWidth, spare: Math.round(bar.clientWidth - pad(bar) - used) };
             });
-            assert.ok(row.sameRow, `${locale} ${slug} at ${width}px: the views and the actions on one row`);
+            assert.ok(row.sameRow && row.height < 70, `${locale} ${slug} at ${width}px: the views and the actions on one row (bar ${row.height}px)`);
             assert.equal(row.clipped, 0, `${locale} ${slug} at ${width}px: every view in sight`);
+            assert.ok(row.spare >= 60, `${locale} ${slug} at ${width}px: ${row.spare}px to spare`);
           }
         }
         if (width === 1366) {
           await d.goto(`${BASE_URL}/es/premier-league`);
           assert.equal((await d.getByTestId("past-winners-tab").innerText()).trim(), "Campeones");
-          assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Por jornada");
+          assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Jornadas");
+          // The actions whole: icon and label.
+          assert.notEqual(await d.locator(".sim-actions .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
         }
         await d.close();
       }
+      // The full rounds label from 1536px.
+      const wide = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+      await wide.goto(`${BASE_URL}/es/premier-league`);
+      assert.equal((await wide.locator("#tab-rounds").innerText()).trim(), "Por jornada");
+      await wide.close();
       // Phones keep the row of pills and the fixed actions.
       const pills = await browser.newPage({ viewport: { width: 360, height: 740 } });
       await pills.goto(`${BASE_URL}/es/premier-league`);
