@@ -6,7 +6,7 @@ import { COMPETITIONS } from "../config/competitions.ts";
 import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
-import { cupNow, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
+import { competitionGender, cupNow, cupNowLines, leagueNow, leagueNowLines, nowFaq, relatedCompetitions, type NowFormat } from "./competitionNow.ts";
 import type { OddsSnapshot } from "./snapshots.ts";
 
 const messages = (lang: string) => JSON.parse(readFileSync(new URL(`../../messages/${lang}.json`, import.meta.url), "utf8"));
@@ -25,7 +25,16 @@ const game = (matchday: number, homeId: number, awayId: number, result?: [number
 });
 // Club 1 wins twice, club 2 once; matchday 3 to play.
 const fixtures = [game(1, 1, 2, [2, 0]), game(1, 3, 4, [1, 1]), game(2, 1, 3, [1, 0]), game(2, 2, 4, [3, 1]), game(3, 1, 4), game(3, 2, 3)];
-const f: NowFormat = { name: (x) => teams.find((tm) => tm.id === x)?.name ?? "", ordinal: (n) => `${n}th`, percent: (p) => `${Math.round(p * 100)}%`, number: (n) => n.toLocaleString("en") };
+const ROUND = { en: "Matchday", pt: "Rodada", es: "Jornada" } as const;
+const fmt = (lang: keyof typeof ROUND = "en"): NowFormat => ({
+  name: (x) => teams.find((tm) => tm.id === x)?.name ?? "",
+  ordinal: (n) => `${n}th`,
+  percent: (p) => `${Math.round(p * 100)}%`,
+  number: (n) => n.toLocaleString(lang),
+  // As Simulator.matchday words it in each language.
+  matchday: (n) => `${ROUND[lang]} ${n}`,
+});
+const f = fmt();
 const snapshot = {
   round: 2,
   iterations: 10000,
@@ -66,8 +75,8 @@ describe("a league right now", () => {
   it("its lines say exactly those numbers", () => {
     const lines = leagueNowLines(now, t(), f);
     assert.deepEqual(lines, [
-      "Top three: Club 1 (6 pts), Club 2 (3 pts), Club 3 (1 pts).",
-      "Club 1's last 2 games: 2 won, 0 drawn, 0 lost.",
+      "Top three: Club 1 (6 pts), Club 2 (3 pts), Club 3 (1 pt).",
+      "Club 1's last 2 games: 2 wins, 0 draws, 0 losses.",
       "4 of 6 league games played, 2 left.",
       "Matchday 3: 2 games to play.",
       "The biggest by the table: Club 1 v Club 4, Club 2 v Club 3.",
@@ -75,6 +84,27 @@ describe("a league right now", () => {
       "Title chances after Matchday 2 (10,000 simulated seasons): Club 1 62%, Club 2 30%.",
       "Most at risk of relegation: Club 4 40%, Club 2 5%.",
     ]);
+  });
+
+  it("one of a kind, said in the singular, in every language: 1 win, 1 draw, 1 loss; the last game; 1 point", () => {
+    const one = { continental: false, played: 3, total: 4, top: [{ teamId: 1, points: 1, played: 1, form: ["D" as const] }, { teamId: 2, points: 1, played: 1, form: [] }, { teamId: 3, points: 1, played: 1, form: [] }] };
+    const mixed = { ...one, top: [{ ...one.top[0]!, form: ["W" as const, "D" as const, "L" as const] }, ...one.top.slice(1)] };
+    assert.deepEqual(leagueNowLines(mixed, t(), f).slice(0, 2), ["Top three: Club 1 (1 pt), Club 2 (1 pt), Club 3 (1 pt).", "Club 1's last 3 games: 1 win, 1 draw, 1 loss."]);
+    assert.equal(leagueNowLines(mixed, t("pt"), fmt("pt"))[1], "Club 1 nos últimos 3 jogos: 1 vitória, 1 empate, 1 derrota.");
+    assert.equal(leagueNowLines(mixed, t("es"), fmt("es"))[1], "Club 1 en sus últimos 3 partidos: 1 victoria, 1 empate, 1 derrota.");
+    assert.equal(leagueNowLines(one, t(), f)[1], "Club 1's last game: 0 wins, 1 draw, 0 losses.");
+    assert.equal(leagueNowLines(one, t("pt"), fmt("pt"))[1], "Club 1 no último jogo: 0 vitórias, 1 empate, 0 derrotas.");
+    assert.equal(leagueNowLines(one, t("es"), fmt("es"))[1], "Club 1 en su último partido: 0 victorias, 1 empate, 0 derrotas.");
+    // 1 game left.
+    assert.equal(leagueNowLines(one, t("pt"), fmt("pt")).find((l) => l.includes("disputados")), "3 de 4 jogos da liga disputados, falta 1.");
+  });
+
+  it("a continental competition's games aren't league games; the rounds as the site words them", () => {
+    const cont = { ...now, continental: true };
+    assert.ok(leagueNowLines(cont, t(), f).includes("4 of 6 games played, 2 left."));
+    assert.ok(leagueNowLines(cont, t("pt"), fmt("pt")).includes("4 de 6 jogos disputados, faltam 2."));
+    assert.ok(leagueNowLines(cont, t("es"), fmt("es")).includes("4 de 6 partidos jugados, quedan 2."));
+    for (const [lang, line] of [["pt", "Rodada 3: 2 jogos a disputar."], ["es", "Jornada 3: 2 partidos por jugar."]] as const) assert.ok(leagueNowLines(now, t(lang), fmt(lang)).includes(line), lang);
   });
 
   it("lines without their data are left out: no games played, no snapshot, a finished season", () => {
@@ -99,16 +129,39 @@ describe("a league right now", () => {
   });
 
   it("the FAQ answers from the same data, in every language", () => {
-    for (const lang of ["en", "pt", "es"]) {
-      const items = nowFaq({ league: now }, { competition: "Premier League", season: "2026/27" }, t(lang), f, (k) => k);
+    for (const lang of ["en", "pt", "es"] as const) {
+      const items = nowFaq({ league: now }, { competition: "Premier League", season: "2026/27", g: "f" }, t(lang), fmt(lang), (k) => k);
       assert.equal(items.length, 3, lang);
       assert.ok(items[0]!.a.includes("Club 1") && items[0]!.a.includes("62%"), items[0]!.a);
       assert.ok(items[1]!.a.includes("2") && items[1]!.a.includes("6"), items[1]!.a);
       assert.ok(items[2]!.a.includes("Club 4"), items[2]!.a);
     }
-    const en = nowFaq({ league: now }, { competition: "Premier League", season: "2026/27" }, t(), f, (k) => k);
+    const en = nowFaq({ league: now }, { competition: "Premier League", season: "2026/27", g: "f" }, t(), f, (k) => k);
     assert.deepEqual(en[0], { q: "Who is favourite to win the Premier League 2026/27?", a: "Club 1, with a 62% title chance after Matchday 2, from 10,000 simulated seasons." });
     assert.deepEqual(en[1], { q: "How many games are left in the Premier League 2026/27?", a: "2 of 6 league games are left; 4 have been played." });
+  });
+
+  it("the questions read as sentences: the competition with its article, never after a colon or in brackets", () => {
+    const ask = (lang: "en" | "pt" | "es", competition: string, season = "2026") =>
+      nowFaq({ league: now, cup: { round: "secondRound", ties: 2, played: 1 } }, { competition, season, g: competitionGender(competition) }, t(lang), fmt(lang), () => "Fase 2").map((i) => i.q);
+    assert.deepEqual(ask("pt", "Brasileirão Série A"), [
+      "Quem é o favorito para vencer o Brasileirão Série A 2026?",
+      "Quantos jogos faltam no Brasileirão Série A 2026?",
+      "Quais clubes estão na zona de rebaixamento do Brasileirão Série A?",
+      "Em que fase está o Brasileirão Série A?",
+    ]);
+    assert.deepEqual(ask("es", "Liga BetPlay"), [
+      "¿Quién es el favorito para ganar la Liga BetPlay 2026?",
+      "¿Cuántos partidos quedan en la Liga BetPlay 2026?",
+      "¿Qué clubes están en descenso en la Liga BetPlay?",
+      "¿En qué ronda está la Liga BetPlay?",
+    ]);
+    assert.deepEqual(ask("pt", "Copa do Brasil").slice(0, 2), ["Quem é o favorito para vencer a Copa do Brasil 2026?", "Quantos jogos faltam na Copa do Brasil 2026?"]);
+    // A name with its own article (La Liga) takes none more.
+    assert.equal(ask("es", "La Liga", "2026/27")[1], "¿Cuántos partidos quedan en La Liga 2026/27?");
+    assert.equal(ask("en", "La Liga", "2026/27")[0], "Who is favourite to win La Liga 2026/27?");
+    for (const lang of ["en", "pt", "es"] as const)
+      for (const q of [...ask(lang, "Brasileirão Série A"), ...ask(lang, "Liga BetPlay"), ...ask(lang, "Copa do Brasil")]) assert.doesNotMatch(q, /: (Brasileirão|Liga|Copa)|\((Brasileirão|Liga|Copa)/, q);
   });
 });
 

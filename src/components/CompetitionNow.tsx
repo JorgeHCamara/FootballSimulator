@@ -5,13 +5,15 @@ import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { listOf, ordinal, percent } from "../lib/clubText.ts";
-import { cupNowLines, leagueNowLines, nowFaq, relatedCompetitions, type CupNow, type LeagueNow, type NowFormat } from "../lib/competitionNow.ts";
+import { competitionGender, cupNowLines, leagueNowLines, nowFaq, relatedCompetitions, type CupNow, type LeagueNow, type NowFormat } from "../lib/competitionNow.ts";
 
 /** The section's numbers and names in the page's language. */
-export function nowFormat(teams: readonly Pick<Team, "id" | "name">[], lang: SiteLocale): NowFormat {
+export async function nowFormat(teams: readonly Pick<Team, "id" | "name">[], lang: SiteLocale): Promise<NowFormat> {
   const names = new Map<TeamId, string>(teams.map((t) => [t.id, t.name]));
   const number = new Intl.NumberFormat(lang);
-  return { name: (id) => names.get(id) ?? "", ordinal: (n) => ordinal(n, lang), percent: (share) => percent(share, lang), number: (n) => number.format(n) };
+  // A round as the simulator names it (Simulator.matchday).
+  const sim = await getTranslations("Simulator");
+  return { name: (id) => names.get(id) ?? "", ordinal: (n) => ordinal(n, lang), percent: (share) => percent(share, lang), number: (n) => number.format(n), matchday: (n) => sim("matchday", { number: n }) };
 }
 
 /** The FAQ items the section's data answers (the page adds them to its FAQ and its structured data). */
@@ -22,7 +24,7 @@ export async function competitionNowFaq(
   lang: SiteLocale,
 ): Promise<{ q: string; a: string }[]> {
   const [t, tc] = await Promise.all([getTranslations("Now"), getTranslations("Cup")]);
-  return nowFaq(input, values, t as never, nowFormat(teams, lang), (key) => tc(`round.${key}` as never));
+  return nowFaq(input, { ...values, g: competitionGender(values.competition) }, t as never, await nowFormat(teams, lang), (key) => tc(`round.${key}` as never));
 }
 
 /**
@@ -44,7 +46,8 @@ export async function CompetitionNow({
 }) {
   const [t, tc, tCountry] = await Promise.all([getTranslations("Now"), getTranslations("Cup"), getTranslations("Countries")]);
   const tr = t as never as (key: string, values?: Record<string, string | number>) => string;
-  const f = nowFormat(teams, lang);
+  const f = await nowFormat(teams, lang);
+  const g = competitionGender(competition.name);
   const round = (key: string) => tc(`round.${key}` as never);
   const lines = league ? leagueNowLines(league, tr, f) : cup ? cupNowLines(cup, tr, round as never) : [];
   const isCup = "kind" in competition && competition.kind === "cup";
@@ -55,6 +58,7 @@ export async function CompetitionNow({
         const venue = c.rounds.at(-1)?.venue;
         return t("modelCup", {
           competition: c.name,
+          g,
           rounds: c.rounds.length,
           twoLegs: twoLegs.length ? t("modelTwoLegs", { rounds: listOf(twoLegs, lang) }) : "",
           venue: venue ? t("modelVenue", { venue }) : "",
@@ -62,9 +66,9 @@ export async function CompetitionNow({
       })()
     : (() => {
         const l = competition as LeagueConfig;
-        if (l.continental) return t("modelContinental", { competition: l.name });
+        if (l.continental) return t("modelContinental", { competition: l.name, g });
         const order = l.tiebreakers.filter((x) => x !== "points" && x !== "seeded").map((x) => t(`tiebreak.${x}` as never));
-        return t("modelLeague", { competition: l.name, tiebreakers: listOf(order, lang) });
+        return t("modelLeague", { competition: l.name, g, tiebreakers: listOf(order, lang) });
       })();
   const related = relatedCompetitions(competition as never, COMPETITIONS as never) as { country: CompetitionConfig[]; continental: CompetitionConfig[]; feeders: CompetitionConfig[] };
   const country = (name: string) => (tCountry.has(name as never) ? tCountry(name as never) : name);
@@ -84,7 +88,7 @@ export async function CompetitionNow({
           ))}
         </ul>
       )}
-      <h3 className="pt-2 text-sm font-semibold">{t("modelTitle", { competition: competition.name })}</h3>
+      <h3 className="pt-2 text-sm font-semibold">{t("modelTitle", { competition: competition.name, g })}</h3>
       <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" data-testid="competition-model">
         {model}
       </p>

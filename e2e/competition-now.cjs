@@ -21,7 +21,7 @@ const PAGES = [
   // A cup: its round; its FAQ asks which round it's in.
   { slug: "fa-cup", kind: "cup", faq: { en: "What round is the", pt: "Em que fase está", es: "¿En qué ronda está" } },
   // A continental competition: the leagues whose places lead to it.
-  { slug: "copa-libertadores", kind: "continental", faq: { en: "How many games are left in the", pt: "Quantos jogos faltam em", es: "¿Cuántos partidos quedan en" } },
+  { slug: "copa-libertadores", kind: "continental", faq: { en: "How many games are left in the", pt: "Quantos jogos faltam na", es: "¿Cuántos partidos quedan en" } },
 ];
 
 (async () => {
@@ -43,6 +43,14 @@ const PAGES = [
           const asked = questions.find((q) => q.startsWith(faq[locale]));
           assert.ok(asked, `${locale}: ${faq[locale]}… in ${questions.join(" | ")}`);
           assert.ok(html.includes(asked.replace(/'/g, "&#x27;")), "the question on the page too");
+          // Sentences, not templates: the competition's name never after a colon or in brackets.
+          const name = graph.find((x) => x["@type"] === "WebApplication")?.about?.name;
+          assert.ok(name, "the competition's name");
+          const section = html.slice(html.indexOf('data-testid="competition-now"'), html.indexOf("</section>", html.indexOf('data-testid="competition-now"')));
+          for (const text of [...questions, ...faqPage.mainEntity.map((q) => q.acceptedAnswer.text), section])
+            assert.ok(!text.includes(`: ${name}`) && !text.includes(`(${name})`), `${locale}: "${name}" after a colon or in brackets: ${text.slice(0, 160)}`);
+          // A continental competition's games aren't league games.
+          if (kind === "continental") assert.doesNotMatch(section, /league games|jogos da liga|partidos de liga/, locale);
           if (kind === "continental") assert.ok(html.includes('data-testid="competition-related-feeders"'), "the leagues whose places lead to it");
           else assert.ok(html.includes('data-testid="competition-related-country"'), "the country's other competitions");
         });

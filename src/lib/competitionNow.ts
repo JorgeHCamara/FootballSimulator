@@ -14,6 +14,8 @@ import type { OddsSnapshot } from "./snapshots.ts";
  */
 
 export interface LeagueNow {
+  /** A continental competition (its games aren't "league games"). */
+  continental: boolean;
   /** League games played and left (the season's fixtures as listed). */
   played: number;
   total: number;
@@ -44,7 +46,7 @@ export function leagueNow({
   deductions,
   snapshot,
 }: {
-  league: Pick<LeagueConfig, "tiebreakers" | "zones" | "groups" | "split">;
+  league: Pick<LeagueConfig, "tiebreakers" | "zones" | "groups" | "split" | "continental">;
   teams: readonly Team[];
   fixtures: readonly Fixture[];
   groups?: { id: string; teamIds: number[] }[];
@@ -53,7 +55,7 @@ export function leagueNow({
 }): LeagueNow | undefined {
   if (!fixtures.length || !teams.length) return undefined;
   const played = fixtures.filter((f) => f.result).length;
-  const now: LeagueNow = { played, total: fixtures.length };
+  const now: LeagueNow = { continental: Boolean(league.continental), played, total: fixtures.length };
   const results = realResults(fixtures);
   const options = { tiebreakers: league.tiebreakers, ...(deductions ? { deductions } : {}) };
   // One table (not a split league, whose second phase counts differently): its top three and relegation places.
@@ -128,6 +130,19 @@ export interface NowFormat {
   percent: (share: number) => string;
   /** Numbers in the page's language ("10,000", "10.000"). */
   number: (n: number) => string;
+  /** A round as the rest of the site names it ("Matchday 12", "Rodada 12", "Jornada 12": Simulator.matchday). */
+  matchday: (n: number) => string;
+}
+
+/**
+ * How a competition's name takes an article in Portuguese and Spanish (the messages' {g} select): "f" (a/la
+ * Premier League, a/la Copa do Brasil: nearly every name, a league or a cup), "m" (o/el Brasileirão), "none" when
+ * the name has its own (La Liga). English uses it only for "the".
+ */
+export function competitionGender(name: string): "m" | "f" | "none" {
+  if (/^La /.test(name)) return "none";
+  if (/^Brasileirão/.test(name)) return "m";
+  return "f";
 }
 
 /** The section's lines for a league, in order; each only when its data is there. */
@@ -142,9 +157,9 @@ export function leagueNowLines(now: LeagueNow, t: Translate, f: NowFormat): stri
     const count = (r: FormResult) => leader.form.filter((x) => x === r).length;
     lines.push(t("form", { club: f.name(leader.teamId), count: leader.form.length, wins: count("W"), draws: count("D"), losses: count("L") }));
   }
-  lines.push(t("games", { played: now.played, total: now.total, left: now.total - now.played }));
+  lines.push(t(now.continental ? "gamesContinental" : "games", { played: now.played, total: now.total, left: now.total - now.played }));
   if (now.next) {
-    lines.push(t("next", { n: now.next.matchday, games: now.next.games }));
+    lines.push(t("next", { matchday: f.matchday(now.next.matchday), games: now.next.games }));
     const key = now.next.key.filter((g) => f.name(g.homeId) && f.name(g.awayId));
     if (key.length) lines.push(t("key", { list: key.map((g) => t("versus", { home: f.name(g.homeId), away: f.name(g.awayId) })).join(", ") }));
   }
@@ -155,7 +170,7 @@ export function leagueNowLines(now: LeagueNow, t: Translate, f: NowFormat): stri
   }
   if (now.odds) {
     const list = (xs: { teamId: TeamId; chance: number }[]) => named(xs).map((x) => t("chance", { club: f.name(x.teamId), p: f.percent(x.chance) })).join(", ");
-    if (named(now.odds.title).length) lines.push(t("titleOdds", { round: now.odds.round, iterations: f.number(now.odds.iterations), list: list(now.odds.title) }));
+    if (named(now.odds.title).length) lines.push(t("titleOdds", { matchday: f.matchday(now.odds.round), iterations: f.number(now.odds.iterations), list: list(now.odds.title) }));
     if (named(now.odds.relegation).length) lines.push(t("relegationOdds", { list: list(now.odds.relegation) }));
   }
   return lines;
@@ -169,7 +184,7 @@ export function cupNowLines(now: CupNow, t: Translate, round: (key: CupRoundKey)
 /** FAQ items worked out from the same data (and shown on the page, so the FAQ's structured data matches it). */
 export function nowFaq(
   input: { league?: LeagueNow; cup?: CupNow },
-  values: { competition: string; season: string },
+  values: { competition: string; season: string; g: "m" | "f" | "none" },
   t: Translate,
   f: NowFormat,
   round: (key: CupRoundKey) => string,
@@ -180,9 +195,9 @@ export function nowFaq(
     const favourite = now.odds?.title[0];
     const leader = now.top?.[0];
     if (favourite && f.name(favourite.teamId))
-      items.push({ q: t("faq.qFavourite", values), a: t("faq.aFavouriteOdds", { club: f.name(favourite.teamId), p: f.percent(favourite.chance), round: now.odds!.round, iterations: f.number(now.odds!.iterations) }) });
+      items.push({ q: t("faq.qFavourite", values), a: t("faq.aFavouriteOdds", { club: f.name(favourite.teamId), p: f.percent(favourite.chance), matchday: f.matchday(now.odds!.round), iterations: f.number(now.odds!.iterations) }) });
     else if (leader && f.name(leader.teamId)) items.push({ q: t("faq.qFavourite", values), a: t("faq.aFavouriteTable", { club: f.name(leader.teamId), points: leader.points, played: leader.played }) });
-    items.push({ q: t("faq.qLeft", values), a: t("faq.aLeft", { left: now.total - now.played, total: now.total, played: now.played }) });
+    items.push({ q: t("faq.qLeft", values), a: t(now.continental ? "faq.aLeftContinental" : "faq.aLeft", { left: now.total - now.played, total: now.total, played: now.played }) });
     const zone = now.relegationZone;
     const clubs = zone?.teamIds.map(f.name).filter(Boolean) ?? [];
     if (zone && clubs.length) items.push({ q: t("faq.qRelegation", values), a: t("faq.aRelegation", { from: f.ordinal(zone.from), to: f.ordinal(zone.to), clubs: clubs.join(", ") }) });
