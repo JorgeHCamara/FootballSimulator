@@ -14,7 +14,8 @@ import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LeagueSimulator } from "../../../components/LeagueSimulator.tsx";
 import { TournamentSwitch } from "../../../components/TournamentSwitch.tsx";
 import { COMPETITIONS, getCompetitionBySlug, type CompetitionConfig } from "../../../config/competitions.ts";
-import type { CupConfig } from "../../../config/cups.ts";
+import { cupForSeason, cupSeasonOver, cupSeasonYear, type CupConfig } from "../../../config/cups.ts";
+import { dateLocale } from "../../../lib/oddsText.ts";
 import type { LeagueConfig, SiteLocale } from "../../../config/leagues.ts";
 import { CUP_SCOPE, LEAGUE_SCOPE } from "../../../i18n/clientMessages.ts";
 import { Link } from "../../../i18n/navigation.ts";
@@ -22,7 +23,7 @@ import { IntentLink } from "../../../components/IntentLink.tsx";
 import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
-import { getLeagueData, type LeagueData } from "../../../lib/leagueData.ts";
+import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
 import { Icon } from "../../../components/Icon.tsx";
@@ -71,9 +72,12 @@ async function load(slug: string): Promise<Loaded | undefined> {
   const competition = getCompetitionBySlug(slug);
   if (!competition) return undefined;
   if (competition.kind === "cup") {
+    const data = await getCupData(competition.cup);
+    // The cup as the season shown plays it (CupConfig.formats: the Copa do Brasil's rounds change with its clubs).
+    const cup = cupForSeason(competition.cup, cupSeasonYear(data.seasonKey));
     // A fixed bracket (Coppa Italia) has no draws to talk about.
-    const wording = competition.cup.rounds.some((r) => r.bracket) ? "cupBracket" : "cup";
-    return { kind: "cup", config: competition.cup, data: await getCupData(competition.cup), wording };
+    const wording = cup.rounds.some((r) => r.bracket) ? "cupBracket" : "cup";
+    return { kind: "cup", config: cup, data, wording };
   }
   const { league } = competition;
   const wording: Wording = league.continental
@@ -308,6 +312,16 @@ export default async function LeaguePage({ params }: { params: Params }) {
   const tournamentSwitch = loaded.kind === "league" && Boolean(loaded.data.tournaments && loaded.config.annual);
   const projected = loaded.kind === "league" && hasClubPages(loaded.config) && !tournamentSwitch ? await projectedSlot({ league: loaded.config, data: loaded.data, locale: locale as SiteLocale }) : null;
 
+  // Between seasons (issue #177): the season over (its last game, or its final, played), and the next one's first day
+  // while it's still ahead and later than the season shown.
+  // Not for a season of several tournaments (Argentina): its current one can end before the next is listed.
+  const seasonDone = loaded.kind === "cup" ? cupSeasonOver(loaded.config, loaded.data.real) : !loaded.data.tournaments && seasonOver(loaded.config, loaded.data);
+  const nextSeason = config.nextSeason;
+  const nextStart =
+    seasonDone && nextSeason && nextSeason.season > pageSeason(data) && Date.parse(`${nextSeason.start}T23:59:59Z`) > Date.now()
+      ? new Intl.DateTimeFormat(dateLocale(locale as SiteLocale), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${nextSeason.start}T12:00:00Z`))
+      : undefined;
+
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("title") } : undefined;
 
@@ -358,7 +372,17 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <ClampedIntro more={t("introMore")} less={t("introLess")}>
           {seo(intro, values)}
         </ClampedIntro>
-        {data.source === "live" && <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>}
+        {data.source === "live" &&
+          (seasonDone ? (
+            // Between seasons (issue #177): no "updated hourly" claim, the season's end and when the next one starts.
+            <p className="text-xs text-zinc-500" data-testid="season-over">
+              {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
+              {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
+              {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
+          ))}
         {(latestOdds || chanceLinks.length > 0) && (
           // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps.
           <div className="no-scrollbar -mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:*:shrink sm:overflow-visible sm:px-0">
@@ -417,6 +441,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             league={loaded.config}
             teams={leagueTeams}
             fixtures={packFixtures(loaded.data.fixtures)}
+            {...(loaded.data.unscheduled?.length ? { unscheduled: packFixtures(loaded.data.unscheduled) } : {})}
             seasonKey={loaded.data.seasonKey}
             season={loaded.data.season}
             {...(loaded.data.postseason ? { postseason: loaded.data.postseason } : {})}

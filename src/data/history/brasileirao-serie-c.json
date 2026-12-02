@@ -3,14 +3,15 @@
   "footsimuSlug": "brasileirao-serie-c",
   "footsimuCode": "BSC",
   "country": "Brazil",
-  "scope": "Brazilian third division (Campeonato Brasileiro Série C), CBF-recognised editions 1981-2025: 1981 (Taça de Bronze), 1988, 1990, 1992, 1994-99, 2001-2025. Not held / not recognised: 1982-87, 1989, 1991, 1993, 2000 (notes). Every edition was multi-stage, decided by a final (\"final\") or a final round-robin group (\"playoff\"); the 2026 edition is outside the cut-off",
+  "scope": "Brazilian third division (Campeonato Brasileiro Série C), CBF-recognised editions 1981-2026: 1981 (Taça de Bronze), 1988, 1990, 1992, 1994-99, 2001-2026. Not held / not recognised: 1982-87, 1989, 1991, 1993, 2000 (notes). Every edition was multi-stage, decided by a final (\"final\") or a final round-robin group (\"playoff\"); the 2026 edition is outside the cut-off",
   "source": [
     "https://en.wikipedia.org/wiki/Campeonato_Brasileiro_Série_C (revision 1381814494; champions, runners-up)",
     "https://pt.wikipedia.org/wiki/Predefinição:Campeões_do_Campeonato_Brasileiro_de_Futebol_-_Série_C (revision 73284853; champion, final scores, runner-up, 3rd and 4th every edition)",
     "pt.wikipedia season articles (Campeonato Brasileiro de Futebol de YYYY - Série C): final/overall classification; table templates 2012-2022",
     "https://rsssfbrasil.com/tablesae/br3camp.htm (champions; notes on 1987/2000) and https://www.rsssf.org/tablesb/braz2champ.html",
     "https://rsssfbrasil.com/tablesae/brYYYYl3.htm (RSSSF Brasil season files: final groups / final standings)",
-    "https://site.api.espn.com/apis/v2/sports/soccer/bra.3/standings?season=YYYY (2020-2025 second-phase groups: finalists = group winners, third = a group runner-up)"
+    "https://site.api.espn.com/apis/v2/sports/soccer/bra.3/standings?season=YYYY (2020-2025 second-phase groups: finalists = group winners, third = a group runner-up)",
+    "src/data/serie-c/2026.json (the site's own record of the CBF's official 2026 results: the final; read 2026-12-02)"
   ],
   "retrievedAt": "2026-11-07T02:17:31+00:00",
   "fieldNotes": {
@@ -1386,6 +1387,35 @@
       },
       "notes": [
         "Multi-stage format decided by a final (0 – 0; 2 – 0); runner-up is the losing finalist; third is the next-best club in the official final classification (losing semi-finalists ranked by overall campaign)"
+      ]
+    },
+    {
+      "season": "2026",
+      "startYear": 2026,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Campeonato Brasileiro Série C",
+      "format": "final",
+      "champion": {
+        "name": "Maringá",
+        "currentName": "Maringá",
+        "footsimuId": 21918,
+        "footsimuSlug": "maringa",
+        "footsimuPath": "/brasileirao-serie-c/team/maringa",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Ferroviária",
+        "currentName": "Ferroviária",
+        "footsimuId": 20038,
+        "footsimuSlug": "ferroviaria",
+        "footsimuPath": "/brasileirao-serie-c/team/ferroviaria",
+        "points": null
+      },
+      "third": null,
+      "notes": [
+        "Decided by a final (1 – 1; 2 – 1): Maringá 3–2 on aggregate; runner-up is the losing finalist (CBF's results, src/data/serie-c/2026.json)",
+        "Third left out: the CBF's official final classification isn't in the site's data yet"
       ]
     }
   ]

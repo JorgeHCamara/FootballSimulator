@@ -183,6 +183,27 @@ function watchRequests(page) {
       await phone.close();
     });
 
+    await step("between seasons (issue #177): the 2026 season over, no 'updated' claim, 2027's first day from the CBF calendar", async () => {
+      const page = track(await browser.newPage({ viewport: { width: 1280, height: 900 } }));
+      // The start is said while it's ahead (the page drops it once 4 April 2027 has passed).
+      const ahead = Date.now() < Date.parse("2027-04-05T00:00:00Z");
+      const expected = {
+        en: ["The 2026 season is over: this is its final table.", "The 2027 season starts on 4 April."],
+        pt: ["A temporada 2026 terminou: esta é a classificação final.", "A temporada 2027 começa em 4 de abril."],
+        es: ["La temporada 2026 terminó: esta es la clasificación final.", "La temporada 2027 empieza el 4 de abril."],
+      };
+      for (const [locale, [over, next]] of Object.entries(expected)) {
+        await page.goto(`${BASE_URL}/${locale}/${LEAGUE}`);
+        const text = await page.getByTestId("season-over").innerText();
+        assert.ok(text.startsWith(over), `${locale}: ${text}`);
+        assert.equal(text.includes(next), ahead, `${locale}: ${text}`);
+      }
+      // A season still on keeps its usual line.
+      await page.goto(`${BASE_URL}/en/premier-league`);
+      assert.equal(await page.getByTestId("season-over").count(), 0);
+      await page.close();
+    });
+
     assert.deepEqual(errors, []);
     console.log("Série C e2e passed");
   } finally {

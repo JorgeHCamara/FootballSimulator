@@ -101,6 +101,8 @@ interface Props {
   chances?: ReactNode;
   /** The chances table's links (src/components/ProbabilityGrid.tsx): each club's chance pages, the latest odds report. */
   gridLinks?: GridLinks;
+  /** A new season's games not published yet (LeagueData.unscheduled, packed): in the chances only, never shown. */
+  unscheduled?: FixtureInput;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -141,9 +143,11 @@ export function LeagueSimulator({
   projected,
   chances,
   gridLinks,
+  unscheduled: givenUnscheduled,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
+  const unscheduled = useMemo(() => (givenUnscheduled ? unpackFixtures(givenUnscheduled) : []), [givenUnscheduled]);
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
@@ -716,7 +720,8 @@ export function LeagueSimulator({
       tab === "chances" && hydrated
         ? {
             teams,
-            fixtures: allFixtures,
+            // A new season shown from its first round: the games it still owes too (issue #177).
+            fixtures: unscheduled.length ? [...allFixtures, ...unscheduled] : allFixtures,
             fixed: effective,
             model,
             standings: standingsOptions,
@@ -763,7 +768,7 @@ export function LeagueSimulator({
               : {}),
           }
         : null,
-    [tab, hydrated, teams, allFixtures, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
+    [tab, hydrated, teams, allFixtures, unscheduled, effective, model, standingsOptions, groupTabs, league.continental, playoff, bracketOptions, externalSeeds, qualifiedElsewhere, canGenerate, phase, extraRounds, splitConfig, lastReal, splitRound, groupTableOptions, ratingNoise, seasonComplete, legIds, season.predictions], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.

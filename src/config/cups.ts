@@ -1,4 +1,6 @@
-import type { CompetitionCode, FlagCode, SiteLocale } from "./leagues.ts";
+import type { CompetitionCode, FlagCode, NextSeason, SiteLocale } from "./leagues.ts";
+import type { Fixture } from "../engine/types.ts";
+import { realChampion } from "../engine/playoffs.ts";
 
 // Knockout cups. Unlike a league, a cup has no table: each round's pairings are
 // drawn, and clubs from several divisions (and outside the league system) meet.
@@ -68,7 +70,16 @@ export interface CupConfig {
   aka: Record<SiteLocale, string>;
   /** "split" seasons run August–May (2026/27); "calendar" seasons within one year. */
   espn: { slug: string; seasons: "split" | "calendar" };
+  /** The rounds of the latest format the site knows (the season's own, when `formats` has it, see cupForSeason). */
   rounds: readonly CupRoundConfig[];
+  /**
+   * A cup whose format changes from one season to the next (the Copa do Brasil: 126 clubs in 2026, 128 in 2027):
+   * each known season's rounds, by its starting year. A season without its own (a new one before its regulations
+   * are out) is played with `rounds`. Only this config changes when a new format is published.
+   */
+  formats?: Readonly<Record<number, readonly CupRoundConfig[]>>;
+  /** The next season's first day, once published (see LeagueConfig.nextSeason). */
+  nextSeason?: NextSeason;
   /**
    * Leagues whose clubs take part, strongest first. Each club's rating comes
    * from its own league's results, scaled by the league's tier; clubs in none
@@ -109,6 +120,23 @@ export interface CupConfig {
   bracketOrder?: readonly number[];
 }
 
+/**
+ * The Copa do Brasil 2026 (126 clubs, CBF's regulations): four single-game rounds, the 20 Série A clubs enter in the
+ * fifth round, two legs from there to the semi-finals (level on aggregate: straight to penalties), and a single
+ * final at a neutral ground. Clubs entering rounds 1–4 come from the real draw only.
+ */
+const CDB_2026: readonly CupRoundConfig[] = [
+  { key: "firstRound", espnSlug: "first-round", ties: 14 },
+  { key: "secondRound", espnSlug: "second-round", ties: 44 },
+  { key: "thirdRound", espnSlug: "third-round", ties: 24 },
+  { key: "fourthRound", espnSlug: "fourth-round", ties: 12 },
+  { key: "fifthRound", espnSlug: "fifth-round", ties: 16, legs: 2, entrantsFrom: ["BSA"] },
+  { key: "roundOf16", espnSlug: "round-of-16", ties: 8, legs: 2 },
+  { key: "quarterFinals", espnSlug: "quarterfinals", ties: 4, legs: 2 },
+  { key: "semiFinals", espnSlug: "semifinals", ties: 2, legs: 2 },
+  { key: "final", espnSlug: "final", ties: 1, neutral: true, venue: "Mané Garrincha" },
+];
+
 export const CUPS: readonly CupConfig[] = [
   {
     kind: "cup",
@@ -148,21 +176,13 @@ export const CUPS: readonly CupConfig[] = [
     simulatorName: { en: "Copa do Brasil Simulator", pt: "Simulador da Copa do Brasil", es: "Simulador de la Copa de Brasil" },
     aka: { en: "Brazilian Cup", pt: "Copa do Brasil", es: "Copa de Brasil" },
     espn: { slug: "bra.copa_do_brazil", seasons: "calendar" },
-    // 2026 format (126 clubs): four single-game rounds, the 20 Série A clubs
-    // enter in the fifth round, two legs from there to the semi-finals (level
-    // on aggregate: straight to penalties), and a single final at a neutral
-    // ground. Clubs entering rounds 1–4 come from the real draw only.
-    rounds: [
-      { key: "firstRound", espnSlug: "first-round", ties: 14 },
-      { key: "secondRound", espnSlug: "second-round", ties: 44 },
-      { key: "thirdRound", espnSlug: "third-round", ties: 24 },
-      { key: "fourthRound", espnSlug: "fourth-round", ties: 12 },
-      { key: "fifthRound", espnSlug: "fifth-round", ties: 16, legs: 2, entrantsFrom: ["BSA"] },
-      { key: "roundOf16", espnSlug: "round-of-16", ties: 8, legs: 2 },
-      { key: "quarterFinals", espnSlug: "quarterfinals", ties: 4, legs: 2 },
-      { key: "semiFinals", espnSlug: "semifinals", ties: 2, legs: 2 },
-      { key: "final", espnSlug: "final", ties: 1, neutral: true, venue: "Mané Garrincha" },
-    ],
+    rounds: CDB_2026,
+    // CBF's 2027 calendar (published 9 Oct 2026, cbf.com.br): the 2027 cup from 6 January.
+    nextSeason: { season: "2027", start: "2027-01-06" },
+    // Each season's format, by year (see `formats`). 2027 (CBF's calendar of 9 Oct 2026: 128 clubs, 6 Jan–5 Dec, the
+    // fifth round and the round of 16 over four dates each) has no entry yet: CBF hasn't published its regulations
+    // (the round sizes, the final's ground), so 2027 is played with the 2026 rounds until a CDB_2027 is added here.
+    formats: { 2026: CDB_2026 },
     feederLeagues: ["BSA", "BSB"],
     // Série C, Série D and state clubs: below Série B.
     outsiderTier: 2.5,
@@ -370,4 +390,20 @@ export const CUPS: readonly CupConfig[] = [
 
 export function getCupBySlug(slug: string): CupConfig | undefined {
   return CUPS.find((c) => c.slug === slug);
+}
+
+/** A cup as a season plays it (by its starting year): that season's rounds when `formats` has them, else the latest. */
+export function cupForSeason(cup: CupConfig, year: number): CupConfig {
+  const rounds = cup.formats?.[year];
+  return rounds && rounds !== cup.rounds ? { ...cup, rounds } : cup;
+}
+
+/** A cup season's starting year from its key ("CDB:2027" → 2027). */
+export const cupSeasonYear = (seasonKey: string): number => Number(seasonKey.split(":").at(-1));
+
+/** Is a cup's season over: its final (the last round's tie) played and decided, from its real draw? */
+export function cupSeasonOver(cup: Pick<CupConfig, "rounds">, real: readonly { round: string; legs: readonly Fixture[] }[]): boolean {
+  const last = cup.rounds.at(-1);
+  const final = last && real.find((t) => t.round === last.key);
+  return Boolean(final && final.legs.length && realChampion(final.legs) !== null);
 }

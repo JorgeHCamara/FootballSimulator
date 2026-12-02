@@ -2148,9 +2148,11 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/pt/brasileirao-serie-b/past-winners`);
       await p.getByTestId("past-winners").waitFor();
       assert.equal((await p.locator("h1").innerText()).trim(), "Campeões anteriores do Brasileirão Série B");
-      assert.equal(await p.getByTestId("past-winners-row").count(), 55);
+      assert.equal(await p.getByTestId("past-winners-row").count(), 56);
       assert.equal(await p.locator('[data-testid="past-winners-row"][data-status="not_held"]').count(), 11);
-      assert.match(await p.getByTestId("past-winners-row").first().innerText(), /2025[\s\S]*Coritiba/);
+      // 2026 from ESPN's final standings (issue #177), then 2025.
+      assert.match(await p.getByTestId("past-winners-row").first().innerText(), /2026[\s\S]*Novorizontino/);
+      assert.match(await p.getByTestId("past-winners-row").nth(1).innerText(), /2025[\s\S]*Coritiba/);
       await p.close();
     });
 
@@ -2159,9 +2161,11 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/es/brasileirao-serie-c/past-winners`);
       await p.getByTestId("past-winners").waitFor();
       assert.equal((await p.locator("h1").innerText()).trim(), "Campeones anteriores del Brasileirão Série C");
-      assert.equal(await p.getByTestId("past-winners-row").count(), 45);
+      assert.equal(await p.getByTestId("past-winners-row").count(), 46);
       assert.equal(await p.locator('[data-testid="past-winners-row"][data-status="not_held"]').count(), 10);
-      assert.match(await p.getByTestId("past-winners-row").first().innerText(), /2025[\s\S]*Ponte Preta/);
+      // 2026 from the final in the site's CBF results (issue #177), then 2025.
+      assert.match(await p.getByTestId("past-winners-row").first().innerText(), /2026[\s\S]*Maringá[\s\S]*Ferroviária/);
+      assert.match(await p.getByTestId("past-winners-row").nth(1).innerText(), /2025[\s\S]*Ponte Preta/);
       await p.close();
     });
 

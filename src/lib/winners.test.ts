@@ -363,10 +363,13 @@ describe("the 2. Bundesliga's past winners", () => {
 describe("the Brasileirão Série B's past winners", () => {
   const rows = leagueWinners("brasileirao-serie-b")!;
 
-  it("runs from 1971 to 2025, with the years no Série B was played", () => {
-    assert.equal(rows.length, 55);
-    assert.equal(rows[0]!.season, "2025");
-    assert.equal(rows[0]!.champion!.name, "Coritiba");
+  it("runs from 1971 to 2026, with the years no Série B was played", () => {
+    assert.equal(rows.length, 56);
+    // 2026: ESPN's final standings (issue #177), every game played.
+    assert.equal(rows[0]!.season, "2026");
+    assert.equal(rows[0]!.champion!.name, "Novorizontino");
+    assert.equal(rows[0]!.champion!.points, 73);
+    assert.equal(rows[1]!.champion!.name, "Coritiba");
     assert.equal(rows.at(-1)!.season, "1971");
     assert.equal(rows.filter((r) => r.status === "not_held").length, 11);
     assert.deepEqual(eras(rows), [{ name: "Campeonato Brasileiro Série B", from: 1971, to: null }]);
@@ -377,10 +380,12 @@ describe("the Brasileirão Série B's past winners", () => {
 describe("the Brasileirão Série C's past winners", () => {
   const rows = leagueWinners("brasileirao-serie-c")!;
 
-  it("runs from 1981 to 2025, with the years no Série C was played", () => {
-    assert.equal(rows.length, 45);
-    assert.equal(rows[0]!.season, "2025");
-    assert.equal(rows[0]!.champion!.name, "Ponte Preta");
+  it("runs from 1981 to 2026, with the years no Série C was played", () => {
+    assert.equal(rows.length, 46);
+    // 2026: the final in the site's own CBF results (issue #177); no third until the CBF's classification is in.
+    assert.equal(rows[0]!.season, "2026");
+    assert.deepEqual([rows[0]!.champion!.name, rows[0]!.runnerUp!.name, rows[0]!.third], ["Maringá", "Ferroviária", null]);
+    assert.equal(rows[1]!.champion!.name, "Ponte Preta");
     assert.equal(rows.at(-1)!.season, "1981");
     assert.equal(rows.filter((r) => r.status === "not_held").length, 10);
     assert.deepEqual(eras(rows), [{ name: "Campeonato Brasileiro Série C", from: 1981, to: null }]);
