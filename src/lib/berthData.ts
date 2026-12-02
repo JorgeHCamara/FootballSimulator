@@ -59,17 +59,50 @@ export async function currentBerths(league: LeagueConfig, data: LeagueData): Pro
   return { holders: berthHolders(config, year, data.teams, found), complete };
 }
 
-/** The berths every page reads: worked out once, kept until the refresh job sees them change (or a day goes by). */
-export async function keptBerths(league: LeagueConfig, data: LeagueData): Promise<BerthHolder[]> {
-  const load = async () => (await currentBerths(league, data))?.holders ?? [];
+/** How long a copy made while the cup's or the Libertadores' data wasn't cached is kept (#206): the pages that read it render again after this, never on every visit. */
+export const PENDING_BERTHS_SECONDS = 600;
+/** How long a complete copy is kept (the refresh job expires it sooner when the holders change). */
+export const KEPT_BERTHS_SECONDS = 86_400;
+
+/** Keeps `holders` in the data cache under `key` for `seconds` (the first one kept is read back until it expires). */
+export type KeepBerths = (key: readonly string[], seconds: number, holders: BerthHolder[], tag: string) => Promise<BerthHolder[]>;
+
+const keepInDataCache: KeepBerths = async (key, seconds, holders, tag) => {
+  const load = async () => holders;
   try {
     // Keyed by its parts alone (keyedByParts): the refresh job's route and the pages read the same entry.
-    return await unstable_cache(keyedByParts(load), ["berths", league.code, String(seasonOf(data))], { tags: [berthTag(league.code)], revalidate: 86_400 })();
+    return await unstable_cache(keyedByParts(load), [...key], { tags: [tag], revalidate: seconds })();
   } catch (error) {
     if (noDataCache(error)) return load();
     throw error;
   }
+};
+
+/** The complete copy's key. "-v2": the copies kept before #206 may hold none, made while the cup's data was cold. */
+const keptKey = (league: LeagueConfig, data: LeagueData) => ["berths-v2", league.code, String(seasonOf(data))];
+
+/**
+ * The berths every page reads (#203, #206). Worked out from the cached cup and Libertadores data (cache-only, no
+ * ESPN); a complete answer is kept a day (KEPT_BERTHS_SECONDS, or until the refresh job sees the holders change), and
+ * every page in every language reads that same copy. An answer made while that data wasn't cached (`complete` false,
+ * at a build's prerender for one) is never kept that long: it's kept PENDING_BERTHS_SECONDS under its own key, so the
+ * pages that read it (their ISR follows the shortest entry they read) render again after ten minutes and try again,
+ * until the data is there; then the complete copy takes over and they're kept a day again.
+ */
+export async function keptBerths(
+  league: LeagueConfig,
+  data: LeagueData,
+  { current = currentBerths, keep = keepInDataCache }: { current?: typeof currentBerths; keep?: KeepBerths } = {},
+): Promise<BerthHolder[]> {
+  const found = await current(league, data);
+  if (!found) return [];
+  if (found.complete) return keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, berthTag(league.code));
+  return keep(["berths-pending", league.code, String(seasonOf(data))], PENDING_BERTHS_SECONDS, found.holders, berthTag(league.code));
 }
+
+/** The complete copy the pages read, as kept (`holders`, when none is kept yet: then kept as the copy). For the refresh job. */
+export const storedBerths = (league: LeagueConfig, data: LeagueData, holders: BerthHolder[], keep: KeepBerths = keepInDataCache) =>
+  keep(keptKey(league, data), KEPT_BERTHS_SECONDS, holders, berthTag(league.code));
 
 /** The same holders, whatever their order (what the refresh job compares). */
 export const berthsKey = (holders: readonly BerthHolder[]) => holders.map((h) => `${h.teamId}:${h.reason}`).sort().join(",");
