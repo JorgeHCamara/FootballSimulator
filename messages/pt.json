@@ -1416,6 +1416,7 @@
   },
   "PastWinners": {
     "title": "Campeões anteriores",
+    "tab": "Campeões anteriores",
     "breadcrumb": "Campeões anteriores",
     "heading": "Campeões anteriores {article, select, masc {do} other {da}} {league}",
     "metaTitle": "Campeões {article, select, masc {do} other {da}} {league} desde {year}",

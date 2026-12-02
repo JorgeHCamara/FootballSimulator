@@ -3028,7 +3028,7 @@ async function step(name, fn) {
       await p.waitForFunction(() => { const r = document.getElementById("chances-relegation").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
       assert.match(await p.locator("#chances-relegation h3").innerText(), /: probabilidades de descenso$/);
       // The race's heading is never under the sticky header, tabs and actions (their height depends on the width and the
-      // language: in Portuguese at 1366px the bar wraps to two rows), after the redirect from an old chance page.
+      // language), after the redirect from an old chance page.
       for (const width of [1024, 1366]) {
         for (const locale of ["en", "pt"]) {
           const w = await browser.newPage({ viewport: { width, height: 900 } });
@@ -3051,6 +3051,36 @@ async function step(name, fn) {
           await w.close();
         }
       }
+      // The views and the actions on one row on desktop in every language (#193: the Spanish tabs' labels wrapped the bar
+      // to two rows): "Por jornada" and "Campeones" in Spanish, a little less padding below 1280px.
+      for (const width of [1024, 1280, 1366]) {
+        const d = await browser.newPage({ viewport: { width, height: 900 } });
+        for (const slug of ["premier-league", "brasileirao", "la-liga"]) {
+          for (const locale of ["en", "pt", "es"]) {
+            await d.goto(`${BASE_URL}/${locale}/${slug}`);
+            await d.getByTestId("actions").waitFor();
+            const row = await d.evaluate(() => {
+              const tabs = document.querySelector(".sim-tabs");
+              const t = tabs.getBoundingClientRect(), a = document.querySelector(".sim-actions").getBoundingClientRect();
+              return { sameRow: Math.abs(t.top - a.top) < 8 && a.height < 50, clipped: tabs.scrollWidth - tabs.clientWidth };
+            });
+            assert.ok(row.sameRow, `${locale} ${slug} at ${width}px: the views and the actions on one row`);
+            assert.equal(row.clipped, 0, `${locale} ${slug} at ${width}px: every view in sight`);
+          }
+        }
+        if (width === 1366) {
+          await d.goto(`${BASE_URL}/es/premier-league`);
+          assert.equal((await d.getByTestId("past-winners-tab").innerText()).trim(), "Campeones");
+          assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Por jornada");
+        }
+        await d.close();
+      }
+      // Phones keep the row of pills and the fixed actions.
+      const pills = await browser.newPage({ viewport: { width: 360, height: 740 } });
+      await pills.goto(`${BASE_URL}/es/premier-league`);
+      assert.equal(await pills.getByTestId("actions").evaluate((a) => getComputedStyle(a).position), "fixed");
+      assert.equal((await pills.locator("#tab-rounds").innerText()).trim(), "Jornadas");
+      await pills.close();
       // Other leagues: a second division's promotion, the MLS Cup (its play-off) and the MLS play-offs.
       await p.goto(`${BASE_URL}/en/championship`);
       assert.match(await p.locator("#chances-promotion h3").textContent(), /^Championship .+ promotion odds$/);

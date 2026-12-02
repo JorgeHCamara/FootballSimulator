@@ -250,7 +250,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       : undefined;
 
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
-  const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("title") } : undefined;
+  const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
   return (
     <div className="space-y-3 sm:space-y-4" data-source={data.source}>
