@@ -14,7 +14,7 @@ const rethrowNotCached = (error: unknown): undefined => {
   return undefined;
 };
 import { ARCHIVE_KEEP_SECONDS, pastRound, readArchivedRound } from "./oddsArchive.ts";
-import { sitemapReportRounds } from "./indexPolicy.ts";
+import { seasonSettled, sitemapReportRounds } from "./indexPolicy.ts";
 import { buildReport, latestReportPath, readSnapshots, reportGames, reportPath, seasonReports, type OddsReport } from "./oddsReports.ts";
 
 export interface LoadedReport {
@@ -28,6 +28,8 @@ export interface LoadedReport {
   latest: boolean;
   /** The season's latest round (where a round's page stands in the index window, src/lib/indexPolicy.ts). */
   latestRound: number;
+  /** The league's season is settled (src/lib/indexPolicy.ts: seasonSettled), from the live data the latest report reads; false for a past round. */
+  seasonOver: boolean;
 }
 
 /**
@@ -63,7 +65,7 @@ export const loadReport = cache(async (leagueSlug: string, round?: number): Prom
     // round's publication expires them, and it, at once).
     const past = pastRound(league, await readSnapshots(league.code, { keep: ARCHIVE_KEEP_SECONDS }), round);
     const archived = past && (await readArchivedRound(league, past.report));
-    if (past && archived) return { league, report: past.report, games: archived.games, teams: new Map(archived.teams.map((t) => [t.id, t])), latest: false, latestRound: past.season.snapshots.at(-1)!.round };
+    if (past && archived) return { league, report: past.report, games: archived.games, teams: new Map(archived.teams.map((t) => [t.id, t])), latest: false, latestRound: past.season.snapshots.at(-1)!.round, seasonOver: false };
   }
   const [file, data] = await Promise.all([readSnapshots(league.code), getLeagueData(league).catch(rethrowNotCached), markLiveReport(league.code)]);
   const season = seasonReports(file, data?.seasonKey);
@@ -78,7 +80,7 @@ export const loadReport = cache(async (leagueSlug: string, round?: number): Prom
     for (const t of past?.teams ?? []) if (!teams.has(t.id)) teams.set(t.id, { ...t, slug: undefined, page: undefined } as Team);
   }
   const latestRound = season.snapshots.at(-1)!.round;
-  return { league, report, games: data ? reportGames(report, data) : [], teams, latest: report.snapshot.round === latestRound, latestRound };
+  return { league, report, games: data ? reportGames(report, data) : [], teams, latest: report.snapshot.round === latestRound, latestRound, seasonOver: Boolean(data && seasonSettled(league, data)) };
 });
 
 /**
