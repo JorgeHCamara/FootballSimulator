@@ -15,11 +15,13 @@
 // a first deployment, a redeploy of the same commit, a comparison that can't
 // be made.
 //
-// Previews cost build minutes too, so only uat (where the owner reviews merged
-// work) builds; every other branch (claude/*, bot/snapshot-fixtures, feature
-// branches) is skipped. Its pull request still gets typecheck, the unit tests
-// and `next build` from GitHub Actions (.github/workflows/ci.yml). Branch names
-// are matched exactly; a commit whose branch isn't known builds.
+// Previews cost build minutes too. uat (where the owner reviews merged work)
+// is built on GitHub Actions and uploaded as a prebuilt deployment
+// (.github/workflows/deploy-uat.yml, issue #200), so Vercel's own Git build of
+// it is skipped; every other branch (claude/*, bot/snapshot-fixtures, feature
+// branches) is skipped too. Its pull request still gets typecheck, the unit
+// tests and `next build` from GitHub Actions (.github/workflows/ci.yml). Branch
+// names are matched exactly; a commit whose branch isn't known builds.
 
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -33,8 +35,8 @@ export const PUBLISHED_FOLDERS = ["src/data/snapshots/", "src/data/xg/"];
  */
 export function decide({ ref, previous, changed }) {
   if (!ref) return { build: true, why: "branch unknown: built, never skipped on a guess" };
-  if (ref === "uat") return { build: true, why: "branch uat: always built (the preview for review)" };
-  if (ref !== "main") return { build: false, why: `branch ${ref}: only uat and main are built (GitHub Actions checks the pull request)` };
+  if (ref === "uat") return { build: false, why: "branch uat: built on GitHub Actions (prebuilt deploy), skipped here" };
+  if (ref !== "main") return { build: false, why: `branch ${ref}: only main is built here (uat on GitHub Actions; GitHub Actions checks the pull request)` };
   if (!previous) return { build: true, why: "no earlier deployment to compare with" };
   if (!changed) return { build: true, why: "the changes since the last deployment couldn't be listed" };
   if (changed.length === 0) return { build: true, why: "nothing changed since the last deployment (a redeploy)" };
