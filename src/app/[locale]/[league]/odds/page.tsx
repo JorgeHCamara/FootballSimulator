@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title,
     description,
     alternates: alternates(locale, path),
-    ...(indexable ? {} : { robots: { index: false, follow: true } }),
+    // Out of search while its season is settled (src/lib/indexPolicy.ts: seasonSettled), like the season's first report.
+    ...(indexable && !loaded.seasonOver ? {} : { robots: { index: false, follow: true } }),
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], publishedTime: loaded.report.snapshot.date },
     twitter: { card: "summary_large_image", title, description },
   };

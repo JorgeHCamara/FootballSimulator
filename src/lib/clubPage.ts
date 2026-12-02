@@ -3,7 +3,7 @@ import type { Team } from "../engine/types.ts";
 import { clubChancePath, snapshotOpen, snapshotOutcomes } from "./chancePages.ts";
 import { featuredChances, type ClubOutlook, type HeadlineChance, type LeagueOutlook } from "./clubOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
-import { CLUB_CHANCE_PAGES_INDEXED, clubPagesIndexed, matchPageIndexed } from "./indexPolicy.ts";
+import { CLUB_CHANCE_PAGES_INDEXED, clubPageIndexed, matchPageIndexed, seasonSettled } from "./indexPolicy.ts";
 import { listOf, ordinal, percent } from "./clubText.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
@@ -148,7 +148,7 @@ async function chancePaths(league: LeagueConfig, data: LeagueData): Promise<stri
 export async function clubAndMatchPaths(
   now = Date.now(),
   { leagues = LEAGUES.filter(hasClubPages), pastDays = INDEX_PAST_DAYS }: { leagues?: readonly LeagueConfig[]; pastDays?: number } = {},
-): Promise<{ clubs: string[]; matches: string[]; chances: string[]; results: Map<string, Date | undefined>; settled: Map<string, Date> }> {
+): Promise<{ clubs: string[]; matches: string[]; chances: string[]; results: Map<string, Date | undefined>; settled: Map<string, Date>; seasonsOver: Set<string> }> {
   const day = 86_400_000;
   const pages = await Promise.all(
     leagues.map((league) =>
@@ -156,8 +156,11 @@ export async function clubAndMatchPaths(
         async (data) => {
           const shown = matchesBetween(league, data, now - pastDays * day, now + INDEX_NEXT_DAYS * day);
           return {
-            // Only the pages search engines are pointed at (src/lib/indexPolicy.ts): the home leagues' clubs, no match pages for now.
-            clubs: clubPagesIndexed(league.code) ? data.teams.flatMap((team) => (team.page ? [team.page] : [])) : [],
+            // Only the pages search engines are pointed at (src/lib/indexPolicy.ts): the home leagues' clubs while their
+            // season is on (not settled), no match pages for now.
+            clubs: clubPageIndexed(league, data) ? data.teams.flatMap((team) => (team.page ? [team.page] : [])) : [],
+            // Its season settled: its latest odds report leaves the sitemap too.
+            seasonOver: seasonSettled(league, data),
             matches: shown.filter((m) => matchPageIndexed(m.fixture.utcDate, now)).map((m) => m.path),
             // Settled games' pages: since when (they no longer change with the league's results).
             settled: shown.flatMap((m) => (isSettled(m, now) ? [[m.path, new Date(settleTime(m.slug))] as const] : [])),
@@ -167,7 +170,7 @@ export async function clubAndMatchPaths(
         },
         (error: unknown) => {
           console.warn(`sitemap: no club or match pages for ${league.code}:`, error);
-          return { clubs: [], matches: [], chances: [], settled: [], result: undefined };
+          return { clubs: [], matches: [], chances: [], settled: [], seasonOver: false, result: undefined };
         },
       ),
     ),
@@ -178,6 +181,8 @@ export async function clubAndMatchPaths(
     chances: pages.flatMap((p) => p.chances),
     results: new Map(pages.flatMap((p) => (p.result ? [p.result] : []))),
     settled: new Map(pages.flatMap((p) => p.settled)),
+    // The leagues whose season is settled (src/lib/indexPolicy.ts: seasonSettled), by slug.
+    seasonsOver: new Set(pages.flatMap((p, i) => (p.seasonOver ? [leagues[i]!.slug] : []))),
   };
 }
 

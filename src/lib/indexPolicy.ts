@@ -13,7 +13,10 @@
  * and (a day tighter on the past side: SITEMAP_PAST_DAYS) the sitemap.
  */
 
-import { HOME_LEAGUES } from "../config/leagues.ts";
+import { HOME_LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { realChampion, tieCounts } from "../engine/playoffs.ts";
+import type { Fixture } from "../engine/types.ts";
+import type { LeagueData } from "./leagueData.ts";
 
 const DAY = 86_400_000;
 
@@ -111,3 +114,34 @@ export const INDEXED_CLUB_LEAGUES: readonly string[] = HOME_LEAGUES;
 
 /** Is a league's club pages indexable (the club page's metadata and the sitemap, so they can't drift)? */
 export const clubPagesIndexed = (leagueCode: string) => INDEXED_CLUB_LEAGUES.includes(leagueCode);
+
+/** A tie's clubs, either way round ("12-31"). */
+const pairKey = (f: Pick<Fixture, "homeId" | "awayId">) => [f.homeId, f.awayId].sort((a, b) => a - b).join("-");
+
+/**
+ * Is a league's season settled: every league game of the current season played, and the play-off the page models
+ * (the MLS Cup, a promotion play-off, Série C's final) over? Then its club pages and latest odds report only say
+ * "no games left" and 0% or 100% (thin pages: AdSense review, Dec 2026, issue #176), so they leave search (see
+ * clubPageIndexed; the odds page and the sitemap for the report). It reads only the season's own data: once the next season's data is live
+ * (leagueData.ts's rollover: its first games not yet played), they're indexable again with no change here.
+ *
+ * The play-off is over once the feed has listed a game of every one of its ties (tieCounts: the bracket's size)
+ * and the last of them is decided (realChampion): between the semi-finals and the final being listed, the last game
+ * played is a semi-final and a tie is still missing. When the data can't tell, the answer is "not settled" (the
+ * pages stay as they were): a play-off with no games listed (one that wasn't held, Serie B's when 3rd is clear,
+ * isn't told from one not started), and a promotion path (Primera B: its final and play-off are its own data).
+ */
+export function seasonSettled(league: Pick<LeagueConfig, "playoff" | "promotionPath">, data: Pick<LeagueData, "fixtures" | "postseason">): boolean {
+  if (!data.fixtures.length || data.fixtures.some((f) => !f.result)) return false;
+  if (league.promotionPath) return false;
+  if (!league.playoff) return true;
+  const games = data.postseason ?? [];
+  if (!games.length || games.some((f) => !f.result)) return false;
+  const ties = tieCounts(league.playoff).reduce((a, b) => a + b, 0);
+  return new Set(games.map(pairKey)).size >= ties && realChampion(games) !== null;
+}
+
+/** Is a club page indexable: its league's clubs are (clubPagesIndexed) and its season isn't settled? Its metadata and the sitemap. */
+export const clubPageIndexed = (league: Pick<LeagueConfig, "code" | "playoff" | "promotionPath">, data: Pick<LeagueData, "fixtures" | "postseason">) =>
+  clubPagesIndexed(league.code) && !seasonSettled(league, data);
+

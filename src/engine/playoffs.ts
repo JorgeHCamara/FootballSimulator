@@ -225,7 +225,7 @@ const shootoutId = (round: number, tie: number, base = PLAYOFF_ID_BASE) => base 
 const gameId = (round: number, tie: number, game: number, base = PLAYOFF_ID_BASE) => base + round * 100 + tie * 3 + game;
 const gameShootoutId = (round: number, tie: number, game: number, base = PLAYOFF_ID_BASE) => base + round * 100 + 50 + tie * 3 + game - 1;
 
-function tieCounts(config: PlayoffConfig): number[] {
+export function tieCounts(config: PlayoffConfig): number[] {
   const counts: number[] = [];
   const groups = config.groupStage;
   config.rounds.forEach((round, r) => {

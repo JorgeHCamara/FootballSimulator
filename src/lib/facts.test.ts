@@ -10,6 +10,8 @@ import { hasClubPages } from "./clubs.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { leagueFacts } from "./leagueFacts.ts";
 import { adsTxt, adsenseClient } from "./site.ts";
+import { clubAndMatchPaths } from "./clubPage.ts";
+import { seasonSettled } from "./indexPolicy.ts";
 
 const league = (code: string) => getLeagueByCode(code as Parameters<typeof getLeagueByCode>[0])!;
 
@@ -207,5 +209,18 @@ describe("matchOutsideWindow", () => {
   });
   it("leaves other addresses alone", () => {
     assert.equal(matchOutsideWindow("https://footsimu.com/en/premier-league/team/arsenal", now), false);
+  });
+});
+
+describe("settled seasons (issue #176), on the site's own data", () => {
+  it("Série C 2026 (every game and the final played) is settled; the Premier League's season is on", async () => {
+    const bsc = league("BSC");
+    const pl = league("PL");
+    assert.equal(seasonSettled(bsc, await getLeagueData(bsc)), true);
+    assert.equal(seasonSettled(pl, await getLeagueData(pl)), false);
+    // What the sitemap reads: the settled leagues (their latest report left out), the others' club pages listed.
+    const paths = await clubAndMatchPaths(Date.now(), { leagues: [bsc, pl] });
+    assert.deepEqual([...paths.seasonsOver], [bsc.slug]);
+    assert.equal(paths.clubs.filter((c) => c.startsWith("/premier-league/team/")).length, pl.teams);
   });
 });
