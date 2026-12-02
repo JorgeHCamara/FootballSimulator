@@ -5,7 +5,13 @@ export const SITE_NAME = "FootSimu";
 export const GOOGLE_SITE_VERIFICATION =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "NNYCQH90rIGoWobSE23pk7USI5FSAfXfFxO2-Y_Jzr0";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://footsimu.com").replace(/\/$/, "");
+/**
+ * The site's address. An empty value counts as unset: `vercel pull` (uat's build on GitHub Actions, issue #200)
+ * writes a variable it can't read back, such as a sensitive one, as an empty string, and `new URL("")` fails the
+ * build.
+ */
+export const siteUrlFrom = (value: string | undefined) => (value?.trim() || "https://footsimu.com").replace(/\/$/, "");
+export const SITE_URL = siteUrlFrom(process.env.NEXT_PUBLIC_SITE_URL);
 
 /** Pages about the site itself, linked from the footer. */
 export const SITE_PAGES = ["about", "privacy", "contact"] as const;
