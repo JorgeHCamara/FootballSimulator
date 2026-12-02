@@ -37,7 +37,7 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * On 2026-12-02 (issue #171) the league's chance pages were folded into the league page's Chances view: every
  * club's race for each outcome (the Premier League's title and relegation, ~35 rows) and their five FAQ answers,
  * in the server HTML. With the race rows on short classes (.race, src/app/globals.css) the league page went from
- * 72-73 KB to 84-86 KB of RSC and from 205-208 KB to 234-237 KB of HTML. Flagged in the PR, and raised to 88 KB
+ * 71.6-73.0 KB to 83.8-85.6 KB of RSC and from 197.8-199.8 KB to 234.1-237.0 KB of HTML (uat → branch, sample build). Flagged in the PR, and raised to 88 KB
  * and 240 KB for it; the league chance page's own budget (33 KB / 88 KB) went with its page.
  */
 const BUDGETS = {
