@@ -109,6 +109,27 @@ describe("a club's season so far, from the odds snapshots (issue #181)", () => {
     }
   });
 
+  it("MLS's 1st–7th line: 'Direct to Round One' in the legend and the swing, never 'play-offs' (a wild card plays them too)", () => {
+    const messages = (locale: SiteLocale) => JSON.parse(readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), "utf8"));
+    const expected: Record<SiteLocale, [string, string]> = {
+      en: ["Direct to Round One", "chance of going straight into Round One"],
+      pt: ["Direto à primeira fase", "a chance de ir direto à primeira fase"],
+      es: ["Directo a la primera ronda", "la probabilidad de ir directo a la primera ronda"],
+    };
+    for (const locale of ["en", "pt", "es"] as const) {
+      const m = messages(locale);
+      const t = createTranslator({ locale, messages: m, namespace: "Club" }) as unknown as (key: string, values?: Record<string, string | number>) => string;
+      const tz = createTranslator({ locale, messages: m, namespace: "Zones" }) as unknown as (key: string) => string;
+      const odds = createTranslator({ locale, messages: m, namespace: "Odds" }) as unknown as (key: string, values?: Record<string, number>) => string;
+      // As the club page labels the line (its zone, "playoffs", is MLS's 1st–7th).
+      const legend = tz("playoffs");
+      const chance = t("swingChance", { kind: "direct", zone: legend, name: "" });
+      assert.deepEqual([legend, chance], expected[locale], locale);
+      const swing = t("swingGame", { round: odds("round", { n: 20 }), result: "win", score: "1–0", venue: "home", opponent: "Granite Ridge United", direction: "up", chance, from: "10%", to: "19%" });
+      for (const text of [legend, swing]) assert.doesNotMatch(text, /play-?offs?/i, `${locale}: ${text}`);
+    }
+  });
+
   it("the next three games still to play, soonest first", () => {
     const fixtures: Fixture[] = [
       { id: 1, matchday: 1, utcDate: "2026-10-01T15:00:00Z", homeId: ARSENAL, awayId: 3, result: { home: 1, away: 0 } },

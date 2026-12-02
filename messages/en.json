@@ -988,7 +988,7 @@
     "trendNote": "After each round, from the odds reports' {count} simulated seasons.",
     "trendAria": "{chance}: {first} after {firstRound}, {last} after {lastRound}",
     "trendLegend": "{kind, select, title {Title} playoffWin {{name}} continental {{zone}} promotion {Promotion} playoffs {Play-offs} relegation {Relegation} other {Chance}}",
-    "swingChance": "{kind, select, title {title chance} playoffWin {chance of winning the {name}} continental {{zone} chance} promotion {promotion chance} playoffs {play-off chance} relegation {relegation risk} other {chance}}",
+    "swingChance": "{kind, select, direct {chance of going straight into Round One} title {title chance} playoffWin {chance of winning the {name}} continental {{zone} chance} promotion {promotion chance} playoffs {play-off chance} relegation {relegation risk} other {chance}}",
     "swingGame": "Their biggest swing came after {round}: {result, select, win {a {score} win} draw {a {score} draw} other {a {score} defeat}} {venue, select, home {at home to {opponent}} other {away at {opponent}}} {direction, select, up {lifted} other {cut}} their {chance} from {from} to {to}.",
     "swingIdle": "Their biggest swing came after {round}, a round they didn't play in: results elsewhere {direction, select, up {lifted} other {cut}} their {chance} from {from} to {to}.",
     "nextTitle": "Next up",

@@ -166,7 +166,10 @@ export default async function ClubPage({ params }: { params: Params }) {
   const trend = clubTrend(snapshots, team.id, club.headline);
   const swing = trend ? biggestSwing(trend, snapshots, team.id, data.fixtures) : undefined;
   const roundName = (n: number) => oddsT("round", { n });
-  const chanceName = (line: { kind: string; zone: ZoneKind; name?: string }) => t("swingChance", { kind: line.kind, zone: tz(line.zone), name: line.name ?? "" });
+  // MLS's 1st–7th ("playoffs" zone): straight into Round One, not "the play-offs" (a wild card plays them too, issue #181).
+  const direct = (line: { zone: ZoneKind }) => line.zone === "playoffs";
+  const chanceName = (line: { kind: string; zone: ZoneKind; name?: string }) => t("swingChance", { kind: direct(line) ? "direct" : line.kind, zone: tz(line.zone), name: line.name ?? "" });
+  const legendName = (line: { kind: string; zone: ZoneKind; name?: string }) => (direct(line) ? tz(line.zone) : t("trendLegend", { kind: line.kind, zone: tz(line.zone), name: line.name ?? "" }));
   const swingText = swing
     ? swing.game
       ? t("swingGame", {
@@ -491,7 +494,7 @@ export default async function ClubPage({ params }: { params: Params }) {
               {trend.map((l) => (
                 <li key={l.zone}>
                   <i style={{ background: zoneHex(l.zone) }} />
-                  <b>{t("trendLegend", { kind: l.kind, zone: tz(l.zone), name: l.name ?? "" })}</b>
+                  <b>{legendName(l)}</b>
                   {pct(l.points.at(-1)!.chance)}
                 </li>
               ))}

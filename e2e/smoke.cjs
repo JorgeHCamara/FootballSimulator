@@ -2333,6 +2333,13 @@ async function step(name, fn) {
       assert.match(await mls.innerText(), /Wins the MLS Cup[\s\S]*\d+%/);
       // Its 1st–7th: straight into Round One (issue #181: "MLS Cup playoffs 0%" read as no play-off at all for a wild card).
       assert.match(await p.locator('[data-testid="club-chances"] [data-zone="playoffs"]').innerText(), /^Direct to Round One/);
+      // …and the same in its chance trend and its biggest swing, when it has them (never "play-offs" for the 1st–7th).
+      if (await p.getByTestId("club-trend").count()) {
+        const legend = await p.locator("#club-trend-legend li").allInnerTexts();
+        assert.ok(legend.some((x) => /^Direct to Round One/.test(x)), legend.join(" | "));
+        assert.ok(!legend.some((x) => /play-?off/i.test(x)), legend.join(" | "));
+      }
+      if (await p.getByTestId("club-swing").count()) assert.doesNotMatch(await p.getByTestId("club-swing").innerText(), /play-?off/i);
       assert.match(await p.getByTestId("club-subtitle").innerText(), /MLS Cup chances$/);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.
