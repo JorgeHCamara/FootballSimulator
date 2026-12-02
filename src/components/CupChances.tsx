@@ -52,7 +52,8 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
       <p className="border-b border-zinc-100 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-800">
         {t("basedOn", { count: format.number(result.iterations) })} {t(cup.rounds.slice(fromRound + 1).every((r) => r.bracket) ? "chancesNoteBracket" : "chancesNote")}
       </p>
-      <div className="overflow-x-auto">
+      {/* A round per column: on a phone it may slide sideways, without a scrollbar and never up and down (issue #175). */}
+      <div className="no-scrollbar overflow-x-auto overflow-y-hidden">
         <table className="w-full text-sm">
           <thead className="text-xs text-zinc-500">
             <tr>

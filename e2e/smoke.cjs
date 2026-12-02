@@ -2907,6 +2907,41 @@ async function step(name, fn) {
       const playoffLinks = await mls.locator('[data-testid="playoff-chance"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href")));
       assert.ok(playoffLinks.length > 0);
       for (const href of playoffLinks) assert.match(href, /^\/en\/mls\/team\/[a-z0-9-]+\/chances\/playoffs$/);
+      // No scroll box of its own (issue #175): on desktop the chances table shows every row at full height and fits its
+      // width (the final-position strip shrinks), in a 20-club league, a 24-club one, a split one and a continental one.
+      const scrollers = (page, sel) =>
+        page.locator(sel).evaluate((g) =>
+          [g, ...g.querySelectorAll("*")]
+            .filter((e) => { const s = getComputedStyle(e); return (/(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1) || (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1); })
+            .map((e) => `${e.className}: ${e.clientWidth}/${e.scrollWidth} x ${e.clientHeight}/${e.scrollHeight}`),
+        );
+      for (const width of [1024, 1366]) {
+        const d = await browser.newPage({ viewport: { width, height: 900 } });
+        for (const slug of ["premier-league", "championship", "mls", "champions-league"]) {
+          await d.goto(`${BASE_URL}/en/${slug}#chances`);
+          const grid = d.getByTestId("chances");
+          await grid.locator("tbody tr").first().waitFor();
+          assert.deepEqual(await scrollers(d, '[data-testid="chances"]'), [], `${slug} at ${width}px: no inner scroll`);
+          const fit = await grid.evaluate((g) => ({ table: g.querySelector("table").getBoundingClientRect().right, box: g.getBoundingClientRect().right, strip: [...g.querySelectorAll("tbody tr:last-child td:last-child span span")].at(-1).getBoundingClientRect().right }));
+          assert.ok(fit.table <= fit.box + 0.5 && fit.strip <= fit.box, `${slug} at ${width}px: the strip inside the box (${JSON.stringify(fit)})`);
+        }
+        await d.close();
+      }
+      // Phones: a 20-club league fits a 360px screen in Portuguese (the longest headings); a table with more columns
+      // (the Brasileirão's zones) slides sideways with no scrollbar and never up and down, its clubs pinned in view.
+      const ph = await browser.newPage({ viewport: { width: 360, height: 760 } });
+      await ph.goto(`${BASE_URL}/pt/premier-league#chances`);
+      await ph.getByTestId("chances").locator("tbody tr").first().waitFor();
+      assert.deepEqual(await scrollers(ph, '[data-testid="chances"]'), [], "PL at 360px: fits");
+      await ph.goto(`${BASE_URL}/pt/brasileirao#chances`);
+      await ph.getByTestId("chances").locator("tbody tr").first().waitFor();
+      const wrap = await ph.locator('[data-testid="chances"] .grid-wrap').evaluate((w) => ({ y: w.scrollHeight - w.clientHeight, oy: getComputedStyle(w).overflowY, bar: getComputedStyle(w).scrollbarWidth, team: getComputedStyle(w.querySelector("tbody td")).position, name: w.querySelector("tbody td .grid-club").getBoundingClientRect().width }));
+      assert.equal(wrap.oy, "hidden", "never up and down");
+      assert.equal(wrap.bar, "none", "no scrollbar");
+      assert.equal(wrap.team, "sticky", "the clubs stay in view");
+      assert.ok(wrap.name >= 40, `a readable club name (${wrap.name}px)`);
+      await ph.close();
+
       // A competition without club pages (the Champions League): no links in its table.
       await p.goto(`${BASE_URL}/en/champions-league#chances`);
       await p.getByTestId("chances").locator("tbody tr").first().waitFor();

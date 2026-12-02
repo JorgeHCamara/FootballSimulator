@@ -1385,3 +1385,32 @@ html[data-world-playing] .world-hero .world-hero-extra {
     @apply -my-2 block min-w-0 truncate rounded py-2 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600;
   }
 }
+
+/*
+ * The simulator's chances table's box (src/components/ProbabilityGrid.tsx, issue #175): no scroll box of its own. The
+ * table fits its width (the final-position strip's cells shrink, the club names give way on phones), so every row
+ * shows at full height and nothing is cut at the right. Phones only, should a long name still not fit: it may slide
+ * sideways, without a scrollbar and never up and down.
+ */
+@media (max-width: 767.98px) {
+  .grid-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .grid-wrap::-webkit-scrollbar {
+    display: none;
+  }
+  /* A table with more columns than fit (the Brasileirão's zones, a continental knockout): the clubs stay in view. */
+  .grid-team {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-white);
+  }
+}
+@media (max-width: 767.98px) and (prefers-color-scheme: dark) {
+  .grid-team {
+    background: var(--color-zinc-900);
+  }
+}
