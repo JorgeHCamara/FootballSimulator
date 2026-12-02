@@ -5,7 +5,8 @@ import { unstable_cache } from "next/cache.js";
 import { berthHolders, type BerthHolder, type BerthSources } from "./berthHolders.ts";
 import { cacheOnly, isNotCached } from "./cacheOnly.ts";
 import { keyedByParts } from "./dataCacheKey.ts";
-import { getCupData } from "./cupData.ts";
+import { getCupDraw } from "./cupData.ts";
+import { perfLog } from "./perfLog.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 
@@ -30,12 +31,14 @@ async function sources(cupCode: string | undefined): Promise<BerthSources & { co
   const quiet = (what: string) => (error: unknown) => {
     complete = false;
     if (!isNotCached(error)) console.warn(`berths: ${what} unavailable:`, error);
+    // Which read was cold, and what refused it (NotCached names the work: "ESPN", "season from source"…), for the runtime logs.
+    else perfLog({ op: "berths-cold", key: what, ms: 0, cache: "miss", reason: error.message.replace(/^not in the data cache \(cache-only read\): /, "") });
     return undefined;
   };
   const cup = cupCode ? CUPS.find((c) => c.code === cupCode) : undefined;
   const lib = getLeagueByCode("LIB");
   const [cupData, libData] = await Promise.all([
-    cup ? cacheOnly(() => getCupData(cup)).catch(quiet(cup.code)) : undefined,
+    cup ? cacheOnly(() => getCupDraw(cup)).catch(quiet(cup.code)) : undefined,
     lib ? cacheOnly(() => getLeagueData(lib)).catch(quiet("LIB")) : undefined,
   ]);
   return {
@@ -78,6 +81,28 @@ const keepInDataCache: KeepBerths = async (key, seconds, holders, tag) => {
   }
 };
 
+/** Reads the copy kept under `key` without keeping anything: undefined when there is none (#208). */
+export type PeekBerths = (key: readonly string[], seconds: number, tag: string) => Promise<BerthHolder[] | undefined>;
+
+class NoKeptCopy extends Error {}
+
+/**
+ * A read-only look at a kept copy: the same entry as keepInDataCache (the key from its parts alone, the same time and
+ * tag), but its loader throws, so a miss stores nothing (unstable_cache keeps only what its loader returns), and a stale
+ * copy is still returned (Next gives back the stale value when the foreground revalidation fails).
+ */
+const peekInDataCache: PeekBerths = async (key, seconds, tag) => {
+  const load = async (): Promise<BerthHolder[]> => {
+    throw new NoKeptCopy();
+  };
+  try {
+    return await unstable_cache(keyedByParts(load), [...key], { tags: [tag], revalidate: seconds })();
+  } catch (error) {
+    if (error instanceof NoKeptCopy || noDataCache(error)) return undefined;
+    throw error;
+  }
+};
+
 /** The complete copy's key. "-v2": the copies kept before #206 may hold none, made while the cup's data was cold. */
 const keptKey = (league: LeagueConfig, data: LeagueData) => ["berths-v2", league.code, String(seasonOf(data))];
 
@@ -88,16 +113,24 @@ const keptKey = (league: LeagueConfig, data: LeagueData) => ["berths-v2", league
  * at a build's prerender for one) is never kept that long: it's kept PENDING_BERTHS_SECONDS under its own key, so the
  * pages that read it (their ISR follows the shortest entry they read) render again after ten minutes and try again,
  * until the data is there; then the complete copy takes over and they're kept a day again.
+ *
+ * A read that's incomplete again (#208: a regeneration whose cup read is cold, in one language's page) looks at the
+ * complete copy first, without writing it, and returns it when there is one: the page then reads only the day-long
+ * entry, agrees with the other languages' and isn't rendered again every ten minutes. The pending copy is only for
+ * when no complete one has been kept yet.
  */
 export async function keptBerths(
   league: LeagueConfig,
   data: LeagueData,
-  { current = currentBerths, keep = keepInDataCache }: { current?: typeof currentBerths; keep?: KeepBerths } = {},
+  { current = currentBerths, keep = keepInDataCache, peek = peekInDataCache }: { current?: typeof currentBerths; keep?: KeepBerths; peek?: PeekBerths } = {},
 ): Promise<BerthHolder[]> {
   const found = await current(league, data);
   if (!found) return [];
-  if (found.complete) return keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, berthTag(league.code));
-  return keep(["berths-pending", league.code, String(seasonOf(data))], PENDING_BERTHS_SECONDS, found.holders, berthTag(league.code));
+  const tag = berthTag(league.code);
+  if (found.complete) return keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, tag);
+  const complete = await peek(keptKey(league, data), KEPT_BERTHS_SECONDS, tag);
+  if (complete) return complete;
+  return keep(["berths-pending", league.code, String(seasonOf(data))], PENDING_BERTHS_SECONDS, found.holders, tag);
 }
 
 /** The complete copy the pages read, as kept (`holders`, when none is kept yet: then kept as the copy). For the refresh job. */
