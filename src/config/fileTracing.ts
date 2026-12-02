@@ -70,7 +70,9 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/[league]/match/[matchSlug]/opengraph-image/route": ["cards", "xg"],
   "/[locale]/[league]/share/[code]/page": ["xg"],
   "/[locale]/[league]/share/[code]/opengraph-image/route": ["cards", "xg"],
-  // My World's result card (issue #180): drawn from its link alone, with the fonts.
+  // My World's result card (issue #180): drawn from its link alone, with the fonts; its page reads nothing (Next
+  // imports the card into the page's metadata, so the page is listed too, for the fonts to be left out of it).
+  "/[locale]/my-world/card/[code]/page": [],
   "/[locale]/my-world/card/[code]/opengraph-image/route": ["cards"],
   "/api/revalidate/leagues/route": ["xg"],
   "/sitemaps/sitemap/[__metadata_id__]/route": ["history", "snapshots", "xg"],
