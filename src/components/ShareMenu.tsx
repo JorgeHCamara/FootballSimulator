@@ -24,12 +24,14 @@ interface Props {
   align?: "left" | "right";
   /** The inline button as its icon alone, named by its label (the league simulator's action bar). */
   iconOnly?: boolean;
+  /** Send the analytics event (off for My World's result card: card-share tracking isn't decided yet, issue #180). */
+  analytics?: boolean;
 }
 
 type Channel = "native" | "image" | "copy" | "x" | "whatsapp" | "reddit" | "facebook" | "download";
 
 /** Which channel people share through (Vercel Analytics custom event). */
-const report = (channel: Channel, league: string, content: string) => {
+const sendReport = (channel: Channel, league: string, content: string) => {
   try {
     track("Share", { channel, league, content });
   } catch {
@@ -48,8 +50,11 @@ const hasNativeShare = () => typeof navigator !== "undefined" && typeof navigato
  * the native sheet is missing or fails, a menu: copy the link, X, WhatsApp,
  * Reddit, Facebook, download the card.
  */
-export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right", iconOnly = false }: Props) {
+export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right", iconOnly = false, analytics = true }: Props) {
   const t = useTranslations("Simulator");
+  const report = (channel: Channel, league: string, content: string) => {
+    if (analytics) sendReport(channel, league, content);
+  };
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
+import { ShareMenu } from "./ShareMenu.tsx";
+import { encodeWorldResult, resultHeadline, worldCardPath, type WorldResult } from "../lib/worldCard.ts";
 import {
   clubCountry,
   clubDivision,
@@ -19,7 +21,6 @@ import {
   gamesInSeason,
   gamesLeft,
   LOWER_LEAGUE,
-  neighbours,
   packReady,
   playSeason,
   seasonLabelFor,
@@ -715,26 +716,25 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
 function Review({ record, world, locale, onStart }: { record: SeasonRecord; world: World; locale: SiteLocale; onStart: () => void }) {
   const t = useTranslations("World");
   const name = (id: TeamId) => world.clubs[id]!.name;
-  const leagueOf = (code: DivisionCode) => ({ league: t(`leagues.${code}.the`), in: t(`leagues.${code}.in`) });
   // The visitor's club's season.
   const i = record.divisions.findIndex((d) => d.rows.some((r) => r[0] === world.userClub));
   const mine = i >= 0 ? record.divisions[i]! : undefined;
   const at = mine ? mine.rows.findIndex((r) => r[0] === world.userClub) : -1;
   const note = mine ? mine.rows[at]![8] : "";
-  const next = mine ? neighbours(mine.code) : {};
   const country = mine ? divisionCountry(mine.code) : clubCountry(world.clubs[world.userClub]!);
-  const values = mine
+  // The club's season, as its result card has it (src/lib/worldCard.ts): the headline and the link to share.
+  const result: WorldResult | undefined = mine
     ? {
         club: name(world.userClub),
-        position: ordinal(at + 1, locale),
-        ...leagueOf(mine.code),
-        to: next.above && (note === "C" || note === "P" || note === "W") ? t(`leagues.${next.above}.the`) : note === "R" && next.below ? t(`leagues.${next.below}.the`) : "",
-        lower: t(`leagues.${LOWER_LEAGUE[country]}.the`),
-        back: t(`leagues.${mine.code}.name`),
+        code: mine.code,
+        position: at + 1,
+        note,
+        year: record.year,
+        cups: (record.cups ?? []).filter((c) => c.final[0] === world.userClub).map((c) => c.code),
       }
     : undefined;
-  const key = !mine ? undefined : note === "C" ? (next.above ? "CUp" : "C") : note === "P" || note === "W" || note === "O" ? note : note === "R" ? (next.below ? "R" : "out") : "stay";
-  const headline = key && values ? t(`review.${key}`, key === "W" ? { ...values, league: t(`leagues.${mine!.code}.name`) } : values) : "";
+  const headline = result ? resultHeadline(result, locale, t) : "";
+  const cardPath = result ? worldCardPath(locale, encodeWorldResult(result)) : undefined;
   const good = note === "C" || note === "P" || note === "W";
   // The country whose champions and moves show: the visitor's club's, each season.
   const [shown, setShown] = useState<WorldCountry>(country);
@@ -771,6 +771,24 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
             {t(c.final[4] ? "review.cupWonPens" : "review.cupWon", { club: name(world.userClub), cup: t(`cups.${c.code}.the`), loser: name(c.final[1]), score: `${c.final[2]}–${c.final[3]}` })}
           </p>
         ))}
+      {/* The season as a card to share (its link holds the result: src/lib/worldCard.ts). */}
+      {cardPath && (
+        <div className="flex flex-wrap items-center gap-3" data-testid="world-result-share">
+          <ShareMenu
+            path={cardPath}
+            imagePath={`${cardPath}/opengraph-image`}
+            title={t("card.shareTitle", { club: result!.club, season: worldSeasonLabel(world, record.year) })}
+            text={headline}
+            league="WORLD"
+            variant="inline"
+            align="left"
+            imageName="footsimu-my-world.png"
+            content="world"
+            analytics={false}
+          />
+          <span className="text-sm text-zinc-500">{t("card.shareNote")}</span>
+        </div>
+      )}
       {/* The country whose season shows below: the visitor's club's to begin with. */}
       <div className="flex">
         <CountryPicker world={world} value={shown} onChange={setShown} testId="world-review-country" />

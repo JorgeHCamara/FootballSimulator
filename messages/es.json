@@ -1719,6 +1719,16 @@
       "cupWonPens": "¡Campeón de copa! {club} ganó {cup} al vencer a {loser} en los penaltis ({score}) en la final.",
       "next": "Empezar próxima temporada"
     },
+    "card": {
+      "shareTitle": "{club} en Mi mundo, {season}",
+      "shareNote": "Comparte esta temporada como una tarjeta",
+      "eyebrow": "Resultado en Mi mundo",
+      "metaTitle": "{club} en Mi mundo, {season}",
+      "metaDescription": "Cómo le fue a {club} en {season}, una temporada jugada en Mi mundo de FootSimu. Elige un club y juega tus propias temporadas.",
+      "trophies": "Trofeos",
+      "footer": "Mi mundo · {season}",
+      "cta": "Jugar a Mi mundo"
+    },
     "outNotice": "{club} está en {lower} esta temporada, tras bajar de {back} en {season}: vuelve a {back} al final de ella.",
     "goneNotice": "{club} salió de la Football League en {season}, antes de que Mi mundo tuviera la National League: empieza un mundo nuevo para seguir jugando.",
     "newClub": "Nuevo",

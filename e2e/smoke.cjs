@@ -3404,6 +3404,28 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-left-card").count(), 0);
       assert.equal(Number(await world.getAttribute("data-year")), year + 1);
       assert.ok((await p.getByTestId("world-review-headline").innerText()).includes(name));
+      // The season as a result card to share (issue #180): its link holds the result; the card and its page come from it alone.
+      const resultShare = p.getByTestId("world-result-share");
+      await resultShare.locator('[data-testid="share-button"]:visible').click();
+      const cardImage = await resultShare.getByTestId("share-download").getAttribute("href");
+      assert.match(cardImage, /^\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image$/);
+      const cardPage = cardImage.replace(/\/opengraph-image$/, "");
+      const png = await p.request.get(`${BASE_URL}${cardImage}`);
+      assert.equal(png.status(), 200);
+      assert.equal(png.headers()["content-type"], "image/png");
+      assert.match(png.headers()["cache-control"], /s-maxage=31536000/, "a card that can't change: kept a year");
+      const shared = await browser.newPage();
+      await shared.goto(`${BASE_URL}${cardPage}`);
+      assert.equal((await shared.getByTestId("world-card-headline").innerText()).trim(), (await p.getByTestId("world-review-headline").innerText()).trim());
+      assert.equal(await shared.locator('meta[name="robots"]').getAttribute("content"), "noindex, follow");
+      assert.match(await shared.locator('meta[property="og:image"]').getAttribute("content"), /\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image/);
+      assert.match(await shared.locator('meta[name="twitter:image"]').getAttribute("content"), /\/opengraph-image/);
+      assert.equal(await shared.getByTestId("world-card-cta").getAttribute("href"), "/en/my-world");
+      await shared.close();
+      for (const broken of ["/en/my-world/card/bogus", "/en/my-world/card/bogus/opengraph-image", "/xx/my-world/card/bogus/opengraph-image"]) {
+        assert.equal((await p.request.get(`${BASE_URL}${broken}`)).status(), 404, broken);
+      }
+      await p.keyboard.press("Escape");
       // Who went up and down: 3, 3, 4 between the leagues, 2 from League Two down to the National League and its 2 clubs up.
       for (const [upper, n] of [["PL", 3], ["ELC", 3], ["EL1", 4], ["EL2", 2]]) {
         assert.equal(await p.locator(`[data-testid="world-moves"][data-upper="${upper}"] li`).count(), 2 * n, upper);
