@@ -111,10 +111,16 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
     [playoffs, reducido, libertadores, qualifying, aclElite, sudamericana, relegation].filter(Boolean).length +
     (!continental && result.playoffWins ? (titleRound ? 2 : 1) : 0);
   const wide = numberColumns >= 5;
-  const stripClass = wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
+  // Six or more (the Brasileirão's, with its qualifying round, issue #195): the number columns' padding is halved
+  // (src/app/globals.css: [data-crowded]), so the table keeps room to spare in its card at every desktop width.
+  const crowded = numberColumns >= 6;
+  // Six or more: the strip only in a card of 46rem (not beside the fixtures rail, 702px at most), the club names down to
+  // 5rem; with room to spare for fonts drawn up to 8% wider than expected (issue #195's review measured that much).
+  const stripClass = crowded ? "hidden @min-[46rem]:table-cell" : wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
+  const teamClass = crowded ? "@max-[46rem]:w-full @max-[46rem]:max-w-0 @max-[46rem]:min-w-20" : wide ? "@max-[43rem]:w-full @max-[43rem]:max-w-0 @max-[43rem]:min-w-24" : "";
 
   return (
-    <section className="@container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined}>
+    <section className="@container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined} data-crowded={crowded || undefined}>
       <p className="border-b border-zinc-100 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-800">
         {t("basedOn", { count: format.number(result.iterations) })}
         {/* Domestic leagues rate clubs from this season's form and last season's results. */}
@@ -173,7 +179,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               return (
                 <tr key={row.teamId} className="border-t border-zinc-100 dark:border-zinc-800">
                   {/* Phones: the club's name takes the room the numbers leave, cut short if it must (never under 6rem with its badge). */}
-                  <td className={`grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24 ${wide ? "@max-[43rem]:w-full @max-[43rem]:max-w-0 @max-[43rem]:min-w-24" : ""}`}>
+                  <td className={`grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24 ${teamClass}`}>
                     <span className="flex min-w-0 items-center gap-2">
                       <TeamBadge team={team} />
                       {team.page ? (

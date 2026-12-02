@@ -1421,6 +1421,15 @@ html[data-world-playing] .world-hero .world-hero-extra {
     background: var(--color-zinc-900);
   }
 }
+/* A table of six number columns or more (the Brasileirão's: Title, Libertadores, its qualifying round, Sul-Americana,
+   Relegation and Avg pts, issue #195): half the padding beside each number, and beside the final-position strip, so it
+   fits its card with room to spare in every language, fonts a little wider than expected included. */
+[data-crowded] :is(th, td).px-2 {
+  padding-inline: 0.25rem;
+}
+[data-crowded] :is(th, td).pl-4 {
+  padding-left: 0.5rem;
+}
 
 /*
  * The club page's season-so-far blocks (src/app/[locale]/[league]/team/[teamSlug]/page.tsx, issue #181), and two of

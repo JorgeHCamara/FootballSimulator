@@ -60,11 +60,11 @@ const zoneSize = (zones: readonly Zone[], kind: ZoneKind) => zones.filter((z) =>
  * the group stage at 1st, then qualifying, then the second competition, in blocks); `berths` the berths confirmed for
  * this season (a club may hold several). No berths: the league's own places, unchanged.
  */
-export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[], berths: readonly Berth[], rules: BerthRules): Reallocation {
+export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[], berths: readonly Berth[], rules: BerthRules, { ranges = true }: { ranges?: boolean } = {}): Reallocation {
   const relegation = zones.filter((z) => z.kind !== rules.group && z.kind !== rules.qualifying && z.kind !== rules.second);
   const atPlace = (place: number) => relegation.find((z) => place >= z.from && place <= z.to)?.kind;
   const byClub = new Map<TeamId, BerthKind[]>();
-  for (const b of berths) if (order.includes(b.teamId)) byClub.set(b.teamId, [...(byClub.get(b.teamId) ?? []), b.kind]);
+  for (const b of berths) byClub.set(b.teamId, [...(byClub.get(b.teamId) ?? []), b.kind]);
   let group = zoneSize(zones, rules.group);
   let qualifying = zoneSize(zones, rules.qualifying);
   const second = zoneSize(zones, rules.second);
@@ -98,6 +98,7 @@ export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[]
     }
   }
   const zoneOf = new Map<TeamId, ZoneKind>();
+  const liftedSet = new Set(lifted);
   for (const [i, id] of order.entries()) {
     const own = atPlace(i + 1);
     // Relegation follows the real place, whatever else.
@@ -105,7 +106,7 @@ export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[]
       zoneOf.set(id, own);
       continue;
     }
-    if (lifted.includes(id)) {
+    if (liftedSet.has(id)) {
       zoneOf.set(id, rules.group);
       continue;
     }
@@ -114,9 +115,10 @@ export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[]
     if (kind) zoneOf.set(id, kind);
   }
   // The legend's ranges: each kind from its first place to its last among the clubs ranked (a lifted club's row is
-  // explained by the note, not the range).
+  // explained by the note, not the range). Not needed by a Monte Carlo's runs (`ranges: false`).
+  if (!ranges) return { zoneOf, zones: [], lifted, held };
   const range = (kind: ZoneKind): Zone | undefined => {
-    const places = order.flatMap((id, i) => (zoneOf.get(id) === kind && !lifted.includes(id) ? [i + 1] : []));
+    const places = order.flatMap((id, i) => (zoneOf.get(id) === kind && !liftedSet.has(id) ? [i + 1] : []));
     return places.length ? { kind, from: Math.min(...places), to: Math.max(...places) } : undefined;
   };
   const moved = [rules.group, rules.qualifying, rules.second].flatMap((k) => range(k) ?? []);

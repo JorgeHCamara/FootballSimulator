@@ -305,7 +305,7 @@ export function runMonteCarloVariants(input: Omit<MonteCarloInput, "override">, 
           }
           // This run's places after the berths: O(clubs), next to nothing beside the season's games.
           if (berths) {
-            for (const [id, kind] of reallocateZones(rows.map((r) => r.teamId), berths.zones, berths.berths, berths.rules).zoneOf) {
+            for (const [id, kind] of reallocateZones(rows.map((r) => r.teamId), berths.zones, berths.berths, berths.rules, { ranges: false }).zoneOf) {
               const own = count.zoneCounts[id]!;
               own[kind] = (own[kind] ?? 0) + 1;
             }
