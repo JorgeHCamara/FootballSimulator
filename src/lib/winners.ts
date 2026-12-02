@@ -303,3 +303,9 @@ export function filterRows(rows: readonly WinnerRow[], filter: WinnersFilter): W
       (!q || rowClubs(r).some((c) => fold(c.name).includes(q) || fold(c.currentName).includes(q))),
   );
 }
+
+/**
+ * The article a competition's name takes in the Past Winners wording ({article} in its messages): none for "La Liga"
+ * and, in English, "Serie A"; masculine for the Brasileirão. The same rule as the Past Winners page's own.
+ */
+export const pastWinnersArticle = (name: string, locale: string) => (/^La /.test(name) || (locale === "en" && /^Serie /.test(name)) ? "none" : /^Brasileirão/.test(name) ? "masc" : "other");

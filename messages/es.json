@@ -1878,5 +1878,14 @@
       "aLeftContinental": "{left, plural, one {Queda # partido} other {Quedan # partidos}} de {total}; {played, plural, one {ya se ha jugado #} other {ya se han jugado #}}."
     },
     "gamesContinental": "{played} de {total, plural, one {# partido} other {# partidos}} jugados, {left, plural, one {queda #} other {quedan #}}."
+  },
+  "OgCards": {
+    "myWorldTitle": "Mi mundo",
+    "myWorldTagline": "Lleva a tu club a lo más alto del fútbol, temporada tras temporada",
+    "oddsTitle": "Últimas probabilidades",
+    "oddsTagline": "Quién subió y quién bajó tras cada jornada, en cada liga",
+    "quizTitle": "Quiz diario de fútbol",
+    "quizTagline": "Seis preguntas al día sobre campeones del pasado y las opciones de esta temporada",
+    "pastWinnersTagline": "Campeón, subcampeón y tercero de cada temporada"
   }
 }
