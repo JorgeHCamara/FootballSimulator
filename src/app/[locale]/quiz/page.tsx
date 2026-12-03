@@ -16,11 +16,12 @@ import { pageClock } from "../../../lib/sharedOutlook.ts";
  * - at the UTC day's end: quizDayClock shortens this render's lifetime to
  *   what's left of the day, so the new set is up within about a minute of
  *   midnight UTC (it was within the hour);
- * - else every six hours at most, the safety net every league page has.
+ * - else at the safety net every league page has (a day with the refresh job, #219:
+ *   a shorter cap only rebuilt, and rewrote, a page that said the same).
  * Its own literal is the longest it may go (Next only takes a literal here): what it
- * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
- * league's data and the outlook marker are kept that long, and a page follows the
- * shortest-lived entry it reads).
+ * reads sets the real clock, a day (src/lib/costChoices.ts: the league's data and the
+ * outlook marker are kept that long, and a page follows the shortest-lived entry it
+ * reads).
  */
 export const revalidate = 86400;
 /** Room for the day's two live outlooks on a cold server (they're shared with the club pages). */

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { LONG_SAFETY_NET_SECONDS, LONGER_SAFETY_NET, periodicRuns, SAFETY_NET_SECONDS, safetyNetSeconds, SLOWER_IDLE_TURN } from "./costChoices.ts";
 import { KEEP_WITHOUT_ROUTE_SECONDS, leagueDataKeepSeconds } from "./leagueData.ts";
 import { PERIODIC_RUNS, periodicTurn, RUN_MS } from "./leagueRefresh.ts";
-import { matchDayClock } from "./matchPreview.ts";
+import { matchDayClock, matchDayClockEntry } from "./matchPreview.ts";
 import { PUBLISHED_KEEP_SECONDS, publishedKeepSeconds } from "./publishedData.ts";
 
 /*
@@ -89,5 +89,15 @@ describe("match pages with choice A", () => {
     assert.equal(await matchDayClock("PL", kickoff, at("2026-11-15T16:00:00Z"), LONG_SAFETY_NET_SECONDS), true, "under way");
     assert.equal(await matchDayClock("PL", kickoff, at("2026-11-13T12:00:00Z"), LONG_SAFETY_NET_SECONDS), false, "two days ahead: its next rebuild is still before match day");
     assert.equal(await matchDayClock("PL", kickoff, at("2026-11-16T12:00:00Z"), LONG_SAFETY_NET_SECONDS), false, "long over");
+  });
+
+  it("#219: before match day the page's clock is exactly the time left until it starts (kick-off minus six hours); under way, six hours", () => {
+    const entry = (time: string) => matchDayClockEntry("PL", kickoff, at(time), LONG_SAFETY_NET_SECONDS);
+    assert.deepEqual(entry("2026-11-14T20:00:00Z"), { key: ["match-day-start", "PL", kickoff], seconds: 13 * 3600 }, "match day starts at 09:00");
+    assert.deepEqual(entry("2026-11-14T10:00:00Z"), { key: ["match-day-start", "PL", kickoff], seconds: 23 * 3600 });
+    assert.equal(entry("2026-11-15T08:59:30Z")?.seconds, 60, "never under a minute");
+    assert.deepEqual(entry("2026-11-15T10:00:00Z"), { key: ["match-day-clock", "PL"], seconds: SAFETY_NET_SECONDS }, "under way: six hours");
+    assert.equal(entry("2026-11-13T12:00:00Z"), undefined, "further off than the net: its own 24 hours end before match day");
+    assert.equal(matchDayClockEntry("PL", kickoff, at("2026-11-14T20:00:00Z"), SAFETY_NET_SECONDS), undefined, "off");
   });
 });
