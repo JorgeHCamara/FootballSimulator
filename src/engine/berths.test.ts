@@ -29,22 +29,61 @@ describe("Brasileirão berths: the Libertadores places after the cups (issue #19
     assert.deepEqual([r.lifted, r.held], [[], []]);
   });
 
-  it("Jorge's 2026 table: Palmeiras (2nd) won the Libertadores and is a Copa do Brasil finalist, Grêmio (18th, Z4) the other finalist", () => {
+  it("Jorge's 2026 table: Palmeiras (2nd) won the Libertadores and is a Copa do Brasil finalist, Grêmio (18th, Z4) the other finalist (#216)", () => {
     const r = zones([
       { teamId: PALMEIRAS, kind: "cup" },
       { teamId: GREMIO, kind: "cup" },
       { teamId: PALMEIRAS, kind: "continental" },
     ]);
-    // 1st–5th group stage, 6th and 7th qualifying, the six Sul-Americana places 8th–13th; Grêmio stays red.
-    assert.equal(r.line, "GGGGGQQSSSSSS---RRRR");
+    // Palmeiras' two berths open two places and Grêmio, who can't use its berth in the Z4, frees a third: 1st–6th group
+    // stage, 7th and 8th qualifying, the six Sul-Americana places 9th–14th. Grêmio stays red.
+    assert.equal(r.line, "GGGGGGQQSSSSSS--RRRR");
     assert.deepEqual(r.zones, [
-      { kind: "libertadores", from: 1, to: 5 },
-      { kind: "libertadoresQualifying", from: 6, to: 7 },
-      { kind: "sudamericana", from: 8, to: 13 },
+      { kind: "libertadores", from: 1, to: 6 },
+      { kind: "libertadoresQualifying", from: 7, to: 8 },
+      { kind: "sudamericana", from: 9, to: 14 },
       { kind: "relegation", from: 17, to: 20 },
     ]);
     assert.deepEqual(r.held, [GREMIO]);
     assert.deepEqual(r.lifted, []);
+    assert.equal(r.zoneOf.get(GREMIO), "relegation");
+  });
+
+  it("a finalist in the relegation zone frees its berth even with no other holder: the whole block moves down one (#216)", () => {
+    const r = zones([{ teamId: GREMIO, kind: "cup" }]);
+    assert.equal(r.line, "GGGGGQSSSSSS----RRRR");
+    assert.deepEqual(r.zones.slice(0, 3), [
+      { kind: "libertadores", from: 1, to: 5 },
+      { kind: "libertadoresQualifying", from: 6, to: 6 },
+      { kind: "sudamericana", from: 7, to: 12 },
+    ]);
+    assert.deepEqual(r.held, [GREMIO]);
+    // Both finalists in the Z4, and the champion's berth from a relegated club opens a qualifying place.
+    assert.equal(zones([{ teamId: 18, kind: "cup" }, { teamId: 19, kind: "cup" }]).line, "GGGGGGQSSSSSS---RRRR");
+    assert.equal(zones([{ teamId: 19, kind: "continental" }]).line, "GGGGQQSSSSSS----RRRR");
+  });
+
+  it("seven Libertadores places (a finalist and the champion above, the other finalist lifted from 10th): the Sul-Americana block keeps its six, 8th–14th with the blue row inside (#216)", () => {
+    const r = zones([
+      { teamId: PALMEIRAS, kind: "cup" },
+      { teamId: PALMEIRAS, kind: "continental" },
+      { teamId: 10, kind: "cup" },
+    ]);
+    assert.equal(r.line, "GGGGGQQSSGSSSS--RRRR");
+    assert.deepEqual(r.lifted, [10]);
+    assert.deepEqual(r.zones.slice(0, 3), [
+      { kind: "libertadores", from: 1, to: 5 },
+      { kind: "libertadoresQualifying", from: 6, to: 7 },
+      { kind: "sudamericana", from: 8, to: 14 },
+    ]);
+    // A relegated finalist on top of that moves the block down by one more (the other finalist now lifted from 11th): 1st–6th, 7th–8th, 9th–15th.
+    const z = zones([{ teamId: PALMEIRAS, kind: "cup" }, { teamId: PALMEIRAS, kind: "continental" }, { teamId: 11, kind: "cup" }, { teamId: GREMIO, kind: "cup" }]);
+    assert.equal(z.line, "GGGGGGQQSSGSSSS-RRRR");
+    assert.deepEqual(z.zones.slice(0, 3), [
+      { kind: "libertadores", from: 1, to: 6 },
+      { kind: "libertadoresQualifying", from: 7, to: 8 },
+      { kind: "sudamericana", from: 9, to: 15 },
+    ]);
   });
 
   it("Grêmio out of the relegation zone (14th): its own row blue, its berth not passed down too", () => {
@@ -89,10 +128,11 @@ describe("Brasileirão berths: the Libertadores places after the cups (issue #19
     assert.equal(zones([{ teamId: 8, kind: "cup" }]).line, "GGGGQSSGSSSS----RRRR");
   });
 
-  it("a club in the relegation zone stays red and holds its berth, whatever it holds", () => {
+  it("a club in the relegation zone stays red whatever it holds, and its berths free places (#216)", () => {
     const r = zones([{ teamId: 19, kind: "cup" }, { teamId: 19, kind: "continental" }]);
-    assert.equal(r.line, BASE);
+    assert.equal(r.line, "GGGGGQQSSSSSS---RRRR");
     assert.deepEqual(r.held, [19]);
+    assert.equal(r.zoneOf.get(19), "relegation");
   });
 
   it("a holder lifted into the group stage by the berths above it counts as being there by the table", () => {
@@ -115,7 +155,7 @@ describe("Monte Carlo with berths: each run's places counted per run (issue #195
     const berths = [{ teamId: PALMEIRAS, kind: "cup" as const }, { teamId: GREMIO, kind: "cup" as const }, { teamId: PALMEIRAS, kind: "continental" as const }];
     const result = runMonteCarlo({ ...input, berths: { berths, zones: BSA.zones, rules: LIBERTADORES_RULES } });
     const line = order.map((id) => (["libertadores", "libertadoresQualifying", "sudamericana", "relegation"] as const).map((k) => zoneChance(result, id, k)).findIndex((c) => c === 1)).map((k) => "GQSR"[k] ?? "-").join("");
-    assert.equal(line, "GGGGGQQSSSSSS---RRRR");
+    assert.equal(line, "GGGGGGQQSSSSSS--RRRR");
     assert.equal(runMonteCarlo(input).zoneCounts, undefined);
   });
 });

@@ -33,7 +33,7 @@ export interface BerthConfig {
   reallocationTable: "league" | "annual" | "reclassification" | "cumulative";
   /** The domestic cup on FootSimu whose winner or finalists qualify, and since when (none: not on the site). */
   cup?: { code: string; qualifying: readonly CupQualifying[] };
-  /** A holder in the relegation zone stays there and holds its berth (the Brasileirão's rule; not assumed elsewhere). */
+  /** A holder in the relegation zone stays there (red) and its berths free places for the clubs below (the Brasileirão's rule, #216; not assumed elsewhere). */
   freezeRelegated: boolean;
   /** Berths by season (the year the league's season is named after), used when nothing is found in the data. */
   override?: Readonly<Record<number, BerthOverride>>;
@@ -44,7 +44,7 @@ export interface BerthConfig {
 export const BERTHS: Partial<Record<CompetitionCode, BerthConfig>> = {
   // Brazil (CBF, as of 2026): the Série A table's places grow (G-6 becomes G-7, G-8). From 2026 both Copa do Brasil
   // finalists qualify for the next Libertadores; before, the winner only. A club in the Z4 keeps its red row and its
-  // berth isn't passed down while it's there. The Copa Sudamericana champion's berth isn't applied (not confirmed).
+  // berths free places all the same (#216). The Copa Sudamericana champion's berth isn't applied (not confirmed).
   BSA: {
     enabled: true,
     reallocationTable: "league",

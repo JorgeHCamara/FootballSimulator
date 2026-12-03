@@ -243,7 +243,7 @@
     "tournament": "Tournament",
     "annualQualifiedNote": "Already in the Copa Libertadores as tournament champion: {champions}. Their places in this table pass down to the next clubs.",
     "berthNote": "Already in the next {competition}: {clubs}. Their places in the table pass down to the next clubs.",
-    "berthHeld": "In the relegation zone: {clubs}. That {competition} place isn't passed down while they stay there.",
+    "berthHeld": "In the relegation zone: {clubs}. Their {competition} place still passes down to the next clubs, but they stay in the relegation zone.",
     "berthClub": "{club} ({reasons})",
     "berthCupWinner": "{cup} winners",
     "berthCupFinalist": "{cup} finalists",
