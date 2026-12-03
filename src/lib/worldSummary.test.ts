@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { createWorld, CUP_POOL_ID_BASE, NATIONAL_LEAGUE_ID_BASE, playSeason, seasonMoves, type StartPack, type World } from "./myWorld.ts";
+import { createWorld, CUP_POOL_ID_BASE, NATIONAL_LEAGUE_ID_BASE, playSeason, seasonMoves, startNextSeason, type StartPack, type World } from "./myWorld.ts";
 import { worldStartPack } from "./myWorldStart.ts";
-import { decodeWorldResult, encodeWorldResult } from "./worldCard.ts";
+import { decodeWorldResult, encodeWorldResult, SAMPLE_ID_STEP } from "./worldCard.ts";
 import { resolveWorldResult } from "./worldCardClub.ts";
 import { isListed, summarizeSeason } from "./worldSummary.ts";
 
@@ -81,5 +81,50 @@ describe("the season as the country card's link (#214)", () => {
     const cupSide = { ...after, clubs: { ...after.clubs, [after.userClub]: { ...after.clubs[after.userClub]!, realId: undefined } } };
     assert.equal(summarizeSeason(cupSide, record), undefined);
     assert.equal(summarizeSeason(after, { ...record, cups: undefined }), undefined);
+  });
+
+  it("sample data, three seasons: clubs numbered within each league never get confused or repeated (the card names the club the app shows)", async () => {
+    // A club that moves division keeps its sample number, which another club of the new division has too.
+    let w = createWorld(pack, { league: "EL2", club: pack.leagues[3]!.teams[4]!.id }, 7, new Date("2026-11-06T12:00:00Z"));
+    const seen = new Set<string>();
+    for (let season = 0; season < 3; season++) {
+      const done = playSeason(w);
+      const record = done.history.at(-1)!;
+      const summary = summarizeSeason(done, record)!;
+      assert.ok(summary, `season ${season + 1}`);
+      const code = encodeWorldResult(summary);
+      assert.deepEqual(decodeWorldResult(code), summary, "a summary never holds an id twice");
+      const resolved = (await resolveWorldResult(code))!;
+      assert.ok(resolved, `season ${season + 1}: every id resolves`);
+      assert.equal(resolved.club.name, done.clubs[done.userClub]!.name, `season ${season + 1}: the visitor's club`);
+      assert.equal(resolved.club.shortName, done.clubs[done.userClub]!.shortName);
+      // Every club named is the one the app shows.
+      const moves = seasonMoves(done, record);
+      const listed = (ids: number[]) => ids.filter((id) => isListed(done.clubs[id])).map((id) => done.clubs[id]!.name);
+      moves.forEach((m, i) => {
+        assert.deepEqual(resolved.upClubs[i]!.map((c) => c.name), listed(m.up).slice(0, resolved.upClubs[i]!.length), `${m.upper} up`);
+        assert.deepEqual(resolved.downClubs[i]!.map((c) => c.name), listed(m.down).slice(0, resolved.downClubs[i]!.length), `${m.upper} down`);
+        // The visitor's club is marked wherever it moves.
+        const moved = [...m.up, ...m.down].includes(done.userClub);
+        assert.equal([...resolved.upClubs[i]!, ...resolved.downClubs[i]!].some((c) => c.mine), moved, `${m.upper}: the visitor's club marked when it moves`);
+      });
+      record.divisions.forEach((d, i) => {
+        const winner = done.clubs[d.rows[0]![0]]!;
+        assert.equal(resolved.championClubs[i]?.name, isListed(winner) ? winner.name : undefined, `${d.code} champion`);
+      });
+      seen.add(code);
+      w = startNextSeason(done);
+    }
+    assert.equal(seen.size, 3, "a card per season");
+  });
+
+  it("two clubs of one country sharing a number get different ids: the nth in the world's order is `number + n × SAMPLE_ID_STEP`", () => {
+    const record = after.history[0]!;
+    const numbers = new Map<number, number[]>();
+    for (const club of Object.values(after.clubs)) if (isListed(club) && club.country === "ENG") numbers.set(club.realId, [...(numbers.get(club.realId) ?? []), club.id]);
+    const [number, ids] = [...numbers].find(([, list]) => list.length > 1 && list.every((id) => record.divisions.some((d) => d.rows.some((r) => r[0] === id))))!;
+    assert.ok(ids.length > 1, "the sample leagues number their clubs from 1 each");
+    const sorted = [...ids].sort((a, b) => a - b);
+    sorted.forEach((id, n) => assert.equal(summarizeSeason({ ...after, userClub: id }, record)!.clubId, number + n * SAMPLE_ID_STEP));
   });
 });

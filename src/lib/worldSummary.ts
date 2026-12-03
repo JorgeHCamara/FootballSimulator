@@ -1,5 +1,5 @@
-import { CUP_POOL_ID_BASE, NATIONAL_LEAGUE_ID_BASE, seasonMoves, type SeasonRecord, type World, type WorldClub } from "./myWorld.ts";
-import type { WorldChampion, WorldMoves, WorldSummary } from "./worldCard.ts";
+import { clubCountry, CUP_POOL_ID_BASE, NATIONAL_LEAGUE_ID_BASE, seasonMoves, type SeasonRecord, type World, type WorldClub } from "./myWorld.ts";
+import { SAMPLE_ID_STEP, type WorldChampion, type WorldMoves, type WorldSummary } from "./worldCard.ts";
 import { COUNTRY_CUPS, COUNTRY_LEAGUES, divisionCountry } from "./worldCountries.ts";
 
 /*
@@ -23,9 +23,17 @@ export function summarizeSeason(world: World, record: SeasonRecord): WorldSummar
   const user = world.clubs[world.userClub];
   if (!mine || !isListed(user)) return undefined;
   const country = divisionCountry(mine.code);
+  // The club's id in the link: its realId, which the real list never repeats; with the sample data (numbered within each
+  // league) the nth of the clubs sharing a number, in the world's order, is `number + n × SAMPLE_ID_STEP`.
+  const sharing = new Map<number, number[]>();
+  for (const club of Object.values(world.clubs)) {
+    if (isListed(club) && clubCountry(club) === country) sharing.set(club.realId, [...(sharing.get(club.realId) ?? []), club.id]);
+  }
   const idOf = (id: number) => {
     const club = world.clubs[id];
-    return isListed(club) ? club.realId : 0;
+    if (!isListed(club)) return 0;
+    const same = (sharing.get(club.realId) ?? []).sort((a, b) => a - b);
+    return club.realId + Math.max(0, same.indexOf(id)) * SAMPLE_ID_STEP;
   };
   const champions: WorldChampion[] = [];
   for (const code of COUNTRY_LEAGUES[country]) {
@@ -46,7 +54,7 @@ export function summarizeSeason(world: World, record: SeasonRecord): WorldSummar
     cups.push({ code, clubId: idOf(cup.final[0]) });
   }
   const split = (ids: number[]) => {
-    const named = ids.filter((id) => isListed(world.clubs[id])).map((id) => idOf(id));
+    const named = ids.filter((id) => isListed(world.clubs[id])).map(idOf);
     const shown = named.slice(0, NAMED_MAX);
     return { ids: shown, more: Math.min(MORE_MAX, ids.length - shown.length) };
   };
@@ -59,5 +67,5 @@ export function summarizeSeason(world: World, record: SeasonRecord): WorldSummar
     const down = split(m.down);
     moves.push({ upper, up: up.ids, upMore: up.more, down: down.ids, downMore: down.more });
   }
-  return { country, year: record.year, clubId: user.realId, code: mine.code, position: mine.rows.findIndex((r) => r[0] === world.userClub) + 1, champions, cups, moves };
+  return { country, year: record.year, clubId: idOf(world.userClub), code: mine.code, position: mine.rows.findIndex((r) => r[0] === world.userClub) + 1, champions, cups, moves };
 }

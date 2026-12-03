@@ -80,7 +80,7 @@ const MUTED = "#bbf7d0";
 const nowrap = { whiteSpace: "nowrap", overflow: "hidden" } as const;
 
 /** A club's initials in a circle (its crest isn't drawn: a crest is a remote image, fetched at every render). */
-function Initials({ tla, size, strong = false }: { tla: string; size: number; strong?: boolean }) {
+function Initials({ tla, size, strong = false, bright = false }: { tla: string; size: number; strong?: boolean; bright?: boolean }) {
   const text = tla.slice(0, 3).toUpperCase();
   return (
     <div
@@ -92,8 +92,8 @@ function Initials({ tla, size, strong = false }: { tla: string; size: number; st
         height: size,
         borderRadius: size,
         flexShrink: 0,
-        background: strong ? "#ffffff" : "rgba(255,255,255,0.18)",
-        color: strong ? "#14532d" : "#ffffff",
+        background: strong || bright ? "#ffffff" : "rgba(255,255,255,0.18)",
+        color: strong || bright ? "#14532d" : "#ffffff",
         fontSize: strong ? 22 : 9,
         fontWeight: 800,
         letterSpacing: "-0.02em",
@@ -114,8 +114,9 @@ function ClubRow({ item, width }: { item: ListItem; width: number }) {
   }
   return (
     <div style={{ display: "flex", alignItems: "center", height: CLUB_ROW_H, width, gap: 7, ...nowrap }}>
-      <Initials tla={item.initials} size={INITIALS} />
-      <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em", color: "#ffffff", ...nowrap }}>{item.text}</span>
+      {/* The visitor's own club: a white circle and a bolder name. */}
+      <Initials tla={item.initials} size={INITIALS} bright={item.mine} />
+      <span style={{ fontSize: 18, fontWeight: item.mine ? 800 : 600, letterSpacing: "-0.02em", color: "#ffffff", ...nowrap }}>{item.text}</span>
     </div>
   );
 }
@@ -289,7 +290,7 @@ export function worldCardTree(r: ResolvedSummary, lang: SiteLocale, t: Translate
       </div>
       <div style={{ display: "flex", gap: COL_GAP, marginTop: layoutConstants.MOVES_MARGIN, height: plan.moves.height }}>
         {plan.moves.blocks.map((block, i) => (
-          <MoveBlock key={r.moves[i]!.upper} block={block} width={plan.moves.columnWidth} height={plan.moves.blockHeight} />
+          <MoveBlock key={r.moves[i]!.upper} block={block} width={plan.moves.widths[i]!} height={plan.moves.blockHeight} />
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", height: FOOTER_H, fontSize: 18, fontWeight: 600, color: MUTED }}>footsimu.com</div>

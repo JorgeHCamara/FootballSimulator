@@ -53,6 +53,13 @@ export interface WorldSummary {
   moves: WorldMoves[];
 }
 
+/**
+ * With the sample data a club's number is only unique within its league (the same number is a club in each division),
+ * so a summary names the nth of the clubs sharing a number (in the world's order) as `number + n × SAMPLE_ID_STEP`
+ * (src/lib/worldSummary.ts); the card finds it back (src/lib/worldCardClub.ts). The real list has no repeated id: n is 0.
+ */
+export const SAMPLE_ID_STEP = 1_000_000;
+
 /** The most a summary holds (every block at its most, with six-digit ids, as base64url: about 1,100 characters). */
 const CODE_MAX = 1500;
 /** 3: the country's season summary (2, the visitor's club alone, and 1, its name, are 404s now). */

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { createTranslator } from "next-intl";
 import type { SiteLocale } from "../config/leagues.ts";
 import { WORLD_CLUBS } from "../data/worldClubs.ts";
-import { decodeWorldResult, encodeWorldResult, resultHeadline, resultPosition, resultSeason, worldCardPath, type WorldSummary } from "./worldCard.ts";
+import { decodeWorldResult, encodeWorldResult, resultHeadline, resultPosition, resultSeason, SAMPLE_ID_STEP, worldCardPath, type WorldSummary } from "./worldCard.ts";
 import { resolveWorldResult, worldClub } from "./worldCardClub.ts";
 import { LOWER_LEAGUE_CLUBS } from "./worldCountries.ts";
 
@@ -123,6 +123,25 @@ describe("My World country card: the link names real clubs by id (issues #180 an
     assert.deepEqual(resolved?.cupClubs.map((c) => c?.shortName), ["Wolves", undefined], "a new club (id 0) has no names: the card says so");
     assert.deepEqual(resolved?.upClubs.map((l) => l.map((c) => c.shortName)), [["Leeds", "Sunderland"], ["Bolton"], ["Wrexham"], []]);
     assert.deepEqual(resolved?.downClubs.map((l) => l.map((c) => c.shortName)), [["Wolves"], ["Hull", "Sunderland"], ["Bolton"], ["Wrexham"]]);
+  });
+
+  it("with the sample data a number shared by a club in each division names the nth of them, so the card shows the club the app shows", () => {
+    const before = process.env.FOOTSIMU_SAMPLE_DATA;
+    process.env.FOOTSIMU_SAMPLE_DATA = "1";
+    try {
+      const names = [0, 1, 2, 3].map((n) => worldClub("ENG", 7 + n * SAMPLE_ID_STEP)?.name);
+      assert.ok(names.every((name) => name), "every division has a club 7");
+      assert.equal(new Set(names).size, 4, "four different clubs");
+      // 22 is only a club of the Championship, League One and League Two (the Premier League has 20).
+      assert.equal(new Set([0, 1, 2].map((n) => worldClub("ENG", 22 + n * SAMPLE_ID_STEP)?.name)).size, 3);
+      assert.equal(worldClub("ENG", 22 + 3 * SAMPLE_ID_STEP), undefined);
+      assert.equal(worldClub("ENG", 99_999_998), undefined);
+    } finally {
+      if (before === undefined) delete process.env.FOOTSIMU_SAMPLE_DATA;
+      else process.env.FOOTSIMU_SAMPLE_DATA = before;
+    }
+    // The real list has no such ids.
+    assert.equal(worldClub("ENG", HULL + SAMPLE_ID_STEP), undefined);
   });
 
   it("anything that isn't a summary is undefined (a 404, nothing drawn, no year-long cache)", async () => {

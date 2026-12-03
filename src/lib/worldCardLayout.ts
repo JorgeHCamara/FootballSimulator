@@ -63,10 +63,12 @@ export interface ClubInfo {
   name: string;
   shortName: string;
   tla: string;
+  /** The visitor's own club: always named in a list, and drawn stronger. */
+  mine?: boolean;
 }
 
 /** A club of a list (the short name, as the in-app review lists it) or the "+N" that stands for the rest. */
-export type ListItem = { kind: "club"; text: string; initials: string } | { kind: "more"; text: string };
+export type ListItem = { kind: "club"; text: string; initials: string; mine: boolean } | { kind: "more"; text: string };
 
 export interface PlanGroup {
   direction: "up" | "down";
@@ -77,6 +79,8 @@ export interface PlanGroup {
   items: ListItem[];
   columns: 1 | 2;
   rows: number;
+  /** Clubs the list names by id that are not shown (they count in the "+N"). */
+  hidden: number;
 }
 
 export interface PlanBlock {
@@ -96,7 +100,8 @@ export interface ChampionItem {
 
 export interface Plan {
   champions: { columns: 2 | 3; rows: number; height: number; items: ChampionItem[]; cellWidth: number };
-  moves: { columns: number; columnWidth: number; height: number; blockHeight: number; blocks: PlanBlock[] };
+  /** One block's width each: equal, unless a block can't name its clubs at that width and another has room to spare. */
+  moves: { columns: number; widths: number[]; height: number; blockHeight: number; blocks: PlanBlock[] };
 }
 
 export interface MoveInput {
@@ -122,7 +127,8 @@ const rowsHeight = (rows: number, row: number, gap: number) => (rows > 0 ? rows 
 const rowsIn = (height: number, row: number, gap: number) => Math.max(0, Math.floor((height + gap) / (row + gap)));
 
 const CLUB_FONT = { weight: 600 as Weight, size: 18, spacing: -0.02 };
-const clubWidth = (text: string) => INITIALS + INITIALS_GAP + textWidth(text, CLUB_FONT.weight, CLUB_FONT.size, CLUB_FONT.spacing);
+/** A club's row: its circle, a gap and its name (the visitor's club in bold). */
+export const clubWidth = (c: Pick<ClubInfo, "shortName" | "mine">) => INITIALS + INITIALS_GAP + textWidth(c.shortName, c.mine ? 800 : CLUB_FONT.weight, CLUB_FONT.size, CLUB_FONT.spacing);
 const LABEL_SIZES = [11, 10, 9];
 const labelWidth = (text: string, size = 11) => 13 + 4 + textWidth(text.toUpperCase(), 800, size, 0.06);
 /** A group's label at the largest size that fits `max` px (the arrow and its gap included), cut at the smallest. */
@@ -140,16 +146,27 @@ function championsHeight(rows: number) {
   return CHAMP_MARGIN + CHAMP_PAD.top + CHAMP_LABEL_H + rowsHeight(rows, CHAMP_ROW_H, CHAMP_ROW_GAP) + CHAMP_PAD.bottom;
 }
 
-/** One group's items: every club while they fit in `rows` × `columns`, else the first ones and "+N" for the rest. */
+/**
+ * One group's items: every club while they fit in `capacity` places, else the first ones and "+N" for the rest.
+ * The visitor's own club is always named: when it would fall into the "+N", it takes the place of the last club shown.
+ */
 function fitItems(clubs: ClubInfo[], more: number, capacity: number): ListItem[] {
-  const named = clubs.map((c): ListItem => ({ kind: "club", text: c.shortName, initials: c.tla.slice(0, 3).toUpperCase() }));
-  const total = named.length + more;
+  const item = (c: ClubInfo): ListItem => ({ kind: "club", text: c.shortName, initials: c.tla.slice(0, 3).toUpperCase(), mine: c.mine === true });
+  const total = clubs.length + more;
   if (total === 0) return [];
-  if (named.length + (more > 0 ? 1 : 0) <= capacity) return more > 0 ? [...named, { kind: "more", text: `+${more}` }] : named;
+  if (clubs.length + (more > 0 ? 1 : 0) <= capacity) return more > 0 ? [...clubs.map(item), { kind: "more", text: `+${more}` }] : clubs.map(item);
+  const mine = clubs.find((c) => c.mine);
+  // No room for a chip beside the visitor's club: it alone (the count of the rest is dropped).
+  if (mine && capacity <= 1) return [item(mine)];
   // Not all fit: the chip takes the last place and stands for what's left.
-  const shown = Math.max(0, capacity - 1);
-  return [...named.slice(0, shown), { kind: "more", text: `+${named.length - shown + more}` }];
+  const slots = Math.max(0, capacity - 1);
+  let shown = clubs.slice(0, slots);
+  if (mine && !shown.includes(mine) && slots > 0) shown = [...shown.slice(0, slots - 1), mine];
+  return [...shown.map(item), { kind: "more", text: `+${total - shown.length}` }];
 }
+
+/** How many of the clubs named by id aren't shown (they count in "+N"). */
+const hiddenIn = (items: ListItem[], clubs: ClubInfo[]) => clubs.length - items.filter((it) => it.kind === "club").length;
 
 /** The items a group needs `rows` rows for, in `columns` columns. */
 const rowsFor = (count: number, columns: number) => Math.ceil(count / columns);
@@ -161,8 +178,7 @@ function planBlock(move: MoveInput, width: number, height: number): PlanBlock {
   const titleLines = titleSize ? [move.title] : move.titleLines;
   const titleH = titleLines.length * TITLE_LINE_H + TITLE_GAP;
   const innerH = height - COL_PAD.top - COL_PAD.bottom - titleH;
-  const names = [...move.up, ...move.down].map((c) => c.shortName);
-  const widest = Math.max(0, ...names.map(clubWidth));
+  const widest = Math.max(0, ...[...move.up, ...move.down].map(clubWidth));
   const subW = (innerW - 12) / 2;
   const split = widest <= subW && labelWidth(move.upLabel) <= subW && labelWidth(move.downLabel) <= subW;
   const heading = (group: "up" | "down", max: number) => {
@@ -174,12 +190,12 @@ function planBlock(move: MoveInput, width: number, height: number): PlanBlock {
     const capacity = rowsIn(innerH - GROUP_LABEL_H - 5, CLUB_ROW_H, CLUB_ROW_GAP);
     const make = (g: "up" | "down", clubs: ClubInfo[], more: number): PlanGroup => {
       const items = fitItems(clubs, more, capacity);
-      return { ...heading(g, subW), items, columns: 1, rows: items.length };
+      return { ...heading(g, subW), items, columns: 1, rows: items.length, hidden: hiddenIn(items, clubs) };
     };
     return { ...base, mode: "split", groups: [make("up", move.up, move.upMore), make("down", move.down, move.downMore)] };
   }
   // Stacked: one above the other, each in two columns when its names fit two, with the rows left shared out.
-  const columns = (clubs: ClubInfo[]): 1 | 2 => (clubs.length > 1 && Math.max(0, ...clubs.map((c) => clubWidth(c.shortName))) <= (innerW - 10) / 2 ? 2 : 1);
+  const columns = (clubs: ClubInfo[]): 1 | 2 => (clubs.length > 1 && Math.max(0, ...clubs.map(clubWidth)) <= (innerW - 10) / 2 ? 2 : 1);
   const cols = { up: columns(move.up), down: columns(move.down) };
   const totalRows = rowsIn(innerH - 2 * (GROUP_LABEL_H + 5) - GROUP_GAP, CLUB_ROW_H, CLUB_ROW_GAP);
   // Rows each group wants (the "+N" chip is an item too); the bigger shrinks first until both fit.
@@ -195,7 +211,7 @@ function planBlock(move: MoveInput, width: number, height: number): PlanBlock {
   }
   const make = (g: "up" | "down", clubs: ClubInfo[], more: number): PlanGroup => {
     const items = fitItems(clubs, more, rows[g] * cols[g]);
-    return { ...heading(g, innerW), items, columns: cols[g], rows: rowsFor(items.length, cols[g]) };
+    return { ...heading(g, innerW), items, columns: cols[g], rows: rowsFor(items.length, cols[g]), hidden: hiddenIn(items, clubs) };
   };
   return { ...base, mode: "stacked", groups: [make("up", move.up, move.upMore), make("down", move.down, move.downMore)] };
 }
@@ -218,14 +234,63 @@ function planChampions(input: PlanInput["champions"]): Plan["champions"] {
   return { columns, rows, height: championsHeight(rows), cellWidth: cell(columns), items: items(columns).map(({ label, name }) => ({ label, name })) };
 }
 
+/** Narrowest a block's column is drawn at, and widest (a share of the row) it is given to name its clubs. */
+const BLOCK_STEP = 4;
+const BLOCK_MAX_SHARE = 0.55;
+
+/** The narrowest width at which a block names every club it lists by id (`cap`, when none does). */
+function blockNeed(move: MoveInput, height: number, cap: number): number {
+  const lowest = Math.ceil(Math.max(0, ...[...move.up, ...move.down].map(clubWidth)) + 2 * COL_PAD.side);
+  for (let width = lowest; width < cap; width += BLOCK_STEP) {
+    const block = planBlock(move, width, height);
+    if (block.groups[0].hidden === 0 && block.groups[1].hidden === 0) return width;
+  }
+  return cap;
+}
+
+/**
+ * The blocks' widths. Equal columns, as long as each block names every club it lists; when one can't, the blocks that
+ * need less than an equal share give the rest to those that need more (England's League One · League Two, 4 up and 4
+ * down, beside the half-empty National League's).
+ */
+function blockWidths(moves: MoveInput[], height: number): number[] {
+  const n = moves.length;
+  const total = CONTENT_W - (n - 1) * COL_GAP;
+  const equal = total / n;
+  const full = (m: MoveInput) => {
+    const block = planBlock(m, equal, height);
+    return block.groups[0].hidden === 0 && block.groups[1].hidden === 0;
+  };
+  if (n < 2 || moves.every(full)) return moves.map(() => equal);
+  const cap = Math.round(total * BLOCK_MAX_SHARE);
+  const need = moves.map((m) => Math.min(blockNeed(m, height, cap), cap));
+  const donors = need.map((w, i) => (w < equal ? i : -1)).filter((i) => i >= 0);
+  const receivers = need.map((w, i) => (w > equal ? i : -1)).filter((i) => i >= 0);
+  if (donors.length === 0 || receivers.length === 0) return moves.map(() => equal);
+  const free = donors.reduce((sum, i) => sum + (equal - need[i]!), 0);
+  const deficit = receivers.reduce((sum, i) => sum + (need[i]! - equal), 0);
+  const widths = moves.map(() => equal);
+  if (deficit <= free) {
+    for (const i of receivers) widths[i] = need[i]!;
+    for (const i of donors) widths[i] = need[i]!;
+    // What's left goes back to the donors, evenly.
+    const left = total - widths.reduce((sum, w) => sum + w, 0);
+    for (const i of donors) widths[i]! += left / donors.length;
+  } else {
+    for (const i of donors) widths[i] = need[i]!;
+    for (const i of receivers) widths[i] = equal + (free * (need[i]! - equal)) / deficit;
+  }
+  return widths;
+}
+
 /** The whole card's layout from its texts. */
 export function planCard(input: PlanInput): Plan {
   const champions = planChampions(input.champions);
   const movesHeight = CONTENT_H - HEADER_H - BODY_GAP - PLAYER_H - champions.height - FOOTER_H - MOVES_MARGIN;
   const columns = Math.max(1, input.moves.length);
-  const columnWidth = (CONTENT_W - (columns - 1) * COL_GAP) / columns;
-  const blocks = input.moves.map((m) => planBlock(m, columnWidth, movesHeight));
-  return { champions, moves: { columns, columnWidth, height: movesHeight, blockHeight: movesHeight, blocks } };
+  const widths = input.moves.length ? blockWidths(input.moves, movesHeight) : [];
+  const blocks = input.moves.map((m, i) => planBlock(m, widths[i]!, movesHeight));
+  return { champions, moves: { columns, widths, height: movesHeight, blockHeight: movesHeight, blocks } };
 }
 
 export const layoutConstants = { CONTENT_W, CONTENT_H, MOVES_MARGIN, CHAMP_MARGIN, CHAMP_PAD, GROUP_GAP, INITIALS_GAP, TITLE_LINE_H, TITLE_GAP, CLUB_FONT, CHAMP_LABEL_H };
