@@ -3,7 +3,7 @@ import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode, LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { unstable_cache } from "next/cache.js";
 import { berthHolders, type BerthHolder, type BerthSources } from "./berthHolders.ts";
-import { cacheOnly, isNotCached } from "./cacheOnly.ts";
+import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 import { getCupDraw } from "./cupData.ts";
 import { perfLog, type PerfEntry } from "./perfLog.ts";
@@ -33,7 +33,7 @@ const buildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
  * berths come from until their next regeneration; a cache-only read there made the first locale to prerender, before
  * the cup's data was cached, ship without them while the others had them.
  */
-export const readFor = <T,>(build: boolean, read: () => Promise<T>): Promise<T> => (build ? read() : cacheOnly(read));
+export const readFor = <T,>(build: boolean, read: () => Promise<T>, fill = false): Promise<T> => (build || fill ? read() : cacheOnly(read));
 
 /** The Libertadores' data as the berths read it. */
 export const continentalSource = (lib: LeagueConfig, data: LeagueData): NonNullable<BerthSources["continental"]> => ({
@@ -46,9 +46,10 @@ export const continentalSource = (lib: LeagueConfig, data: LeagueData): NonNulla
 /**
  * What the cached data says (anything not cached, or failing, is left out: `complete` false). `preloaded`: a source the
  * caller has just read itself (the cup's or the Libertadores' own page, #210), which isn't in the data cache yet
- * within the same render.
+ * within the same render. `fill` (#216): a source that isn't cached is read, and so cached, instead of left out; only
+ * the one-time work that keeps the day-long copy asks for it (keptBerths), never a card or the refresh job.
  */
-async function sources(cupCode: string | undefined, preloaded: BerthSources = {}, build = buildPhase()): Promise<BerthSources & { complete: boolean }> {
+async function sources(cupCode: string | undefined, preloaded: BerthSources = {}, build = buildPhase(), fill = false): Promise<BerthSources & { complete: boolean }> {
   let complete = true;
   const quiet = (what: string) => (error: unknown) => {
     complete = false;
@@ -60,8 +61,8 @@ async function sources(cupCode: string | undefined, preloaded: BerthSources = {}
   const cup = cupCode ? CUPS.find((c) => c.code === cupCode) : undefined;
   const lib = getLeagueByCode("LIB");
   const [cupData, continental] = await Promise.all([
-    preloaded.cup ?? (cup ? readFor(build, () => getCupDraw(cup)).catch(quiet(cup.code)) : undefined),
-    preloaded.continental ?? (lib ? readFor(build, () => getLeagueData(lib)).then((data) => continentalSource(lib, data)).catch(quiet("LIB")) : undefined),
+    preloaded.cup ?? (cup ? readFor(build, () => getCupDraw(cup), fill).catch(quiet(cup.code)) : undefined),
+    preloaded.continental ?? (lib ? readFor(build, () => getLeagueData(lib), fill).then((data) => continentalSource(lib, data)).catch(quiet("LIB")) : undefined),
   ]);
   return {
     complete,
@@ -86,11 +87,11 @@ const seasonOf = (data: LeagueData) => data.seasonYear ?? Number.parseInt(data.s
  * The season's berth holders as the cached data says now (`complete` false when the cup's or the Libertadores'
  * data wasn't there to read). Undefined for a league whose places don't move with berths.
  */
-export async function currentBerths(league: LeagueConfig, data: LeagueData, preloaded: BerthSources = {}): Promise<{ holders: BerthHolder[]; complete: boolean } | undefined> {
+export async function currentBerths(league: LeagueConfig, data: LeagueData, preloaded: BerthSources = {}, fill = false): Promise<{ holders: BerthHolder[]; complete: boolean } | undefined> {
   const config = berthConfig(league.code);
   const year = seasonOf(data);
   if (!config || !Number.isFinite(year)) return undefined;
-  const { complete, ...found } = await sources(config.cup?.code, preloaded);
+  const { complete, ...found } = await sources(config.cup?.code, preloaded, buildPhase(), fill);
   return { holders: berthHolders(config, year, data.teams, found), complete };
 }
 
@@ -139,29 +140,41 @@ const peekInDataCache: PeekBerths = async (key, seconds, tag) => {
 const keptKey = (league: LeagueConfig, data: LeagueData) => ["berths-v2", league.code, String(seasonOf(data))];
 
 /**
- * The berths every page reads (#203, #206). Worked out from the cached cup and Libertadores data (cache-only, no
- * ESPN); a complete answer is kept a day (KEPT_BERTHS_SECONDS, or until the refresh job sees the holders change), and
- * every page in every language reads that same copy. An answer made while that data wasn't cached (`complete` false,
- * at a build's prerender for one) is never kept that long: it's kept PENDING_BERTHS_SECONDS under its own key, so the
- * pages that read it (their ISR follows the shortest entry they read) render again after ten minutes and try again,
- * until the data is there; then the complete copy takes over and they're kept a day again.
+ * The berths every page reads (#203, #206, #216). Worked out from the cup and Libertadores data and kept a day
+ * (KEPT_BERTHS_SECONDS, or until the refresh job sees the holders change); every page in every language reads that same
+ * copy. An answer made while that data couldn't be had (`complete` false) is never kept that long: it's kept
+ * PENDING_BERTHS_SECONDS under its own key, so the pages that read it (their ISR follows the shortest entry they read)
+ * render again after ten minutes and try again; then the complete copy takes over and they're kept a day again.
  *
- * A read that's incomplete again (#208: a regeneration whose cup read is cold, in one language's page) looks at the
- * complete copy first, without writing it, and returns it when there is one: the page then reads only the day-long
- * entry, agrees with the other languages' and isn't rendered again every ten minutes. The pending copy is only for
- * when no complete one has been kept yet.
+ * How the one complete copy comes about, in order (each region's data cache holds its own: a page's regeneration can't
+ * count on a render in another region, or of another language, having kept it):
+ * 1. The cached cup and Libertadores data (cache-only, no ESPN) say everything: kept a day (#206).
+ * 2. Not everything is cached, but a complete copy is already kept: it's returned, read only, nothing written (#208:
+ *    the page then reads only the day-long entry, agrees with the other languages' and isn't rendered again every ten
+ *    minutes).
+ * 3. Neither (#216: a regeneration in a region where nothing was cached, or only the Libertadores' data): the missing
+ *    competition is read now, once, which also caches it for its own pages, and the complete answer is kept a day for
+ *    every language. That's one cup draw (a few ESPN calls), and the Libertadores' season only when it's cold too, per
+ *    region per day at most: a regeneration, never a visit, and the page's ISR is untouched. Not inside a cache-only
+ *    read (a share card never calls ESPN: it gets steps 1 and 2 alone).
+ * 4. Still incomplete (the feed failing): the partial answer is kept ten minutes under the pending key, as before.
  */
 export async function keptBerths(
   league: LeagueConfig,
   data: LeagueData,
-  { current = currentBerths, keep = keepInDataCache, peek = peekInDataCache }: { current?: typeof currentBerths; keep?: KeepBerths; peek?: PeekBerths } = {},
+  { current = currentBerths, keep = keepInDataCache, peek = peekInDataCache, fill = !isCacheOnly() }: { current?: typeof currentBerths; keep?: KeepBerths; peek?: PeekBerths; fill?: boolean } = {},
 ): Promise<BerthHolder[]> {
-  const found = await current(league, data);
+  let found = await current(league, data);
   if (!found) return [];
   const tag = berthTag(league.code);
   if (found.complete) return keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, tag);
   const complete = await peek(keptKey(league, data), KEPT_BERTHS_SECONDS, tag);
   if (complete) return complete;
+  if (fill) {
+    const filled = await current(league, data, {}, true);
+    if (filled) found = filled;
+    if (found.complete) return keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, tag);
+  }
   return keep(["berths-pending", league.code, String(seasonOf(data))], PENDING_BERTHS_SECONDS, found.holders, tag);
 }
 

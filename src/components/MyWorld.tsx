@@ -6,7 +6,8 @@ import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
 import { ShareMenu } from "./ShareMenu.tsx";
-import { encodeWorldResult, resultHeadline, worldCardPath, type WorldResult } from "../lib/worldCard.ts";
+import { encodeWorldResult, resultHeadline, worldCardPath } from "../lib/worldCard.ts";
+import { summarizeSeason } from "../lib/worldSummary.ts";
 import {
   clubCountry,
   clubDivision,
@@ -754,22 +755,11 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
   const at = mine ? mine.rows.findIndex((r) => r[0] === world.userClub) : -1;
   const note = mine ? mine.rows[at]![8] : "";
   const country = mine ? divisionCountry(mine.code) : clubCountry(world.clubs[world.userClub]!);
-  // The club's season, as its result card has it (src/lib/worldCard.ts): the headline and the link to share.
-  // The card names the club by its id in the site's data (a real club: the one the visitor picked), never by name.
-  const realId = world.clubs[world.userClub]?.realId;
-  const result: (WorldResult & { club: string }) | undefined = mine
-    ? {
-        club: name(world.userClub),
-        clubId: realId ?? 0,
-        code: mine.code,
-        position: at + 1,
-        note,
-        year: record.year,
-        cups: (record.cups ?? []).filter((c) => c.final[0] === world.userClub).map((c) => c.code),
-      }
-    : undefined;
-  const headline = result ? resultHeadline(result, locale, t) : "";
-  const cardPath = result && realId !== undefined ? worldCardPath(locale, encodeWorldResult(result)) : undefined;
+  // The country's season as a card to share (src/lib/worldCard.ts): the club's place, the champions and who went up and down.
+  // The link holds clubs by their ids in the site's data (a real club: the one the visitor picked), never by name.
+  const summary = useMemo(() => summarizeSeason(world, record), [world, record]);
+  const headline = mine ? resultHeadline({ club: name(world.userClub), code: mine.code, position: at + 1, note }, locale, t) : "";
+  const cardPath = summary ? worldCardPath(locale, encodeWorldResult(summary)) : undefined;
   const good = note === "C" || note === "P" || note === "W";
   // The country whose champions and moves show: the visitor's club's, each season.
   const [shown, setShown] = useState<WorldCountry>(country);
@@ -812,7 +802,7 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
           <ShareMenu
             path={cardPath}
             imagePath={`${cardPath}/opengraph-image`}
-            title={t("card.shareTitle", { club: result!.club, season: worldSeasonLabel(world, record.year) })}
+            title={t("card.shareTitle", { club: name(world.userClub), season: worldSeasonLabel(world, record.year) })}
             text={headline}
             league="WORLD"
             variant="inline"

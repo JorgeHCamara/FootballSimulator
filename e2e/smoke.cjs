@@ -3479,9 +3479,13 @@ async function step(name, fn) {
       assert.equal(png.status(), 200);
       assert.equal(png.headers()["content-type"], "image/png");
       assert.match(png.headers()["cache-control"], /s-maxage=31536000/, "a card that can't change: kept a year");
+      // The country's season summary, 1200×630 (the PNG's header: signature, then IHDR's width and height).
+      const bytes = await png.body();
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
       const shared = await browser.newPage();
       await shared.goto(`${BASE_URL}${cardPage}`);
-      assert.equal((await shared.getByTestId("world-card-headline").innerText()).trim(), (await p.getByTestId("world-review-headline").innerText()).trim());
+      // The page says the club's place as the card does ("12th in League Two"); the review's own headline keeps the whole story.
+      assert.match((await shared.getByTestId("world-card-headline").innerText()).trim(), /^\d+(st|nd|rd|th) in League Two$/);
       assert.equal(await shared.locator('meta[name="robots"]').getAttribute("content"), "noindex, follow");
       assert.match(await shared.locator('meta[property="og:image"]').getAttribute("content"), /\/en\/my-world\/card\/[A-Za-z0-9_-]+\/opengraph-image/);
       assert.match(await shared.locator('meta[name="twitter:image"]').getAttribute("content"), /\/opengraph-image/);
@@ -3495,6 +3499,9 @@ async function step(name, fn) {
         minted([1, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
         minted([2, "Not A Real Club", "PL", 1, "C", 2031, ["FAC"]]),
         minted([2, 99999998, "PL", 1, "C", 2031, ["FAC"]]),
+        // The summary's own version with a club that isn't one (the visitor's), and a name where an id goes.
+        minted([3, "ENG", 2031, 99999998, "EL2", 3, [["PL", 1, 0], ["ELC", 2, 0], ["EL1", 3, 0], ["EL2", 4, 0]], [["FAC", 0], ["EFC", 0]], [["PL", [], 0, [], 0], ["ELC", [], 0, [], 0], ["EL1", [], 0, [], 0], ["EL2", [], 0, [], 0]]]),
+        minted([3, "ENG", 2031, "Not A Real Club", "EL2", 3, [["PL", 1, 0], ["ELC", 2, 0], ["EL1", 3, 0], ["EL2", 4, 0]], [["FAC", 0], ["EFC", 0]], [["PL", [], 0, [], 0], ["ELC", [], 0, [], 0], ["EL1", [], 0, [], 0], ["EL2", [], 0, [], 0]]]),
       ];
       for (const code of fakes) {
         for (const path of [`/en/my-world/card/${code}`, `/en/my-world/card/${code}/opengraph-image`, `/xx/my-world/card/${code}/opengraph-image`]) {

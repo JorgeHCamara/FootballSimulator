@@ -243,7 +243,7 @@
     "tournament": "Tournament",
     "annualQualifiedNote": "Already in the Copa Libertadores as tournament champion: {champions}. Their places in this table pass down to the next clubs.",
     "berthNote": "Already in the next {competition}: {clubs}. Their places in the table pass down to the next clubs.",
-    "berthHeld": "In the relegation zone: {clubs}. That {competition} place isn't passed down while they stay there.",
+    "berthHeld": "In the relegation zone: {clubs}. Their {competition} place still passes down to the next clubs, but they stay in the relegation zone.",
     "berthClub": "{club} ({reasons})",
     "berthCupWinner": "{cup} winners",
     "berthCupFinalist": "{cup} finalists",
@@ -1733,7 +1733,8 @@
       "eyebrow": "My World result",
       "metaTitle": "{club} in My World, {season}",
       "metaDescription": "How {club} did in {season}, a season played in My World on FootSimu. Pick a club and play your own seasons.",
-      "trophies": "Trophies",
+      "position": "{position} {in}",
+      "newClub": "A new club",
       "footer": "My World · {season}",
       "cta": "Play My World"
     },

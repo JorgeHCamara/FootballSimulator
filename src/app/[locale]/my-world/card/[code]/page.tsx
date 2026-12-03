@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Icon } from "../../../../../components/Icon.tsx";
 import { Link } from "../../../../../i18n/navigation.ts";
 import { alternates, OG_LOCALE, SITE_NAME } from "../../../../../lib/site.ts";
-import { resultHeadline, resultSeason, worldCardPath } from "../../../../../lib/worldCard.ts";
+import { resultPosition, resultSeason, worldCardPath } from "../../../../../lib/worldCard.ts";
 import { resolveWorldResult } from "../../../../../lib/worldCardClub.ts";
 
 type Params = Promise<{ locale: string; code: string }>;
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const result = await resolveWorldResult(code);
   if (!result || !langOf(locale)) return {};
   const t = await getTranslations({ locale, namespace: "World" });
-  const values = { club: result.club, season: resultSeason(result) };
+  const values = { club: result.club.name, season: resultSeason(result) };
   const title = t("card.metaTitle", values);
   const description = t("card.metaDescription", values);
   return {
@@ -47,12 +47,12 @@ export default async function WorldCardPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto max-w-3xl space-y-5" data-testid="world-card-page">
       <span className="inline-flex rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100">{t("card.eyebrow")}</span>
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t("card.metaTitle", { club: result.club, season })}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t("card.metaTitle", { club: result.club.name, season })}</h1>
       <p className="text-base font-semibold" data-testid="world-card-headline">
-        {resultHeadline(result, lang, t)}
+        {resultPosition(result, lang, t)}
       </p>
       {/* eslint-disable-next-line @next/next/no-img-element -- the card itself, as shared (a PNG drawn once, kept by the CDN). */}
-      <img src={`${path}/opengraph-image`} width={1200} height={630} alt={t("card.metaTitle", { club: result.club, season })} className="h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800" />
+      <img src={`${path}/opengraph-image`} width={1200} height={630} alt={t("card.metaTitle", { club: result.club.name, season })} className="h-auto w-full rounded-xl border border-zinc-200 dark:border-zinc-800" />
       <Link href="/my-world" className="inline-flex h-11 items-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700" data-testid="world-card-cta">
         <Icon name="trophy" size={18} />
         {t("card.cta")}
