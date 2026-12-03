@@ -12,8 +12,13 @@ import { latestReportPath } from "../../../lib/oddsReports.ts";
 import { dateLocale, reportText } from "../../../lib/oddsText.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
 
-/** Every league's latest report: it changes when a new round's snapshot is deployed, and with the leagues' data (as their pages). */
-export const revalidate = 21600;
+/**
+ * Every league's latest report: it changes when a new round's snapshot is deployed (the snapshots' published tag) and
+ * with the leagues' data (their data tags), both of which the refresh job expires; a day at most otherwise (#219: the
+ * entries it reads are kept the safety net, 24 hours with choice A, and a page follows the shortest one, so this literal
+ * was six hours of rebuilds, and writes, for pages that said the same).
+ */
+export const revalidate = 86400;
 
 type Params = Promise<{ locale: string }>;
 

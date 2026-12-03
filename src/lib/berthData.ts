@@ -1,3 +1,4 @@
+import "./asyncLocalStorageShim.ts";
 import { berthConfig } from "../config/berths.ts";
 import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode, LEAGUES, type LeagueConfig } from "../config/leagues.ts";
@@ -7,6 +8,7 @@ import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 import { getCupDraw } from "./cupData.ts";
 import { perfLog, type PerfEntry } from "./perfLog.ts";
+import { untracked } from "./untrackedRead.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 
@@ -32,8 +34,15 @@ const buildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
  * but free at the build (#210). The build already downloads every league's and cup's data, and it's where the pages'
  * berths come from until their next regeneration; a cache-only read there made the first locale to prerender, before
  * the cup's data was cached, ship without them while the others had them.
+ *
+ * Untracked (#219): the cup's draw is kept an hour (cupData.ts: its own page follows it) and the Libertadores' league
+ * data carries the Libertadores' tag. A page is given the shortest `revalidate` and every tag of the entries it reads
+ * (src/lib/untrackedRead.ts), so reading them here cut every Brasileirão page (league, club, chances, matches) to an
+ * hour (it was STALE at 4,341 s with a 24 h export) and rebuilt it whenever either competition's tag expired, berths
+ * unchanged. What the pages follow instead is the kept berths (berthTag, a day): the refresh job works them out again
+ * from the cached cups and expires that tag only when the holders change.
  */
-export const readFor = <T,>(build: boolean, read: () => Promise<T>, fill = false): Promise<T> => (build || fill ? read() : cacheOnly(read));
+export const readFor = <T,>(build: boolean, read: () => Promise<T>, fill = false): Promise<T> => untracked(() => (build || fill ? read() : cacheOnly(read)));
 
 /** The Libertadores' data as the berths read it. */
 export const continentalSource = (lib: LeagueConfig, data: LeagueData): NonNullable<BerthSources["continental"]> => ({
@@ -221,18 +230,22 @@ export async function warmBerths(
     keep = keepInDataCache,
   }: { leagueData?: (league: LeagueConfig) => Promise<LeagueData | undefined>; current?: typeof currentBerths; keep?: KeepBerths } = {},
 ): Promise<string[]> {
-  const warmed: string[] = [];
-  for (const league of LEAGUES) {
-    const config = berthConfig(league.code);
-    if (!config || (kind === "cup" ? config.cup?.code !== code : code !== "LIB")) continue;
-    const data = await leagueData(league);
-    if (!data) continue;
-    const found = await current(league, data, preloaded);
-    if (!found?.complete) continue;
-    await keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, berthTag(league.code));
-    warmed.push(league.code);
-  }
-  return warmed;
+  // Untracked (#219): the competition's own page isn't tagged with the Brasileirão's data or berths, so it isn't
+  // rebuilt (and rewritten) whenever the Brasileirão's results change.
+  return untracked(async () => {
+    const warmed: string[] = [];
+    for (const league of LEAGUES) {
+      const config = berthConfig(league.code);
+      if (!config || (kind === "cup" ? config.cup?.code !== code : code !== "LIB")) continue;
+      const data = await leagueData(league);
+      if (!data) continue;
+      const found = await current(league, data, preloaded);
+      if (!found?.complete) continue;
+      await keep(keptKey(league, data), KEPT_BERTHS_SECONDS, found.holders, berthTag(league.code));
+      warmed.push(league.code);
+    }
+    return warmed;
+  });
 }
 
 /** The competitions a league's berths come from, by name, for the note under its table ("Copa do Brasil"). */

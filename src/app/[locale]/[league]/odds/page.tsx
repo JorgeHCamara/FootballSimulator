@@ -8,8 +8,12 @@ import { reportMetadata } from "../../../../lib/oddsText.ts";
 import { loadReport } from "../../../../lib/oddsPage.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../../lib/site.ts";
 
-/** The latest round's report; it changes when a new round's snapshot is deployed, the results in its sentences with the league's data (as the league page). */
-export const revalidate = 21600;
+/**
+ * The latest round's report; it changes when a new round's snapshot is deployed (the snapshots' published tag), the
+ * results in its sentences with the league's data (as the league page): both tags are expired by the refresh job, so
+ * a day at most otherwise (#219, as the league page: the entries it reads are kept the safety net).
+ */
+export const revalidate = 86400;
 
 type Params = Promise<{ locale: string; league: string }>;
 
