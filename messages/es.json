@@ -245,7 +245,7 @@
     "tournament": "Torneo",
     "annualQualifiedNote": "Ya clasificado a la Copa Libertadores como campeón de torneo: {champions}. Sus cupos en esta tabla pasan a los clubes siguientes.",
     "berthNote": "Ya en la próxima {competition}: {clubs}. Sus cupos en la tabla pasan a los clubes siguientes.",
-    "berthHeld": "En la zona de descenso: {clubs}. Ese cupo en la {competition} no pasa a otro club mientras siga ahí.",
+    "berthHeld": "En la zona de descenso: {clubs}. Su cupo en la {competition} sigue pasando a los clubes siguientes, pero ellos siguen en la zona de descenso.",
     "berthClub": "{club} ({reasons})",
     "berthCupWinner": "campeón de la {cup}",
     "berthCupFinalist": "finalista de la {cup}",

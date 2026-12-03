@@ -9,8 +9,11 @@ import type { TeamId } from "./types.ts";
  *
  * The rules (CBF / CONMEBOL as of 2026, confirmed by Jorge on issue #195):
  * - The table's places run, from the top: group stage (G), qualifying (Q), Sul-Americana (S), each a block of places.
- *   The Sul-Americana block always starts right after the last Libertadores place and keeps its size.
- * - A berth holder in the relegation zone stays there (red) and its berth is held: nothing passes down (`freezeRelegated`).
+ *   The Sul-Americana block always starts right after the last Libertadores place and keeps its size: every berth
+ *   freed by a club that qualified another way, wherever that club sits, cascades down through the three blocks.
+ * - A berth holder in the relegation zone stays there (red) but frees its berths all the same (`freezeRelegated`, #216):
+ *   it can't use them for itself, so each one opens a place exactly like the berth of a holder in the group stage
+ *   (a cup finalist in the Z4 pushes the block down by one). Its row stays red and out of the legend's ranges.
  * - A holder already in a group-stage place by the table keeps that place, and each of its berths opens one more place:
  *   a cup berth upgrades the next place (the group stage grows by one, the rest shift down), the continental champion's
  *   opens a place behind the last qualifying one (the qualifying block grows by one).
@@ -35,7 +38,7 @@ export interface BerthRules {
   group: ZoneKind;
   qualifying: ZoneKind;
   second: ZoneKind;
-  /** A holder in the relegation zone stays there and holds its berth (the Brasileirão's rule). */
+  /** A holder in the relegation zone stays there (red) and its berths free places for the clubs below (the Brasileirão's rule). */
   freezeRelegated: boolean;
 }
 
@@ -49,7 +52,7 @@ export interface Reallocation {
   zones: Zone[];
   /** Holders in the group stage by a berth, not by their place: their row is blue whatever it says. */
   lifted: TeamId[];
-  /** Holders in the relegation zone, their berths held. */
+  /** Holders in the relegation zone: they stay red, their berths free places for the table. */
   held: TeamId[];
 }
 
@@ -77,17 +80,19 @@ export function reallocateZones(order: readonly TeamId[], zones: readonly Zone[]
     const kinds = byClub.get(id);
     const place = i + 1;
     const own = atPlace(place);
-    if (kinds && rules.freezeRelegated && own === "relegation") {
-      held.push(id);
-      ranked.set(id, ++rank);
-      continue;
-    }
     if (!kinds) {
       ranked.set(id, ++rank);
       continue;
     }
     // Sorted: a cup berth is used first, so the continental champion's is the one that opens a qualifying place.
     const sorted = [...kinds].sort((a, b) => (a === b ? 0 : a === "cup" ? -1 : 1));
+    if (rules.freezeRelegated && own === "relegation") {
+      // Stays in the relegation zone, can't use a berth: every one of them opens a place for the table (#216).
+      held.push(id);
+      ranked.set(id, ++rank);
+      for (const k of sorted) k === "cup" ? group++ : qualifying++;
+      continue;
+    }
     if (rank + 1 <= group) {
       // In the group stage by the table: every berth opens a place.
       ranked.set(id, ++rank);
