@@ -5,20 +5,26 @@ import { CONTINENTAL } from "./leagueFacts.ts";
 import { HISTORY } from "./history.ts";
 import { getLeagueData } from "./leagueData.ts";
 import { dailyQuiz, liveLeaguesFor, type LiveCandidate, type QuizQuestion } from "./quiz.ts";
+import { safetyNetSeconds } from "./costChoices.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 
 /** The quiz's day: the UTC date ("2026-11-06"), so the set changes at the same moment everywhere. */
 export const quizDate = (now = new Date()) => now.toISOString().slice(0, 10);
 
-/** The quiz page's own clock at most (seconds): its `revalidate`. */
+/** The quiz page's own clock at most (seconds) without the refresh job: six hours (with it, safetyNetSeconds: 24 with choice A, #219). */
 export const QUIZ_KEEP_SECONDS = 21600;
 /** After midnight UTC, how long the page may still be yesterday's (seconds), before the visit that rebuilds it. */
 export const QUIZ_ROLLOVER_SECONDS = 60;
 
-/** How long a quiz page built at `now` may be kept (seconds): until just after the UTC day ends, six hours at most. */
-export function quizKeepSeconds(now = new Date()): number {
+/**
+ * How long a quiz page built at `now` may be kept (seconds): until just after the UTC day ends, and no longer than the
+ * safety net under the refresh job (`net`: six hours, 24 with choice A and the job on). The live leagues' own tags
+ * rebuild it sooner when their results change, so a six-hour cap on top of them (#219) only rebuilt, and rewrote, a
+ * page that said the same until midnight UTC, four times a day in each language.
+ */
+export function quizKeepSeconds(now = new Date(), net = safetyNetSeconds()): number {
   const left = Math.ceil((86_400_000 - (now.getTime() % 86_400_000)) / 1000);
-  return Math.min(QUIZ_KEEP_SECONDS, left + QUIZ_ROLLOVER_SECONDS);
+  return Math.min(net, left + QUIZ_ROLLOVER_SECONDS);
 }
 
 /**

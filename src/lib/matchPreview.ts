@@ -76,8 +76,15 @@ const EARLIEST_FULL_TIME = 100 * 60_000;
 /** Can the game be over by now? Before that, its final score isn't looked for. */
 export const canBeOver = (kickoff: string, now = Date.now()) => now >= Date.parse(kickoff) + EARLIEST_FULL_TIME;
 
-/** How long a game's final score is kept before it's read again (seconds): the page's own six hours. */
+/** How long a game's final score is kept before it's read again (seconds) without the refresh job: the page's own six hours. */
 export const SETTLED_KEEP_SECONDS = 21600;
+
+/**
+ * …and with the job on (#219): the safety net, 24 hours with choice A. A final score is final, and the entry is tagged
+ * with the league's data, so the job expires it with the page the moment the result reaches the league's data; six
+ * hours under a 24-hour page only had the page rebuilt, and rewritten, four times a day to say the same score.
+ */
+export const settledKeepSeconds = (net = safetyNetSeconds()) => Math.max(SETTLED_KEEP_SECONDS, net);
 
 /** A game's state is settled once it has its final, official score: nothing more comes from following it minute by minute. */
 export const isSettled = (state: EspnGameState | null | undefined): state is EspnGameState & { result: { home: number; away: number } } => Boolean(state?.result);
@@ -116,7 +123,7 @@ export async function settledGameState(code: string, slug: string, eventId: numb
     return state;
   };
   try {
-    return await unstable_cache(keyedByParts(load), settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: SETTLED_KEEP_SECONDS })();
+    return await unstable_cache(keyedByParts(load), settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: settledKeepSeconds() })();
   } catch (error) {
     // Outside a Next.js server (scripts, tests) there's no data cache: ESPN itself.
     if (noDataCache(error)) return load().catch(() => undefined);
@@ -127,22 +134,34 @@ export async function settledGameState(code: string, slug: string, eventId: numb
 
 /**
  * With choice A (src/lib/costChoices.ts: a 24-hour safety net), a game due
- * within that long, or under way, keeps its page on six hours: match day
- * starts six hours before kick-off, and a page kept 24 hours from the day
- * before would miss it (the live score, the final one). A tiny entry kept six
- * hours, read only then: without choice A every page already follows six
- * hours, and nothing is read.
+ * within that long, or under way, keeps its page no longer than until match
+ * day: match day starts six hours before kick-off, and a page kept 24 hours
+ * from the day before would miss it (the live score, the final one). A tiny
+ * entry, read only then: before match day it lasts exactly until it starts
+ * (one rebuild, #219; it was six hours at a time), once it's under way six
+ * hours. Without choice A every page already follows six hours, and nothing
+ * is read.
  */
 export async function matchDayClock(code: string, kickoff: string, now = Date.now(), net = safetyNetSeconds()): Promise<boolean> {
-  if (net <= SAFETY_NET_SECONDS) return false;
-  const time = Date.parse(kickoff);
-  if (time - MATCH_DAY_BEFORE - net * 1000 > now || now > time + MATCH_DAY_AFTER) return false;
+  const clock = matchDayClockEntry(code, kickoff, now, net);
+  if (!clock) return false;
   try {
-    await unstable_cache(keyedByParts(async () => code), ["match-day-clock", code], { revalidate: SAFETY_NET_SECONDS })();
+    await unstable_cache(keyedByParts(async () => code), clock.key, { revalidate: clock.seconds })();
   } catch (error) {
     if (!noDataCache(error)) throw error;
   }
   return true;
+}
+
+/** The entry matchDayClock reads (its key and lifetime in seconds), or undefined when the page needs none: pure, for its tests. */
+export function matchDayClockEntry(code: string, kickoff: string, now = Date.now(), net = safetyNetSeconds()): { key: string[]; seconds: number } | undefined {
+  if (net <= SAFETY_NET_SECONDS) return undefined;
+  const time = Date.parse(kickoff);
+  if (time - MATCH_DAY_BEFORE - net * 1000 > now || now > time + MATCH_DAY_AFTER) return undefined;
+  const untilMatchDay = time - MATCH_DAY_BEFORE - now;
+  // Before match day: exactly until it starts (#219), not six hours at a time (a game due tomorrow rebuilt its page up
+  // to three times before then, each a write); under way: the six hours, as before.
+  return untilMatchDay > 0 ? { key: ["match-day-start", code, kickoff], seconds: Math.max(60, Math.ceil(untilMatchDay / 1000)) } : { key: ["match-day-clock", code], seconds: SAFETY_NET_SECONDS };
 }
 
 export const seasonLabel = (data: LeagueData) => (data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season);

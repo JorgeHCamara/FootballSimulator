@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { espnGameState, fetchEspnDays, fetchEspnGameState, monthsBetween, type EspnEvent } from "./espn.ts";
-import { canBeOver, isSettled, MATCH_DAY_REVALIDATE, SETTLED_KEEP_SECONDS, settledGameState, settledKey } from "./matchPreview.ts";
+import { canBeOver, isSettled, MATCH_DAY_REVALIDATE, SETTLED_KEEP_SECONDS, settledGameState, settledKeepSeconds, settledKey } from "./matchPreview.ts";
+import { LONG_SAFETY_NET_SECONDS, SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
 import { QUIZ_KEEP_SECONDS, QUIZ_ROLLOVER_SECONDS, quizDate, quizKeepSeconds } from "./quizPage.ts";
 import { ownCrestOrigins } from "./cardCache.ts";
 
@@ -57,6 +58,9 @@ describe("the match page once the game is over", () => {
   it("kept for the page's own six hours, far longer than the live state; one entry per game and kick-off", () => {
     assert.equal(SETTLED_KEEP_SECONDS, 21600);
     assert.ok(SETTLED_KEEP_SECONDS >= 36 * MATCH_DAY_REVALIDATE);
+    // With the refresh job on, the net (#219): a final score is tagged with the league's data, which the job expires.
+    assert.equal(settledKeepSeconds(LONG_SAFETY_NET_SECONDS), LONG_SAFETY_NET_SECONDS);
+    assert.equal(settledKeepSeconds(SAFETY_NET_SECONDS), SETTLED_KEEP_SECONDS);
     assert.deepEqual(settledKey("PL", 401, kickoff), ["match-settled", "PL", "401", kickoff]);
     assert.notDeepEqual(settledKey("PL", 401, "2026-12-01T20:00:00Z"), settledKey("PL", 401, kickoff), "played again another day");
   });
@@ -116,6 +120,13 @@ describe("the quiz page's clock", () => {
       const due = built + quizKeepSeconds(new Date(built)) * 1000;
       assert.ok(due <= Date.parse("2026-11-12T00:01:00Z") || quizDate(new Date(due)) === "2026-11-11", `built at ${hour}h`);
     }
+  });
+
+  it("with the refresh job on (the 24-hour net, #219) it runs to the UTC day's end, not six hours: one rebuild a day without results", () => {
+    assert.equal(quizKeepSeconds(new Date("2026-11-11T08:00:00Z"), LONG_SAFETY_NET_SECONDS), 16 * 3600 + QUIZ_ROLLOVER_SECONDS);
+    assert.equal(quizKeepSeconds(new Date("2026-11-12T00:00:00Z"), LONG_SAFETY_NET_SECONDS), LONG_SAFETY_NET_SECONDS, "a day, never more than the net");
+    assert.equal(quizKeepSeconds(new Date("2026-11-11T08:00:00Z"), SAFETY_NET_SECONDS), SAFETY_NET_SECONDS, "without the job, as before");
+    assert.equal(quizKeepSeconds(new Date("2026-11-11T08:00:00Z")), safetyNetSeconds(), "the default is the net in force");
   });
 });
 
