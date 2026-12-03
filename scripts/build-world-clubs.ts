@@ -1,9 +1,9 @@
 /*
- * The clubs a My World result card may name (issue #180 review, PR #196): every club of My World's leagues, by its
- * country and ESPN id, named as the site names it (ESPN's display name, then src/config/teamOverrides.ts). A card's
- * link holds the club's id, never its name, so only these clubs (and the lower leagues' clubs in src/config) can be
- * on a card. Clubs already in the file are kept: a world started seasons ago may still have one that has left the
- * leagues since.
+ * The clubs a My World result card may name (issue #180 review, PR #196; the country summary, #214): every club of My
+ * World's leagues and the clubs of the leagues below them (the National League, Série D…), by its country and ESPN id,
+ * as [name, short name, three letters] the way the site names them (ESPN's, then src/config/teamOverrides.ts). A
+ * card's link holds the club's id, never its name, so only these clubs can be on a card. Clubs already in the file
+ * are kept: a world started seasons ago may still have one that has left the leagues since.
  *
  *   npm run world-clubs
  */
@@ -11,13 +11,18 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getLeagueByCode } from "../src/config/leagues.ts";
+import { LOWER_LEAGUE_CLUBS } from "../src/lib/worldCountries.ts";
 import { applyTeamOverrides } from "../src/config/teamOverrides.ts";
 import { espnFetch } from "../src/lib/espn.ts";
 import { WORLD_LEAGUES, divisionCountry, type WorldCountry } from "../src/lib/worldCountries.ts";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "../src/data/worldClubs.ts");
-const known: Partial<Record<WorldCountry, Record<number, string>>> = existsSync(out) ? (await import(out)).WORLD_CLUBS : {};
-const clubs: Partial<Record<WorldCountry, Record<number, string>>> = structuredClone(known);
+type Entry = [name: string, shortName: string, tla: string];
+const known: Partial<Record<WorldCountry, Record<number, Entry | string>>> = existsSync(out) ? (await import(out)).WORLD_CLUBS : {};
+// A club already in the file is kept (an earlier file named it by its name alone: its short name is the name).
+const clubs: Partial<Record<WorldCountry, Record<number, Entry>>> = Object.fromEntries(
+  Object.entries(known).map(([country, byId]) => [country, Object.fromEntries(Object.entries(byId!).map(([id, e]) => [id, typeof e === "string" ? ([e, e, e.slice(0, 3).toUpperCase()] as Entry) : e]))]),
+);
 
 interface EspnTeams {
   sports: { leagues: { teams: { team: { id: string; displayName: string; shortDisplayName?: string; abbreviation?: string } }[] }[] }[];
@@ -32,8 +37,8 @@ for (const code of WORLD_LEAGUES) {
     const dir = join(dirname(fileURLToPath(import.meta.url)), "../src/data/serie-c");
     if (code !== "BSC" || !existsSync(dir)) throw new Error(`${code}: no ESPN feed and no first-party clubs`);
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-      const { clubs: list } = JSON.parse(readFileSync(join(dir, file), "utf8")) as { clubs: { id: number; name: string }[] };
-      for (const club of list) own[club.id] = club.name;
+      const { clubs: list } = JSON.parse(readFileSync(join(dir, file), "utf8")) as { clubs: { id: number; name: string; tla?: string }[] };
+      for (const club of list) own[club.id] = [club.name, club.name, club.tla ?? club.name.slice(0, 3).toUpperCase()];
       console.log(`${code}: ${list.length} clubs (${file})`);
     }
     continue;
@@ -44,8 +49,14 @@ for (const code of WORLD_LEAGUES) {
     const name = team.displayName.trim();
     return { id: Number(team.id), name, shortName: team.shortDisplayName?.trim() || name, tla: team.abbreviation?.trim() || "" };
   });
-  for (const team of applyTeamOverrides(teams, { league: code })) own[team.id] = team.name;
+  for (const team of applyTeamOverrides(teams, { league: code })) own[team.id] = [team.name, team.shortName, team.tla || team.name.slice(0, 3).toUpperCase()];
   console.log(`${code}: ${teams.length} clubs`);
+}
+
+// The clubs of the leagues below each country's bottom division (those ESPN has: a club without an id isn't named).
+for (const [country, list] of Object.entries(LOWER_LEAGUE_CLUBS)) {
+  const own = (clubs[country as WorldCountry] ??= {});
+  for (const c of list as readonly { espnId?: number; name: string; shortName: string; tla: string }[]) if (c.espnId !== undefined) own[c.espnId] = [c.name, c.shortName, c.tla];
 }
 
 const sorted = Object.fromEntries(
@@ -59,6 +70,7 @@ writeFileSync(
     `// club lists of My World's leagues, named as the site names them. My World's result card names its club from here.\n` +
     `// Don't edit by hand: rerun it (clubs already here are kept).\n` +
     `import type { WorldCountry } from "../lib/worldCountries.ts";\n\n` +
-    `export const WORLD_CLUBS: Partial<Record<WorldCountry, Readonly<Record<number, string>>>> = ${JSON.stringify(sorted, null, 2)};\n`,
+    `export type WorldClubEntry = readonly [name: string, shortName: string, tla: string];\n` +
+    `export const WORLD_CLUBS: Partial<Record<WorldCountry, Readonly<Record<number, WorldClubEntry>>>> = ${JSON.stringify(sorted)};\n`,
 );
 console.log(`wrote ${out}`);
