@@ -1735,7 +1735,8 @@
       "eyebrow": "Resultado en Mi mundo",
       "metaTitle": "{club} en Mi mundo, {season}",
       "metaDescription": "Cómo le fue a {club} en {season}, una temporada jugada en Mi mundo de FootSimu. Elige un club y juega tus propias temporadas.",
-      "trophies": "Trofeos",
+      "position": "{position} {in}",
+      "newClub": "Un club nuevo",
       "footer": "Mi mundo · {season}",
       "cta": "Jugar a Mi mundo"
     },
