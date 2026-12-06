@@ -7,6 +7,7 @@ import { divisionConfig, divisionTeams, isDivision, WORLD_LEAGUES, type Division
 import { cupConfig, WORLD_CUPS, type WorldCupCode, type WorldCupTie } from "./worldCups.ts";
 import { isZoneDivision, TOURNAMENT_ROUNDS } from "./worldZones.ts";
 import type { Fixture } from "../engine/types.ts";
+import { countRead } from "./requestScope.ts";
 
 /**
  * What a new world starts from (on the server): every country's leagues' live
@@ -109,6 +110,7 @@ async function keptStartCup(code: WorldCupCode): Promise<StartCup> {
   try {
     // Keyed like the cups' own data (src/lib/dataCacheKey.ts): a parser change or another environment never reads it.
     const cup = cupConfig(code);
+    countRead("world-start-cup");
     return await unstable_cache(load, espnDataKey("world-start-cup", code, `current-${cupSeasonYear(cup)}`, cup), { tags: [`cup:${cup.code}`], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {
     if (noDataCache(error)) return load();

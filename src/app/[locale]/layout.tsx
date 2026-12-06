@@ -7,6 +7,8 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { SiteFooter } from "../../components/SiteFooter.tsx";
 import { SiteHeader } from "../../components/SiteHeader.tsx";
+import type { SiteLocale } from "../../config/leagues.ts";
+import { flagSpriteUrl } from "../../lib/flagSprite.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
 import { LAYOUT_SCOPE, pickMessages } from "../../i18n/clientMessages.ts";
 import { routing } from "../../i18n/routing.ts";
@@ -61,9 +63,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={HREFLANG[locale]} className={fontVariables}>
       <body className="min-h-screen">
         <NextIntlClientProvider messages={clientMessages}>
-          <SiteHeader />
+          <SiteHeader locale={locale as SiteLocale} />
           <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
-          <SiteFooter />
+          <SiteFooter locale={locale as SiteLocale} year={new Date().getFullYear()} sprite={flagSpriteUrl()} />
         </NextIntlClientProvider>
         <Analytics />
         {/* Google AdSense Auto ads, once approved (consent in the EEA/UK/CH: AdSense's own certified message). */}

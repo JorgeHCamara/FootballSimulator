@@ -15,6 +15,7 @@ import { findMatch, slugDate, type MatchRef } from "./matches.ts";
 import { perfLog, since } from "./perfLog.ts";
 import { SIM_VERSION } from "./simVersion.ts";
 import { readXg } from "./xgStore.ts";
+import { countRead } from "./requestScope.ts";
 
 /*
  * Settled match pages (decision C, src/lib/costChoices.ts). A played game's
@@ -203,6 +204,7 @@ export async function readSettledMatch(league: LeagueConfig, slug: string, now =
     }
   };
   try {
+    countRead("settled-match");
     const record = await unstable_cache(work, settledKey(league, slug), settledEntry(league.code))();
     perfLog({ op: "settled-match", key: `${league.slug}/${slug}`, ms: since(start), cache: built === undefined ? "hit" : "miss", ...(built !== undefined ? { buildMs: built } : {}) });
     return record;

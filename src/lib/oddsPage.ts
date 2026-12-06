@@ -16,6 +16,7 @@ const rethrowNotCached = (error: unknown): undefined => {
 import { ARCHIVE_KEEP_SECONDS, pastRound, readArchivedRound } from "./oddsArchive.ts";
 import { seasonSettled, sitemapReportRounds } from "./indexPolicy.ts";
 import { buildReport, latestReportPath, readSnapshots, reportGames, reportPath, seasonReports, type OddsReport } from "./oddsReports.ts";
+import { countRead } from "./requestScope.ts";
 
 export interface LoadedReport {
   league: LeagueConfig;
@@ -41,6 +42,7 @@ export interface LoadedReport {
  */
 async function markLiveReport(code: string): Promise<void> {
   try {
+    countRead("odds-live-report");
     await unstable_cache(keyedByParts(async () => code), ["odds-live-report", code], { tags: [dataTag(code)], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {
     if (!noDataCache(error)) throw error;

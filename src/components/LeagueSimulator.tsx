@@ -97,6 +97,8 @@ interface Props {
   fallbackOrder?: number[];
   /** The league's Past Winners page (leagues with a history file): the last tab, a link to its own page. */
   pastWinners?: { href: string; label: string };
+  /** The games whose match pages are indexable (src/lib/indexPolicy.ts: indexedMatchIds); the rest are linked nofollow. */
+  indexedMatches?: readonly number[];
   /**
    * The projected final table, rendered by the server (src/components/ProjectedSection.tsx: projectedSlot), shown in
    * the Projected and Round by round views; `rounds` when it has a round-by-round grid.
@@ -149,6 +151,7 @@ export function LeagueSimulator({
   matchParams,
   fallbackOrder,
   pastWinners,
+  indexedMatches,
   projected,
   chances,
   gridLinks,
@@ -297,6 +300,10 @@ export function LeagueSimulator({
       return slug ? matchPath(league, slug) : undefined;
     };
   }, [fixtures, league, teamMap]);
+  const matchRel = useMemo(() => {
+    const follow = new Set(indexedMatches);
+    return (f: Fixture) => (follow.has(f.id) ? undefined : ("nofollow" as const));
+  }, [indexedMatches]);
   const real = useMemo(() => realResults(fixtures), [fixtures]);
   // Ratings come from real results only: predictions shouldn't change how good a team is.
   const model = useMemo(
@@ -1037,6 +1044,7 @@ export function LeagueSimulator({
               fixtures={matchdayFixtures}
               teams={displayTeams}
               matchPage={matchPage}
+              matchRel={matchRel}
               {...(roundLabels ? { roundLabels } : {})}
               predictions={season.predictions}
               onScore={onScore}

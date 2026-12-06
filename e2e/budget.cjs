@@ -42,18 +42,22 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * Issue #173 (2026-12-02) cut each race to its three likeliest clubs (every club's chance is in the simulator's
  * chances table, now linked to each club's chance pages): 79.8-81.6 KB of RSC and 215-218 KB of HTML. Lowered to
  * 83 KB and 221 KB.
+ * Issue #222 (2026-12-06) made the footer and the header's logo link client components reading their words from
+ * static data (src/config/siteChrome.ts), so their element trees left the RSC data: match 43.7-44.3 KB of RSC and
+ * 95.0-96.3 KB of HTML became 36.4-37.0 and 86.7-87.9 (-16%, -9%), club chances 34.3-35.0 and 78.7-79.8 became
+ * 27.0-27.6 and 70.3-71.4 (-21%, -11%). Every budget lowered by the same.
  */
 const BUDGETS = {
-  home: { path: "/", rsc: 56_000, html: 120_000 },
-  league: { path: "/premier-league", rsc: 83_000, html: 221_000 },
-  club: { path: "club", rsc: 66_000, html: 158_000 },
-  match: { path: "match", rsc: 46_000, html: 99_000 },
-  clubChance: { path: "clubChance", rsc: 37_500, html: 91_000 },
-  oddsLatest: { path: "/premier-league/odds", rsc: 102_000, html: 210_000 },
-  oddsRound: { path: "oddsRound", rsc: 104_000, html: 212_000 },
+  home: { path: "/", rsc: 43_500, html: 113_000 },
+  league: { path: "/premier-league", rsc: 76_000, html: 213_000 },
+  club: { path: "club", rsc: 59_500, html: 147_000 },
+  match: { path: "match", rsc: 38_000, html: 90_000 },
+  clubChance: { path: "clubChance", rsc: 28_500, html: 73_500 },
+  oddsLatest: { path: "/premier-league/odds", rsc: 89_500, html: 190_000 },
+  oddsRound: { path: "oddsRound", rsc: 91_000, html: 192_000 },
   // My World (issue #179): its history and start data are static files of their own (src/app/data/my-world), read by the
   // browser when a world needs them; the page was 1.15 MB of HTML and 1.0 MB of RSC with them, 97-99 / 58-60 KB without.
-  myWorld: { path: "/my-world", rsc: 64_000, html: 200_000 },
+  myWorld: { path: "/my-world", rsc: 55_000, html: 200_000 },
 };
 
 const size = async (url, headers = {}) => {

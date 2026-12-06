@@ -20,6 +20,7 @@ import { loadReport } from "../../lib/oddsPage.ts";
 import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
 import { untracked } from "../../lib/untrackedRead.ts";
+import { reportReads } from "../../lib/reportReads.ts";
 
 /**
  * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
@@ -45,6 +46,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // Not a language (/favicon.ico, /wp-login.php…): a 404 before anything is read (src/lib/localeGuard.ts).
   requireLocale(locale);
   setRequestLocale(locale);
+  reportReads("home");
   const lang = locale as SiteLocale;
   const t = await getTranslations("Home");
   const meta = await getTranslations("Metadata");

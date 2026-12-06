@@ -127,12 +127,14 @@ const CLOCKS: Record<string, string[]> = {
   "lib/cupData.ts": ["REVALIDATE_SECONDS", "REVALIDATE_SECONDS"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
-  // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock.
-  "lib/matchPreview.ts": ["settledKeepSeconds()", "clock.seconds"],
+  // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).
+  "lib/matchPreview.ts": ["settledKeepSeconds()", "clock.seconds", "clock.seconds"],
   "lib/matchView.ts": ["Math.max(60"],
   // The quiz's day clock: the UTC day's end, no longer than the net.
   "lib/quizPage.ts": ["quizKeepSeconds(now)"],
   // Cards and route headers (CDN lifetimes, not pages').
+  // Settled match pages' CDN-only header (#222, choice D): the stale window of the Cache-Control it sets.
+  "lib/settledCdn.ts": ["${SETTLED_CDN_STALE_SECONDS", "${SETTLED_CDN_STALE_SECONDS"],
   "lib/cardSnapshot.ts": ["CARD_SNAPSHOT_KEEP_SECONDS"],
   "lib/cardCache.ts": ['604800"', '604800"'],
   "lib/impactCache.ts": ["604800`", '86400"', "${clamp(untilNear"],
@@ -174,8 +176,8 @@ const CLOCK_READS: Record<string, string> = {
   "app/[locale]/[league]/page.tsx": "Date.now",
   // The quiz's day: the UTC date, the same all day, and the page is rebuilt at its end by design.
   "app/[locale]/quiz/page.tsx": "new Date()",
-  // The footer's year: changes once a year.
-  "components/SiteFooter.tsx": "new Date()",
+  // The footer's year (passed to the client footer): changes once a year.
+  "app/[locale]/layout.tsx": "new Date()",
 };
 
 describe("an unchanged rebuild gives identical output (#219)", () => {

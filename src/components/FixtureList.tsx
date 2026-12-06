@@ -65,6 +65,8 @@ interface Props {
   roundLabels?: Record<number, string>;
   /** Each game's preview page (odds, likely scores, what each result means), when it has one. */
   matchPage?: (fixture: Fixture) => string | undefined;
+  /** The `rel` of each game's preview link: nofollow unless its page is indexable (#222). */
+  matchRel?: (fixture: Fixture) => "nofollow" | undefined;
   /** Each game's kick-off time (off for My World, whose calendar has no real dates). */
   kickOff?: boolean;
   /** Results to look at only (a past My World season): no score boxes or dice, nothing to change. */
@@ -74,7 +76,7 @@ interface Props {
 export function FixtureList(props: Props) {
   // The first game of the matchday shown still to be played, with a preview page (see MatchRow's eagerPreview).
   const nextToPlay = props.matchPage ? props.fixtures.find((f) => !f.result && props.matchPage!(f))?.id : undefined;
-  const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, kickOff = true, readOnly = false } = props;
+  const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, matchRel, kickOff = true, readOnly = false } = props;
   const t = useTranslations("Simulator");
   const index = matchdays.indexOf(matchday);
   const navButton =
@@ -140,6 +142,7 @@ export function FixtureList(props: Props) {
               // Places standing in for clubs not known yet: nothing to predict.
               disabled={readOnly || isSlotTeamId(f.homeId)}
               {...(matchPage?.(f) ? { preview: matchPage(f)! } : {})}
+              {...(matchRel?.(f) ? { previewRel: matchRel(f)! } : {})}
               kickOff={kickOff}
             />
           ))}
@@ -414,6 +417,8 @@ interface RowProps {
   inlineDice?: boolean;
   /** The game's preview page: a chart button next to the dice. */
   preview?: string;
+  /** Its link's rel: "nofollow" while the page is noindex. */
+  previewRel?: "nofollow";
   /** Prefetch the preview as soon as it's on screen (the matchday's next game), not on intent. */
   eagerPreview?: boolean;
   /** The kick-off time above the game (else only its label, if it has one). */
@@ -448,7 +453,7 @@ function TeamName({ team }: { team: Team }) {
   );
 }
 
-export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, eagerPreview = false, kickOff = true }: RowProps) {
+export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true }: RowProps) {
   const side = (id: TeamId) => (winner == null ? "" : winner === id ? "font-bold" : "opacity-60");
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
@@ -567,6 +572,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
             (eagerPreview ? (
               <Link
                 href={preview}
+                rel={previewRel}
                 // The matchday's next game: fetched in full while the button is on screen, so the page is ready when
                 // it's tapped (a first visit works out the season; its "What this result means" loads after, on the page).
                 prefetch
@@ -579,7 +585,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
               </Link>
             ) : (
               // The other games: fetched in full once the pointer, focus or a finger is on the button.
-              <IntentLink href={preview} intentPrefetch aria-label={t("matchPreview")} className={actionButton} data-testid="match-preview-link">
+              <IntentLink href={preview} rel={previewRel} intentPrefetch aria-label={t("matchPreview")} className={actionButton} data-testid="match-preview-link">
                 <LinkPendingIcon name="chart-column" />
               </IntentLink>
             ))}

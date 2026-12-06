@@ -8,6 +8,7 @@ import { noDataCache, sourceData, type LeagueData } from "./leagueData.ts";
 import { isNotCached } from "./cacheOnly.ts";
 import { buildReport, reportGames, seasonReports, type OddsReport, type SeasonReports } from "./oddsReports.ts";
 import type { LeagueSnapshots } from "./snapshots.ts";
+import { countRead } from "./requestScope.ts";
 
 /*
  * A past round's odds report (/{league}/odds/matchday-n, any round but the
@@ -99,6 +100,7 @@ async function workOut(league: LeagueConfig, report: OddsReport): Promise<Archiv
 export async function readArchivedRound(league: LeagueConfig, report: OddsReport): Promise<ArchivedRound | undefined> {
   const work = () => workOut(league, report);
   try {
+    countRead("odds-archive");
     return await unstable_cache(keyedByParts(work), archiveKey(league, report), { tags: [archiveTag(league.code)], revalidate: ARCHIVE_KEEP_SECONDS })();
   } catch (error) {
     if (noDataCache(error)) return work().catch(() => undefined);
