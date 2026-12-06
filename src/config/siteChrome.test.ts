@@ -44,4 +44,12 @@ describe("the footer's and header's static words", () => {
   it("the competition count is the only thing a word takes, written the way the message is", () => {
     for (const locale of LOCALES) assert.match(SITE_CHROME[locale].more, /^\+\{count\} \p{L}+$/u, locale);
   });
+
+  it("the footer and the header are client components that take no messages from the page", () => {
+    for (const file of ["SiteFooter", "SiteHeader"]) {
+      const source = readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), "utf8");
+      assert.match(source, /^"use client";/, `${file} is a client component: its tree stays out of the page's RSC data`);
+      assert.doesNotMatch(source, /useTranslations|getTranslations/, `${file} reads SITE_CHROME, not messages`);
+    }
+  });
 });

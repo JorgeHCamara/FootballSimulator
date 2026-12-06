@@ -127,12 +127,14 @@ const CLOCKS: Record<string, string[]> = {
   "lib/cupData.ts": ["REVALIDATE_SECONDS", "REVALIDATE_SECONDS"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
-  // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock.
-  "lib/matchPreview.ts": ["settledKeepSeconds()", "clock.seconds"],
+  // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).
+  "lib/matchPreview.ts": ["settledKeepSeconds()", "clock.seconds", "clock.seconds"],
   "lib/matchView.ts": ["Math.max(60"],
   // The quiz's day clock: the UTC day's end, no longer than the net.
   "lib/quizPage.ts": ["quizKeepSeconds(now)"],
   // Cards and route headers (CDN lifetimes, not pages').
+  // Settled match pages' CDN-only header (#222, choice D): the stale window of the Cache-Control it sets.
+  "lib/settledCdn.ts": ["${SETTLED_CDN_STALE_SECONDS", "${SETTLED_CDN_STALE_SECONDS"],
   "lib/cardSnapshot.ts": ["CARD_SNAPSHOT_KEEP_SECONDS"],
   "lib/cardCache.ts": ['604800"', '604800"'],
   "lib/impactCache.ts": ["604800`", '86400"', "${clamp(untilNear"],

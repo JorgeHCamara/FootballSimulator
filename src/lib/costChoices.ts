@@ -78,8 +78,8 @@ export const SETTLED_MATCH_DAYS = 7;
  * CHOICE D, CDN-ONLY SETTLED MATCH PAGES (Jorge, issue #222, 2026-12-06): a settled game's page (decision C: its final
  * score in and kicked off more than SETTLED_MATCH_DAYS ago) is no longer stored as an ISR page, which is one billed ISR
  * write the first time anyone (mostly a crawler) opens it, in each of three languages. It is rendered on request and
- * kept by Vercel's CDN: `Cache-Control: public, max-age=0, s-maxage=SETTLED_CDN_SECONDS, stale-while-revalidate=
- * SETTLED_CDN_STALE_SECONDS`, set by next.config.ts for the addresses old enough to be settled (src/lib/settledCdn.ts).
+ * kept by Vercel's CDN: `Cache-Control: public, max-age=0, s-maxage=SETTLED_CDN_SECONDS` plus a stale-while-revalidate window of
+ * SETTLED_CDN_STALE_SECONDS, set by next.config.ts for the addresses old enough to be settled (src/lib/settledCdn.ts).
  * Its record (src/lib/settledMatch.ts) stays in the data cache, so a render reads one entry and works nothing out.
  *
  * What it costs: a page nobody opens again within SETTLED_CDN_SECONDS (+ the stale window) is rendered again on its next
