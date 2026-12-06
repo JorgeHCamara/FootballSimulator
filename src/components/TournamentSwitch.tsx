@@ -28,6 +28,8 @@ interface Props {
   deductions?: Record<number, number>;
   /** The league's Past Winners page, a third tab in each simulator (see LeagueSimulator). */
   pastWinners?: { href: string; label: string };
+  /** The games whose match pages are indexable (see LeagueSimulator). */
+  indexedMatches?: readonly number[];
   /** Promotion by the champions and the annual table (Primera B): the season's year, and its real grand final and play-off games. */
   seasonYear?: number;
   promotionGames?: LeagueData["promotionGames"];
@@ -40,7 +42,7 @@ interface Props {
  * (and in some leagues relegation). The annual table shares the current
  * tournament's predictions.
  */
-export function TournamentSwitch({ league, teams, tournaments, current, groups, priorStrengths, deductions, matchParams, pastWinners, seasonYear, promotionGames }: Props) {
+export function TournamentSwitch({ league, teams, tournaments, current, groups, priorStrengths, deductions, matchParams, pastWinners, indexedMatches, seasonYear, promotionGames }: Props) {
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const [view, setView] = useState<string>(current);
@@ -117,6 +119,7 @@ export function TournamentSwitch({ league, teams, tournaments, current, groups, 
           {...(priorStrengths ? { priorStrengths } : {})}
           {...(matchParams ? { matchParams } : {})}
           {...(pastWinners ? { pastWinners } : {})}
+          {...(indexedMatches?.length ? { indexedMatches } : {})}
           {...(deductions && shown.id === current ? { deductions } : {})}
         />
       ) : (
@@ -132,6 +135,7 @@ export function TournamentSwitch({ league, teams, tournaments, current, groups, 
           {...(priorStrengths ? { priorStrengths } : {})}
           {...(matchParams ? { matchParams } : {})}
           {...(pastWinners ? { pastWinners } : {})}
+          {...(indexedMatches?.length ? { indexedMatches } : {})}
           {...(notes.length ? { qualifiedNote: notes.join(" ") } : {})}
           {...(deductions ? { deductions } : {})}
         />

@@ -174,8 +174,8 @@ const CLOCK_READS: Record<string, string> = {
   "app/[locale]/[league]/page.tsx": "Date.now",
   // The quiz's day: the UTC date, the same all day, and the page is rebuilt at its end by design.
   "app/[locale]/quiz/page.tsx": "new Date()",
-  // The footer's year: changes once a year.
-  "components/SiteFooter.tsx": "new Date()",
+  // The footer's year (passed to the client footer): changes once a year.
+  "app/[locale]/layout.tsx": "new Date()",
 };
 
 describe("an unchanged rebuild gives identical output (#219)", () => {

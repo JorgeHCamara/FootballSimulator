@@ -20,6 +20,7 @@ import { h1Names, matchVerdict, verdictValues } from "../../../../../lib/matchVe
 import type { ClubCard } from "../../../../../lib/settledMatch.ts";
 import { matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
+import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
  * Rebuilt when the league's results change (as the league page), else every
@@ -118,6 +119,7 @@ const h2Icon = "shrink-0 text-pitch-600";
 export default async function MatchPage({ params }: { params: Params }) {
   const { locale, league: slug, matchSlug } = await params;
   setRequestLocale(locale);
+  reportReads("match");
   const loaded = await loadMatchView(slug, matchSlug);
   if (!loaded) notFound();
   // A game moved to another day: its new address.

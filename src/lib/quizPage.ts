@@ -7,6 +7,7 @@ import { getLeagueData } from "./leagueData.ts";
 import { dailyQuiz, liveLeaguesFor, type LiveCandidate, type QuizQuestion } from "./quiz.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
+import { countRead } from "./requestScope.ts";
 
 /** The quiz's day: the UTC date ("2026-11-06"), so the set changes at the same moment everywhere. */
 export const quizDate = (now = new Date()) => now.toISOString().slice(0, 10);
@@ -36,6 +37,7 @@ export function quizKeepSeconds(now = new Date(), net = safetyNetSeconds()): num
 export async function quizDayClock(now = new Date()): Promise<void> {
   const date = quizDate(now);
   try {
+    countRead("quiz-day");
     await unstable_cache(async () => date, ["quiz-day", date], { revalidate: quizKeepSeconds(now) })();
   } catch (error) {
     // Outside a Next.js server (tests): no page to keep.

@@ -20,7 +20,9 @@ export type FixtureOpponent = Pick<Team, "id" | "shortName" | "tla"> & { crest?:
  * as HTML and again, element by element, as RSC data, over 30 KB of it for a
  * season's games. Here the RSC data carries only each row's text and numbers.
  */
-export function ClubFixtureRows({ rows, opponents, labels }: { rows: readonly ClubFixtureRow[]; opponents: readonly FixtureOpponent[]; labels: { home: string; away: string; homeShort: string; awayShort: string } }) {
+export function ClubFixtureRows({ rows, opponents, labels, indexed = [] }: { rows: readonly ClubFixtureRow[]; opponents: readonly FixtureOpponent[]; labels: { home: string; away: string; homeShort: string; awayShort: string }; indexed?: readonly number[] }) {
+  // The games whose pages search engines may index: the rest are linked nofollow (#222).
+  const follow = new Set(indexed);
   return rows.map(([id, short, long, href, home, opponentIndex, win, draw, loss, winWidth, drawWidth, lossWidth, oddsLabel]) => {
     const other = opponents[opponentIndex];
     const date = (
@@ -39,7 +41,7 @@ export function ClubFixtureRows({ rows, opponents, labels }: { rows: readonly Cl
     return (
       <li key={id} className="fx-row" data-testid="club-fixture">
         {href ? (
-          <IntentLink href={href} className={`hover:underline ${className}`} data-testid="club-match-link">
+          <IntentLink href={href} rel={follow.has(id) ? undefined : "nofollow"} className={`hover:underline ${className}`} data-testid="club-match-link">
             {date}
           </IntentLink>
         ) : (

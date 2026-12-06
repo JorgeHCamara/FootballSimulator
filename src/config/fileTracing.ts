@@ -69,6 +69,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/[league]/team/[teamSlug]/chances/[outcome]/page": ["snapshots", "xg"],
   "/[locale]/[league]/team/[teamSlug]/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/match/[matchSlug]/page": ["xg"],
+  // Choice D (src/lib/settledCdn.ts): the same page, rendered on request for old finished games.
+  "/[locale]/[league]/settled-match/[matchSlug]/page": ["xg"],
   "/[locale]/[league]/match/[matchSlug]/impact/route": ["xg"],
   "/[locale]/[league]/match/[matchSlug]/opengraph-image/route": ["cards", "xg"],
   "/[locale]/[league]/share/[code]/page": ["xg"],

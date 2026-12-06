@@ -11,6 +11,7 @@ import { perfLog, type PerfEntry } from "./perfLog.ts";
 import { untracked } from "./untrackedRead.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
+import { countRead, memoPerRequest } from "./requestScope.ts";
 
 /*
  * A league's continental berths for its season (issue #195), read from the cup's and the Libertadores' data as the
@@ -116,6 +117,7 @@ const keepInDataCache: KeepBerths = async (key, seconds, holders, tag) => {
   const load = async () => holders;
   try {
     // Keyed by its parts alone (keyedByParts): the refresh job's route and the pages read the same entry.
+    countRead("berths");
     return await unstable_cache(keyedByParts(load), [...key], { tags: [tag], revalidate: seconds })();
   } catch (error) {
     if (noDataCache(error)) return load();
@@ -138,6 +140,7 @@ const peekInDataCache: PeekBerths = async (key, seconds, tag) => {
     throw new NoKeptCopy();
   };
   try {
+    countRead("berths");
     return await unstable_cache(keyedByParts(load), [...key], { tags: [tag], revalidate: seconds })();
   } catch (error) {
     if (error instanceof NoKeptCopy || noDataCache(error)) return undefined;
@@ -194,8 +197,7 @@ export const storedBerths = (league: LeagueConfig, data: LeagueData, holders: Be
 /** The same holders, whatever their order (what the refresh job compares). */
 export const berthsKey = (holders: readonly BerthHolder[]) => holders.map((h) => `${h.teamId}:${h.reason}`).sort().join(",");
 
-/** One answer per data object (one per render: getLeagueData is shared within it), so a render asks, and logs, once (#210). */
-const asked = new WeakMap<object, Promise<BerthHolder[]>>();
+/** One answer per key object: the primitive-keyed per-request memo (requestScope) is what a render uses now (#222). */
 export const onceFor = <T,>(map: WeakMap<object, Promise<T>>, key: object, make: () => Promise<T>): Promise<T> => {
   const known = map.get(key);
   if (known) return known;
@@ -207,7 +209,9 @@ export const onceFor = <T,>(map: WeakMap<object, Promise<T>>, key: object, make:
 /** The league's data with its season's berth holders (`berths`), when its places move with them; else as it is. */
 export async function withBerths(league: LeagueConfig, data: LeagueData): Promise<LeagueData> {
   if (!berthConfig(league.code) || data.berths || !Number.isFinite(seasonOf(data))) return data;
-  const holders = await onceFor(asked, data, () => keptBerths(league, data));
+  // Once per request, by the league and its season (#222), not by the data object: the page and its metadata read
+  // the same entries once.
+  const holders = await memoPerRequest(`berths:${league.code}:${seasonOf(data)}`, () => keptBerths(league, data));
   return holders.length ? { ...data, berths: holders } : data;
 }
 

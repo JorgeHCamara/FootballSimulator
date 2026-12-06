@@ -15,6 +15,7 @@ import { getLeagueData, noDataCache } from "./leagueData.ts";
 import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
+import { countRead } from "./requestScope.ts";
 
 export interface CupData {
   /** Every club in the competition so far, plus the clubs still to enter. */
@@ -161,6 +162,7 @@ async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
   try {
     // Keyed by its parts alone (keyedByParts, #210): unstable_cache's key otherwise includes the callback's compiled
     // source, which differs between the route bundles, so a league page never found the entry the cup's page kept.
+    countRead("cup-draw");
     return await unstable_cache(keyedByParts(load), espnDataKey("cup-draw", cup.code, `current-${currentSeasonYear(cup)}`, cup), {
       tags: [`cup:${cup.code}`],
       revalidate: REVALIDATE_SECONDS,

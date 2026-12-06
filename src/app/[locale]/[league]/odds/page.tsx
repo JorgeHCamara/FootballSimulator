@@ -7,6 +7,7 @@ import { SHARE_MENU_SCOPE } from "../../../../i18n/clientMessages.ts";
 import { reportMetadata } from "../../../../lib/oddsText.ts";
 import { loadReport } from "../../../../lib/oddsPage.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../../lib/site.ts";
+import { reportReads } from "../../../../lib/reportReads.ts";
 
 /**
  * The latest round's report; it changes when a new round's snapshot is deployed (the snapshots' published tag), the
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function LatestOddsPage({ params }: { params: Params }) {
   const { locale, league } = await params;
   setRequestLocale(locale);
+  reportReads("odds");
   const loaded = await loadReport(league);
   if (!loaded) notFound();
   return (

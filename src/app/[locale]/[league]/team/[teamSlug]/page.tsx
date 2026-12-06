@@ -22,12 +22,13 @@ import { outcomeKey } from "../../../../../lib/chanceText.ts";
 import { clubDescription, clubHeading, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
 import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
-import { clubPageIndexed } from "../../../../../lib/indexPolicy.ts";
+import { clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
 import { biggestSwing, clubTrend, nextGames } from "../../../../../lib/clubTrend.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../../../lib/oddsReports.ts";
 import { relatedCompetitions } from "../../../../../lib/competitionNow.ts";
 import { COMPETITIONS, type CompetitionConfig } from "../../../../../config/competitions.ts";
+import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
  * As the league page: rebuilt when the league's results change, else every six hours at most (see its revalidate).
@@ -93,6 +94,7 @@ const barWidth = (share: number) => `${Math.round(share * 1e6) / 1e4}%`;
 export default async function ClubPage({ params }: { params: Params }) {
   const { locale, league: slug, teamSlug } = await params;
   setRequestLocale(locale);
+  reportReads("club");
   const loaded = await loadClub(slug, teamSlug);
   if (!loaded) notFound();
   const lang = langOf(locale);
@@ -234,7 +236,7 @@ export default async function ClubPage({ params }: { params: Params }) {
   const withPreview = (f: ClubFixture, content: React.ReactNode, className = "") => {
     const href = preview(f);
     return href ? (
-      <IntentLink href={href} className={`hover:underline ${className}`} data-testid="club-match-link">
+      <IntentLink href={href} rel={matchLinkRel(f.fixture.utcDate)} className={`hover:underline ${className}`} data-testid="club-match-link">
         {content}
       </IntentLink>
     ) : (
@@ -255,7 +257,9 @@ export default async function ClubPage({ params }: { params: Params }) {
       const date = new Date(f.fixture.utcDate);
       return [f.fixture.id, shortDate.format(date), dateFormat.format(date), preview(f) ?? "", f.home ? 1 : 0, i, pct(f.win), pct(f.draw), pct(f.loss), barWidth(f.win), barWidth(f.draw), barWidth(f.loss), t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) })];
     });
-    return { rows, opponents };
+    // The games whose pages are indexable keep a plain link; the rest are nofollow (matchLinkRel, in the row's own link).
+    const indexed = fixtures.filter((f) => preview(f) && matchPageIndexed(f.fixture.utcDate)).map((f) => f.fixture.id);
+    return { rows, opponents, indexed };
   };
   const keyGame = (f: ClubFixture) => (
     <li key={f.fixture.id} className="flex items-center gap-3 py-2">
@@ -558,7 +562,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                   <span className="text-zinc-500">{dateFormat.format(new Date(f.utcDate))}</span>
                   {other && (other.page ? <IntentLink href={other.page}>{other.name}</IntentLink> : <b>{other.name}</b>)}
                   {slug && (
-                    <IntentLink href={matchPath(league, slug)} className="pv">
+                    <IntentLink href={matchPath(league, slug)} rel={matchLinkRel(f.utcDate)} className="pv">
                       {t("nextPreview")}
                     </IntentLink>
                   )}

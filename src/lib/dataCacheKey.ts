@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { CREST_FALLBACKS } from "../config/crests.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
+import { countWrite } from "./requestScope.ts";
 
 /*
  * The data cache keys of the feeds' data as read (keptEspn and keptEspnGroups
@@ -103,6 +104,13 @@ export function espnDataKey(
  * entries apart.
  */
 export function keyedByParts<T extends (...args: never[]) => unknown>(fn: T): T {
-  Object.defineProperty(fn, "toString", { value: () => "footsimu-data-cache" });
-  return fn;
+  // Also where a write is counted (#222): this runs only when the read missed and the entry is being made. Nothing is
+  // counted for a loader that throws (a peek, an unsettled game): unstable_cache stores nothing then.
+  const counted = (async (...args: Parameters<T>) => {
+    const value = await fn(...args);
+    countWrite();
+    return value;
+  }) as unknown as T;
+  Object.defineProperty(counted, "toString", { value: () => "footsimu-data-cache" });
+  return counted;
 }

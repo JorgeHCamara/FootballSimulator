@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache.js";
 import { cardTag, type CardCache } from "./cardCache.ts";
 import { cacheOnly, isNotCached, NotCached } from "./cacheOnly.ts";
 import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
+import { countRead } from "./requestScope.ts";
 
 /*
  * A card's snapshot: what it shows (its text and numbers, its crests by
@@ -51,6 +52,7 @@ const noDataCache = (error: unknown) => error instanceof Error && error.message.
  * and nothing is stored.
  */
 function entry<T>(code: string, key: string[], slot: { value?: T }): Promise<T> {
+  countRead("card-snapshot");
   return unstable_cache(
     keyedByParts(async () => {
       if (slot.value === undefined) throw new NotCached("card snapshot");

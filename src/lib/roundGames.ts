@@ -47,4 +47,4 @@ export function shownGames<T>(games: readonly T[], kickoff: (game: T) => string,
 export type RoundClub = readonly [id: number, name: string, tla: string, crest: string];
 
 /** A game: [id, kick-off (ISO), home, away, ground or "", home/draw/away as whole percentages (null: none), its page without the locale]. */
-export type RoundGameData = readonly [id: number, kickoff: string, home: RoundClub, away: RoundClub, venue: string, pct: readonly [number, number, number] | null, href: string];
+export type RoundGameData = readonly [id: number, kickoff: string, home: RoundClub, away: RoundClub, venue: string, pct: readonly [number, number, number] | null, href: string, nofollow?: 1];

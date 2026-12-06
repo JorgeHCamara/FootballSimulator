@@ -198,7 +198,7 @@ const team = ([id, name, tla, crest]: RoundClub) => ({ id, name, shortName: name
 function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   const t = useTranslations("NextUp");
   const locale = useLocale();
-  const [id, kickoff, home, away, venue, pct, href] = game;
+  const [id, kickoff, home, away, venue, pct, href, nofollow] = game;
   const format = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const [h, d, a] = (pct ?? [0, 0, 0]).map((p) => format.format(p / 100));
   // Mirrored around "vs" from md up: "Coventry [badge] vs [badge] Ipswich" (the home club's name, then its badge;
@@ -212,7 +212,7 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   );
   return (
     <li data-testid="next-up-game">
-      <IntentLink href={href} className="nu-row" aria-label={pct ? t("rowAria", { home: home[1], away: away[1], h: h!, d: d!, a: a! }) : `${home[1]} ${t("vs")} ${away[1]}`}>
+      <IntentLink href={href} rel={nofollow ? "nofollow" : undefined} className="nu-row" aria-label={pct ? t("rowAria", { home: home[1], away: away[1], h: h!, d: d!, a: a! }) : `${home[1]} ${t("vs")} ${away[1]}`}>
         <span className="nu-time">
           <LocalKickoff iso={kickoff} locale={dateLocale(locale)} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[id]} />
         </span>

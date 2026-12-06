@@ -9,6 +9,7 @@ import { getLeagueBySlug } from "../../../../../config/leagues.ts";
 import { SHARE_PAGE_SCOPE } from "../../../../../i18n/clientMessages.ts";
 import { Link } from "../../../../../i18n/navigation.ts";
 import { packFixtures } from "../../../../../lib/fixturePack.ts";
+import { indexedMatchIds } from "../../../../../lib/indexPolicy.ts";
 import { domesticPriors, leagueMatchParams } from "../../../../../lib/priors.ts";
 import { loadSharedScenario } from "../../../../../lib/sharedScenario.ts";
 import { alternates, OG_LOCALE, SITE_NAME } from "../../../../../lib/site.ts";
@@ -113,6 +114,7 @@ export default async function SharePage({ params }: { params: Params }) {
         {...(data.deductions ? { deductions: data.deductions } : {})}
         {...(data.firstPhaseIds ? { firstPhaseIds: data.firstPhaseIds } : {})}
         {...(data.fallbackOrder ? { fallbackOrder: data.fallbackOrder } : {})}
+        {...(indexedMatchIds(data.fixtures).length ? { indexedMatches: indexedMatchIds(data.fixtures) } : {})}
       />
 
       {/* Phones: share this prediction, right under the table. */}
