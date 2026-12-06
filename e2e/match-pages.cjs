@@ -94,6 +94,9 @@ const get = async (url, headers = {}) => {
   assert.ok(settled, "a game played more than ten days ago, linked from a past round's report");
   for (const lang of LANGS) {
     const url = `${BASE_URL}${settled.replace(/^\/en\//, `/${lang}/`)}`;
+    // (A server's very first render of a page lists its client chunks differently in the page and its flight data: Next's
+    // cold start, not the page's. One throwaway request first, so both compared renders are warm; each is a fresh render.)
+    await get(url);
     const first = await get(url);
     const second = await get(url);
     for (const { res } of [first, second]) {
@@ -115,7 +118,7 @@ const get = async (url, headers = {}) => {
   const isr = await get(`${BASE_URL}${inWindow}`);
   assert.ok(isr.res.headers.get("x-nextjs-cache"), `the window's game is an ISR page (${isr.res.headers.get("x-nextjs-cache")})`);
 
-  console.log("match pages: far games untagged with their own clock, links nofollow yet visible and clickable in EN/PT/ES on desktop and phone, settled games CDN-only");
+  console.log("match pages: links nofollow yet visible and clickable in EN/PT/ES on desktop and phone, far games on their own clock, settled games CDN-only with the same page every time");
 })().catch((error) => {
   console.error(error);
   process.exit(1);
