@@ -1,5 +1,6 @@
 // A league page's intro and the links it no longer gives to noindex pages (#225), on a sample build:
-// - Every league of one table has a short intro under its title, in the server HTML, in EN, PT and ES, with no dash
+// - Every league of one table has a short intro under its title (one block, with what to do here after the generated
+//   text: issue #232), in the server HTML, in EN, PT and ES, with no dash
 //   as punctuation; a league of another format (MLS, a continental competition, a cup) has none.
 // - On a phone it shows two lines with a Read more toggle (the whole text stays in the HTML), on a desktop in full, and
 //   nothing under it moves once the page is interactive.
@@ -19,7 +20,7 @@ const WITH_INTRO = [
   "primeira-liga", "eredivisie", "super-lig", "belgian-pro-league", "brasileirao", "brasileirao-serie-b", "chile-primera-division", "j1-league", "saudi-pro-league",
 ];
 const WITHOUT_INTRO = ["mls", "champions-league", "copa-libertadores", "liga-mx", "scottish-premiership", "segunda-division", "argentina-primera-division"];
-const READ_MORE = { en: "Read more", pt: "Leia mais", es: "Leer más" };
+const READ_MORE = { en: "Read more", pt: "Ler mais", es: "Leer más" };
 
 const ONLY = process.env.E2E_ONLY;
 async function step(name, fn) {
@@ -47,7 +48,7 @@ const introOf = (html) => {
           assert.ok(intro, `${lang}/${slug}: an intro`);
           assert.doesNotMatch(intro, /[–—]/, `${lang}/${slug}: no dash as punctuation`);
           const words = intro.split(" ").length;
-          assert.ok(words >= 12 && words <= 70, `${lang}/${slug}: ${words} words`);
+          assert.ok(words >= 12 && words <= 90, `${lang}/${slug}: ${words} words`);
           seen.add(intro);
         }
         assert.equal(seen.size, 3, `${slug}: a text per language`);
@@ -56,6 +57,32 @@ const introOf = (html) => {
         const html = await (await fetch(`${BASE_URL}/en/${slug}`)).text();
         assert.equal(introOf(html), null, `${slug}: no intro`);
       }
+    });
+
+    await step("one intro block with one toggle (issue #232): generated text then what to do here, no repeated sentence; a league with none keeps its text, same toggle", async () => {
+      const ACTION = { en: /Type your own scores or simulate the remaining matches/, pt: /Digite seus placares ou simule os jogos restantes/, es: /Escribe tus marcadores o simula los partidos restantes/ };
+      const REPEATED = { en: /predict the rest of the/, pt: /prever o resto da temporada/, es: /predecir el resto de la temporada/ };
+      for (const lang of LANGS) {
+        const html = await (await fetch(`${BASE_URL}/${lang}/premier-league`)).text();
+        const intro = introOf(html);
+        assert.match(intro, ACTION[lang], `${lang}: the generated intro, then what to do here, in one block`);
+        assert.doesNotMatch(intro, REPEATED[lang], `${lang}: the "predict the rest" sentence isn't repeated`);
+        assert.equal((html.match(/data-testid="league-intro"/g) ?? []).length, 1, `${lang}: one intro block`);
+        for (const slug of ["premier-league", "mls"]) {
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+          await page.goto(`${BASE_URL}/${lang}/${slug}`);
+          // The page's title block: the H1's header holds the intro and nothing else with a toggle.
+          const title = page.locator("main header").filter({ has: page.locator("h1") }).first();
+          assert.equal(await page.locator('[data-testid="league-intro"], [data-testid="page-intro"]').count(), 1, `${lang}/${slug}: one intro block`);
+          assert.equal(await title.locator("button[aria-controls][aria-expanded]").count(), 1, `${lang}/${slug}: one toggle`);
+          assert.equal(await title.getByRole("button", { name: READ_MORE[lang] }).count(), 1, `${lang}/${slug}: it reads ${READ_MORE[lang]}`);
+          await page.close();
+        }
+      }
+      // A league with no generated intro keeps its own text, with the same single toggle.
+      const mls = await (await fetch(`${BASE_URL}/en/mls`)).text();
+      assert.equal(introOf(mls), null);
+      assert.match(text(mls.match(/data-testid="page-intro"[^>]*><p[^>]*>([\s\S]*?)<\/p>/)[1]), /^Use the MLS Simulator to predict the rest of the/);
     });
 
     await step("on a phone two lines and a Read more toggle, on a desktop in full; the page doesn't move when it becomes interactive", async () => {
