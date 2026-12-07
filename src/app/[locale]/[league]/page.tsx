@@ -336,15 +336,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
           </span>
         </h1>
-        {/* The league's own intro (#225), from the table's data: its leader or champion, where the places lead, who goes down. */}
-        {leagueIntroText && (
-          <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId="league-intro">
-            {leagueIntroText}
-          </ClampedIntro>
-        )}
-        {/* Phones: two lines and a More button (the whole text is still in the page); in full from tablets up. */}
-        <ClampedIntro more={t("introMore")} less={t("introLess")}>
-          {seo(intro, values)}
+        {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
+            lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);
+            leagues with no generated intro keep their generic text. Phones: two lines and one Read more (the whole text is
+            still in the page); in full from tablets up. */}
+        <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId={leagueIntroText ? "league-intro" : "page-intro"}>
+          {leagueIntroText ? `${leagueIntroText} ${seo(seasonDone ? "introActionOver" : "introAction", values)}` : seo(intro, values)}
         </ClampedIntro>
         {data.source === "live" &&
           (seasonDone ? (

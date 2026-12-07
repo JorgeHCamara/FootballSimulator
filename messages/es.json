@@ -145,8 +145,6 @@
     "viewRoundsShort": "Jornadas",
     "viewMatches": "Partidos",
     "simulateRestShort": "Simular resto",
-    "introMore": "Más",
-    "introLess": "Menos",
     "introReadMore": "Leer más",
     "introReadLess": "Leer menos",
     "replaySeason": "Rejugar la temporada",
@@ -345,6 +343,8 @@
   },
   "Seo": {
     "intro": "Usa el {simulator} para predecir el resto de la temporada {season} ({aka}). Escribe tus marcadores o simula los partidos restantes: la clasificación se actualiza al instante con los desempates oficiales y las zonas de clasificación y descenso.",
+    "introAction": "Escribe tus marcadores o simula los partidos restantes: la tabla se actualiza al instante con los criterios de desempate oficiales.",
+    "introActionOver": "Escribe tus marcadores o rejuega la temporada: la tabla se actualiza al instante con los criterios de desempate oficiales.",
     "introPlayoffs": "Usa el {simulator} para predecir el resto de la temporada {season} ({aka}). Escribe tus marcadores o simula los partidos restantes: las clasificaciones de las conferencias Este y Oeste se actualizan al instante con los desempates oficiales y las plazas de playoffs y comodín.",
     "howTitle": "Cómo funciona el {simulator}",
     "step1": "Elige una jornada y escribe el marcador de cada partido, o usa el dado para simularlo.",
