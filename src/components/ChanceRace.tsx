@@ -13,6 +13,7 @@ export function ChanceRace({
   rows,
   teams,
   outcome,
+  link = "chance",
   color,
   lang,
   standing,
@@ -21,6 +22,8 @@ export function ChanceRace({
   rows: readonly RaceRow[];
   teams: ReadonlyMap<TeamId, Team>;
   outcome: Outcome;
+  /** Where a row's club links: its chance page for this outcome (the club's chance pages), or its page (the league page, #225: chance pages are noindex). */
+  link?: "chance" | "club";
   color: string;
   lang: SiteLocale;
   /** "3rd · 24 pts". */
@@ -33,7 +36,7 @@ export function ChanceRace({
     if (!team) return [];
     const own = r.teamId === highlight;
     const club = { id: team.id, name: team.name, tla: team.tla, ...(team.slug ? { slug: team.slug } : {}), ...(team.crest ? { crest: team.crest } : {}) };
-    return [[club, team.page && !own ? clubChancePath(team.page, outcome) : "", standing(ordinal(r.position, lang), r.points), `${Math.round(Math.max(r.chance > 0 ? 2 : 0, r.chance * 100) * 10) / 10}%`, percent(r.chance, lang), own ? 1 : 0, i + 1]];
+    return [[club, team.page && !own ? (link === "club" ? team.page : clubChancePath(team.page, outcome)) : "", standing(ordinal(r.position, lang), r.points), `${Math.round(Math.max(r.chance > 0 ? 2 : 0, r.chance * 100) * 10) / 10}%`, percent(r.chance, lang), own ? 1 : 0, i + 1]];
   });
   return <ChanceRaceList rows={list} color={color} />;
 }

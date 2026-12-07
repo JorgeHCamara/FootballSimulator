@@ -24,6 +24,8 @@ import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
 import { indexedMatchIds } from "../../../lib/indexPolicy.ts";
+import { leagueIntro } from "../../../lib/leagueIntro.ts";
+import { leagueEditorial } from "../../../data/leagueIntros.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
@@ -272,6 +274,20 @@ export default async function LeaguePage({ params }: { params: Params }) {
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
   // The games whose match pages are indexable: the fixture list's other preview links are nofollow (#222).
   const indexedMatches = loaded.kind === "league" ? indexedMatchIds(loaded.data.fixtures) : [];
+  // The intro under the title (#225): worked out from the fixtures, zones and berths this page already has.
+  const leagueIntroText =
+    loaded.kind === "league"
+      ? leagueIntro({
+          league: loaded.config,
+          lang,
+          season: values.season,
+          teams: loaded.data.teams,
+          fixtures: loaded.data.fixtures,
+          ...(loaded.data.deductions ? { deductions: loaded.data.deductions } : {}),
+          ...(loaded.data.berths?.length ? { berths: loaded.data.berths } : {}),
+          ...(leagueEditorial(loaded.config.slug, lang) ? { editorial: leagueEditorial(loaded.config.slug, lang)! } : {}),
+        })
+      : undefined;
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
   return (
@@ -317,6 +333,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
           </span>
         </h1>
+        {/* The league's own intro (#225), from the table's data: its leader or champion, where the places lead, who goes down. */}
+        {leagueIntroText && (
+          <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId="league-intro">
+            {leagueIntroText}
+          </ClampedIntro>
+        )}
         {/* Phones: two lines and a More button (the whole text is still in the page); in full from tablets up. */}
         <ClampedIntro more={t("introMore")} less={t("introLess")}>
           {seo(intro, values)}

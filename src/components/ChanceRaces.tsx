@@ -43,8 +43,8 @@ export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: 
         <section key={outcome} id={chanceAnchor(outcome)} className="space-y-3" data-testid="hub-chance" data-outcome={outcome}>
           <h3 className="text-lg font-bold tracking-tight">{text.h1}</h3>
           {text.lead && <p className="max-w-3xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{text.lead}</p>}
-          {/* The three likeliest (issue #173): every club's chance is in the table above, each linking to its own page. */}
-          <ChanceRace rows={text.rows.slice(0, RACE_TOP)} teams={teams} outcome={outcome} color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
+          {/* The three likeliest (issue #173): every club's chance is in the table above, each linking to its club's page. */}
+          <ChanceRace rows={text.rows.slice(0, RACE_TOP)} teams={teams} outcome={outcome} link="club" color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
         </section>
       ))}
       <p className="text-xs text-zinc-500">
@@ -56,11 +56,10 @@ export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: 
   // they change and that they aren't betting odds.
   const [first] = races;
   const faq = [...races.map(({ text }) => text.faq[0]!), ...first!.text.faq.slice(1)];
-  // The simulator's chances table (src/components/ProbabilityGrid.tsx): which of each club's chance pages exist (a
-  // club chance page needs the club's own headline chance of it), and which kind of title the league's is.
+  // The simulator's chances table (src/components/ProbabilityGrid.tsx): where the races start, and which kind of title the league's is.
   const titleRace = races.find((r) => r.outcome === "title");
   const links: GridChanceLinks = {
-    clubs: Object.fromEntries([...outlook.clubs.values()].flatMap((c) => (c.team.page ? [[c.team.id, outcomes.filter((o) => outcomeChance(c, o))]] : []))),
+    races: `#${chanceAnchor(outcomes[0]!)}`,
     ...(titleRace ? { title: titleRace.text.key === "titlePlayoff" ? "playoff" : "table" } : {}),
   };
   return { node, faq, links };
