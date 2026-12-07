@@ -227,8 +227,11 @@ export default async function LeaguePage({ params }: { params: Params }) {
         : domesticPriors(loaded.config.code, loaded.data.seasonYear);
   // The league's rho (and home splits, and its games' xG when its ratings use it) for the match model.
   const matchParams = loaded.kind === "league" && !loaded.config.continental ? leagueMatchParams(loaded.config, loaded.data.seasonYear, loaded.data.xg) : undefined;
+  // (A finished league season has no "Simulate rest" button, issue #228: its second step names Replay season instead.)
   const stepKey = (step: "step1" | "step2" | "step3") =>
-    wording === "cupBracket" && step === "step2"
+    step === "step2" && loaded.kind === "league" && wording !== "cup" && wording !== "cupBracket" && seasonDone
+      ? "step2Over"
+      : wording === "cupBracket" && step === "step2"
       ? "step2CupBracket"
       : wording === "cup" || wording === "cupBracket"
         ? (`${step}Cup` as const)

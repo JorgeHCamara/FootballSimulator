@@ -347,6 +347,7 @@
     "howTitle": "Como funciona o {simulator}",
     "step1": "Escolha uma rodada e digite o placar de cada jogo, ou use o dado para simulá-lo.",
     "step2": "Clique em Simular rodada ou Simular resto da temporada para jogar as partidas restantes de uma vez.",
+    "step2Over": "A temporada acabou. Clique em Rejogar a temporada para jogá-la de novo com resultados simulados, ou digite seus próprios placares.",
     "step3": "Abra a aba Chances para ver as chances de cada time de título, vaga continental e rebaixamento.",
     "step3Playoffs": "Abra a aba Chances para ver as chances de cada time de terminar em primeiro na conferência e de chegar aos playoffs.",
     "faqTitle": "Perguntas frequentes",
