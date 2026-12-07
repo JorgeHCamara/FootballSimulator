@@ -52,13 +52,15 @@ async function samplePaths(page, live) {
     .sort((a, b) => (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
   let recent = playedGames.filter((m) => Date.parse(`${m[2]}T12:00:00Z`) > Date.now() - 6 * day).at(-1)?.[1];
   let played;
-  await live.goto(`${BASE_URL}/en/premier-league`);
-  const matchdays = live.getByTestId("matchday-select");
-  for (let md = Number(await matchdays.inputValue()) - 1; md >= 1 && !played; md--) {
-    await matchdays.selectOption(String(md));
-    const href = await live.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).first().getAttribute("href");
+  // The league page links only the next round's games, so the past rounds' games come from their odds reports.
+  await live.goto(`${BASE_URL}/en/premier-league/odds`);
+  const pastRounds = await live.$$eval('[data-testid="odds-archive"] a', (as) => as.map((a) => a.getAttribute("href")));
+  for (const round of pastRounds.slice(0, 8)) {
+    if (played) break;
+    await live.goto(`${BASE_URL}${round}`);
+    const href = await live.locator('a[href*="/premier-league/match/"]').first().getAttribute("href");
     const kickoff = Date.parse(`${href.slice(-10)}T12:00:00Z`);
-    // The latest result within six days (club pages link only the games to come).
+    // The latest result within six days.
     if (!recent && kickoff > Date.now() - 6 * day && href.slice(-10) < today) recent = href;
     if (kickoff < Date.now() - 10 * day) played = href;
   }

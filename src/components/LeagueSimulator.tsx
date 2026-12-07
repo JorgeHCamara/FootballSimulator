@@ -291,11 +291,15 @@ export function LeagueSimulator({
   const { setScore, applyResults, replace, reset, undo, reconcile, drop } = useSimStore.getState();
 
   const teamMap = useMemo(() => new Map(teams.map((tm) => [tm.id, tm])), [teams]);
-  // Each real league game's preview page (not a generated split game or a play-off leg: they have none).
+  // Each real league game's preview page (not a generated split game or a play-off leg: they have none), and only for the
+  // next round to be played (#225): a played or far-off round's games show as plain text, the preview pages being noindex.
   const matchPage = useMemo(() => {
     const real = new Set(fixtures.map((f) => f.id));
+    const unplayed = fixtures.filter((f) => !f.result);
+    // The round of the earliest unplayed kick-off (a postponed game with its old matchday doesn't hold the links back).
+    const nextRound = [...unplayed].sort((x, y) => Date.parse(x.utcDate) - Date.parse(y.utcDate) || x.id - y.id)[0]?.matchday;
     return (f: Fixture) => {
-      if (!real.has(f.id)) return undefined;
+      if (!real.has(f.id) || f.matchday !== nextRound) return undefined;
       const slug = matchSlug(league, f, teamMap.get(f.homeId), teamMap.get(f.awayId));
       return slug ? matchPath(league, slug) : undefined;
     };
