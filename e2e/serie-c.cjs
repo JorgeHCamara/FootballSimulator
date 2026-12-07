@@ -145,6 +145,32 @@ function watchRequests(page) {
       await page.close();
     });
 
+    await step("a finished season (issue #226): no Simulate rest, Replay season keeps the action row on one line, in EN/PT/ES on a phone and a desktop", async () => {
+      const REST = { en: /Simulate rest of season|Rest of season/, pt: /Simular resto/, es: /Simular resto/ };
+      const REPLAY = { en: "Replay season", pt: "Rejogar a temporada", es: "Rejugar la temporada" };
+      for (const [width, height] of [[390, 844], [1280, 900]]) {
+        for (const locale of ["en", "pt", "es"]) {
+          const page = track(await browser.newPage({ viewport: { width, height } }));
+          await page.goto(`${BASE_URL}/${locale}/${LEAGUE}`);
+          await page.evaluate(() => localStorage.clear());
+          await page.reload();
+          const actions = page.getByTestId("actions");
+          const replay = actions.getByTestId("replay-season");
+          await replay.waitFor();
+          const where = `${locale} at ${width}px`;
+          assert.match(await replay.innerText(), new RegExp(REPLAY[locale]), where);
+          // No rest-of-season button in the row, nor under the table on a phone: there is nothing left to play.
+          assert.equal(await page.locator('button[title*="resto" i], button[title*="rest of season" i]').count(), 0, `${where}: no Simulate rest button`);
+          assert.equal(await page.getByRole("button", { name: REST[locale] }).count(), 0, `${where}: no Simulate rest button`);
+          // One line: every visible button of the row shares the same top.
+          const tops = await actions.locator("button").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top)));
+          assert.ok(tops.length >= 3, `${where}: the row has its buttons (${tops})`);
+          assert.ok(Math.max(...tops) - Math.min(...tops) <= 2, `${where}: the action row stays on one line (${tops})`);
+          await page.close();
+        }
+      }
+    });
+
     await step("club pages: real name and crest, the final outcome", async () => {
       const page = track(await browser.newPage({ viewport: { width: 1280, height: 900 } }));
       const outside = watchRequests(page);

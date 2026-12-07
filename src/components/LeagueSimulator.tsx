@@ -664,6 +664,11 @@ export function LeagueSimulator({
   // a split's groups and the play-off follow from the new table, real games or
   // not. One step, undoable; any score can still be changed by hand after.
   const seasonOver = !league.continental && !league.annual && fixtures.length > 0 && fixtures.every((f) => f.result) && (!splitConfig || Boolean(phase));
+  // Nothing is left for "Simulate rest" to play (#226): the season is over and no play-off game is still to come. Its
+  // button goes then, and "Replay season" keeps the row on one line; a replay makes the season simulable again.
+  // (A tie with no clubs yet, or a leg without a score, is play-off still to play; a played-out bracket, or none, is not.)
+  const playoffToPlay = bracket.some((round) => round.some((tie) => tie.legs.length === 0 || tie.legs.some((leg) => !(effective[leg.id] ?? leg.result))));
+  const nothingToSimulate = seasonOver && !playoffToPlay;
   const replaySeason = () => {
     const rng = createRng(randomSeed());
     const results = simulateFixtures(phase ? phase.firstPhase : fixtures, {}, model, rng, { likely: true });
@@ -944,8 +949,9 @@ export function LeagueSimulator({
               <Icon name="dices" size={16} className="shrink-0" />
               <span className="truncate">{t("simulateMatchday")}</span>
             </button>
-            {/* A finished season, on phones: Replay season takes this place, Rest of season goes under the table. */}
-            {simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
+            {/* A finished season: no Rest of season (nothing to play), Replay season in its place. A season over with a play-off still
+                to come keeps it, on phones under the table. */}
+            {!nothingToSimulate && simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
             {seasonOver && (
               <button type="button" className="sim-btn" onClick={replaySeason} title={t("replaySeasonNote")} data-testid="replay-season">
                 <Icon name="rotate-ccw" size={16} className="shrink-0" />
@@ -1014,7 +1020,7 @@ export function LeagueSimulator({
               // The share bar on a line of its own when it doesn't fit beside them (a narrow phone, a finished season).
               <div className="mt-3 flex flex-wrap gap-2 lg:hidden">
                 {resetButton("h-11 w-11 shrink-0")}
-                {seasonOver && simulateRestButton("h-11")}
+                {seasonOver && !nothingToSimulate && simulateRestButton("h-11")}
                 <div className="min-w-0 flex-1 basis-[270px]">
                   <ShareMenu {...shareProps} variant="bar" />
                 </div>
