@@ -345,6 +345,7 @@
     "howTitle": "How the {simulator} works",
     "step1": "Choose a matchday and type a score for each match, or use the dice to simulate it.",
     "step2": "Press Simulate matchday or Simulate rest of season to play the remaining fixtures in one click.",
+    "step2Over": "The season is over. Press Replay season to play it again with simulated results, or type your own scores.",
     "step3": "Open the Chances tab to see every team's chances of the title, Europe and relegation.",
     "step3Playoffs": "Open the Chances tab to see every team's chances of finishing first in its conference and of reaching the playoffs.",
     "faqTitle": "Frequently asked questions",

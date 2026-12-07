@@ -347,6 +347,7 @@
     "howTitle": "Cómo funciona el {simulator}",
     "step1": "Elige una jornada y escribe el marcador de cada partido, o usa el dado para simularlo.",
     "step2": "Pulsa Simular jornada o Simular resto de temporada para jugar los partidos restantes con un clic.",
+    "step2Over": "La temporada terminó. Pulsa Rejugar la temporada para jugarla de nuevo con resultados simulados, o escribe tus propios marcadores.",
     "step3": "Abre la pestaña Probabilidades para ver las opciones de cada equipo de título, Europa y descenso.",
     "step3Playoffs": "Abre la pestaña Probabilidades para ver las opciones de cada equipo de terminar primero en su conferencia y de llegar a los playoffs.",
     "faqTitle": "Preguntas frecuentes",
