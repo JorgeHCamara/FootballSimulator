@@ -23,6 +23,7 @@ import { IntentLink } from "../../../components/IntentLink.tsx";
 import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
+import { indexedMatchIds } from "../../../lib/indexPolicy.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
@@ -37,6 +38,7 @@ import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
 import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
 import { hubMeta, hubWording, META_KEYS, seoValues, type Wording } from "../../../lib/hubMeta.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
+import { reportReads } from "../../../lib/reportReads.ts";
 
 /**
  * Rebuilt when the league's results change, else every six hours at most:
@@ -112,6 +114,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function LeaguePage({ params }: { params: Params }) {
   const { locale, league: slug } = await params;
   setRequestLocale(locale);
+  reportReads("league");
   const loaded = await load(slug);
   if (!loaded) notFound();
   // The cup's and the Libertadores' own pages are where their data is read at runtime: they leave the complete berths
@@ -267,6 +270,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
       : undefined;
 
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
+  // The games whose match pages are indexable: the fixture list's other preview links are nofollow (#222).
+  const indexedMatches = loaded.kind === "league" ? indexedMatchIds(loaded.data.fixtures) : [];
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
   return (
@@ -377,6 +382,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(matchParams ? { matchParams } : {})}
             {...(loaded.data.deductions ? { deductions: loaded.data.deductions } : {})}
             {...(pastWinners ? { pastWinners } : {})}
+            {...(indexedMatches.length ? { indexedMatches } : {})}
             {...(loaded.config.promotionPath && loaded.data.seasonYear !== undefined ? { seasonYear: loaded.data.seasonYear } : {})}
             {...(loaded.data.promotionGames ? { promotionGames: loaded.data.promotionGames } : {})}
           />
@@ -397,6 +403,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(loaded.data.firstPhaseIds ? { firstPhaseIds: loaded.data.firstPhaseIds } : {})}
             {...(loaded.data.fallbackOrder ? { fallbackOrder: loaded.data.fallbackOrder } : {})}
             {...(pastWinners ? { pastWinners } : {})}
+            {...(indexedMatches.length ? { indexedMatches } : {})}
             {...(projected ? { projected } : {})}
             {...(chanceRaces ? { chances: chanceRaces.node } : {})}
             {...(loaded.data.berths?.length ? { berths: { holders: loaded.data.berths, names: berthNames(loaded.config) } } : {})}

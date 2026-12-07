@@ -1,6 +1,8 @@
-import { useTranslations } from "next-intl";
+"use client";
+
 import { COMPETITIONS, continentOf, isCupLike, type CompetitionConfig } from "../config/competitions.ts";
-import { flagSpriteUrl } from "../lib/flagSprite.tsx";
+import type { SiteLocale } from "../config/leagues.ts";
+import { SITE_CHROME } from "../config/siteChrome.ts";
 import { COMPETITIONS_ANCHOR } from "../lib/homeAnchors.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { BrandMark } from "./BrandMark.tsx";
@@ -31,21 +33,23 @@ const COLUMNS = {
  * and the data credits. Links are drawn from compact lists (FooterLinks,
  * FooterLeagues): this is on every page. On phones the tab bar
  * (MobileTabBar) sits over the page's bottom, and the footer leaves room for it.
+ *
+ * A client component (#222) that takes its words from SITE_CHROME (static data bundled with the code, one set per
+ * language): drawn as a server component, its element tree and its messages were in every page's HTML and again in
+ * its RSC data (5 KB of a match page's 42). Now the page's data carries the language, the year and the flag sprite's
+ * address, and the HTML is the same.
  */
-export function SiteFooter() {
-  const t = useTranslations("Footer");
-  const seo = useTranslations("Seo");
-  const nav = useTranslations("Nav");
-  const home = useTranslations("Home");
-  const tc = useTranslations("Continents");
+export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year: number; sprite: string }) {
+  const chrome = SITE_CHROME[locale];
+  const t = (key: "tagline" | "disclaimer" | "americasAsia" | "allCompetitions" | "about" | "privacy" | "contact" | "attribution" | "crestCredit") => chrome[key];
   const column = (key: keyof typeof PICKS, title: string): FooterColumn => {
     const all = COLUMNS[key];
     const picks = PICKS[key].flatMap((code) => all.filter((c) => c.code === code));
     const links: (readonly [string, string])[] = picks.map((c) => [`/${c.slug}`, c.name]);
-    if (all.length > picks.length) links.push([`/#${COMPETITIONS_ANCHOR}`, t("more", { count: all.length - picks.length })]);
+    if (all.length > picks.length) links.push([`/#${COMPETITIONS_ANCHOR}`, chrome.more.replace("{count}", String(all.length - picks.length))]);
     return [title, links];
   };
-  const sections: (readonly [string, string])[] = [["/odds", nav("latestOdds")], ...(MY_WORLD_LISTED ? [["/my-world", nav("myWorld")] as const] : []), ["/quiz", home("quizTitle")]];
+  const sections: (readonly [string, string])[] = [["/odds", chrome.latestOdds], ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []), ["/quiz", chrome.quizTitle]];
   return (
     <>
       <footer className="tabbar-clearance mt-12 bg-night pt-10 text-[13.5px] text-[#a7c4b5]">
@@ -60,7 +64,7 @@ export function SiteFooter() {
               <p className="mt-2 max-w-xs">{t("disclaimer")}</p>
             </div>
             {/* The main competitions by region (phones: the full list below has them all). */}
-            <FooterLinks columns={[column("europe", tc("Europe")), column("americasAsia", t("americasAsia")), column("cups", nav("cups"))]} className="max-md:hidden" />
+            <FooterLinks columns={[column("europe", chrome.europe), column("americasAsia", t("americasAsia")), column("cups", chrome.cups)]} className="max-md:hidden" />
             <div className="col-span-2 space-y-1.5 md:col-span-1">
               <FooterLinks
                 className=""
@@ -72,7 +76,7 @@ export function SiteFooter() {
             </div>
           </div>
           {/* Every competition, every page: on phones behind its heading (still in the page), from md always open. */}
-          <nav aria-label={seo("otherLeagues")} className="mt-8 border-t border-white/10 pt-6">
+          <nav aria-label={chrome.otherLeagues} className="mt-8 border-t border-white/10 pt-6">
             <details className="footer-all group">
               <summary className="footer-h flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
                 {t("allCompetitions")}
@@ -80,12 +84,12 @@ export function SiteFooter() {
               </summary>
               <h2 className="footer-h mb-3 max-md:hidden">{t("allCompetitions")}</h2>
               <div className="max-md:mt-3">
-                <FooterLeagues leagues={COMPETITIONS.map((l): FooterLeague => [l.code, l.slug, l.name, l.flag])} sprite={flagSpriteUrl()} />
+                <FooterLeagues leagues={COMPETITIONS.map((l): FooterLeague => [l.code, l.slug, l.name, l.flag])} sprite={sprite} />
               </div>
             </details>
           </nav>
           <p className="mt-6 border-t border-white/10 py-5 text-xs text-[#8fae9f]">
-            © {new Date().getFullYear()} FootSimu ·{" "}
+            © {year} FootSimu ·{" "}
             <a href="https://www.football-data.org/" className="footer-link" rel="noopener">
               {t("attribution")}
             </a>{" "}

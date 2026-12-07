@@ -100,7 +100,22 @@ export const sitemapReportRounds = (rounds: readonly number[]): number[] => {
 export const MATCH_PAGES_INDEXED = false;
 
 /** Is a match page indexable (its metadata and the sitemap)? Only while match pages are, and inside the window. */
-export const matchPageIndexed = (utcDate: string, now = Date.now()) => MATCH_PAGES_INDEXED && inIndexWindow(utcDate, now);
+export const matchPageIndexed = (utcDate: string, now = Date.now(), enabled = MATCH_PAGES_INDEXED) => enabled && inIndexWindow(utcDate, now);
+
+/**
+ * The `rel` of an internal link to a match page (#222): "nofollow" while that page is noindex (all of them while
+ * MATCH_PAGES_INDEXED is off, else those outside the window), none for an indexable one. The link stays as visible and
+ * clickable as ever, with the same text and address: only the crawl is told not to spend itself on pages that say
+ * `noindex, follow`, which links to hundreds of thousands of other noindex pages. The match page itself keeps its
+ * robots meta, and robots.txt is untouched.
+ */
+export const matchLinkRel = (utcDate: string, now = Date.now(), enabled = MATCH_PAGES_INDEXED): "nofollow" | undefined => (matchPageIndexed(utcDate, now, enabled) ? undefined : "nofollow");
+
+/**
+ * The ids of the games whose match pages are indexable (matchPageIndexed): a simulator's fixture list links the rest
+ * nofollow. Empty while MATCH_PAGES_INDEXED is off, so it costs nothing in the page's data.
+ */
+export const indexedMatchIds = (fixtures: readonly Pick<Fixture, "id" | "utcDate">[], now = Date.now(), enabled = MATCH_PAGES_INDEXED): number[] => (enabled ? fixtures.filter((f) => matchPageIndexed(f.utcDate, now, enabled)).map((f) => f.id) : []);
 
 /**
  * The leagues whose club pages stay indexable: the home page's leagues (HOME_LEAGUES in src/config/leagues.ts:

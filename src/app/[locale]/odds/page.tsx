@@ -11,6 +11,7 @@ import { latestReports } from "../../../lib/oddsPage.ts";
 import { latestReportPath } from "../../../lib/oddsReports.ts";
 import { dateLocale, reportText } from "../../../lib/oddsText.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { reportReads } from "../../../lib/reportReads.ts";
 
 /**
  * Every league's latest report: it changes when a new round's snapshot is deployed (the snapshots' published tag) and
@@ -40,6 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function OddsHubPage({ params }: { params: Params }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  reportReads("odds-hub");
   const lang = (["en", "pt", "es"].includes(locale) ? locale : "en") as SiteLocale;
   const [t, tc] = await Promise.all([getTranslations("Odds"), getTranslations("Continents")]);
   const reports = await latestReports();

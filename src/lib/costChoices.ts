@@ -73,3 +73,28 @@ export const periodicRuns = (slower: boolean = SLOWER_IDLE_TURN) => (slower ? 12
  * keeps more pages following the league (more rebuilds); longer freezes later.
  */
 export const SETTLED_MATCH_DAYS = 7;
+
+/*
+ * CHOICE D, CDN-ONLY SETTLED MATCH PAGES (Jorge, issue #222, 2026-12-06): a settled game's page (decision C: its final
+ * score in and kicked off more than SETTLED_MATCH_DAYS ago) is no longer stored as an ISR page, which is one billed ISR
+ * write the first time anyone (mostly a crawler) opens it, in each of three languages. It is rendered on request and
+ * kept by Vercel's CDN: `Cache-Control: public, max-age=0, s-maxage=SETTLED_CDN_SECONDS` plus a stale-while-revalidate window of
+ * SETTLED_CDN_STALE_SECONDS, set by next.config.ts for the addresses old enough to be settled (src/lib/settledCdn.ts).
+ * Its record (src/lib/settledMatch.ts) stays in the data cache, so a render reads one entry and works nothing out.
+ *
+ * What it costs: a page nobody opens again within SETTLED_CDN_SECONDS (+ the stale window) is rendered again on its next
+ * visit (a function run reading one entry) instead of read from the ISR cache; and after a production deploy every
+ * page is rendered once again (as an ISR page would be: a deploy empties both caches), but writes nothing.
+ * Corrections: the refresh job's matchSettledTag expiry reaches the record, not the CDN's copy, so a corrected score is
+ * shown within SETTLED_CDN_SECONDS (and one more view, with the stale window). To show it sooner, purge the CDN cache
+ * for the page (Vercel: the project's Caches > CDN purge, or `vercel cache purge`); no setting needs changing.
+ *
+ * Off: no rewrite and no header, every match page is an ISR page as before decision D.
+ */
+export const CDN_ONLY_SETTLED_PAGES = true;
+
+/** How long the CDN serves a settled page without asking again (seconds): a correction shows within this. */
+export const SETTLED_CDN_SECONDS = 172_800;
+
+/** …and how long past that it may serve the old copy while it renders the new one (seconds). */
+export const SETTLED_CDN_STALE_SECONDS = 604_800;

@@ -10,6 +10,7 @@ import type { LeagueOutlook } from "./clubOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
 import type { CupData } from "./cupData.ts";
 import type { LeagueData } from "./leagueData.ts";
+import { matchLinkRel } from "./indexPolicy.ts";
 import { gameXg, preMatchModel } from "./matchPreview.ts";
 import { matchPath, matchSlug } from "./matchSlug.ts";
 import { packCrest } from "./packCrest.ts";
@@ -41,6 +42,8 @@ export interface RoundGame {
   odds?: OutcomeProbabilities;
   /** Its match page (without the locale), or its competition's page when it has none. */
   href: string;
+  /** Its match page says noindex (matchLinkRel): the link to it is nofollow. */
+  nofollow?: true;
 }
 
 export interface NextRoundData {
@@ -89,6 +92,7 @@ export function leagueNextRound(league: LeagueConfig, data: LeagueData, outlook:
       ...(venue ? { venue } : {}),
       ...(model ? { odds: outcomeProbabilities(gameXg(model, fixture), model.rho ?? rho) } : {}),
       href: slug ? matchPath(league, slug) : `/${league.slug}`,
+      ...(slug && matchLinkRel(fixture.utcDate, now) ? { nofollow: true as const } : {}),
     };
   });
   const { shown, total } = shownGames(games, (g) => g.kickoff, false);
@@ -193,4 +197,7 @@ export function pickerCompetition(slug: string): CompetitionConfig | undefined {
 
 export const roundClub = (t: Team): RoundClub => [t.id, t.shortName || t.name, t.tla, packCrest(t.id, t.crest)];
 
-export const roundGameData = (g: RoundGame): RoundGameData => [g.id, g.kickoff, roundClub(g.home), roundClub(g.away), g.venue ?? "", g.odds ? wholePercents(g.odds) : null, g.href];
+export const roundGameData = (g: RoundGame): RoundGameData => {
+  const row = [g.id, g.kickoff, roundClub(g.home), roundClub(g.away), g.venue ?? "", g.odds ? wholePercents(g.odds) : null, g.href] as const;
+  return g.nofollow ? [...row, 1] : row;
+};

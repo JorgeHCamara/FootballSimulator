@@ -9,6 +9,7 @@ import { loadReport } from "../../../../../lib/oddsPage.ts";
 import { latestReportPath, roundFromParam } from "../../../../../lib/oddsReports.ts";
 import { reportIndexing } from "../../../../../lib/indexPolicy.ts";
 import { OG_LOCALE, SITE_NAME, alternates } from "../../../../../lib/site.ts";
+import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
  * A past round's report doesn't change: it reads only its snapshots and its
@@ -50,6 +51,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function RoundOddsPage({ params }: { params: Params }) {
   const { locale, league, round } = await params;
   setRequestLocale(locale);
+  reportReads("odds-round");
   const n = roundFromParam(round);
   const loaded = n === undefined ? undefined : await loadReport(league, n);
   if (!loaded) notFound();

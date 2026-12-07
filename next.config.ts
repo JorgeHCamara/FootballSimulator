@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { tracingExcludes, tracingIncludes } from "./src/config/fileTracing.ts";
+import { settledCdnRules } from "./src/lib/settledCdn.ts";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -14,6 +15,10 @@ const LEGACY_CHANCE_REDIRECT = {
   destination: "/:locale/:league#chances-:outcome",
   permanent: true,
 };
+
+// Choice D (src/lib/costChoices.ts, src/lib/settledCdn.ts): old finished games' match pages are rendered on request and
+// kept by the CDN, not stored as ISR pages. Decided once, as the config loads.
+const settled = settledCdnRules();
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -36,6 +41,12 @@ const nextConfig: NextConfig = {
       })),
       LEGACY_CHANCE_REDIRECT,
     ];
+  },
+  async rewrites() {
+    return { beforeFiles: settled.rewrites, afterFiles: [], fallback: [] };
+  },
+  async headers() {
+    return settled.headers;
   },
   experimental: {
     // Generate all pages in one worker so each league is fetched once per build

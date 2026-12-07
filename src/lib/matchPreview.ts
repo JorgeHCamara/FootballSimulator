@@ -11,9 +11,11 @@ import { dataTag, sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
 import { fetchEspnGameState, type EspnGameState } from "./espn.ts";
 import { getLeagueData, getPastSeasonData, noDataCache, type LeagueData } from "./leagueData.ts";
-import { findMatch, slugDate, type MatchRef } from "./matches.ts";
+import { findMatch, INDEX_NEXT_DAYS, slugDate, type MatchRef } from "./matches.ts";
 import { SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
 import { keyedByParts } from "./dataCacheKey.ts";
+import { countRead } from "./requestScope.ts";
+import { untracked } from "./untrackedRead.ts";
 
 /** Where a game stands when its page is rendered. */
 export type MatchState = "upcoming" | "live" | "played" | "off";
@@ -123,6 +125,7 @@ export async function settledGameState(code: string, slug: string, eventId: numb
     return state;
   };
   try {
+    countRead("settled-game");
     return await unstable_cache(keyedByParts(load), settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: settledKeepSeconds() })();
   } catch (error) {
     // Outside a Next.js server (scripts, tests) there's no data cache: ESPN itself.
@@ -146,6 +149,7 @@ export async function matchDayClock(code: string, kickoff: string, now = Date.no
   const clock = matchDayClockEntry(code, kickoff, now, net);
   if (!clock) return false;
   try {
+    countRead(clock.key[0]!);
     await unstable_cache(keyedByParts(async () => code), clock.key, { revalidate: clock.seconds })();
   } catch (error) {
     if (!noDataCache(error)) throw error;
@@ -162,6 +166,51 @@ export function matchDayClockEntry(code: string, kickoff: string, now = Date.now
   // Before match day: exactly until it starts (#219), not six hours at a time (a game due tomorrow rebuilt its page up
   // to three times before then, each a write); under way: the six hours, as before.
   return untilMatchDay > 0 ? { key: ["match-day-start", code, kickoff], seconds: Math.max(60, Math.ceil(untilMatchDay / 1000)) } : { key: ["match-day-clock", code], seconds: SAFETY_NET_SECONDS };
+}
+
+const DAY = 86_400_000;
+
+/**
+ * A game's address date is its local day at noon UTC (slugDate), and its kick-off falls anywhere in that local day:
+ * up to 26 hours before that noon (a league at UTC+14) and 24 after (UTC-12). A game whose address is further ahead
+ * than the window plus this slack is certainly more than INDEX_NEXT_DAYS from now (a game in the last day or so
+ * before the window is treated as inside it: a tagged page only costs a rebuild, never a stale one).
+ */
+const ADDRESS_SLACK = 26 * HOUR;
+
+/**
+ * Is a game's page far enough ahead (by its address, known before any data is read) to be left out of the league's
+ * tags (#222)? A game more than INDEX_NEXT_DAYS ahead shows a templated preview that only moves with the league's
+ * data when a club's form or a rival's result nudges its odds: not worth a rebuild (an ISR write per page, per
+ * language) each time the refresh job expires `league:CODE` for a result elsewhere. Such a page reads the league's
+ * data untracked (no tags, no clock from it) and follows its own clock instead (farClock): it is rebuilt at most
+ * once a safety net, and exactly when its game enters the window. A game inside the window (and a live or played one)
+ * is never far: it keeps every tag and updates the moment the job expires them.
+ */
+export const farFuture = (slug: string, now = Date.now()) => {
+  const date = slugDate(slug);
+  return Number.isFinite(date) && date - now > INDEX_NEXT_DAYS * DAY + ADDRESS_SLACK;
+};
+
+/**
+ * The clock of a far-future page (its only one, since its data is read untracked): its game's entry into the window
+ * when that is sooner than the safety net (so the page is rebuilt, tagged, as the game becomes one a visitor may be
+ * after this week), else the safety net, shared with the other pages' page-clock. Pure, for its tests.
+ */
+export function farClockEntry(code: string, kickoff: string, now = Date.now(), net = safetyNetSeconds()): { key: string[]; seconds: number } {
+  const untilWindow = Date.parse(kickoff) - INDEX_NEXT_DAYS * DAY - now;
+  if (untilWindow > 0 && untilWindow < net * 1000) return { key: ["match-window-start", code, kickoff], seconds: Math.max(60, Math.ceil(untilWindow / 1000)) };
+  return { key: ["page-clock", code], seconds: net };
+}
+
+async function farClock(code: string, kickoff: string): Promise<void> {
+  const clock = farClockEntry(code, kickoff);
+  try {
+    countRead(clock.key[0]!);
+    await unstable_cache(keyedByParts(async () => code), clock.key, { revalidate: clock.seconds })();
+  } catch (error) {
+    if (!noDataCache(error)) throw error;
+  }
 }
 
 export const seasonLabel = (data: LeagueData) => (data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season);
@@ -195,7 +244,23 @@ export type FoundMatch = Pick<LoadedMatch, "league" | "data" | "current" | "matc
  * `moved` for a game since moved to another day (a redirect), undefined for
  * no such game (a 404). Shared within a request.
  */
-export const locateMatch = cache(async (leagueSlug: string, slug: string): Promise<FoundMatch | { moved: string } | undefined> => {
+export const locateMatch = cache((leagueSlug: string, slug: string): Promise<FoundMatch | { moved: string } | undefined> => locate(leagueSlug, slug));
+
+/**
+ * The same for a match page (loadMatch): a far-future game (farFuture) is read untracked and gets its own clock. Decided
+ * once per request: the page's reads, its clock and its outlook all go by this answer. (The impact route reads the game
+ * with locateMatch, as it always did: it keeps its own lifetime.)
+ */
+const locateForPage = cache(async (leagueSlug: string, slug: string): Promise<(FoundMatch & { far: boolean }) | { moved: string } | undefined> => {
+  const far = farFuture(slug);
+  const found = await (far ? untracked(() => locate(leagueSlug, slug)) : locate(leagueSlug, slug));
+  if (!found || "moved" in found) return found;
+  // A far-future page's own clock (its reads left it none, see farFuture).
+  if (far) await farClock(found.league.code, found.match.fixture.utcDate);
+  return { ...found, far };
+});
+
+async function locate(leagueSlug: string, slug: string): Promise<FoundMatch | { moved: string } | undefined> {
   const league = getLeagueBySlug(leagueSlug);
   if (!league || !hasClubPages(league)) return undefined;
   const current = await getLeagueData(league);
@@ -242,7 +307,7 @@ export const locateMatch = cache(async (leagueSlug: string, slug: string): Promi
     else if (live?.state === "in") state = "live";
   }
   return { league, data, current, match, state, result };
-});
+}
 
 /**
  * A game's page data. `moved` when the address names a game since moved to
@@ -250,11 +315,11 @@ export const locateMatch = cache(async (leagueSlug: string, slug: string): Promi
  * page and its metadata within a request.
  */
 export const loadMatch = cache(async (leagueSlug: string, slug: string): Promise<LoadedMatch | { moved: string } | undefined> => {
-  const found = await locateMatch(leagueSlug, slug);
+  const found = await locateForPage(leagueSlug, slug);
   if (!found || "moved" in found) return found;
-  const { league, data, current, match, state, result } = found;
+  const { league, data, current, match, state, result, far } = found;
   const { fixture } = match;
-  const outlook = await sharedLeagueOutlook(league, data);
+  const outlook = await (far ? untracked(() => sharedLeagueOutlook(league, data)) : sharedLeagueOutlook(league, data));
   const model = preMatchModel(league, data, fixture, outlook?.model ?? null);
   if (!model) return undefined;
   const xg = gameXg(model, fixture);

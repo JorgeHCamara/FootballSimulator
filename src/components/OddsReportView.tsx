@@ -4,6 +4,7 @@ import type { TeamId } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { percent } from "../lib/clubText.ts";
+import { matchLinkRel } from "../lib/indexPolicy.ts";
 import { matchPath, matchSlug } from "../lib/matchSlug.ts";
 import type { LoadedReport } from "../lib/oddsPage.ts";
 import { clubGames, latestReportPath, moversCardSections, reportPath, resultOfRound, type Category, type Change } from "../lib/oddsReports.ts";
@@ -318,7 +319,7 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
                   {[keyLead, biggest(key.fixture.homeId), biggest(key.fixture.awayId)].filter(Boolean).join(" ")}
                 </p>
                 {keyHref && (
-                  <IntentLink href={keyHref} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-pitch-700 hover:underline dark:text-pitch-300" data-testid="odds-result-link">
+                  <IntentLink href={keyHref} rel={matchLinkRel(key!.fixture.utcDate)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-pitch-700 hover:underline dark:text-pitch-300" data-testid="odds-result-link">
                     <Icon name="chart-column" size={16} />
                     {t("matchPreview")}
                   </IntentLink>

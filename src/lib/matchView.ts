@@ -11,6 +11,7 @@ import { hasImpact } from "./matchImpact.ts";
 import { loadMatch, type LoadedMatch, type MatchState } from "./matchPreview.ts";
 import { INDEX_PAST_DAYS, type MatchRef } from "./matches.ts";
 import { readSettledMatch, settleTime, type ClubCard, type SettledMatchRecord } from "./settledMatch.ts";
+import { countRead } from "./requestScope.ts";
 
 /**
  * What a match page shows, whichever way it was loaded: live (loadMatch: the
@@ -113,6 +114,7 @@ async function indexWindowClock(kickoff: string, now: number): Promise<void> {
   const end = Date.parse(kickoff) + INDEX_PAST_DAYS * DAY;
   if (!(end > now)) return;
   try {
+    countRead("index-window-clock");
     await unstable_cache(async () => end, ["index-window-clock", String(end)], { revalidate: Math.max(60, Math.ceil((end - now) / 1000)) })();
   } catch (error) {
     if (!noDataCache(error)) throw error;

@@ -6,6 +6,7 @@ import { IMPACT_KEEP_SECONDS, IMPACT_MISSING_CACHE_CONTROL, impactCacheControl, 
 import { impactNumbers, impactPossible, impactView } from "../../../../../../lib/matchImpact.ts";
 import { locateMatch } from "../../../../../../lib/matchPreview.ts";
 import { isBot, perfLog, since } from "../../../../../../lib/perfLog.ts";
+import { countRead } from "../../../../../../lib/requestScope.ts";
 
 /** Three season simulations on a first request. */
 export const maxDuration = 60;
@@ -33,6 +34,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const { key, far } = impactKeyFor({ league: found.league.code, slug: matchSlug, kickoff: found.match.fixture.utcDate }, () => ({ dataVersion: dataVersion(found.data), xg: xgFingerprint(found.data.xg) }));
   const start = performance.now();
   let simMs: number | undefined;
+  countRead("match-impact");
   const numbers = await unstable_cache(
     async () => {
       const t0 = performance.now();

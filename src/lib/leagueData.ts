@@ -1,7 +1,6 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import type { BerthHolder } from "./berthHolders.ts";
-import { cache } from "react";
 import { gamesPerTeam, isStage, seasonsOf, type EspnStages, type LeagueConfig } from "../config/leagues.ts";
 import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
@@ -18,6 +17,7 @@ import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
 import { realChampion } from "../engine/playoffs.ts";
 import { unscheduledGames } from "./unscheduled.ts";
+import { countRead, memoPerRequest } from "./requestScope.ts";
 
 export interface LeagueData {
   teams: Team[];
@@ -147,6 +147,7 @@ const PAST_SEASON_KEEP_SECONDS = 86400;
 async function keptEspn(league: LeagueConfig, years: readonly number[] | undefined, keepSeconds: number): Promise<LeagueData> {
   const load = () => loadEspn(league, years);
   try {
+    countRead("league-data");
     return await unstable_cache(keyedByParts(load), keptLeagueKey(league, years), { tags: [`league:${league.code}`], revalidate: keepSeconds })();
   } catch (error) {
     if (noDataCache(error)) return load();
@@ -383,6 +384,7 @@ async function keptEspnGroups(league: LeagueConfig, year: number, init: EspnInit
   const load = () => withRetry(() => loadEspnGroups(league, year, init));
   if (fresh) return load();
   try {
+    countRead("league-groups");
     return await unstable_cache(keyedByParts(load), espnDataKey("espn-groups", league.code, String(year), league), { tags: [`league:${league.code}`], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {
     if (noDataCache(error)) return load();
@@ -453,15 +455,16 @@ function loadSample(league: LeagueConfig): LeagueData {
  * error is thrown, so the previously generated (real) page stays in place; on a
  * Vercel build it fails the deployment, so the live site keeps its real data.
  */
-export const getLeagueData = cache(function getLeagueData(league: LeagueConfig): Promise<LeagueData> {
+export function getLeagueData(league: LeagueConfig): Promise<LeagueData> {
   // Share one request per league across the 3 language versions of its page and
   // their metadata. During a build the result is kept for the whole build; at
   // runtime only while the request is in flight, so hourly refreshes still fetch.
-  // And within a render (React's cache: the page, its metadata and every component
-  // that asks), one load: each data-cache read is a billed Runtime Cache read on
-  // Vercel, and a page asking twice read its league's data, xG and outlook twice.
-  return shared(inflight, league, () => getLeagueBase(league).then((data) => withXg(league, data)));
-});
+  // And within a request (the page, its metadata and every component that asks),
+  // one load, keyed by the league's code (#222): each data-cache read is a billed
+  // Runtime Cache read on Vercel, and a page asking twice read its league's data,
+  // xG and outlook twice.
+  return memoPerRequest(`league-data:${league.code}`, () => shared(inflight, league, () => getLeagueBase(league).then((data) => withXg(league, data))));
+}
 
 /**
  * The league's data without its stored xG: what the refresh job compares

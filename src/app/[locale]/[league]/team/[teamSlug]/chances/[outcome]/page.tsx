@@ -18,6 +18,7 @@ import { loadClub, type LoadedClub } from "../../../../../../../lib/clubPage.ts"
 import { CLUB_CHANCE_PAGES_INDEXED } from "../../../../../../../lib/indexPolicy.ts";
 import { ordinal, placeRange } from "../../../../../../../lib/clubText.ts";
 import { OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd } from "../../../../../../../lib/site.ts";
+import { reportReads } from "../../../../../../../lib/reportReads.ts";
 
 /**
  * As the club page: rebuilt when the league's results change, else every six hours at most (ISR).
@@ -79,6 +80,7 @@ const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-80
 export default async function ClubChancePage({ params }: { params: Params }) {
   const { locale, league: slug, teamSlug, outcome: param } = await params;
   setRequestLocale(locale);
+  reportReads("club-chances");
   const loaded = await load(slug, teamSlug, param);
   if (!loaded) notFound();
   const lang = langOf(locale);

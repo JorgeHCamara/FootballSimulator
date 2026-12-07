@@ -8,6 +8,7 @@ import { listOf, ordinal, percent } from "./clubText.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
+import { memoPerRequest } from "./requestScope.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { allGames } from "./leagueRefresh.ts";
 import { lastResultAt } from "./sitemapDates.ts";
@@ -28,14 +29,17 @@ export interface LoadedClub extends LoadedLeague {
 }
 
 /** A league with club pages and its shared outlook, or undefined (an unknown league, or none worked out: a 404). */
-export async function loadLeague(leagueSlug: string): Promise<LoadedLeague | undefined> {
-  const league = getLeagueBySlug(leagueSlug);
-  if (!league || !hasClubPages(league)) return undefined;
-  const data = await getLeagueData(league);
-  const outlook = await sharedLeagueOutlook(league, data);
-  if (!outlook) return undefined;
-  const season = data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season;
-  return { league, data, outlook, season };
+export function loadLeague(leagueSlug: string): Promise<LoadedLeague | undefined> {
+  // Once per request (#222): the page and its metadata both ask.
+  return memoPerRequest(`load-league:${leagueSlug}`, async () => {
+    const league = getLeagueBySlug(leagueSlug);
+    if (!league || !hasClubPages(league)) return undefined;
+    const data = await getLeagueData(league);
+    const outlook = await sharedLeagueOutlook(league, data);
+    if (!outlook) return undefined;
+    const season = data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season;
+    return { league, data, outlook, season };
+  });
 }
 
 /**

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { isNotCached, refuseWork } from "./cacheOnly.ts";
 import { cacheScope, keyedByParts } from "./dataCacheKey.ts";
 import { safetyNetSeconds } from "./costChoices.ts";
+import { countRead } from "./requestScope.ts";
 
 /*
  * The data the daily job publishes (.github/workflows/odds-snapshots.yml): the
@@ -126,6 +127,7 @@ async function readEntry<T>(kind: PublishedKind, code: string, keep: number, qui
   };
   try {
     const key = ["published-data", "v1", cacheScope(env), source.base, kind, code, ...(quiet ? ["quiet"] : [])];
+    countRead("published-data");
     return await unstable_cache(keyedByParts(load), key, { tags: quiet ? [] : [publishedTag(kind, code)], revalidate: keep })();
   } catch (error) {
     if (noDataCache(error)) return load().catch(() => undefined);
