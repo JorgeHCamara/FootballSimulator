@@ -110,6 +110,31 @@ describe("league intro (#225)", () => {
     assert.match(leagueIntro({ league: bsa, lang: "pt", season: "2026", teams, fixtures })!, /Os quatro primeiros vão direto à Libertadores/);
   });
 
+  it("one point: Spanish says \"un punto\" (never \"uno punto\"), in the lead and in the gap to safety, and the gaps are in words in every language (#231)", () => {
+    // A leads B by one point; F, the last club out of the relegation places, is one point clear of D and C.
+    const teams: Team[] = ["A", "B", "C", "D", "E", "F"].map((n, i) => ({ id: i + 1, name: `Club ${n}`, shortName: n, tla: `C0${i + 1}` }));
+    const game = (id: number, homeId: number, awayId: number, result: { home: number; away: number } | null): Fixture => ({ id, matchday: id, utcDate: `2026-09-${String(10 + id).padStart(2, "0")}T15:00:00Z`, homeId, awayId, result });
+    const fixtures: Fixture[] = [
+      game(1, 1, 3, { home: 2, away: 0 }), // A beats C
+      game(2, 1, 5, { home: 1, away: 1 }), // A draws E
+      game(3, 2, 4, { home: 1, away: 0 }), // B beats D
+      game(4, 5, 6, { home: 1, away: 1 }), // E draws F
+      game(5, 1, 2, null),
+      game(6, 3, 4, null),
+    ];
+    const base = league("premier-league");
+    const small: LeagueConfig = { ...base, zones: [{ kind: "championsLeague", from: 1, to: 1 }, { kind: "relegation", from: 5, to: 6 }] };
+    const text = (lang: SiteLocale) => leagueIntro({ league: small, lang, season: "2026", teams, fixtures })!;
+    const es = text("es");
+    assert.match(es, /un punto más que Club B/, es);
+    assert.match(es, /a un punto de la salvación/, es);
+    assert.doesNotMatch(es, /\buno\b/, es);
+    assert.match(text("en"), /one point (ahead of|clear of) Club B/);
+    assert.match(text("en"), /are in the relegation places, one point short of safety\./);
+    assert.match(text("pt"), /um ponto a mais que Club B/);
+    assert.match(text("pt"), /a um ponto da salvação/);
+  });
+
   it("no dash of any kind as punctuation, in any language or state, for every league that has an intro", () => {
     for (const c of COMPETITIONS) {
       if ("kind" in c && c.kind === "cup") continue;

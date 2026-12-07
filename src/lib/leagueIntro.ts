@@ -44,9 +44,9 @@ export const hasIntro = (league: LeagueForIntro): boolean =>
 const WORDS: Record<SiteLocale, string[]> = {
   en: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
   pt: ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"],
-  es: ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"],
+  es: ["cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"],
 };
-/** A small count in words, a larger one in digits. */
+/** A small count in words, a larger one in digits. Every noun it precedes is masculine (puntos, clubes, partidos), so Spanish and Portuguese 1 are "un" and "um", never "uno" before a noun. */
 const word = (n: number, lang: SiteLocale) => WORDS[lang][n] ?? String(n);
 
 /** A stable pick between templates: the same league always reads the same. */
@@ -66,7 +66,6 @@ function named(name: string, lang: SiteLocale) {
 
 /** "points" in the language, singular for one; a small gap in words ("three points"), a total in digits ("57 points"). */
 const unit = (n: number, lang: SiteLocale) => (lang === "en" ? (n === 1 ? "point" : "points") : lang === "pt" ? (n === 1 ? "ponto" : "pontos") : n === 1 ? "punto" : "puntos");
-const points = (n: number, lang: SiteLocale) => `${n} ${unit(n, lang)}`;
 const gapPoints = (n: number, lang: SiteLocale) => `${word(n, lang)} ${unit(n, lang)}`;
 
 /** Where a zone's clubs go, as [one club, several clubs] predicates: "goes to the Champions League" / "go to the Champions League". */
@@ -191,12 +190,12 @@ export function leagueIntro(input: IntroInput): string | undefined {
         `${sentenceCase(comp.the)} ${season} went to ${champ} on ${leader.points} points${margin > 0 ? `, ${ahead} clear of ${runner}` : `, ahead of ${runner} on the tiebreakers`}.`,
       ],
       pt: [
-        `${sentenceCase(comp.the)} ${season} teve ${champ} como campeão, com ${leader.points} pontos${margin > 0 ? `, ${word(margin, lang)} a mais que o vice-campeão ${runner}` : `, empatado com o vice-campeão ${runner} e à frente nos critérios de desempate`}.`,
-        `${champ} ganhou ${comp.the} ${season} com ${leader.points} pontos${margin > 0 ? `, ${word(margin, lang)} a mais que o vice-campeão ${runner}` : `, mesmos pontos do vice-campeão ${runner}, e levou o título nos critérios de desempate`}.`,
+        `${sentenceCase(comp.the)} ${season} teve ${champ} como campeão, com ${leader.points} pontos${margin > 0 ? `, ${gapPoints(margin, lang)} a mais que o vice-campeão ${runner}` : `, empatado com o vice-campeão ${runner} e à frente nos critérios de desempate`}.`,
+        `${champ} ganhou ${comp.the} ${season} com ${leader.points} pontos${margin > 0 ? `, ${gapPoints(margin, lang)} a mais que o vice-campeão ${runner}` : `, mesmos pontos do vice-campeão ${runner}, e levou o título nos critérios de desempate`}.`,
       ],
       es: [
-        `${sentenceCase(comp.the)} ${season} tuvo como campeón a ${champ}, con ${leader.points} puntos${margin > 0 ? `, ${word(margin, lang)} más que el subcampeón ${runner}` : `, igualado con el subcampeón ${runner} y por delante en los criterios de desempate`}.`,
-        `${champ} ganó ${comp.the} ${season} con ${leader.points} puntos${margin > 0 ? `, ${word(margin, lang)} más que el subcampeón ${runner}` : `, los mismos que el subcampeón ${runner}, y se llevó el título por los criterios de desempate`}.`,
+        `${sentenceCase(comp.the)} ${season} tuvo como campeón a ${champ}, con ${leader.points} puntos${margin > 0 ? `, ${gapPoints(margin, lang)} más que el subcampeón ${runner}` : `, igualado con el subcampeón ${runner} y por delante en los criterios de desempate`}.`,
+        `${champ} ganó ${comp.the} ${season} con ${leader.points} puntos${margin > 0 ? `, ${gapPoints(margin, lang)} más que el subcampeón ${runner}` : `, los mismos que el subcampeón ${runner}, y se llevó el título por los criterios de desempate`}.`,
       ],
     }[lang];
     sentences.push(pick(text, key));
@@ -219,12 +218,12 @@ export function leagueIntro(input: IntroInput): string | undefined {
         `${sentenceCase(comp.the)} ${season} has ${lead} on top with ${leader.points} points${gap > 0 ? `, ${gapPoints(gap, lang)} clear of ${chaser}` : `, level with ${chaser}`}, and ${games(left)} left.`,
       ],
       pt: [
-        `${lead} lidera ${comp.the} ${season} com ${leader.points} pontos${gap > 0 ? `, ${word(gap, lang)} a mais que ${chaser}` : `, empatado com ${chaser}`}, e ainda faltam ${games(left)}.`,
-        `${sentenceCase(comp.the)} ${season} tem ${lead} na frente, com ${leader.points} pontos${gap > 0 ? `, ${word(gap, lang)} a mais que ${chaser}` : `, os mesmos de ${chaser}`}, e faltam ${games(left)}.`,
+        `${lead} lidera ${comp.the} ${season} com ${leader.points} pontos${gap > 0 ? `, ${gapPoints(gap, lang)} a mais que ${chaser}` : `, empatado com ${chaser}`}, e ainda faltam ${games(left)}.`,
+        `${sentenceCase(comp.the)} ${season} tem ${lead} na frente, com ${leader.points} pontos${gap > 0 ? `, ${gapPoints(gap, lang)} a mais que ${chaser}` : `, os mesmos de ${chaser}`}, e faltam ${games(left)}.`,
       ],
       es: [
-        `${lead} lidera ${comp.the} ${season} con ${leader.points} puntos${gap > 0 ? `, ${word(gap, lang)} más que ${chaser}` : `, igualado con ${chaser}`}, y faltan ${games(left)}.`,
-        `${sentenceCase(comp.the)} ${season} tiene a ${lead} en lo más alto, con ${leader.points} puntos${gap > 0 ? `, ${word(gap, lang)} más que ${chaser}` : `, los mismos que ${chaser}`}, y quedan ${games(left)}.`,
+        `${lead} lidera ${comp.the} ${season} con ${leader.points} puntos${gap > 0 ? `, ${gapPoints(gap, lang)} más que ${chaser}` : `, igualado con ${chaser}`}, y faltan ${games(left)}.`,
+        `${sentenceCase(comp.the)} ${season} tiene a ${lead} en lo más alto, con ${leader.points} puntos${gap > 0 ? `, ${gapPoints(gap, lang)} más que ${chaser}` : `, los mismos que ${chaser}`}, y quedan ${games(left)}.`,
       ],
     }[lang];
     sentences.push(pick(text, key));
@@ -235,7 +234,7 @@ export function leagueIntro(input: IntroInput): string | undefined {
       const safe = table.find((r) => r.position === down.from - 1);
       const best = down.rows[0]!;
       const toSafety = safe ? safe.points - best.points : undefined;
-      const tail = toSafety !== undefined && toSafety >= 0 && toSafety <= 3 ? (lang === "en" ? `, ${toSafety === 0 ? "level on points with" : `${points(toSafety, lang)} short of`} safety` : lang === "pt" ? (toSafety === 0 ? ", empatados em pontos com a salvação" : `, a ${gapPoints(toSafety, lang)} da salvação`) : toSafety === 0 ? ", igualados en puntos con la salvación" : `, a ${gapPoints(toSafety, lang)} de la salvación`) : "";
+      const tail = toSafety !== undefined && toSafety >= 0 && toSafety <= 3 ? (lang === "en" ? `, ${toSafety === 0 ? "level on points with" : `${gapPoints(toSafety, lang)} short of`} safety` : lang === "pt" ? (toSafety === 0 ? ", empatados em pontos com a salvação" : `, a ${gapPoints(toSafety, lang)} da salvação`) : toSafety === 0 ? ", igualados en puntos con la salvación" : `, a ${gapPoints(toSafety, lang)} de la salvación`) : "";
       sentences.push(
         lang === "en"
           ? `${list} are in the relegation places${tail}.`
@@ -259,7 +258,11 @@ export function leagueIntro(input: IntroInput): string | undefined {
     sentences.push(placesSentence(places, lang));
     if (down) {
       const n = down.rows.length;
-      sentences.push(lang === "en" ? `The bottom ${word(n, lang)} go down.` : lang === "pt" ? `Os ${word(n, lang)} últimos descem.` : `Los ${word(n, lang)} últimos descienden.`);
+      sentences.push(
+        n === 1
+          ? lang === "en" ? "The bottom club goes down." : lang === "pt" ? "O último desce." : "El último desciende."
+          : lang === "en" ? `The bottom ${word(n, lang)} go down.` : lang === "pt" ? `Os ${word(n, lang)} últimos descem.` : `Los ${word(n, lang)} últimos descienden.`,
+      );
     }
   }
   const text = [...sentences, editorial?.trim()].filter((s): s is string => Boolean(s)).join(" ");
