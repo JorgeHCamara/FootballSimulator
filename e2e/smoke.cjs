@@ -2434,13 +2434,15 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}${upcoming.replace(/^\/en/, "/es")}`);
       assert.match(await p.getByTestId("match-subtitle").innerText(), /^Pronóstico, probabilidades y marcadores simulados · Premier League · Jornada \d+$/);
       // A played game: the final score on top, the pre-match odds kept, no "what it means".
-      // The last matchday's games (club pages link only the games to come): from the league page's matchday picker.
+      // A past round's games: the league page and the club pages link only the games to come, the past rounds' odds
+      // reports (from the archive) link every game of their round.
       let playedUrl;
-      await p.goto(`${BASE_URL}/en/premier-league`);
-      const picker = p.getByTestId("matchday-select");
-      for (let md = Number(await picker.inputValue()) - 1; md >= 1 && !playedUrl; md--) {
-        await picker.selectOption(String(md));
-        const previews = await p.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+      await p.goto(`${BASE_URL}/en/premier-league/odds`);
+      const archive = await p.$$eval('[data-testid="odds-archive"] a', (as) => as.map((a) => a.getAttribute("href")));
+      for (const round of archive.slice(0, 6)) {
+        if (playedUrl) break;
+        await p.goto(`${BASE_URL}${round}`);
+        const previews = await p.locator('a[href*="/premier-league/match/"]').evaluateAll((links) => [...new Set(links.map((a) => a.getAttribute("href")))]);
         for (const url of previews) {
           await p.goto(`${BASE_URL}${url}`);
           if ((await p.getByTestId("match-page").getAttribute("data-state")) === "played") {
@@ -2448,7 +2450,6 @@ async function step(name, fn) {
             break;
           }
         }
-        if (!playedUrl) await p.goto(`${BASE_URL}/en/premier-league`);
       }
       assert.ok(playedUrl, "a played game");
       assert.match(await p.getByTestId("match-final-score").innerText(), /^\d+–\d+$/);
@@ -2497,12 +2498,13 @@ async function step(name, fn) {
       // An older result (over 7 days after kick-off): an earlier matchday's game, from the league page.
       await p.goto(`${BASE_URL}${playedUrl}`);
       const playedMatchday = Number((await p.getByTestId("match-subtitle").innerText()).match(/Matchday (\d+)$/)[1]);
-      await p.goto(`${BASE_URL}/en/premier-league`);
       let olderUrl;
       for (let md = playedMatchday - 1; md >= 1 && !olderUrl; md--) {
-        await p.getByTestId("matchday-select").selectOption(String(md));
-        const href = await p.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).first().getAttribute("href");
-        if (slugDay(href) < Date.now() - 9 * DAY) olderUrl = href;
+        // (The league page links only the next round's games: an earlier round's come from its odds report.)
+        const report = await p.goto(`${BASE_URL}/en/premier-league/odds/matchday-${md}`);
+        if (report.status() !== 200) continue;
+        const href = await p.locator('a[href*="/premier-league/match/"]').first().getAttribute("href").catch(() => null);
+        if (href && slugDay(href) < Date.now() - 9 * DAY) olderUrl = href;
       }
       assert.ok(olderUrl, "a result over a week old");
       await indexing(olderUrl, false, "older result");
@@ -2523,7 +2525,11 @@ async function step(name, fn) {
         const last = await matchdays.locator("option").last().getAttribute("value");
         await matchdays.selectOption(last);
       }
-      const farHref = await p.locator('[data-testid="fixtures"]').getByRole("link", { name: "Match preview" }).last().getAttribute("href");
+      // (The league page links no far game: its address is built from the row's clubs and kick-off day, as the page does.)
+      const farRow = p.locator('[data-testid="fixtures"] [data-testid="match-row"]').last();
+      const farClubs = await farRow.locator('[data-testid="club-link"]').evaluateAll((as) => as.map((a) => a.getAttribute("href").split("/").pop()));
+      const farDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(await farRow.getByTestId("kickoff").getAttribute("data-utc")));
+      const farHref = `/en/premier-league/match/${farClubs[0]}-vs-${farClubs[1]}-${farDay}`;
       assert.ok(slugDay(farHref) > Date.now() + 8 * DAY, `${farHref} over a week ahead`);
       const far = await p.goto(`${BASE_URL}${farHref}`);
       assert.equal(far.status(), 200);
@@ -2894,15 +2900,16 @@ async function step(name, fn) {
       const relegation = p.locator("#chances-relegation");
       assert.ok(await relegation.isVisible());
       await p.waitForFunction(() => { const r = document.getElementById("chances-relegation").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
-      // Every club with a chance, likeliest first, each linking to its own chance page.
+      // Every club with a chance, likeliest first, each linking to its club page (issue #225: not its noindex chance page).
       const rows = p.locator("#chances-title").getByTestId("chance-row");
       const pcts = (await rows.locator("span.tabular-nums.font-extrabold").allInnerTexts()).map((x) => (x.startsWith("<") ? 0.5 : Number.parseInt(x, 10)));
       for (let i = 1; i < pcts.length; i++) assert.ok(pcts[i - 1] >= pcts[i], "likeliest first");
-      for (const href of await rows.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/team\/[a-z0-9-]+\/chances\/title$/);
+      for (const href of await rows.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")))) assert.match(href, /^\/en\/premier-league\/team\/[a-z0-9-]+$/);
       assert.match(await p.locator("#chances-title p").first().innerText(), /^.+ win the title in (\d+|<1)% of 10,000 simulated seasons\. Next: .+ \((\d+|<1)%\)/);
 
       // The chances table (worked out in the browser): each club's name to its page, its average points to the latest
-      // odds report, its title and relegation chances to its own chance pages; no link where there's no page.
+      // odds report; its title and relegation chances are plain numbers (issue #225: the chance pages are noindex),
+      // with one link below the table to the races.
       for (const locale of ["en", "pt", "es"]) {
         await p.goto(`${BASE_URL}/${locale}/premier-league#chances`);
         const grid = p.getByTestId("chances");
@@ -2917,15 +2924,14 @@ async function step(name, fn) {
         for (const r of rows) {
           assert.match(r.club, new RegExp(`^/${locale}/premier-league/team/[a-z0-9-]+$`), `${locale} club`);
           assert.equal(r.avg, `/${locale}/premier-league/odds`, `${locale} avg pts`);
-          assert.equal(r.title, r.titleText === "–" ? null : `${r.club}/chances/title`, `${locale} title: ${r.titleText}`);
-          assert.equal(r.relegation, r.relegationText === "–" ? null : `${r.club}/chances/relegation`, `${locale} relegation: ${r.relegationText}`);
+          assert.equal(r.title, null, `${locale} title cell: no link`);
+          assert.equal(r.relegation, null, `${locale} relegation cell: no link`);
         }
-        assert.ok(rows.some((r) => r.title) && rows.some((r) => r.relegation), `${locale}: linked chances`);
-        const labelled = rows.find((r) => r.label);
-        if (locale === "en") assert.match(labelled.label, /^.+: Relegation .+%\. Chance page$/);
+        assert.equal(await grid.locator('a[href*="/chances/"]').count(), 0, `${locale}: the table links no chance page`);
+        assert.equal(await p.getByTestId("grid-races-link").count(), 1, `${locale}: one link to the races`);
         // Every link leads to a page that exists.
-        const targets = [...new Set(rows.flatMap((r) => [r.club, r.avg, r.title, r.relegation]).filter(Boolean))];
-        for (const href of [...targets.slice(0, 4), ...rows.slice(-2).flatMap((r) => [r.title, r.relegation]).filter(Boolean)]) {
+        const targets = [...new Set(rows.flatMap((r) => [r.club, r.avg]).filter(Boolean))];
+        for (const href of targets.slice(0, 4)) {
           assert.equal((await p.request.get(`${BASE_URL}${href}`)).status(), 200, href);
         }
       }
@@ -2939,9 +2945,7 @@ async function step(name, fn) {
       const mls = p.getByTestId("chances");
       await mls.locator("tbody tr").first().waitFor();
       assert.equal(await mls.locator('[data-testid="title-chance"] a').count(), 0, "1st place isn't the title");
-      const playoffLinks = await mls.locator('[data-testid="playoff-chance"] a').evaluateAll((a) => a.map((x) => x.getAttribute("href")));
-      assert.ok(playoffLinks.length > 0);
-      for (const href of playoffLinks) assert.match(href, /^\/en\/mls\/team\/[a-z0-9-]+\/chances\/playoffs$/);
+      assert.equal(await mls.locator('[data-testid="playoff-chance"] a').count(), 0, "the play-off chances link no chance page (issue #225)");
       // No scroll box of its own (issue #175): on desktop the chances table shows every row at full height and fits its
       // width (the final-position strip shrinks), in a 20-club league, a 24-club one, a split one and a continental one.
       const scrollers = (page, sel) =>
@@ -3126,8 +3130,10 @@ async function step(name, fn) {
 
       // A club's relegation page: the likeliest club to go down.
       await p.goto(`${BASE_URL}/en/premier-league#chances-relegation`);
-      const clubPath = await p.locator("#chances-relegation").getByTestId("chance-row").first().locator("a").getAttribute("href");
-      const club = clubPath.replace(/\/chances\/relegation$/, "");
+      // (The race rows link the club's page now, issue #225; its chance pages are reached by address, from the club page.)
+      const club = await p.locator("#chances-relegation").getByTestId("chance-row").first().locator("a").getAttribute("href");
+      assert.match(club, /^\/en\/premier-league\/team\/[a-z0-9-]+$/);
+      const clubPath = `${club}/chances/relegation`;
       await p.goto(`${BASE_URL}${clubPath}`);
       await p.getByTestId("club-chance-page").waitFor();
       assert.match(await p.locator("h1").innerText(), /^.+'s relegation chances: Premier League \d{4}/);

@@ -7,11 +7,11 @@ import { useId, useState, type ReactNode } from "react";
  * tablets up (no toggle). The whole text is always in the HTML: only CSS
  * clamps it.
  */
-export function ClampedIntro({ children, more, less }: { children: ReactNode; more: string; less: string }) {
+export function ClampedIntro({ children, more, less, testId }: { children: ReactNode; more: string; less: string; testId?: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+    <div className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" {...(testId ? { "data-testid": testId } : {})}>
       <p id={id} className={open ? "" : "max-sm:line-clamp-2"}>
         {children}
       </p>

@@ -24,6 +24,8 @@ import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
 import { indexedMatchIds } from "../../../lib/indexPolicy.ts";
+import { leagueIntro } from "../../../lib/leagueIntro.ts";
+import { leagueEditorial } from "../../../data/leagueIntros.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
@@ -225,8 +227,11 @@ export default async function LeaguePage({ params }: { params: Params }) {
         : domesticPriors(loaded.config.code, loaded.data.seasonYear);
   // The league's rho (and home splits, and its games' xG when its ratings use it) for the match model.
   const matchParams = loaded.kind === "league" && !loaded.config.continental ? leagueMatchParams(loaded.config, loaded.data.seasonYear, loaded.data.xg) : undefined;
+  // (A finished league season has no "Simulate rest" button, issue #228: its second step names Replay season instead.)
   const stepKey = (step: "step1" | "step2" | "step3") =>
-    wording === "cupBracket" && step === "step2"
+    step === "step2" && loaded.kind === "league" && wording !== "cup" && wording !== "cupBracket" && seasonDone
+      ? "step2Over"
+      : wording === "cupBracket" && step === "step2"
       ? "step2CupBracket"
       : wording === "cup" || wording === "cupBracket"
         ? (`${step}Cup` as const)
@@ -272,6 +277,20 @@ export default async function LeaguePage({ params }: { params: Params }) {
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
   // The games whose match pages are indexable: the fixture list's other preview links are nofollow (#222).
   const indexedMatches = loaded.kind === "league" ? indexedMatchIds(loaded.data.fixtures) : [];
+  // The intro under the title (#225): worked out from the fixtures, zones and berths this page already has.
+  const leagueIntroText =
+    loaded.kind === "league"
+      ? leagueIntro({
+          league: loaded.config,
+          lang,
+          season: values.season,
+          teams: loaded.data.teams,
+          fixtures: loaded.data.fixtures,
+          ...(loaded.data.deductions ? { deductions: loaded.data.deductions } : {}),
+          ...(loaded.data.berths?.length ? { berths: loaded.data.berths } : {}),
+          ...(leagueEditorial(loaded.config.slug, lang) ? { editorial: leagueEditorial(loaded.config.slug, lang)! } : {}),
+        })
+      : undefined;
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
   return (
@@ -317,9 +336,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
           </span>
         </h1>
-        {/* Phones: two lines and a More button (the whole text is still in the page); in full from tablets up. */}
-        <ClampedIntro more={t("introMore")} less={t("introLess")}>
-          {seo(intro, values)}
+        {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
+            lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);
+            leagues with no generated intro keep their generic text. Phones: two lines and one Read more (the whole text is
+            still in the page); in full from tablets up. */}
+        <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId={leagueIntroText ? "league-intro" : "page-intro"}>
+          {leagueIntroText ? `${leagueIntroText} ${seo(seasonDone ? "introActionOver" : "introAction", values)}` : seo(intro, values)}
         </ClampedIntro>
         {data.source === "live" &&
           (seasonDone ? (

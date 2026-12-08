@@ -193,8 +193,10 @@ export default async function ClubPage({ params }: { params: Params }) {
   const trendRounds = trend ? [...new Set(trend.flatMap((l) => l.points.map((p) => p.round)))].sort((a, b) => a - b) : [];
   const trendX = (round: number) => (trendRounds.length > 1 ? (trendRounds.indexOf(round) / (trendRounds.length - 1)) * TREND_W : 0);
   const trendY = (chance: number) => 6 + (1 - chance) * (TREND_H - 12);
-  // The club's next three games, each to its preview (out of search, linked all the same) and its opponent's page.
+  // The club's next three games, the first to its preview (out of search, linked all the same) and each opponent's page.
   const upcoming = nextGames(data.fixtures, team.id);
+  // Only the next game links to its preview page (#225): the others' pages are noindex, so a club page doesn't lead crawlers to them.
+  const nextGameId = upcoming[0]?.id;
   // Its country's other competitions on FootSimu and the continental ones its places lead to, and its league's latest report.
   const related = relatedCompetitions(league as never, COMPETITIONS as never) as { country: CompetitionConfig[]; continental: CompetitionConfig[] };
   const relatedLinks = [...related.country, ...related.continental];
@@ -226,10 +228,10 @@ export default async function ClubPage({ params }: { params: Params }) {
       <span className="flex min-w-0 items-center gap-2">{name}</span>
     );
   };
-  // Each game's own preview page (odds, likely scores, what each result means),
-  // linked only inside the window search engines are pointed at (the rest are plain text).
+  // The next game's own preview page (odds, likely scores, what each result means), when it is inside the window search
+  // engines are pointed at; the other games are plain text.
   const preview = (f: ClubFixture) => {
-    if (!inIndexWindow(f.fixture.utcDate)) return undefined;
+    if (f.fixture.id !== nextGameId || !inIndexWindow(f.fixture.utcDate)) return undefined;
     const slug = matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId));
     return slug ? matchPath(league, slug) : undefined;
   };
@@ -561,7 +563,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                   </span>
                   <span className="text-zinc-500">{dateFormat.format(new Date(f.utcDate))}</span>
                   {other && (other.page ? <IntentLink href={other.page}>{other.name}</IntentLink> : <b>{other.name}</b>)}
-                  {slug && (
+                  {slug && f.id === nextGameId && (
                     <IntentLink href={matchPath(league, slug)} rel={matchLinkRel(f.utcDate)} className="pv">
                       {t("nextPreview")}
                     </IntentLink>
