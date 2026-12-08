@@ -29,6 +29,8 @@ import { latestReportPath, readSnapshots, seasonReports } from "../../../../../l
 import { relatedCompetitions } from "../../../../../lib/competitionNow.ts";
 import { COMPETITIONS, type CompetitionConfig } from "../../../../../config/competitions.ts";
 import { reportReads } from "../../../../../lib/reportReads.ts";
+import { honoursView } from "../../../../../lib/clubHonoursView.ts";
+import { honoursFor } from "../../../../../lib/winnersData.ts";
 
 /**
  * As the league page: rebuilt when the league's results change, else every six hours at most (see its revalidate).
@@ -114,6 +116,9 @@ export default async function ClubPage({ params }: { params: Params }) {
   const leaguePath = `/${league.slug}`;
   const pageUrl = `${SITE_URL}/${locale}${team.page}`;
   const { row } = club;
+  // The club's honours from the Past Winners files (static build data); none for a league without one.
+  const found = honoursFor(league, team);
+  const honours = found && honoursView(found, team.name, lang, t as never);
   const tableName = outlook.scope === "eachTable" && club.group ? club.group[lang] : outlook.scope === "annual" && league.annual ? league.annual.name[lang] : league.name;
 
   // The summary: where the club stands, its chances, its likeliest finish.
@@ -466,6 +471,55 @@ export default async function ClubPage({ params }: { params: Params }) {
           testId="club-share-card"
         />
       </section>
+
+      {honours && (
+        <section className="space-y-3" data-testid="club-honours">
+          <h2 className="sec-h flex items-center gap-2">
+            <Icon name="trophy" size={18} className="shrink-0 text-amber-500" />
+            {t("honours.title")}
+          </h2>
+          <div className={`${card} space-y-3`}>
+            <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-honours-lead">
+              {honours.lead}
+            </p>
+            <table className="w-full text-sm" data-testid="club-honours-table">
+              <caption className="sr-only">{t("honours.label")}</caption>
+              <thead>
+                <tr className="text-xs font-semibold text-zinc-500">
+                  <th scope="col" className="py-1 pr-2 text-left font-semibold">
+                    {t("honours.competition")}
+                  </th>
+                  <th scope="col" className="w-16 px-1 py-1 text-right font-semibold">
+                    {t("honours.titles")}
+                  </th>
+                  <th scope="col" className="w-20 px-1 py-1 text-right font-semibold">
+                    {t("honours.runnerUp")}
+                  </th>
+                  <th scope="col" className="w-16 py-1 pl-1 text-right font-semibold">
+                    {t("honours.third")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {honours.rows.map((h) => (
+                  <tr key={h.slug} data-testid="club-honours-row" data-league={h.slug}>
+                    <th scope="row" className="py-2 pr-2 text-left font-medium">
+                      <Link href={h.href} className="font-semibold text-pitch-700 hover:underline dark:text-pitch-100">
+                        {h.name}
+                      </Link>
+                      {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
+                      {h.includes && <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">{h.includes}</span>}
+                    </th>
+                    <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
+                    <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps}</td>
+                    <td className="py-2 pl-1 text-right tabular-nums">{h.thirds}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {trend && (
         <section className="space-y-3" data-testid="club-trend">
