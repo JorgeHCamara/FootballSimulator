@@ -1054,6 +1054,26 @@
       "runnerUp": "Subcampeón",
       "third": "Tercero",
       "lastTitle": "Último título {season}",
+      "nation": {
+        "England": "inglesa",
+        "Germany": "alemana",
+        "Italy": "italiana",
+        "France": "francesa"
+      },
+      "tier": {
+        "1": "primera división",
+        "2": "segunda división"
+      },
+      "tierNoun": {
+        "1": "primera división",
+        "2": "segunda división"
+      },
+      "includes": "Incluye {names}",
+      "leadTier": {
+        "titles": "{club} {count, plural, one {ha sido campeón de la {tier} {nation} una vez, en {season}.} other {ha sido campeón de la {tier} {nation} {count} veces, la última en {season}.}}",
+        "runnerUp": "{club} {count, plural, one {ha sido subcampeón de la {tierNoun} {nation} una vez.} other {ha sido subcampeón de la {tierNoun} {nation} {count} veces.}}",
+        "third": "{club} {count, plural, one {ha terminado tercero en la {tierNoun} {nation} una vez.} other {ha terminado tercero en la {tierNoun} {nation} {count} veces.}}"
+      },
       "lead": {
         "titles": "{club} {count, plural, one {suma un título {article, select, none {de } masc {del } other {de la }}{league}, conseguido en {season}.} other {suma {count} títulos {article, select, none {de } masc {del } other {de la }}{league}, el último en {season}.}}",
         "runnerUp": "{club} {count, plural, one {ha sido subcampeón {article, select, none {de } masc {del } other {de la }}{league} una vez.} other {ha sido subcampeón {article, select, none {de } masc {del } other {de la }}{league} {count} veces.}}",

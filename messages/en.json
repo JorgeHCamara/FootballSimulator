@@ -1052,6 +1052,26 @@
       "runnerUp": "Runner-up",
       "third": "Third",
       "lastTitle": "Last title {season}",
+      "nation": {
+        "England": "English",
+        "Germany": "German",
+        "Italy": "Italian",
+        "France": "French"
+      },
+      "tier": {
+        "1": "top-flight",
+        "2": "second-tier"
+      },
+      "tierNoun": {
+        "1": "top flight",
+        "2": "second tier"
+      },
+      "includes": "Incl. {names}",
+      "leadTier": {
+        "titles": "{club} {count, plural, one {have been {nation} {tier} champions once, in {season}.} other {have been {nation} {tier} champions {count} times, most recently in {season}.}}",
+        "runnerUp": "{club} {count, plural, one {have finished runners-up in the {nation} {tierNoun} once.} other {have finished runners-up in the {nation} {tierNoun} {count} times.}}",
+        "third": "{club} {count, plural, one {have finished third in the {nation} {tierNoun} once.} other {have finished third in the {nation} {tierNoun} {count} times.}}"
+      },
       "lead": {
         "titles": "{club} {count, plural, one {have won {article, select, none {} other {the }}{league} once, in {season}.} other {have won {article, select, none {} other {the }}{league} {count} times, most recently in {season}.}}",
         "runnerUp": "{club} {count, plural, one {have finished runners-up in {article, select, none {} other {the }}{league} once.} other {have finished runners-up in {article, select, none {} other {the }}{league} {count} times.}}",

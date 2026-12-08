@@ -1052,6 +1052,26 @@
       "runnerUp": "Vice",
       "third": "Terceiro",
       "lastTitle": "Último título {season}",
+      "nation": {
+        "England": "inglesa",
+        "Germany": "alemã",
+        "Italy": "italiana",
+        "France": "francesa"
+      },
+      "tier": {
+        "1": "primeira divisão",
+        "2": "segunda divisão"
+      },
+      "tierNoun": {
+        "1": "primeira divisão",
+        "2": "segunda divisão"
+      },
+      "includes": "Inclui {names}",
+      "leadTier": {
+        "titles": "{club} {count, plural, one {foi campeão da {tier} {nation} uma vez, em {season}.} other {foi campeão da {tier} {nation} {count} vezes, a última em {season}.}}",
+        "runnerUp": "{club} {count, plural, one {foi vice-campeão da {tierNoun} {nation} uma vez.} other {foi vice-campeão da {tierNoun} {nation} {count} vezes.}}",
+        "third": "{club} {count, plural, one {terminou em terceiro lugar na {tierNoun} {nation} uma vez.} other {terminou em terceiro lugar na {tierNoun} {nation} {count} vezes.}}"
+      },
       "lead": {
         "titles": "{club} {count, plural, one {tem um título {article, select, masc {do} other {da}} {league}, conquistado em {season}.} other {tem {count} títulos {article, select, masc {do} other {da}} {league}, o último em {season}.}}",
         "runnerUp": "{club} {count, plural, one {foi vice-campeão {article, select, masc {do} other {da}} {league} uma vez.} other {foi vice-campeão {article, select, masc {do} other {da}} {league} {count} vezes.}}",

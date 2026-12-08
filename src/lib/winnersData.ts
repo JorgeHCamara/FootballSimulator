@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CREST_FALLBACKS } from "../config/crests.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import serieC2026 from "../data/serie-c/2026.json" with { type: "json" };
 import { buildHonoursIndex, clubHonours, type ClubHonours, type HonoursIndex } from "./clubHonours.ts";
@@ -83,7 +84,7 @@ const honoursIndexes = new Map<string, HonoursIndex | null>();
 export function honoursFor(league: Pick<LeagueConfig, "country">, team: { id: number; name: string }): ClubHonours | undefined {
   let index = honoursIndexes.get(league.country);
   if (index === undefined) {
-    const sources = LEAGUES.filter((l) => l.country === league.country && hasPastWinners(l.slug)).map((l) => ({ slug: l.slug, name: l.name, history: leagueHistory(l.slug)! }));
+    const sources = LEAGUES.filter((l) => l.country === league.country && hasPastWinners(l.slug)).map((l) => ({ slug: l.slug, name: l.name, history: leagueHistory(l.slug)!, tier: HONOURS_TIER[l.slug], unified: HONOURS_UNIFIED.has(l.slug) }));
     index = sources.length > 0 ? buildHonoursIndex(sources) : null;
     honoursIndexes.set(league.country, index);
   }

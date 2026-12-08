@@ -3,12 +3,15 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { createTranslator } from "next-intl";
 import { LEAGUES, type SiteLocale } from "../config/leagues.ts";
-import { buildHonoursIndex, clubHonours } from "./clubHonours.ts";
+import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
+import { buildHonoursIndex, clubHonours, isOwnCompetition, seasonLabel } from "./clubHonours.ts";
 import { fold, pastWinnersArticle, mostTitles, type HistoryPlacing, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { honoursView } from "./clubHonoursView.ts";
-import { honoursFor, leagueWinners } from "./winnersData.ts";
+import { historySlugs, honoursFor, leagueHistory, leagueWinners } from "./winnersData.ts";
 
 const league = (slug: string) => LEAGUES.find((l) => l.slug === slug)!;
+/** A club's title seasons in a history file, oldest first, read straight from the file. */
+const dataTitles = (slug: string, id: number) => leagueHistory(slug)!.seasons.filter((s) => s.champion?.footsimuId === id);
 
 const placing = (name: string, id: number | null, extra: Partial<HistoryPlacing> = {}): HistoryPlacing => ({
   name,
@@ -35,13 +38,19 @@ const history = (slug: string, seasons: HistorySeason[]): LeagueHistory => ({ le
 const index = (...files: LeagueHistory[]) => buildHonoursIndex(files.map((h) => ({ slug: h.footsimuSlug, name: h.league, history: h })));
 
 describe("club honours (issue #235)", () => {
-  it("a multi-title club: counts in the top flight, runner-ups and thirds, and the last title (Arsenal)", () => {
+  it("a multi-title club: counts in the top flight, runner-ups and thirds, and the last title (Arsenal), worded by tier", () => {
     const h = honoursFor(league("premier-league"), { id: 359, name: "Arsenal" })!;
     const [top] = h.rows;
+    const titles = dataTitles("premier-league", 359);
     assert.equal(top!.slug, "premier-league");
-    assert.ok(top!.titles >= 13 && top!.runnerUps > 0 && top!.thirds > 0);
-    assert.match(top!.lastTitle!, /^\d{4}\/\d{2}$/);
-    assert.deepEqual(h.lead, { kind: "titles", slug: "premier-league", name: "Premier League", count: top!.titles, season: top!.lastTitle });
+    assert.equal(top!.titles, titles.length);
+    assert.ok(top!.runnerUps > 0 && top!.thirds > 0);
+    assert.equal(top!.lastTitle, seasonLabel(titles.at(-1)!.season));
+    // Most of its titles were won as the Football League First Division: not "Premier League" titles.
+    assert.ok(titles.some((s) => s.competition !== "Premier League"));
+    assert.ok(top!.predecessors.includes("Football League First Division"));
+    assert.ok(!top!.predecessors.includes("Premier League"));
+    assert.deepEqual(h.lead, { kind: "titles", slug: "premier-league", name: "Premier League", count: titles.length, season: top!.lastTitle, tiered: { tier: 1, country: "England" } });
   });
 
   it("matches the Past Winners page: the same title count as its 'Most titles'", () => {
@@ -62,7 +71,45 @@ describe("club honours (issue #235)", () => {
     assert.deepEqual(h.rows.map((r) => r.slug), ["championship"]);
     assert.equal(h.lead.kind, "titles");
     assert.equal(h.lead.slug, "championship");
-    assert.ok(h.rows[0]!.titles > 0);
+    const titles = dataTitles("championship", 392);
+    assert.equal(h.rows[0]!.titles, titles.length);
+    // Every one was won in the Football League Second Division, not as the "Championship".
+    assert.deepEqual(h.lead.tiered, { tier: 2, country: "England" });
+    assert.ok(titles.every((s) => s.competition === "Football League Second Division"));
+  });
+
+  it("a club whose counted seasons are all the league's own name keeps the league's name (Leicester City's one title)", () => {
+    const h = honoursFor(league("premier-league"), { id: 375, name: "Leicester City" })!;
+    const top = h.rows.find((r) => r.slug === "premier-league")!;
+    assert.deepEqual(dataTitles("premier-league", 375).map((s) => s.competition), ["Premier League"]);
+    assert.equal(top.titles, 1);
+    assert.ok(!top.predecessors.includes("Premier League"));
+    assert.equal(h.lead.tiered, null);
+  });
+
+  it("La Liga and the Brasileirão have no predecessor, so no tier wording and no note", () => {
+    for (const [slug, id, name] of [["la-liga", 86, "Real Madrid"], ["brasileirao", 819, "Flamengo"]] as const) {
+      const h = honoursFor(league(slug), { id, name })!;
+      assert.equal(h.lead.tiered, null, slug);
+      assert.ok(h.rows.every((r) => r.predecessors.length === 0), slug);
+    }
+  });
+
+  it("every history file with predecessor competitions has a tier (and a nation word in each language): a file is never worded by a name it wasn't played under", () => {
+    for (const slug of historySlugs()) {
+      const h = leagueHistory(slug)!;
+      const source = { history: h, unified: HONOURS_UNIFIED.has(slug) };
+      if (!h.seasons.some((s) => !isOwnCompetition(source, s.competition))) continue;
+      assert.ok(HONOURS_TIER[slug], `${slug}: has predecessor competitions, needs a tier in src/config/honours.ts`);
+      for (const locale of ["en", "pt", "es"] as const) assert.ok(messages(locale).Club.honours.nation[h.country], `${locale}: a nation word for ${h.country}`);
+    }
+  });
+
+  it("a section of a competition ('2. Bundesliga Nord') is the league's own, not a predecessor", () => {
+    const source = { history: { league: "2. Bundesliga" } as LeagueHistory };
+    assert.ok(isOwnCompetition(source, "2. Bundesliga Nord"));
+    assert.ok(isOwnCompetition(source, "2. Bundesliga"));
+    assert.ok(!isOwnCompetition(source, "Oberliga"));
   });
 
   it("a club with runner-up and third finishes only (Southampton): the lead is its runner-up", () => {
@@ -176,6 +223,27 @@ describe("the honours lead sentence", () => {
     assert.equal(lead("es", "third", v("Premier League", 6, "es")), "Arsenal ha terminado tercero en la Premier League 6 veces.");
   });
 
+  const tiered = (locale: SiteLocale, kind: string, count: number, season = "2025/26") => {
+    const t = createTranslator({ locale, messages: messages(locale), namespace: "Club" }) as unknown as (key: string, values?: Record<string, string | number>) => string;
+    return t(`honours.leadTier.${kind}`, { club: "Arsenal", count, nation: t("honours.nation.England"), tier: t("honours.tier.1"), tierNoun: t("honours.tierNoun.1"), season });
+  };
+
+  it("a count that includes a predecessor competition is worded by tier and country, singular and plural, in all three languages", () => {
+    assert.equal(tiered("en", "titles", 14), "Arsenal have been English top-flight champions 14 times, most recently in 2025/26.");
+    assert.equal(tiered("en", "titles", 1), "Arsenal have been English top-flight champions once, in 2025/26.");
+    assert.equal(tiered("en", "runnerUp", 12), "Arsenal have finished runners-up in the English top flight 12 times.");
+    assert.equal(tiered("en", "runnerUp", 1), "Arsenal have finished runners-up in the English top flight once.");
+    assert.equal(tiered("en", "third", 9), "Arsenal have finished third in the English top flight 9 times.");
+    assert.equal(tiered("pt", "titles", 14), "Arsenal foi campeão da primeira divisão inglesa 14 vezes, a última em 2025/26.");
+    assert.equal(tiered("pt", "titles", 1), "Arsenal foi campeão da primeira divisão inglesa uma vez, em 2025/26.");
+    assert.equal(tiered("pt", "runnerUp", 2), "Arsenal foi vice-campeão da primeira divisão inglesa 2 vezes.");
+    assert.equal(tiered("pt", "third", 1), "Arsenal terminou em terceiro lugar na primeira divisão inglesa uma vez.");
+    assert.equal(tiered("es", "titles", 14), "Arsenal ha sido campeón de la primera división inglesa 14 veces, la última en 2025/26.");
+    assert.equal(tiered("es", "titles", 1), "Arsenal ha sido campeón de la primera división inglesa una vez, en 2025/26.");
+    assert.equal(tiered("es", "runnerUp", 3), "Arsenal ha sido subcampeón de la primera división inglesa 3 veces.");
+    assert.equal(tiered("es", "third", 1), "Arsenal ha terminado tercero en la primera división inglesa una vez.");
+  });
+
   it("no em or en dash in any honours copy", () => {
     for (const locale of ["en", "pt", "es"] as const) {
       const text = JSON.stringify(messages(locale).Club.honours);
@@ -198,25 +266,43 @@ describe("the honours block's content on the club pages (issue #235)", () => {
     return honours && honoursView(honours, name, locale, t);
   };
 
-  it("/en/premier-league/team/arsenal: the lead sentence and a link to the Premier League's Past Winners", () => {
+  it("/en/premier-league/team/arsenal: top-flight wording with the count and last season from the data, a link to the Premier League's Past Winners, and the predecessor note", () => {
+    const titles = dataTitles("premier-league", 359);
+    const last = seasonLabel(titles.at(-1)!.season);
     const v = view("en", "premier-league", 359, "Arsenal")!;
-    assert.match(v.lead, /^Arsenal have won the Premier League \d+ times, most recently in \d{4}\/\d{2}\.$/);
+    assert.equal(v.lead, `Arsenal have been English top-flight champions ${titles.length} times, most recently in ${last}.`);
+    assert.doesNotMatch(v.lead, /Premier League/);
     assert.equal(v.rows[0]!.href, "/premier-league/past-winners");
     assert.equal(v.rows[0]!.name, "Premier League");
-    assert.match(v.rows[0]!.last!, /^Last title \d{4}\/\d{2}$/);
+    assert.equal(v.rows[0]!.last, `Last title ${last}`);
+    assert.match(v.rows[0]!.includes!, /^Incl\. .*Football League First Division/);
     assert.ok(v.rows.every((r) => r.href === `/${r.slug}/past-winners`));
+    assert.equal(view("pt", "premier-league", 359, "Arsenal")!.lead, `Arsenal foi campeão da primeira divisão inglesa ${titles.length} vezes, a última em ${last}.`);
+    assert.equal(view("es", "premier-league", 359, "Arsenal")!.lead, `Arsenal ha sido campeón de la primera división inglesa ${titles.length} veces, la última en ${last}.`);
+    assert.match(view("pt", "premier-league", 359, "Arsenal")!.rows[0]!.includes!, /^Inclui a?s? ?.*Football League First Division/);
+    assert.match(view("es", "premier-league", 359, "Arsenal")!.rows[0]!.includes!, /^Incluye .*Football League First Division/);
+  });
+
+  it("/en/championship club with only Football League Second Division titles (Birmingham City): second-tier wording", () => {
+    const titles = dataTitles("championship", 392);
+    const v = view("en", "premier-league", 392, "Birmingham City")!;
+    assert.equal(v.lead, `Birmingham City have been English second-tier champions ${titles.length} times, most recently in ${seasonLabel(titles.at(-1)!.season)}.`);
+    assert.equal(v.rows[0]!.href, "/championship/past-winners");
+    assert.match(v.rows[0]!.includes!, /Football League Second Division/);
   });
 
   it("/pt/brasileirao/team/flamengo: the Brasileirão's Past Winners", () => {
     const v = view("pt", "brasileirao", 819, "Flamengo")!;
     assert.match(v.lead, /^Flamengo tem \d+ títulos do Brasileirão Série A, o último em \d{4}\.$/);
     assert.equal(v.rows[0]!.href, "/brasileirao/past-winners");
+    assert.equal(v.rows[0]!.includes, null, "the Brasileirão's earlier competitions are its own titles");
   });
 
   it("/es/la-liga/team/real-madrid: La Liga's Past Winners", () => {
     const v = view("es", "la-liga", 86, "Real Madrid")!;
-    assert.match(v.lead, /^Real Madrid suma \d+ títulos de La Liga, el último en \d{4}\/\d{2}\.$/);
+    assert.equal(v.lead, `Real Madrid suma ${dataTitles("la-liga", 86).length} títulos de La Liga, el último en ${seasonLabel(dataTitles("la-liga", 86).at(-1)!.season)}.`);
     assert.equal(v.rows[0]!.href, "/la-liga/past-winners");
+    assert.equal(v.rows[0]!.includes, null, "La Liga has no predecessor");
   });
 
   it("an MLS club has no block", () => {

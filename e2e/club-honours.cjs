@@ -79,9 +79,9 @@ const clubLinks = async (lang, league) => {
   });
 
   const REAL = [
-    { lang: "en", league: "premier-league", slug: "arsenal", id: 359, lead: /^Arsenal have won the Premier League \d+ times, most recently in \d{4}\/\d{2}\.$/ },
-    { lang: "pt", league: "brasileirao", slug: "flamengo", id: 819, lead: /^Flamengo tem \d+ títulos do Brasileirão Série A, o último em \d{4}\.$/ },
-    { lang: "es", league: "la-liga", slug: "real-madrid", id: 86, lead: /^Real Madrid suma \d+ títulos de La Liga, el último en \d{4}\/\d{2}\.$/ },
+    { lang: "en", league: "premier-league", slug: "arsenal", id: 359, lead: /^Arsenal have been English top-flight champions \d+ times, most recently in \d{4}\/\d{2}\.$/, includes: /^Incl\. .*Football League First Division/ },
+    { lang: "pt", league: "brasileirao", slug: "flamengo", id: 819, lead: /^Flamengo tem \d+ títulos do Brasileirão Série A, o último em \d{4}\.$/, includes: null },
+    { lang: "es", league: "la-liga", slug: "real-madrid", id: 86, lead: /^Real Madrid suma \d+ títulos de La Liga, el último en \d{4}\/\d{2}\.$/, includes: null },
   ];
   for (const c of REAL) {
     await step(`/${c.lang}/${c.league}/team/${c.slug}: the block after the chances, with the history's counts and a link to Past Winners`, async () => {
@@ -94,6 +94,12 @@ const clubLinks = async (lang, league) => {
       assert.ok(html.indexOf('data-testid="club-chances"') < html.indexOf('data-testid="club-honours"'), "after the season chances");
       const lead = text((block.match(/data-testid="club-honours-lead"[^>]*>([\s\S]*?)<\/p>/) ?? [])[1] ?? "");
       assert.match(lead, c.lead);
+      // The lead's count is the history's titles in that file (all its seasons, predecessors included).
+      assert.equal(Number(lead.match(/\b(\d+) (?:times|títulos)/)[1]), counts(c.league, c.id).titles, "the lead's count is the history's");
+      // A file that counts predecessor competitions says so under the competition's name; one that doesn't says nothing.
+      const note = (block.match(/data-testid="club-honours-includes"[^>]*>([\s\S]*?)<\/span>/) ?? [])[1];
+      if (c.includes) assert.match(text(note ?? ""), c.includes, "the predecessor note");
+      else assert.equal(note, undefined, "no predecessor note");
       assert.doesNotMatch(text(block), /[–—]/, "no dash as punctuation");
       const rows = rowsOf(block);
       assert.ok(rows.length >= 1);

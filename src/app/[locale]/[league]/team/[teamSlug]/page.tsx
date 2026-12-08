@@ -508,6 +508,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                         {h.name}
                       </Link>
                       {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
+                      {h.includes && <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">{h.includes}</span>}
                     </th>
                     <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
                     <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps}</td>
