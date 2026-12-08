@@ -1046,6 +1046,20 @@
     "summaryLikeliest": "Su puesto final probable es {range} ({pct} de las temporadas), con {avgPoints} puntos de media.",
     "chancesTitle": "Probabilidades de la temporada",
     "chancesNote": "En {count} simulaciones del resto de la temporada, a partir de los resultados reales hasta ahora. Se actualiza cada pocas horas.",
+    "honours": {
+      "title": "Palmarés",
+      "label": "Palmarés por competición",
+      "competition": "Competición",
+      "titles": "Títulos",
+      "runnerUp": "Subcampeón",
+      "third": "Tercero",
+      "lastTitle": "Último título {season}",
+      "lead": {
+        "titles": "{club} {count, plural, one {suma un título {article, select, none {de } masc {del } other {de la }}{league}, conseguido en {season}.} other {suma {count} títulos {article, select, none {de } masc {del } other {de la }}{league}, el último en {season}.}}",
+        "runnerUp": "{club} {count, plural, one {ha sido subcampeón {article, select, none {de } masc {del } other {de la }}{league} una vez.} other {ha sido subcampeón {article, select, none {de } masc {del } other {de la }}{league} {count} veces.}}",
+        "third": "{club} {count, plural, one {ha terminado tercero {article, select, none {en } masc {en el } other {en la }}{league} una vez.} other {ha terminado tercero {article, select, none {en } masc {en el } other {en la }}{league} {count} veces.}}"
+      }
+    },
     "likeliest": "Puesto probable",
     "averagePoints": "Puntos de media",
     "playoff": {

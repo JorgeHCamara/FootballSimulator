@@ -1044,6 +1044,20 @@
     "summaryLikeliest": "A posição final provável é {range} ({pct} das temporadas), com média de {avgPoints} pontos.",
     "chancesTitle": "Chances na temporada",
     "chancesNote": "Em {count} simulações do resto da temporada, a partir dos resultados reais até agora. Atualizado a cada poucas horas.",
+    "honours": {
+      "title": "Conquistas",
+      "label": "Conquistas por competição",
+      "competition": "Competição",
+      "titles": "Títulos",
+      "runnerUp": "Vice",
+      "third": "Terceiro",
+      "lastTitle": "Último título {season}",
+      "lead": {
+        "titles": "{club} {count, plural, one {tem um título {article, select, masc {do} other {da}} {league}, conquistado em {season}.} other {tem {count} títulos {article, select, masc {do} other {da}} {league}, o último em {season}.}}",
+        "runnerUp": "{club} {count, plural, one {foi vice-campeão {article, select, masc {do} other {da}} {league} uma vez.} other {foi vice-campeão {article, select, masc {do} other {da}} {league} {count} vezes.}}",
+        "third": "{club} {count, plural, one {terminou em terceiro lugar {article, select, masc {no} other {na}} {league} uma vez.} other {terminou em terceiro lugar {article, select, masc {no} other {na}} {league} {count} vezes.}}"
+      }
+    },
     "likeliest": "Posição provável",
     "averagePoints": "Média de pontos",
     "playoff": {
