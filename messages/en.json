@@ -1067,6 +1067,8 @@
         "2": "second tier"
       },
       "includes": "Incl. {names}",
+      "leadCup": "{club}: {competition}, {count, plural, one {1 title, in {season}.} other {{count} titles, most recently in {season}.}}",
+      "group": {"league": "League", "cup": "Domestic cup", "continental": "Continental"},
       "leadTier": {
         "titles": "{club} {count, plural, one {have been {nation} {tier} champions once, in {season}.} other {have been {nation} {tier} champions {count} times, most recently in {season}.}}",
         "runnerUp": "{club} {count, plural, one {have finished runners-up in the {nation} {tierNoun} once.} other {have finished runners-up in the {nation} {tierNoun} {count} times.}}",

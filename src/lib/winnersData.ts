@@ -14,6 +14,8 @@ import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import serieC2026 from "../data/serie-c/2026.json" with { type: "json" };
 import { buildHonoursIndex, clubHonours, type ClubHonours, type HonoursIndex } from "./clubHonours.ts";
+import { cupHonourRows, mergeCupHonours } from "./cupHonours.ts";
+import { cupHonoursData } from "./cupHonoursData.ts";
 import { fold, parseLeagueHistory, winnerRows, type LeagueHistory, type WinnerRow } from "./winners.ts";
 
 export const HISTORY_DIR = join(process.cwd(), "src", "data", "history");
@@ -76,12 +78,18 @@ export const pastWinnersPath = (league: Pick<LeagueConfig, "slug">) => `/${leagu
 const honoursIndexes = new Map<string, HonoursIndex | null>();
 
 /**
- * A club's honours from the Past Winners files of its league's country (every
- * league of that country with a history file, top flight first); undefined for
- * a country without one (Portugal, the USA…) or a club with no top-three
- * finish. Static build data: each country's index is built once.
+ * A club's honours: the league rows from the Past Winners files of its league's country
+ * (every league of that country with a history file, top flight first), then its domestic
+ * cup and continental titles from src/data/honours (issue #244). undefined for a club with
+ * none of them (a country without a history file, such as Portugal or the USA, can still
+ * have cup and continental titles). Static build data: each country's index is built once.
  */
 export function honoursFor(league: Pick<LeagueConfig, "country">, team: { id: number; name: string }): ClubHonours | undefined {
+  return mergeCupHonours(leagueHonoursFor(league, team), cupHonourRows(cupHonoursData(), team, league.country));
+}
+
+/** The league rows alone (the Past Winners files). */
+export function leagueHonoursFor(league: Pick<LeagueConfig, "country">, team: { id: number; name: string }): ClubHonours | undefined {
   let index = honoursIndexes.get(league.country);
   if (index === undefined) {
     const sources = LEAGUES.filter((l) => l.country === league.country && hasPastWinners(l.slug)).map((l) => ({ slug: l.slug, name: l.name, history: leagueHistory(l.slug)!, tier: HONOURS_TIER[l.slug], unified: HONOURS_UNIFIED.has(l.slug) }));

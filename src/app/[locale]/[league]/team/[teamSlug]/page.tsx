@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { AdSlot } from "../../../../../components/AdSlot.ts";
 import { ClientMessages } from "../../../../../components/ClientMessages.tsx";
@@ -502,18 +503,32 @@ export default async function ClubPage({ params }: { params: Params }) {
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                 {honours.rows.map((h) => (
-                  <tr key={h.slug} data-testid="club-honours-row" data-league={h.slug}>
-                    <th scope="row" className="py-2 pr-2 text-left font-medium">
-                      <Link href={h.href} className="font-semibold text-pitch-700 hover:underline dark:text-pitch-100">
-                        {h.name}
-                      </Link>
-                      {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
-                      {h.includes && <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">{h.includes}</span>}
-                    </th>
-                    <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
-                    <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps}</td>
-                    <td className="py-2 pl-1 text-right tabular-nums">{h.thirds}</td>
-                  </tr>
+                  <Fragment key={h.slug}>
+                    {h.groupLabel && (
+                      <tr data-testid="club-honours-group" data-group={h.group}>
+                        <th scope="colgroup" colSpan={4} className="pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                          <Icon name={h.group === "league" ? "trophy" : h.group === "cup" ? "shield" : "globe"} size={14} className="mr-1 inline-block align-[-2px]" />
+                          {h.groupLabel}
+                        </th>
+                      </tr>
+                    )}
+                    <tr data-testid="club-honours-row" data-league={h.slug} data-group={h.group}>
+                      <th scope="row" className="py-2 pr-2 text-left font-medium">
+                        {h.href ? (
+                          <Link href={h.href} className="font-semibold text-pitch-700 hover:underline dark:text-pitch-100">
+                            {h.name}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold">{h.name}</span>
+                        )}
+                        {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
+                        {h.includes && <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">{h.includes}</span>}
+                      </th>
+                      <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
+                      <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps ?? "-"}</td>
+                      <td className="py-2 pl-1 text-right tabular-nums">{h.thirds ?? "-"}</td>
+                    </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

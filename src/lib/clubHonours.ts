@@ -26,6 +26,9 @@ export interface HonoursSource {
 
 export type HonourKind = "titles" | "runnerUp" | "third";
 
+/** Where a row is listed: the league's own honours first, then the domestic cup, then the continental competitions (cupHonours.ts). */
+export type HonourGroup = "league" | "cup" | "continental";
+
 interface Tally {
   titles: number;
   runnerUps: number;
@@ -42,13 +45,20 @@ interface Tally {
 export interface HonourRow {
   slug: string;
   name: string;
+  /** The row's group; a league row is "league". */
+  group: HonourGroup;
+  /** The name in each language, for a cup or continental competition (the league rows are named by the page as they always were). */
+  names?: Record<"en" | "pt" | "es", string>;
   titles: number;
-  runnerUps: number;
-  thirds: number;
+  /** A cup or continental row has no runner-up or third count: null. */
+  runnerUps: number | null;
+  thirds: number | null;
   /** "2003/04"; null when the club has no title here. */
   lastTitle: string | null;
   /** The predecessor competitions among the counted seasons ("Football League First Division"); empty for a row of the league's own name only. */
   predecessors: string[];
+  /** The predecessor's name in each language, for a cup or continental row that counts titles of the older competition. */
+  predecessorNames?: Record<"en" | "pt" | "es", string>;
 }
 
 /** The fact the lead sentence states: the club's best honour, in the first competition it has it in. */
@@ -61,6 +71,8 @@ export interface HonourLead {
   season: string | null;
   /** When some counted season was a predecessor competition: the tier and country to word it by, not the league's current name. */
   tiered: { tier: 1 | 2; country: string } | null;
+  /** "cup" or "continental" when the club has no league honour and the lead is its best cup or continental title; absent for a league lead. */
+  group?: Exclude<HonourGroup, "league">;
 }
 
 export interface ClubHonours {
@@ -149,13 +161,13 @@ export function clubHonours(index: HonoursIndex, team: { id: number; name: strin
   for (const c of index.competitions) {
     const t = c.tallies.get(key);
     if (!t || t.titles + t.runnerUps + t.thirds === 0) continue;
-    rows.push({ slug: c.slug, name: c.name, titles: t.titles, runnerUps: t.runnerUps, thirds: t.thirds, lastTitle: t.last ? seasonLabel(t.last[2]) : null, predecessors: [...t.predecessors] });
+    rows.push({ slug: c.slug, name: c.name, group: "league", titles: t.titles, runnerUps: t.runnerUps, thirds: t.thirds, lastTitle: t.last ? seasonLabel(t.last[2]) : null, predecessors: [...t.predecessors] });
     tallyOf.set(c.slug, [c, t]);
   }
   if (rows.length === 0) return undefined;
   const titled = rows.find((r) => r.titles > 0);
-  const second = rows.find((r) => r.runnerUps > 0);
-  const [kind, row, count]: [HonourKind, HonourRow, number] = titled ? ["titles", titled, titled.titles] : second ? ["runnerUp", second, second.runnerUps] : ["third", rows[0]!, rows[0]!.thirds];
+  const second = rows.find((r) => r.runnerUps! > 0);
+  const [kind, row, count]: [HonourKind, HonourRow, number] = titled ? ["titles", titled, titled.titles] : second ? ["runnerUp", second, second.runnerUps!] : ["third", rows[0]!, rows[0]!.thirds!];
   // A count that includes a predecessor competition is worded by the tier ("English top-flight champions"), never by the league's current name.
   const [c, t] = tallyOf.get(row.slug)!;
   let tiered: HonourLead["tiered"] = null;

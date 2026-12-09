@@ -7,7 +7,8 @@ import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
 import { buildHonoursIndex, clubHonours, isOwnCompetition, seasonLabel } from "./clubHonours.ts";
 import { fold, pastWinnersArticle, mostTitles, type HistoryPlacing, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { honoursView } from "./clubHonoursView.ts";
-import { historySlugs, honoursFor, leagueHistory, leagueWinners } from "./winnersData.ts";
+// These tests are about the league rows (the Past Winners files, issue #235); the cup and continental rows are tested in cupHonours.test.ts.
+import { historySlugs, leagueHonoursFor as honoursFor, leagueHistory, leagueWinners } from "./winnersData.ts";
 
 const league = (slug: string) => LEAGUES.find((l) => l.slug === slug)!;
 /** A club's title seasons in a history file, oldest first, read straight from the file. */
@@ -44,7 +45,7 @@ describe("club honours (issue #235)", () => {
     const titles = dataTitles("premier-league", 359);
     assert.equal(top!.slug, "premier-league");
     assert.equal(top!.titles, titles.length);
-    assert.ok(top!.runnerUps > 0 && top!.thirds > 0);
+    assert.ok(top!.runnerUps! > 0 && top!.thirds! > 0);
     assert.equal(top!.lastTitle, seasonLabel(titles.at(-1)!.season));
     // Most of its titles were won as the Football League First Division: not "Premier League" titles.
     assert.ok(titles.some((s) => s.competition !== "Premier League"));
