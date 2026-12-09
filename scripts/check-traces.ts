@@ -1,7 +1,7 @@
 /**
  * After `npm run build`: checks the built functions' file traces (.next/server/app/**\/*.nft.json)
  * against src/config/fileTracing.ts. Every listed entry must carry each group of files it reads
- * (Past Winners' history, the odds snapshots, the stored xG, the cards' fonts), and no
+ * (Past Winners' history, the club honours' cup and continental titles, the odds snapshots, the stored xG, the cards' fonts), and no
  * entry may carry a group it doesn't read, or any of the site's own crests (public/crests): what
  * ships in each function is what it uses.
  *
@@ -15,6 +15,7 @@ const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const app = join(root, ".next/server/app");
 const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   history: /\/src\/data\/history\//,
+  honours: /\/src\/data\/honours\//,
   snapshots: /\/src\/data\/snapshots\//,
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,

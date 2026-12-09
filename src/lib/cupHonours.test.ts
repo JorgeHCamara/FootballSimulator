@@ -7,7 +7,8 @@ import type { ClubHonours } from "./clubHonours.ts";
 import { honoursView } from "./clubHonoursView.ts";
 import { cupHonourRows, cupSeasonLabel, mergeCupHonours, parseCupHonours, type CupHonoursData } from "./cupHonours.ts";
 import { cupHonoursData, CUP_HONOURS_FILE } from "./cupHonoursData.ts";
-import { honoursFor, leagueHonoursFor } from "./winnersData.ts";
+import { clubHonoursFor as honoursFor } from "./clubHonoursData.ts";
+import { honoursFor as leagueHonoursFor } from "./winnersData.ts";
 
 const league = (slug: string) => LEAGUES.find((l) => l.slug === slug)!;
 const data = cupHonoursData();

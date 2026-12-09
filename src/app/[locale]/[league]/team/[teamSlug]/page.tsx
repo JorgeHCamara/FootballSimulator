@@ -31,7 +31,7 @@ import { relatedCompetitions } from "../../../../../lib/competitionNow.ts";
 import { COMPETITIONS, type CompetitionConfig } from "../../../../../config/competitions.ts";
 import { reportReads } from "../../../../../lib/reportReads.ts";
 import { honoursView } from "../../../../../lib/clubHonoursView.ts";
-import { honoursFor } from "../../../../../lib/winnersData.ts";
+import { clubHonoursFor } from "../../../../../lib/clubHonoursData.ts";
 
 /**
  * As the league page: rebuilt when the league's results change, else every six hours at most (see its revalidate).
@@ -117,8 +117,8 @@ export default async function ClubPage({ params }: { params: Params }) {
   const leaguePath = `/${league.slug}`;
   const pageUrl = `${SITE_URL}/${locale}${team.page}`;
   const { row } = club;
-  // The club's honours from the Past Winners files (static build data); none for a league without one.
-  const found = honoursFor(league, team);
+  // The club's honours: the league rows from the Past Winners files, then its cup and continental titles (static build data).
+  const found = clubHonoursFor(league, team);
   const honours = found && honoursView(found, team.name, lang, t as never);
   const tableName = outlook.scope === "eachTable" && club.group ? club.group[lang] : outlook.scope === "annual" && league.annual ? league.annual.name[lang] : league.name;
 

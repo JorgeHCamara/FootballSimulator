@@ -7,8 +7,7 @@ import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
 import { buildHonoursIndex, clubHonours, isOwnCompetition, seasonLabel } from "./clubHonours.ts";
 import { fold, pastWinnersArticle, mostTitles, type HistoryPlacing, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { honoursView } from "./clubHonoursView.ts";
-// These tests are about the league rows (the Past Winners files, issue #235); the cup and continental rows are tested in cupHonours.test.ts.
-import { historySlugs, leagueHonoursFor as honoursFor, leagueHistory, leagueWinners } from "./winnersData.ts";
+import { historySlugs, honoursFor, leagueHistory, leagueWinners } from "./winnersData.ts";
 
 const league = (slug: string) => LEAGUES.find((l) => l.slug === slug)!;
 /** A club's title seasons in a history file, oldest first, read straight from the file. */
