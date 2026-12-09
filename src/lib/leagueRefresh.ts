@@ -79,19 +79,25 @@ const RUN_OFFSET_MS = 7 * MINUTE;
 /** An idle league is checked on one run in this many: every three hours (every six with choice B, src/lib/costChoices.ts). */
 export const PERIODIC_RUNS = periodicRuns();
 
+/** What the small feed is compared with: a league's data, or a cup's games as `{ fixtures }` (cupRefresh.ts). */
+export type GameSource = Pick<LeagueData, "fixtures" | "postseason" | "tournaments">;
+
 /** Every game in a league's data: the season's, its play-offs', each tournament's. */
-export function allGames(data: LeagueData): Fixture[] {
+export function allGames(data: GameSource): Fixture[] {
   return [...data.fixtures, ...(data.postseason ?? []), ...(data.tournaments ?? []).flatMap((t) => [...t.fixtures, ...(t.postseason ?? [])])];
 }
 
+/** Is this game near, under way, just over, or over without a result yet? */
+export function gameActive(f: Fixture, now: number): boolean {
+  const kickoff = Date.parse(f.utcDate);
+  if (Number.isNaN(kickoff)) return false;
+  if (kickoff - ACTIVE_BEFORE_MS > now) return false;
+  return now <= kickoff + ACTIVE_AFTER_MS || (!f.result && now <= kickoff + OVERDUE_MS);
+}
+
 /** Is one of the league's games near, under way, just over, or over without a result yet? */
-export function activeGame(data: LeagueData, now: number): boolean {
-  return allGames(data).some((f) => {
-    const kickoff = Date.parse(f.utcDate);
-    if (Number.isNaN(kickoff)) return false;
-    if (kickoff - ACTIVE_BEFORE_MS > now) return false;
-    return now <= kickoff + ACTIVE_AFTER_MS || (!f.result && now <= kickoff + OVERDUE_MS);
-  });
+export function activeGame(data: GameSource, now: number): boolean {
+  return allGames(data).some((f) => gameActive(f, now));
 }
 
 /** The league's turn for a periodic check: one run in PERIODIC_RUNS, the same one for the same code. */
@@ -146,7 +152,7 @@ export const activeSpan = (now: number) => ({ from: now - OVERDUE_MS, to: now + 
  * `resultsStand`: the league's abandoned games whose score stood
  * (EspnFeed.resultsStand), counted as played, as in the copy.
  */
-export function scoreboardVerdict(cached: LeagueData, events: readonly EspnEvent[], now: number, resultsStand?: readonly string[]): "same" | "differs" {
+export function scoreboardVerdict(cached: GameSource, events: readonly EspnEvent[], now: number, resultsStand?: readonly string[]): "same" | "differs" {
   const games = new Map(allGames(cached).map((f) => [f.id, f]));
   const { from, to } = activeSpan(now);
   const listed = new Set<number>();

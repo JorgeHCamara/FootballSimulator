@@ -10,11 +10,12 @@ import { buildCupStrengths, type FeederModel } from "../engine/cupModel.ts";
 import { buildLeagueModel, type TeamStrength } from "../engine/ratings.ts";
 import { realResults } from "../engine/results.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
-import { EspnError, espnFixtures, espnTeams, fetchEspnYear, type EspnCalendarEntry, type EspnEvent } from "./espn.ts";
+import { ESPN_TIMEOUT_MS, EspnError, espnFixtures, espnTeams, fetchEspnYear, type EspnCalendarEntry, type EspnEvent, type EspnInit } from "./espn.ts";
 import { getLeagueData, noDataCache } from "./leagueData.ts";
 import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
-import { isCacheOnly, isNotCached } from "./cacheOnly.ts";
+import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
+import { cupKeepSeconds } from "./costChoices.ts";
 import { countRead } from "./requestScope.ts";
 
 export interface CupData {
@@ -35,7 +36,6 @@ export interface CupData {
   source: "live" | "sample";
 }
 
-const REVALIDATE_SECONDS = 3600;
 const isBuildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
 const inflight = new Map<string, Promise<CupData>>();
 
@@ -145,8 +145,9 @@ export interface CupDraw {
 }
 
 /**
- * A cup's draw, kept in the data cache as read (an hour at a time, as
- * before), not as ESPN sends it: a cup's season scoreboard is up to 1.5 MB
+ * A cup's draw, kept in the data cache as read (a day at a time with the
+ * refresh job on, an hour without: cupKeepSeconds, and the job expires its
+ * `cup:{code}` tag when the draw or a result changes, refreshCups), not as ESPN sends it: a cup's season scoreboard is up to 1.5 MB
  * and growing, and Next's data cache keeps no fetch over 2 MB (see keptEspn
  * in leagueData.ts). Inside the cached function ESPN's requests skip the data
  * cache. A load that fails isn't kept. Keyed by how it's read, not by
@@ -165,13 +166,24 @@ async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
     countRead("cup-draw");
     return await unstable_cache(keyedByParts(load), espnDataKey("cup-draw", cup.code, `current-${currentSeasonYear(cup)}`, cup), {
       tags: [`cup:${cup.code}`],
-      revalidate: REVALIDATE_SECONDS,
+      revalidate: cupKeepSeconds(),
     })();
   } catch (error) {
     if (noDataCache(error)) return load();
     throw error;
   }
 }
+
+/**
+ * What the refresh job compares (refreshCups): the draw as the data cache keeps it now, read cache-only (undefined when
+ * it isn't cached: nothing to compare, the next page that needs it loads it) and ESPN's draw now, past every cache.
+ */
+export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => cacheOnly(() => keptEspnCupDraw(cup)).catch(() => undefined);
+export const freshCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> =>
+  loadEspnCupDraw(cup, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }).catch((error: unknown) => {
+    console.warn(`${cup.code}: no ESPN draw to compare:`, error);
+    return undefined;
+  });
 
 /** A cup's data: its kept draw, with its feeder leagues' clubs, divisions, ratings and later entrants. */
 async function loadEspnCup(cup: CupConfig): Promise<CupData> {
@@ -225,8 +237,7 @@ export async function getCupDraw(cup: CupConfig): Promise<{ season: string; team
 }
 
 /** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
-export async function loadEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
-  const init = { next: { revalidate: REVALIDATE_SECONDS, tags: [`cup:${cup.code}`] } };
+export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: { revalidate: cupKeepSeconds(), tags: [`cup:${cup.code}`] } }): Promise<CupDraw> {
   const current = currentSeasonYear(cup);
   for (const year of [current, current - 1]) {
     const years = cup.espn.seasons === "split" ? [year, year + 1] : [year];

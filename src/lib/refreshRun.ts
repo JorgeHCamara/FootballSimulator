@@ -1,9 +1,12 @@
 import { berthConfig } from "../config/berths.ts";
+import { CUPS, type CupConfig } from "../config/cups.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { berthsKey, berthTag, currentBerths, storedBerths } from "./berthData.ts";
-import type { BerthHolder } from "./berthHolders.ts";
+import type { BerthHolder, BerthSources } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
+import { cachedCupDraw, cupSeasonLabel, freshCupDraw, type CupDraw } from "./cupData.ts";
+import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
 import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
 import { freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
@@ -35,9 +38,22 @@ export interface RefreshDeps {
   scoreboard?: (slug: string, from: number, to: number) => Promise<EspnEvent[]>;
   now?: number;
   /** A league's berths as the cached cup and Libertadores data say now (currentBerths). */
-  berthsNow?: (league: LeagueConfig, data: LeagueData) => Promise<{ holders: BerthHolder[]; complete: boolean } | undefined>;
+  berthsNow?: (league: LeagueConfig, data: LeagueData, preloaded?: BerthSources) => Promise<{ holders: BerthHolder[]; complete: boolean } | undefined>;
   /** The complete copy its pages read (storedBerths). */
   berthsKept?: (league: LeagueConfig, data: LeagueData) => Promise<BerthHolder[]>;
+  /** A cup's cached draw, read cache-only (cachedCupDraw); undefined when it isn't cached. */
+  cupCached?: (cup: CupConfig) => Promise<CupDraw | undefined>;
+  /** A cup's draw from ESPN now, past every cache (freshCupDraw); undefined when ESPN can't be read. */
+  cupFresh?: (cup: CupConfig) => Promise<CupDraw | undefined>;
+  /** The cups to look at (every cup by default). */
+  cups?: readonly CupConfig[];
+}
+
+export interface CupRefreshResult {
+  cup: string;
+  reason: RefreshReason;
+  why: CupCheckWhy;
+  via?: "scoreboard" | "season";
 }
 
 export interface RefreshResult {
@@ -110,8 +126,63 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
   // `fetched`: seasons downloaded; `scoreboards`: leagues the small feed cleared on its own.
   const fetched = results.filter((r) => r.via === "season").length;
   const scoreboards = results.filter((r) => r.via === "scoreboard").length;
-  const berths = await refreshBerths(leagues, cachedOf, deps);
-  return { checked: results.length, fetched, scoreboards, refreshed, berths, results };
+  // The cups, after the leagues (a cup's berths are worked out from the draws it has just found).
+  const cups = await refreshCups({ ...(only ? { only } : {}), ...(full ? { full } : {}) }, deps, now);
+  const berths = await refreshBerths(leagues, cachedOf, deps, cups.draws);
+  return { checked: results.length, fetched, scoreboards, refreshed, berths, results, cups: cups.summary };
+}
+
+/**
+ * Every cup's check (`only`: one cup's code, and no cup at all when it names a league): a cup with a game near, under
+ * way or just over is compared with ESPN (cupPlan), through the small feed first and its draw downloaded only when
+ * that differs; when the draw or a result changed, its `cup:{code}` tag is expired at once, so every page and entry
+ * that reads the cup (its own pages, My World's start for it, /api/next-round, the berths read from it) is built
+ * again from the new draw on its next visit. Without a cached draw there is nothing to compare. Returns the summary
+ * for the route's answer and the fresh draws of the cups that changed (for the berths, whose cache entry is now
+ * expired and so can't be read until a page loads it).
+ */
+async function refreshCups({ only, full }: { only?: string; full?: boolean }, deps: RefreshDeps, now: number) {
+  const cachedOf = deps.cupCached ?? cachedCupDraw;
+  const freshOf = deps.cupFresh ?? freshCupDraw;
+  const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
+  const cups = (deps.cups ?? CUPS).filter((c) => !only || c.code === only);
+  const results: CupRefreshResult[] = [];
+  const draws = new Map<string, CupDraw>();
+  const check = async (cup: CupConfig) => {
+    const cached = await cachedOf(cup);
+    const plan = cupPlan(cached, now, Boolean(full) || Boolean(only));
+    if (!plan.check || !cached) {
+      results.push({ cup: cup.code, reason: "skipped", why: plan.why });
+      return;
+    }
+    if (plan.scoreboardFirst) {
+      const span = activeSpan(now);
+      const events = await scoreboard(cup.espn.slug, span.from, span.to).catch((error: unknown) => {
+        console.warn(`${cup.code}: no ESPN scoreboard, checking the season:`, error);
+        return undefined;
+      });
+      if (events && scoreboardVerdict(cupSource(cached), events, now) === "same") {
+        results.push({ cup: cup.code, reason: "unchanged", why: plan.why, via: "scoreboard" });
+        return;
+      }
+    }
+    const fresh = await freshOf(cup);
+    const reason = cupChange(cached, fresh);
+    if (reason === "changed" && fresh) {
+      deps.expire(cupTag(cup));
+      draws.set(cup.code, fresh);
+    }
+    results.push({ cup: cup.code, reason, why: plan.why, via: "season" });
+  };
+  for (let i = 0; i < cups.length; i += AT_ONCE) await Promise.all(cups.slice(i, i + AT_ONCE).map(check));
+  const summary = {
+    checked: results.length,
+    fetched: results.filter((r) => r.via === "season").length,
+    scoreboards: results.filter((r) => r.via === "scoreboard").length,
+    refreshed: results.filter((r) => r.reason === "changed").map((r) => r.cup),
+    results,
+  };
+  return { summary, draws };
 }
 
 /**
@@ -120,15 +191,21 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
  * Libertadores final played, or the pages' copy worked out before that data was cached), the league's berth tag is
  * expired, so every page that reads them, in every language, gets the new ones on its next visit. Not the league's
  * data tag: its season isn't downloaded again for this. Nothing is compared when the cup's or the Libertadores' data
- * isn't cached (it would read as "no berths"); the next run tries again. Returns the leagues whose berths changed.
+ * isn't cached (it would read as "no berths"); the next run tries again. A cup that refreshCups has just found changed
+ * (its tag expired, so not cached now) is read from the draw that run downloaded. Returns the leagues whose berths changed.
  */
-async function refreshBerths(leagues: readonly LeagueConfig[], cachedOf: (league: LeagueConfig) => Promise<LeagueData | undefined>, deps: RefreshDeps): Promise<string[]> {
+async function refreshBerths(leagues: readonly LeagueConfig[], cachedOf: (league: LeagueConfig) => Promise<LeagueData | undefined>, deps: RefreshDeps, freshCups: ReadonlyMap<string, CupDraw> = new Map()): Promise<string[]> {
   const now = deps.berthsNow ?? currentBerths;
   const changed: string[] = [];
   for (const league of leagues.filter((l) => berthConfig(l.code))) {
     const data = await cachedOf(league).catch(() => undefined);
     if (!data) continue;
-    const found = await now(league, data).catch(() => undefined);
+    // A cup this run found changed was just expired, so it isn't in the cache to read: its fresh draw stands in for it.
+    const cupCode = berthConfig(league.code)?.cup?.code;
+    const draw = cupCode ? freshCups.get(cupCode) : undefined;
+    const cup = cupCode ? CUPS.find((c) => c.code === cupCode) : undefined;
+    const preloaded: BerthSources = draw && cup ? { cup: { season: cupSeasonLabel(cup, draw.year), teams: draw.teams, real: draw.real } } : {};
+    const found = await now(league, data, preloaded).catch(() => undefined);
     if (!found?.complete) continue;
     const kept = deps.berthsKept ? await deps.berthsKept(league, data) : await storedBerths(league, data, found.holders);
     if (berthsKey(found.holders) === berthsKey(kept)) continue;

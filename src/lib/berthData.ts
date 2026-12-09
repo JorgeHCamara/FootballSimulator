@@ -36,7 +36,7 @@ const buildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
  * berths come from until their next regeneration; a cache-only read there made the first locale to prerender, before
  * the cup's data was cached, ship without them while the others had them.
  *
- * Untracked (#219): the cup's draw is kept an hour (cupData.ts: its own page follows it) and the Libertadores' league
+ * Untracked (#219): the cup's draw is kept an hour, or a day with the job (cupData.ts: its own page follows it) and the Libertadores' league
  * data carries the Libertadores' tag. A page is given the shortest `revalidate` and every tag of the entries it reads
  * (src/lib/untrackedRead.ts), so reading them here cut every Brasileirão page (league, club, chances, matches) to an
  * hour (it was STALE at 4,341 s with a 24 h export) and rebuilt it whenever either competition's tag expired, berths
