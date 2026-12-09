@@ -99,7 +99,20 @@ To set it up again from scratch:
 
 ## Data commits don't deploy
 
-The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit to `main` and every manual **Redeploy** builds as before; `uat` is built on GitHub Actions instead (below) and other branches aren't built. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
+The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit to `main` and every manual **Redeploy** builds as before; `uat` is built on GitHub Actions instead (below) and other branches aren't built. `claude/*` branches don't even get a deployment: `vercel.json`'s `git.deploymentEnabled` turns them off (see "Branches that deploy" below), so no **Canceled** entry is created for them. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
+
+## Branches that deploy
+
+`vercel.json` has `"git": { "deploymentEnabled": { "claude/*": false, "claude/**": false } }` (issue #239). It stops Vercel from creating a deployment for a push to a `claude/*` branch at all; the `ignoreCommand` alone still left a **Canceled** ("Ignored Build Step") deployment for every push. A glob's `*` doesn't cross a `/`, so `claude/*` covers `claude/name` and `claude/**` covers `claude/name/more`; both are listed.
+
+| Branch | Vercel deployment |
+| --- | --- |
+| `main` | Built by Vercel from Git (a commit of only snapshots and xG is still skipped by `ignoreCommand`) |
+| `uat` | Built on GitHub Actions and deployed prebuilt to `football-simulator-bay.vercel.app` (next section); its own Git build is skipped by `ignoreCommand`. `deploymentEnabled` governs only deployments Vercel starts from Git, and `uat` is never listed in it |
+| `claude/*` | None. GitHub Actions CI (`.github/workflows/ci.yml`) still type-checks, tests and builds the pull request |
+| any other branch | A Git deployment is created, then cancelled by `ignoreCommand` |
+
+Never add `main` or `uat` to `deploymentEnabled`, and never use a blanket `"*": false` or turn the whole property off: `main` is the production build. To stop another prefix (`history/*`, `my-world/*`, `bot/*`) deploying, add `"prefix/*"` and `"prefix/**"` the same way. After changing it, check that **Deploy uat** still produces a deployment and `football-simulator-bay.vercel.app` serves the new `uat` commit.
 
 ## uat on GitHub Actions
 
