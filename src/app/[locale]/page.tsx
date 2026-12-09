@@ -32,12 +32,12 @@ import { reportReads } from "../../lib/reportReads.ts";
  * their own pages read, but untracked (src/lib/untrackedRead.ts): the page
  * carries none of their tags, so a new result or a new round's snapshots in
  * any of those leagues doesn't rewrite it (in three languages). It's rebuilt
- * on its own clock instead, every 30 minutes, from whatever those entries hold
- * then: its live tables, games and odds are at most 30 minutes behind the
- * leagues' own pages. Nothing else on it moves with time (the quiz card
+ * on its own clock instead, every hour (issue #240: it was 30 minutes), from
+ * whatever those entries hold then: its live tables, games and odds are at most
+ * 60 minutes behind the leagues' own pages. Nothing else on it moves with time (the quiz card
  * doesn't read today's quiz).
  */
-export const revalidate = 1800;
+export const revalidate = 3600;
 /** Room for the featured league's outlook on a cold server (shared with its league and club pages). */
 export const maxDuration = 60;
 
@@ -54,7 +54,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   // The hero's leagues (each once per render, shared with "Next up"), the featured league's latest report and the odds cards.
   const featured = featuredLeague(lang);
-  // Untracked: the page keeps its 30-minute clock, not the leagues' tags (see above).
+  // Untracked: the page keeps its hourly clock, not the leagues' tags (see above).
   const [loads, report, oddsCards] = await untracked(() =>
     Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadReport(featured.slug).catch(() => undefined), loadOddsCards()]),
   );
