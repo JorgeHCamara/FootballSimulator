@@ -87,8 +87,8 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.match(source, /return untracked\(async \(\) => \{\s+const warmed/);
   });
 
-  it("the home page keeps its own half-hour clock and reads its leagues untracked", () => {
-    assert.equal(exportOf("[locale]/page.tsx"), 1800);
+  it("the home page keeps its own hourly clock and reads its leagues untracked", () => {
+    assert.equal(exportOf("[locale]/page.tsx"), 3600);
     assert.match(read("app/[locale]/page.tsx"), /await untracked\(\(\) =>/);
   });
 });
@@ -107,11 +107,11 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
-  "app/[locale]/page.tsx": ["1800"],
+  "app/[locale]/page.tsx": ["3600"],
   "app/[locale]/quiz/page.tsx": ["86400"],
   // Routes' own clocks: their data, not a page's lifetime.
   "app/[locale]/[league]/match/[matchSlug]/impact/route.ts": ["IMPACT_KEEP_SECONDS"],
-  "app/api/home-sim/[code]/route.ts": ["1800"],
+  "app/api/home-sim/[code]/route.ts": ["3600"],
   "app/data/my-world/start.json/route.ts": ["21600"],
   "app/sitemaps/sitemap.ts": ["86400"],
   // The data entries. leagueData: the league's kept data (the net with the job on), and the football-data.org fallback's

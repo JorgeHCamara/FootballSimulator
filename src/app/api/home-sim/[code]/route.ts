@@ -10,10 +10,10 @@ import { untracked } from "../../../../lib/untrackedRead.ts";
  * and the games left), fetched by the hero card on the first press
  * (src/components/HeroSimulator.tsx) instead of being written into the home
  * page, in three languages, on every rebuild. One small JSON entry per league,
- * read and kept as the home page is: untracked, rebuilt every 30 minutes. A
+ * read and kept as the home page is: untracked, rebuilt every hour (the same clock as the page). A
  * failed read is never kept (src/lib/homeSimRoute.ts).
  */
-export const revalidate = 1800;
+export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams() {

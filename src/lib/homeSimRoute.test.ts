@@ -9,7 +9,7 @@ import { homeSimResponse, type HomeSimReads } from "./homeSimRoute.ts";
 import type { LeagueData } from "./leagueData.ts";
 
 /*
- * /api/home-sim/{code} is kept 30 minutes whatever it answers: it answers a
+ * /api/home-sim/{code} is kept an hour whatever it answers: it answers a
  * pack, or null when there's truly none, and never a failed read's fallback
  * (src/lib/homeSimRoute.ts).
  */
@@ -44,7 +44,7 @@ describe("the home page's simulator route", () => {
     await assert.rejects(homeSimResponse("PL", { ...ok, outlook: async () => Promise.reject(new Error("no run")) }), /no run/);
   });
 
-  it("during the build: a 503 Next doesn't write, not a null kept 30 minutes", async () => {
+  it("during the build: a 503 Next doesn't write, not a null kept an hour", async () => {
     const res = await homeSimResponse("PL", down(true));
     assert.equal(res.status, 503);
     assert.equal(res.headers.get("cache-control"), "no-store");
