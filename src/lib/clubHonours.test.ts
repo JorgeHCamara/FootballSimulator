@@ -44,7 +44,7 @@ describe("club honours (issue #235)", () => {
     const titles = dataTitles("premier-league", 359);
     assert.equal(top!.slug, "premier-league");
     assert.equal(top!.titles, titles.length);
-    assert.ok(top!.runnerUps > 0 && top!.thirds > 0);
+    assert.ok(top!.runnerUps! > 0 && top!.thirds! > 0);
     assert.equal(top!.lastTitle, seasonLabel(titles.at(-1)!.season));
     // Most of its titles were won as the Football League First Division: not "Premier League" titles.
     assert.ok(titles.some((s) => s.competition !== "Premier League"));

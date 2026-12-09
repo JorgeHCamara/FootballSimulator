@@ -1067,6 +1067,8 @@
         "2": "segunda divisão"
       },
       "includes": "Inclui {names}",
+      "leadCup": "{club}: {competition}, {count, plural, one {1 título, em {season}.} other {{count} títulos, o último em {season}.}}",
+      "group": {"league": "Liga", "cup": "Copa nacional", "continental": "Continental"},
       "leadTier": {
         "titles": "{club} {count, plural, one {foi campeão da {tier} {nation} uma vez, em {season}.} other {foi campeão da {tier} {nation} {count} vezes, a última em {season}.}}",
         "runnerUp": "{club} {count, plural, one {foi vice-campeão da {tierNoun} {nation} uma vez.} other {foi vice-campeão da {tierNoun} {nation} {count} vezes.}}",
