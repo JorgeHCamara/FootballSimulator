@@ -1,4 +1,4 @@
-import type { LeagueConfig } from "../config/leagues.ts";
+import type { ClientLeague } from "./clientConfig.ts";
 import { playoffIds } from "../engine/playoffs.ts";
 import { allSplitFixtureIds, placedGroups } from "../engine/split.ts";
 import { sortFixtures } from "../engine/standings.ts";
@@ -13,14 +13,14 @@ import type { Fixture, Team } from "../engine/types.ts";
 type Groups = readonly { id: string; teamIds: readonly number[] }[] | undefined;
 
 /** ESPN's groups, when the league has groups and they're published. */
-export const realGroupsOf = (league: LeagueConfig, groups: Groups) => (league.groups && groups?.length ? groups : undefined);
+export const realGroupsOf = (league: ClientLeague, groups: Groups) => (league.groups && groups?.length ? groups : undefined);
 
 /**
  * A split league whose split isn't published yet can have its split's games
  * generated: a set last round that is the last one out, or (by default) the
  * last round out once every club has a full double round robin.
  */
-export function canGenerateSplit(league: LeagueConfig, fixtures: readonly Fixture[], teams: readonly Team[], groups: Groups): boolean {
+export function canGenerateSplit(league: ClientLeague, fixtures: readonly Fixture[], teams: readonly Team[], groups: Groups): boolean {
   const split = league.split;
   const last = sortFixtures(fixtures).at(-1);
   if (!split || !last || realGroupsOf(league, groups)) return false;
@@ -34,7 +34,7 @@ export function canGenerateSplit(league: LeagueConfig, fixtures: readonly Fixtur
  * The last round of a split's first phase: set, or (once ESPN has the
  * groups) the last round with a game between two groups, or the last round out.
  */
-export function splitRoundOf(league: LeagueConfig, fixtures: readonly Fixture[], groups: Groups): number {
+export function splitRoundOf(league: ClientLeague, fixtures: readonly Fixture[], groups: Groups): number {
   const split = league.split;
   if (!split) return 0;
   if (split.afterRound !== undefined) return split.afterRound;
@@ -52,7 +52,7 @@ export function splitRoundOf(league: LeagueConfig, fixtures: readonly Fixture[],
  * hold. Their ids, sorted, index the code (see shareCodec), so it only
  * depends on the data, not on who qualifies.
  */
-export function shareFixtureList(league: LeagueConfig, fixtures: readonly Fixture[], teams: readonly Team[], groups: Groups): Fixture[] {
+export function shareFixtureList(league: ClientLeague, fixtures: readonly Fixture[], teams: readonly Team[], groups: Groups): Fixture[] {
   // Groups of named places (Série C) follow the predictions: any two clubs can meet in one.
   const regroups = Boolean(league.split && placedGroups(league.split.groups));
   const real = new Set(fixtures.map((f) => f.id));
@@ -69,6 +69,6 @@ export function shareFixtureList(league: LeagueConfig, fixtures: readonly Fixtur
  * tables over several tournaments (Argentina) and continental competitions
  * share their league page with the scenario instead (?r=).
  */
-export function shareCardSupported(league: LeagueConfig): boolean {
+export function shareCardSupported(league: ClientLeague): boolean {
   return !league.continental && !league.annual && (!league.groups || Boolean(league.split));
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { zoneForPosition, type LeagueConfig, type ZoneKind } from "../config/leagues.ts";
+import { zoneForPosition, type ZoneKind } from "../config/leagues.ts";
+import type { ClientLeague } from "../lib/clientConfig.ts";
 import { probabilityInRange, zoneChance, type MonteCarloInput } from "../engine/montecarlo.ts";
 import { berthRules } from "../lib/berthHolders.ts";
 import type { StandingRow, Team, TeamId } from "../engine/types.ts";
@@ -32,7 +33,7 @@ export interface GridLinks extends Partial<GridChanceLinks> {
 }
 
 interface Props {
-  league: LeagueConfig;
+  league: ClientLeague;
   input: MonteCarloInput | null;
   rows: StandingRow[];
   teams: Map<TeamId, Team>;

@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import type { CupConfig } from "../config/cups.ts";
+import type { ClientCup, ClientCupData } from "../lib/clientConfig.ts";
+import { unpackStrengths } from "../lib/strengthPack.ts";
+import { unpackTeams } from "../lib/teamPack.ts";
 import {
   buildCup,
   clubTiers,
@@ -23,7 +25,6 @@ import { expectedGoals, expectedGoalsNeutral, sampleLikelyScore } from "../engin
 import { simulatePenalties } from "../engine/playoffs.ts";
 import { createRng, randomSeed } from "../engine/rng.ts";
 import type { Fixture, ResultMap, Score, TeamId } from "../engine/types.ts";
-import type { CupData } from "../lib/cupData.ts";
 import { decodeResults, encodeResults } from "../lib/shareCodec.ts";
 import { emptySeason, useSimStore } from "../store/simStore.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -37,16 +38,21 @@ import { Link } from "../i18n/navigation.ts";
 const CUP_ITERATIONS = 5_000;
 
 interface Props {
-  cup: CupConfig;
-  data: CupData;
+  /** The cup as a client reads it (src/lib/clientConfig.ts: no texts in the other languages, no feed). */
+  cup: ClientCup;
+  /** Its data with the clubs and ratings packed by the server (clientCupData). */
+  data: ClientCupData;
 }
 
 type Tab = "fixtures" | "chances";
 
-export function CupSimulator({ cup, data }: Props) {
+export function CupSimulator({ cup, data: given }: Props) {
   const t = useTranslations("Cup");
   const ts = useTranslations("Simulator");
-  const { seasonKey } = data;
+  const { seasonKey } = given;
+  const teams = useMemo(() => unpackTeams(given.teams), [given.teams]);
+  const strengths = useMemo(() => unpackStrengths(given.strengths), [given.strengths]);
+  const data = useMemo(() => ({ ...given, teams, strengths }), [given, teams, strengths]);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<Tab>("fixtures");
   const [notice, setNotice] = useState<string | null>(null);
@@ -310,7 +316,7 @@ export function CupSimulator({ cup, data }: Props) {
 }
 
 /** The cup winner with its road to the final, once the final is decided (My World's cups use it too). */
-export function CupChampion({ cup, rounds, winner, predictions, teams, season }: { cup: CupConfig; rounds: ReturnType<typeof buildCup>; winner: TeamId | null; predictions: ResultMap; teams: Map<TeamId, import("../engine/types.ts").Team>; season: string }) {
+export function CupChampion({ cup, rounds, winner, predictions, teams, season }: { cup: ClientCup; rounds: ReturnType<typeof buildCup>; winner: TeamId | null; predictions: ResultMap; teams: Map<TeamId, import("../engine/types.ts").Team>; season: string }) {
   const t = useTranslations("Cup");
   const team = winner !== null ? teams.get(winner) : undefined;
   const road = team

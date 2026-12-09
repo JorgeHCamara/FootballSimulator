@@ -1894,6 +1894,6 @@ export function getLeagueByCode(code: string): LeagueConfig | undefined {
   return LEAGUES.find((l) => l.code === code);
 }
 
-export function zoneForPosition(league: LeagueConfig, position: number): Zone | undefined {
+export function zoneForPosition(league: Pick<LeagueConfig, "zones">, position: number): Zone | undefined {
   return league.zones.find((z) => position >= z.from && position <= z.to);
 }

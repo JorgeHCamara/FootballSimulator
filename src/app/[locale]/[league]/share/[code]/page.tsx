@@ -1,3 +1,5 @@
+import { clientLeague } from "../../../../../lib/clientConfig.ts";
+import { packTeams } from "../../../../../lib/teamPack.ts";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
@@ -101,8 +103,8 @@ export default async function SharePage({ params }: { params: Params }) {
       </header>
 
       <LeagueSimulator
-        league={league}
-        teams={data.teams}
+        league={clientLeague(league)}
+        teams={packTeams(data.teams, league.slug)}
         fixtures={packFixtures(data.fixtures)}
         seasonKey={data.seasonKey}
         season={data.season}

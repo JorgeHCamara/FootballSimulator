@@ -1,4 +1,4 @@
-import type { CupConfig, CupRoundConfig, CupRoundKey } from "../config/cups.ts";
+import type { ClientCup, CupRoundConfig, CupRoundKey } from "../config/cups.ts";
 import { simulateFixtures } from "./match.ts";
 import { simulatePenalties } from "./playoffs.ts";
 import type { LeagueModel } from "./ratings.ts";
@@ -25,7 +25,7 @@ export const isCupShootoutId = (id: number) => {
 };
 
 /** Every slot id of the competition (games, second legs and shoot-outs), for share links. */
-export function cupIds(config: CupConfig): number[] {
+export function cupIds(config: ClientCup): number[] {
   return config.rounds.flatMap((round, r) =>
     Array.from({ length: round.ties }, (_, t) => [cupGameId(r, t), cupShootoutId(r, t), ...(round.legs === 2 ? [cupSecondLegId(r, t)] : [])]).flat(),
   );
@@ -103,7 +103,7 @@ export interface CupBuildOptions {
 }
 
 /** Tier of every known club: its feeder league's position, else the cup's outsider tier. */
-export function clubTiers(config: CupConfig, divisions: Readonly<Record<TeamId, string>>, clubs: Iterable<TeamId>): Record<TeamId, number> {
+export function clubTiers(config: ClientCup, divisions: Readonly<Record<TeamId, string>>, clubs: Iterable<TeamId>): Record<TeamId, number> {
   const tiers: Record<TeamId, number> = {};
   for (const id of clubs) {
     const tier = config.feederLeagues.indexOf(divisions[id] as never);
@@ -124,7 +124,7 @@ export function hostFirst(
   home: TeamId,
   away: TeamId,
   tiers: Readonly<Record<TeamId, number>> | undefined,
-  rule: Pick<CupConfig, "hostTier" | "hostGap"> = {},
+  rule: Pick<ClientCup, "hostTier" | "hostGap"> = {},
 ): [TeamId, TeamId] {
   if (!config.lowerHosts || !tiers || config.legs === 2) return [home, away];
   const th = tiers[home] ?? Infinity;
@@ -194,7 +194,7 @@ export function levelTieRule(config: Pick<CupRoundConfig, "noExtraTime">): "pena
 }
 
 /** Index of the round before the first fixed-bracket round, or -1 without a bracket. */
-export function bracketBase(config: CupConfig): number {
+export function bracketBase(config: ClientCup): number {
   const first = config.rounds.findIndex((r) => r.bracket);
   return first > 0 ? first - 1 : -1;
 }
@@ -203,7 +203,7 @@ export function bracketBase(config: CupConfig): number {
  * Each club's line in a fixed bracket: the slot of its tie in the base round,
  * in `config.bracketOrder` when that names every tie, else in slot order.
  */
-export function bracketLines(config: CupConfig, base: readonly { homeId: TeamId; awayId: TeamId }[]): Map<TeamId, number> {
+export function bracketLines(config: ClientCup, base: readonly { homeId: TeamId; awayId: TeamId }[]): Map<TeamId, number> {
   const order = config.bracketOrder ?? [];
   const positions = base.map((tie) => {
     const i = order.indexOf(tie.homeId);
@@ -248,7 +248,7 @@ export function bracketPairs(clubs: readonly TeamId[], lines: ReadonlyMap<TeamId
  * round with all its ties known (the winner only, where a tie is decided).
  * Null when the round isn't a bracket round.
  */
-export function bracketSides(config: CupConfig, rounds: readonly CupRound[], r: number, results: ResultMap): [TeamId[], TeamId[]][] | null {
+export function bracketSides(config: ClientCup, rounds: readonly CupRound[], r: number, results: ResultMap): [TeamId[], TeamId[]][] | null {
   const base = bracketBase(config);
   if (base < 0 || r <= base || !config.rounds[r]?.bracket || !rounds[base]) return null;
   let k = r - 1;
@@ -352,7 +352,7 @@ export function roundTies(round: CupRoundConfig, r: number, listed: number, ente
   return r === 0 && entering === 0 && listed < round.ties && listed >= round.ties - FIRST_ROUND_SLACK ? listed : round.ties;
 }
 
-export function buildCup(config: CupConfig, real: readonly RealCupTie[], results: ResultMap, options: CupBuildOptions): CupRound[] {
+export function buildCup(config: ClientCup, real: readonly RealCupTie[], results: ResultMap, options: CupBuildOptions): CupRound[] {
   const rounds: CupRound[] = [];
   config.rounds.forEach((roundConfig, r) => {
     const previous = rounds[r - 1];
@@ -513,7 +513,7 @@ export function simulateCupRound(round: CupRound, known: ResultMap, model: Leagu
  * then the next round is drawn from the winners, down to the final.
  */
 export function simulateCup(
-  config: CupConfig,
+  config: ClientCup,
   real: readonly RealCupTie[],
   known: ResultMap,
   model: LeagueModel,
