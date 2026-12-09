@@ -46,7 +46,7 @@ import { packTeams } from "../../../lib/teamPack.ts";
 
 /**
  * Rebuilt when the league's results change, else every six hours at most:
- * the league's data is only replaced when new results are in (/api/revalidate/leagues revalidates its tags; see leagueDataKeepSeconds), and a league whose data is kept an hour (no route, football-data.org, the cups) still refreshes hourly through its fetches.
+ * the league's data is only replaced when new results are in (/api/revalidate/leagues revalidates its tags; see leagueDataKeepSeconds), and a league whose data is kept an hour (no route, football-data.org) still refreshes hourly through its fetches; a cup's draw is kept a day with the job on, which expires its tag when the draw or a result changes (refreshCups).
  * Its own literal is the longest it may go (Next only takes a literal here): what it
  * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
  * league's data and the outlook marker are kept that long, and a page follows the

@@ -1,5 +1,5 @@
 /*
- * Ways to spend less on Vercel that cost freshness, each a constant here.
+ * Ways to spend less on Vercel that cost freshness, each a constant here (choice E, the cups, is below).
  * Choices A and B were turned on by Jorge on 2026-11-15; turning one off again
  * needs nothing else (the tests that pin the clocks read these constants).
  *
@@ -18,7 +18,7 @@
  * hours stale instead of six; a publication the job doesn't announce (a run
  * that fails before its last step) shows up to 24 hours later; and what the
  * job doesn't check, the continental competitions' data, refreshes daily
- * (the cups' pages keep their hourly draws). The quiz still turns at midnight
+ * (the cups' draws have their own choice, E). The quiz still turns at midnight
  * UTC, and a game due within a day keeps its match page on six hours.
  * The pages' own `revalidate` exports are 86400 for this: Next only takes a
  * literal there, and a page follows the shortest-lived entry it reads, so with
@@ -58,6 +58,31 @@ export function safetyNetSeconds(env: Record<string, string | undefined> = proce
 
 /** An idle league's periodic check: one run in this many (runs are 30 minutes apart). */
 export const periodicRuns = (slower: boolean = SLOWER_IDLE_TURN) => (slower ? 12 : 6);
+
+/*
+ * CHOICE E, DAILY CUPS (Jorge, issue #241, 2026-12-09): a cup's draw (its ties, results and clubs as ESPN gives them,
+ * src/lib/cupData.ts) is kept 24 hours instead of one, when REVALIDATE_TOKEN is set. Every entry tagged `cup:{code}`
+ * follows it (the cup's own pages, the clubs' My World start, the berths read from it). What brings a new result in is
+ * the refresh job (/api/revalidate/leagues, refreshCups in src/lib/refreshRun.ts): while one of a cup's games is near,
+ * under way or just over it checks the cup's scoreboard against the cached draw and, only when the draw or a result
+ * changed, expires the cup's tag at once, so a result shows within one run (30 minutes), as a league's does.
+ * Without the token nothing changes: the draw is kept an hour and the pages refresh hourly.
+ * Costs: a draw made, or a game moved, while none of the cup's games is near is shown when the next game's window
+ * opens or at the latest after 24 hours; and if the job stops running, a cup can be up to 24 hours stale.
+ * Saves the cup's hourly ESPN download (the season's scoreboard, up to 1.5 MB, twice for a split season) and the
+ * rebuilds of its pages, in every hour in which nothing changed.
+ */
+export const DAILY_CUPS = true;
+
+/** A cup's draw without choice E, or without the job's token. */
+export const CUP_DRAW_SECONDS = 3600;
+/** …and with both: a day. */
+export const LONG_CUP_DRAW_SECONDS = 86400;
+
+/** How long a cup's draw (and every entry tagged with its `cup:{code}`) is kept (seconds). */
+export function cupKeepSeconds(env: Record<string, string | undefined> = process.env, daily: boolean = DAILY_CUPS): number {
+  return daily && env.REVALIDATE_TOKEN ? LONG_CUP_DRAW_SECONDS : CUP_DRAW_SECONDS;
+}
 
 /*
  * DECISION C, settled match pages (Jorge, 2026-11-15): a match page whose game
