@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import type { FlagCode } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -88,8 +87,9 @@ export type OddsCardTuple = readonly [
 
 /**
  * "Latest odds across the world": phones show the first `phone` cards. Drawn
- * once the page has loaded: the section is below the fold, and the odds hub
- * (linked beside it, in the header and the tab bar) lists every report.
+ * in the server HTML (the cards are the section's content, so a crawler or a
+ * visitor without JavaScript sees them); the tuples already travel once in the
+ * page's RSC data, so rendering them adds markup only.
  */
 export function HomeOddsCards({
   cards,
@@ -100,9 +100,6 @@ export function HomeOddsCards({
   sprite: string;
   phone: number;
 }) {
-  const [drawn, setDrawn] = useState(false);
-  useEffect(() => setDrawn(true), []);
-  if (!drawn) return null;
   return cards.map(
     ([code, href, flag, league, round, leader, race, pct, width], i) => (
       <li key={code} className={`min-w-0 ${i >= phone ? "max-md:hidden" : ""}`}>

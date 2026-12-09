@@ -4488,7 +4488,7 @@ async function step(name, fn) {
       // Phones: the whole round, then the movers, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
       const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
       await phone.goto(`${BASE_URL}/en`);
-      // The odds cards, game modes and competitions are drawn once the page has loaded (they're below the fold).
+      // The game modes and competitions are drawn once the page has loaded (they're below the fold); the odds cards are in the server HTML (e2e/home-odds.cjs).
       await phone.locator('[data-testid="odds-card"]').first().waitFor();
       await phone.getByTestId("region").first().waitFor();
       // Next up: the whole round on phones too.
