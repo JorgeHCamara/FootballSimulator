@@ -100,7 +100,7 @@ const noDataCache = (error: unknown) => error instanceof Error && error.message.
  * in the data cache as long as the leagues' data (leagueDataKeepSeconds: six
  * hours while /api/revalidate/leagues brings new results in, an hour
  * without), so My World's page is rebuilt as rarely as the league pages. The
- * cup's own pages still read its data hourly. Inside the cached function the
+ * cup's own pages follow its draw (cupKeepSeconds: a day with the job, which expires `cup:{code}` for both). Inside the cached function the
  * cup's requests skip the cache (Next treats them as no-store there), so each
  * stored start is fresh. A cup that fails isn't stored: it's tried again on
  * the next build of the page.

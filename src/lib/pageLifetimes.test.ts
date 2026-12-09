@@ -76,7 +76,7 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.equal(exportOf("[locale]/[league]/odds/[round]/page.tsx"), ARCHIVE_KEEP_SECONDS);
   });
 
-  it("the Brasileirão's berths read the cup's hourly draw and the Libertadores' data untracked, so they set no clock and carry no tag of the page (#219)", () => {
+  it("the Brasileirão's berths read the cup's draw and the Libertadores' data untracked, so they set no clock and carry no tag of the page (#219)", () => {
     const source = read("lib/berthData.ts");
     // Every read of those two competitions goes through readFor, which runs outside the render's work-unit store.
     assert.match(source, /export const readFor = <T,>\(build: boolean, read: \(\) => Promise<T>, fill = false\): Promise<T> => untracked\(/);
@@ -122,9 +122,9 @@ const CLOCKS: Record<string, string[]> = {
   "lib/oddsArchive.ts": ["ARCHIVE_KEEP_SECONDS"],
   "lib/settledMatch.ts": ["SETTLED_MATCH_KEEP_SECONDS"],
   "lib/myWorldStart.ts": ["leagueDataKeepSeconds()"],
-  // The cup's draw is hourly because its own page follows it (no job expires a cup); the Brasileirão's berths read it
-  // untracked (the test above).
-  "lib/cupData.ts": ["REVALIDATE_SECONDS", "REVALIDATE_SECONDS"],
+  // The cup's draw: a day with the job on (it expires the cup's tag when the draw or a result changes, refreshCups, #241),
+  // an hour without (cupKeepSeconds); the Brasileirão's berths read it untracked (the test above).
+  "lib/cupData.ts": ["cupKeepSeconds()", "cupKeepSeconds()"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
   // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).

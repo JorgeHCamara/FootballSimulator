@@ -30,6 +30,12 @@ const expire = (tag: string) => revalidateTag(tag, { expire: 0 });
  * scoreboardVerdict). `?full=1` checks every league's season, `?league=PL`
  * that one's, whatever the plan.
  *
+ * The cups are checked in the same run (refreshCups): a cup with a game near, under way or just over is compared
+ * with ESPN through its scoreboard first and, when its draw or a result changed, its `cup:{code}` tag is expired, so
+ * its pages are rebuilt on their next visit (the cups' draws are kept a day, see cupKeepSeconds). The answer's `cups`
+ * lists them: what was checked, downloaded, cleared by the small feed and refreshed. `?league=FAC` checks that cup
+ * whatever the plan, `?full=1` every cup.
+ *
  * `?archive=PL` (a list, or `all`) instead expires those leagues' past-round
  * odds reports (src/lib/oddsArchive.ts): their entries are worked out again,
  * and their pages rebuilt, on their next visit. For a correction their
@@ -68,6 +74,6 @@ export async function GET(request: NextRequest) {
   // One [perf] line for the run (each ESPN request has its own, op "espn-fetch"): how many leagues were checked,
   // downloaded and refreshed, and which ones were refreshed.
   const unavailable = run.results.filter((r) => r.reason === "unavailable").length;
-  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(","), ...(run.berths.length ? { berths: run.berths.join(",") } : {}) });
+  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(","), cupsChecked: run.cups.checked, cupsFetched: run.cups.fetched, cupsScoreboards: run.cups.scoreboards, cups: run.cups.refreshed.join(","), ...(run.berths.length ? { berths: run.berths.join(",") } : {}) });
   return Response.json(run, noStore);
 }
