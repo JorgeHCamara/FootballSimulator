@@ -1,4 +1,4 @@
-import type { CupConfig } from "../config/cups.ts";
+import type { ClientCup } from "../config/cups.ts";
 import { bracketBase, bracketLines, bracketPairs, cupGameId, cupSecondLegId, cupShootoutId, drawRoundRandom, hostFirst, iterationRng, FIRST_ROUND_SLACK, roundTies, type CupBuildOptions, type RealCupTie } from "./cup.ts";
 import { cupModelFor } from "./cupModel.ts";
 import { expectedGoals, expectedGoalsNeutral, simulateScore } from "./match.ts";
@@ -8,7 +8,7 @@ import type { Rng } from "./rng.ts";
 import type { ResultMap, Score, TeamId } from "./types.ts";
 
 export interface CupMonteCarloInput {
-  config: CupConfig;
+  config: ClientCup;
   real: readonly RealCupTie[];
   /**
    * Results treated as fixed: real results plus the user's predictions. They

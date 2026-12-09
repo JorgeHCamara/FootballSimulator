@@ -10,7 +10,8 @@ import { simOrder, type SimPack, type SimTeam } from "./homeSim.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { gameXg, preMatchModel } from "./matchPreview.ts";
 import { matchPath, matchSlug } from "./matchSlug.ts";
-import { loadReport, type LoadedReport } from "./oddsPage.ts";
+import { type LoadedReport } from "./oddsPage.ts";
+import { readOddsCard, type OddsCardEntry } from "./leagueSummary.ts";
 import { moversCardSections, type Category, type OddsReport } from "./oddsReports.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { completedRounds } from "./snapshots.ts";
@@ -26,7 +27,7 @@ export { foldText, matchesQuery, searchText } from "./competitionSearch.ts";
  *   league first (FEATURED_LEAGUE), each its top seven (titleCard), the round
  *   it's after, and what "Simulate rest of season" needs (SimPack).
  * - "Next up" and "Biggest movers": src/lib/nextUpView.ts (moverRows here).
- * - "Latest odds across the world": eight leagues' latest reports and leaders.
+ * - "Latest odds across the world": eight leagues' latest reports and leaders (each from its league's summary entry).
  * - The competitions by region, with what the filter matches.
  */
 
@@ -198,17 +199,15 @@ export function oddsCard({ league, report, teams }: Pick<LoadedReport, "league" 
  * The first `count` leagues' latest reports (HOME_LEAGUES first), read a few
  * at a time so the page reads no more leagues than it shows.
  */
-export async function loadOddsCards(count = ODDS_CARDS): Promise<OddsCard[]> {
+export async function loadOddsCards(count = ODDS_CARDS, read: (league: LeagueConfig) => Promise<OddsCardEntry | undefined> = readOddsCard): Promise<OddsCard[]> {
   const candidates = reportLeagues();
   const cards: OddsCard[] = [];
   for (let i = 0; i < candidates.length && cards.length < count; ) {
     const batch = candidates.slice(i, i + (count - cards.length));
     i += batch.length;
-    const loaded = await Promise.all(batch.map((l) => loadReport(l.slug).catch(() => undefined)));
-    for (const report of loaded) {
-      const card = report && report.teams.size ? oddsCard(report) : undefined;
-      if (card && card.team) cards.push(card);
-    }
+    // Each card from its league's summary entry (src/lib/leagueSummary.ts: one small read), not its report's full reads.
+    const loaded = await Promise.all(batch.map(async (league) => ({ league, entry: await read(league).catch(() => undefined) })));
+    for (const { league, entry } of loaded) if (entry) cards.push({ league, ...entry });
   }
   return cards.slice(0, count);
 }

@@ -3,8 +3,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
+import { unpackTeams, type TeamsInput } from "../lib/teamPack.ts";
 import type { MatchParams, TeamStrength } from "../engine/ratings.ts";
-import type { Team, TeamId } from "../engine/types.ts";
+import type { TeamId } from "../engine/types.ts";
 import type { LeagueData, Tournament } from "../lib/leagueData.ts";
 import { LeagueSimulator } from "./LeagueSimulator.tsx";
 import { PromotionPathCard } from "./PromotionPathCard.tsx";
@@ -14,7 +15,8 @@ export { tournamentChampion, tournamentConfig };
 
 interface Props {
   league: LeagueConfig & { annual: NonNullable<LeagueConfig["annual"]> };
-  teams: Team[];
+  /** As objects, or packed by the server (src/lib/teamPack.ts). */
+  teams: TeamsInput;
   /** The season's tournaments, latest first (as in the config). */
   tournaments: Tournament[];
   /** The tournament shown first (the current one). */
@@ -42,9 +44,10 @@ interface Props {
  * (and in some leagues relegation). The annual table shares the current
  * tournament's predictions.
  */
-export function TournamentSwitch({ league, teams, tournaments, current, groups, priorStrengths, deductions, matchParams, pastWinners, indexedMatches, seasonYear, promotionGames }: Props) {
+export function TournamentSwitch({ league, teams: givenTeams, tournaments, current, groups, priorStrengths, deductions, matchParams, pastWinners, indexedMatches, seasonYear, promotionGames }: Props) {
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
+  const teams = useMemo(() => unpackTeams(givenTeams), [givenTeams]);
   const [view, setView] = useState<string>(current);
   const stages = useMemo(() => tournamentStages(league), [league]);
   const configOf = (tournament: Tournament) => tournamentConfig(league, stages.find((s) => s.table === tournament.id));

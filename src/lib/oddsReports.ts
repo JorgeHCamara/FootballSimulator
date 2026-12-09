@@ -40,6 +40,12 @@ export function snapshotsStamp(file: LeagueSnapshots): string {
   return latest;
 }
 
+/** The stamp of the snapshots file the deployment was built with ("" when there is none): in memory, no data cache read. */
+export async function bundledSnapshotsStamp(code: string): Promise<string> {
+  const file = await bundledSnapshots(code);
+  return file ? snapshotsStamp(file) : "";
+}
+
 const isSnapshots = (file: LeagueSnapshots | null | undefined): file is LeagueSnapshots => Boolean(file && typeof file === "object" && file.seasons && typeof file.seasons === "object");
 
 /**
