@@ -120,9 +120,7 @@
     "howTitle": "How the simulator works",
     "aboutLink": "About FootSimu",
     "chipsPrev": "Show the previous competitions",
-    "chipsNext": "Show more competitions",
-    "chipsAll": "All",
-    "chipsAllLabel": "All {count} competitions: the full list"
+    "chipsNext": "Show more competitions"
   },
   "Simulator": {
     "regularSeasonShort": "Regular",

@@ -71,12 +71,21 @@ async function step(name, fn) {
     let initialPoints = 0;
     let simulatedOrder = [];
 
-    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional; the strip scrolls (arrows, fades, keys, swipe) and All competitions is always in view; EN/PT/ES, phone, tablet, desktop, light and dark", async () => {
+    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional; the strip scrolls (arrows, fades, keys, swipe) and fills the row (no All competitions button, #277); EN/PT/ES, phone, tablet, desktop, light and dark", async () => {
       await page.goto(`${BASE_URL}/en`);
       const names = (await page.getByTestId("home-chips").locator("a").allInnerTexts()).map((x) => x.trim());
       assert.deepEqual(names, ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS", "Champions League", "Liga Profesional"]);
       assert.equal(await page.getByTestId("home-chips").locator("a").first().getAttribute("href"), "/en/premier-league");
 
+      // The strip takes its row's full width (#277: the "All competitions" button that ended the row is gone), and
+      // reaches the right edge of the page column, lined up with the content below.
+      const fillsRow = (p) =>
+        p.evaluate(() => {
+          const strip = document.querySelector('[data-testid="chip-strip"]').getBoundingClientRect();
+          const row = document.querySelector('[data-testid="chip-strip"]').parentElement.getBoundingClientRect();
+          const below = document.querySelector('[data-testid="home-competitions"]').getBoundingClientRect();
+          return { gap: Math.round(row.right - strip.right), offset: Math.round(below.right - strip.right) };
+        });
       const inStrip = (p, name) =>
         p.evaluate((text) => {
           const strip = document.querySelector('[data-testid="chip-strip"]').getBoundingClientRect();
@@ -84,7 +93,6 @@ async function step(name, fn) {
           // (the scroller keeps 2px of room around the chips for their focus ring)
           return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
         }, name);
-      const allLabels = { en: "All 50 competitions: the full list", pt: "Todas as 50 competições: a lista completa", es: "Las 50 competiciones: la lista completa" };
       const arrowLabels = { en: ["Show the previous competitions", "Show more competitions"], pt: ["Mostrar as competições anteriores", "Mostrar mais competições"], es: ["Mostrar las competiciones anteriores", "Mostrar más competiciones"] };
       for (const colorScheme of ["light", "dark"]) {
         for (const locale of ["en", "pt", "es"]) {
@@ -120,12 +128,12 @@ async function step(name, fn) {
           assert.equal(await next.isVisible(), false, `${tag}: no right arrow at the end`);
           await prev.click();
           await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft < 400);
-          // "All competitions": always in view, labelled, to the page's own list of every competition.
-          const all = p.getByTestId("chips-all");
-          assert.equal(await all.getAttribute("aria-label"), allLabels[locale], tag);
-          assert.equal(await all.getAttribute("href"), "#competitions");
-          await all.click();
-          await p.waitForURL(/#competitions$/);
+          // No "All competitions" button (#277): the strip fills the row, up to the page column's right edge.
+          assert.equal(await p.getByTestId("chips-all").count(), 0, `${tag}: no All competitions button`);
+          assert.deepEqual(await fillsRow(p), { gap: 0, offset: 0 }, `${tag}: the strip fills the row`);
+          // The page's list of every competition stays, reached from the footer (and the header search, the tab bar).
+          assert.ok((await p.locator('footer a[href$="#competitions"]').count()) > 0, `${tag}: the footer's link to every competition`);
+          await p.goto(`${BASE_URL}/${locale}#competitions`, { waitUntil: "networkidle" });
           const section = await p.getByTestId("home-competitions").boundingBox();
           assert.ok(section.y >= 0 && section.y < 300, `${tag}: the list of every competition in view (${section.y})`);
           assert.equal(await p.getByTestId("region-tab").count(), 5, `${tag}: every region`);
@@ -150,14 +158,14 @@ async function step(name, fn) {
       await k.keyboard.press("Enter");
       await k.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft > 0);
       await k.close();
-      // Phone (360) and tablet: swipe (no arrows on phones), the fade, "All" pinned in view; no sideways scroll of the page.
-      for (const [width, isMobile] of [[360, true], [768, false]]) {
+      // Phone (360), tablet and laptop: swipe (no arrows on phones), the fade, the strip filling the row; no sideways scroll of the page.
+      for (const [width, isMobile] of [[360, true], [768, false], [1024, false]]) {
         const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile, hasTouch: isMobile });
         const p = await ctx.newPage();
         await p.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${width}px: no sideways scroll`);
-        const all = await p.getByTestId("chips-all").boundingBox();
-        assert.ok(all.x >= 0 && all.x + all.width <= width, `${width}px: All competitions in view`);
+        assert.equal(await p.getByTestId("chips-all").count(), 0, `${width}px: no All competitions button`);
+        assert.deepEqual(await fillsRow(p), { gap: 0, offset: 0 }, `${width}px: the strip fills the row`);
         assert.equal(await p.getByTestId("chips-next").isVisible(), width >= 768, `${width}px: arrows only from md`);
         assert.equal(await p.getByTestId("chip-strip").getAttribute("data-right"), "", `${width}px: the right fade`);
         await p.getByTestId("chip-strip").locator(".chip-scroll").evaluate((el) => el.scrollBy(el.scrollWidth, 0));
