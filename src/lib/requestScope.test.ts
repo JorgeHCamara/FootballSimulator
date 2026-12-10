@@ -5,7 +5,7 @@ import { getLeagueByCode } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { withClubPages } from "./clubs.ts";
 import type { LeagueData } from "./leagueData.ts";
-import { countRead, countWrite, memoPerRequest, noteReads, readsEntry, readsSoFar, withRequestScope } from "./requestScope.ts";
+import { countRead, countWrite, memoPerRequest, readsEntry, readsSoFar, withRequestScope } from "./requestScope.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 
 const pl = getLeagueByCode("PL")!;
@@ -66,17 +66,6 @@ describe("what a request shares (#222)", () => {
       assert.equal(entry.reads, 6);
       assert.equal(entry.writes, 1);
       assert.equal(entry.top, "league-data=3,berths=2");
-    });
-  });
-
-  it("a page's notes go on its line in full, whatever the top readers leave out (#275)", () => {
-    withRequestScope(() => {
-      // Palmeiras's line on uat (#275): 3 + 3 + 2 + 1 shown, the 1 of club-retry (after berths) left out.
-      for (const op of ["cup-draw", "cup-draw", "cup-draw", "league-data", "league-data", "league-data", "published-data", "published-data", "berths", "club-retry"]) countRead(op);
-      noteReads("club", "CDB=ok,ICC=behind,games=0,retry");
-      const entry = readsEntry("club", readsSoFar());
-      assert.equal(entry.top, "cup-draw=3,league-data=3,published-data=2,berths=1");
-      assert.equal(entry.club, "CDB=ok,ICC=behind,games=0,retry");
     });
   });
 });

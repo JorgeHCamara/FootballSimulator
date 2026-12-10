@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
-import type { PerfEntry } from "./perfLog.ts";
 
 /*
  * What is shared within one request (#222): the loaders that a page and its metadata both call, and a count of the data
@@ -20,10 +19,7 @@ export interface ReadCounter {
   reads: number;
   writes: number;
   byOp: Map<string, number>;
-  /**
-   * What a page says about its reads besides the counts, by field (#275: the club page's other competitions,
-   * "club": "CDB=ok,ICC=behind"), shown in full on its cache-reads line, never cut to the top readers.
-   */
+  /** What a page notes beside its reads, always printed whole (noteReads: the club page's other competitions, #275). */
   notes: Map<string, string>;
   /** performance.now() when the scope began, for the line's ms. */
   start: number;
@@ -65,21 +61,24 @@ export function countRead(op: string): void {
   counter.byOp.set(op, (counter.byOp.get(op) ?? 0) + 1);
 }
 
-/** A note on this request's cache-reads line (`field`: its value; a later note on the same field replaces it). */
-export function noteReads(field: string, value: string): void {
-  scope().counter.notes.set(field, value);
-}
-
 /** A data cache write (an entry computed and stored: the read missed) by this request. */
 export function countWrite(): void {
   scope().counter.writes++;
+}
+
+/**
+ * A field of this request's cache-reads line, printed in full after `top` (which keeps only the busiest readers, so a
+ * one-off read such as club-retry can fall off it, #275).
+ */
+export function noteReads(field: string, value: string): void {
+  scope().counter.notes.set(field, value);
 }
 
 /** The counter of this request so far. */
 export const readsSoFar = (): ReadCounter => scope().counter;
 
 /** The [perf] fields for a request's counter: its totals and its top readers ("league-data=3,league-pages=2"). */
-export function readsEntry(route: string, counter: ReadCounter, top = 4): PerfEntry & { reads: number; writes: number; top: string } {
+export function readsEntry(route: string, counter: ReadCounter, top = 4) {
   const readers = [...counter.byOp.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, top);
   return {
     op: "cache-reads",
@@ -89,8 +88,7 @@ export function readsEntry(route: string, counter: ReadCounter, top = 4): PerfEn
     route,
     reads: counter.reads,
     writes: counter.writes,
-    // Before the top readers: a line too long for perfLine loses its last fields first.
-    ...Object.fromEntries(counter.notes),
     top: readers.map(([op, n]) => `${op}=${n}`).join(","),
+    ...Object.fromEntries(counter.notes ?? []),
   };
 }
