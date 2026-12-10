@@ -776,7 +776,7 @@ async function step(name, fn) {
       const tabRows = tab.getByTestId("past-winners-row");
       assert.match(await tabRows.first().innerText(), /2026[\s\S]*Palmeiras[\s\S]*Grêmio/);
       assert.equal(await tab.locator('[data-place="third"]').count(), 0, "no third place on a cup's list");
-      assert.match(await tab.getByTestId("past-winners-titles").innerText(), /Cruzeiro[\s\S]*6/);
+      assert.match(await tab.getByTestId("past-winners-titles").innerText(), /#1\s+6 titles\s+Cruzeiro/i);
       assert.equal(await tab.getByTestId("past-winners-scroll").locator('[aria-hidden]').first().locator("span").count(), 3, "season, winner, runner-up");
       await tab.getByTestId("past-winners-all").click();
       await p.waitForURL(/\/en\/copa-do-brasil\/past-winners$/);
@@ -787,7 +787,7 @@ async function step(name, fn) {
       assert.match(await rows.last().innerText(), /1989[\s\S]*Grêmio[\s\S]*Sport/);
       assert.equal(await p.locator('[data-place="third"]').count(), 0);
       assert.equal(await p.getByTestId("past-winners-coming-soon").count(), 0);
-      assert.equal(await p.locator('meta[name="robots"]').count(), 0, "indexable once it has rows");
+      assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0, "indexable once it has rows");
       const description = await p.locator('meta[name="description"]').getAttribute("content");
       assert.match(description, /winner and runner-up since 1989/);
       assert.doesNotMatch(description + (await p.getByTestId("past-winners-page").locator("header").innerText()), /third/i);
