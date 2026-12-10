@@ -1,6 +1,5 @@
 "use client";
 
-import { COMPETITIONS } from "../config/competitions.ts";
 import type { SiteLocale } from "../config/leagues.ts";
 import { SITE_CHROME } from "../config/siteChrome.ts";
 import { Link } from "../i18n/navigation.ts";
@@ -12,8 +11,8 @@ import { MobileMenu } from "./MobileMenu.tsx";
 
 /*
  * The site's header, every page: white and sticky, 56px on phones and 64px
- * from md up. The logo, the competitions search (the home page's filter; a
- * link to it elsewhere: there is no club search), the nav pills with the
+ * from md up. The logo, the site-wide search (leagues, cups and clubs:
+ * HeaderSearch, its code loaded when it first opens), the nav pills with the
  * Leagues and Cups menus (LeagueMenu, from lg up), the languages, and on
  * phones and tablets the menu button (MobileMenu). Phones also get the tab
  * bar at the bottom (MobileTabBar, from the footer).
@@ -31,10 +30,10 @@ export function SiteHeader({ locale }: { locale: SiteLocale }) {
             Foot<span className="text-pitch-600 dark:text-pitch-500">Simu</span>
           </span>
         </Link>
-        <HeaderSearch count={COMPETITIONS.length} variant="field" />
+        <HeaderSearch variant="field" />
         <LeagueMenu />
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          <HeaderSearch count={COMPETITIONS.length} variant="icon" />
+          <HeaderSearch variant="icon" />
           <LanguageSwitcher />
           <MobileMenu />
         </div>

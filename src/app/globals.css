@@ -60,6 +60,16 @@ body {
   .search-icon {
     @apply h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
   }
+  /* The site-wide search (SiteSearchDialog): the whole screen below xl, a panel under the header from xl up. */
+  .search-panel {
+    @apply absolute inset-0 flex flex-col bg-white text-slate-900 xl:inset-x-auto xl:bottom-auto xl:left-1/2 xl:top-3 xl:max-h-[min(36rem,calc(100dvh-1.5rem))] xl:w-[40rem] xl:-translate-x-1/2 xl:overflow-hidden xl:rounded-2xl xl:border xl:border-slate-200 xl:shadow-2xl dark:bg-zinc-950 dark:text-zinc-100 xl:dark:border-zinc-800;
+  }
+  .search-option {
+    @apply flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 text-sm;
+  }
+  .search-option-on {
+    @apply bg-slate-100 ring-1 ring-inset ring-slate-300 dark:bg-zinc-800 dark:ring-zinc-700;
+  }
   /* The home page's repeated cards and flags (CompetitionBrowser, SpriteFlag, the odds cards). */
   .comp-card {
     @apply flex h-full items-center gap-2.5 rounded-[14px] border border-slate-200 bg-white p-2.5 transition hover:border-pitch-500 md:gap-[11px] md:px-3.5 md:py-3 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
