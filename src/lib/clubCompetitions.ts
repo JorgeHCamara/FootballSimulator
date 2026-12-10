@@ -1,7 +1,7 @@
 import { continentOf } from "../config/competitions.ts";
 import { CUPS, cupForSeason, type CupConfig, type CupRoundKey, type CupTieName } from "../config/cups.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
-import type { RealCupTie } from "../engine/cup.ts";
+import { fixedRoundTies, type RealCupTie } from "../engine/cup.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
 
 /*
@@ -63,16 +63,89 @@ function cupStage(cup: CupConfig, year: number | undefined, tie: RealCupTie): Ga
   return named?.name ? { tie: named.name } : { round: tie.round };
 }
 
+/** A cup's draw as cupGames reads it: getCupDraw's (its ties, clubs, grounds and fixed rounds' games still "TBD"). */
+export interface ClubCupDraw {
+  year?: number;
+  teams: readonly Team[];
+  real: readonly RealCupTie[];
+  venues?: Readonly<Record<number, string>>;
+  open?: Readonly<Partial<Record<CupRoundKey, readonly { id: number; utcDate: string; clubs: readonly TeamId[] }[]>>>;
+}
+
+/** A real tie's winner from its legs' final scores (goals over every leg, then the shoot-out), or null until it's settled. */
+function realWinner(tie: RealCupTie): TeamId | null {
+  let home = 0;
+  let away = 0;
+  for (const leg of tie.legs) {
+    if (!leg.result) return null;
+    const homeAtHome = leg.homeId === tie.homeId;
+    home += homeAtHome ? leg.result.home : leg.result.away;
+    away += homeAtHome ? leg.result.away : leg.result.home;
+  }
+  if (!tie.legs.length) return null;
+  if (home !== away) return home > away ? tie.homeId : tie.awayId;
+  const pens = tie.legs.at(-1)!.penalties;
+  if (!pens || pens.home === pens.away) return null;
+  const last = tie.legs.at(-1)!;
+  const lastHomeWon = pens.home > pens.away;
+  return (last.homeId === tie.homeId) === lastHomeWon ? tie.homeId : tie.awayId;
+}
+
+/**
+ * The fixed ties (CupRoundConfig.fixedTies) the feed still lists with a "TBD" side although real results have decided
+ * both its clubs (#273: the Challenger Cup, Palmeiras v Mamelodi Sundowns, after the Derby of the Americas and the AAP
+ * Cup): each as the feed's own scheduled game (its id, kick-off and ground) with the two clubs those results name.
+ * Nothing simulated: a side still to be decided by a game not yet played (the final's, until the Challenger Cup is
+ * over) leaves its tie out.
+ */
+function decidedFixedTies(cup: CupConfig, draw: ClubCupDraw): { ties: RealCupTie[]; unplaced: [TeamId, TeamId][] } {
+  const rounds = (draw.year === undefined ? cup : cupForSeason(cup, draw.year)).rounds;
+  const out: RealCupTie[] = [];
+  const unplaced: [TeamId, TeamId][] = [];
+  let winners: (TeamId | null)[] = [];
+  for (const round of rounds) {
+    if (!round.fixedTies) {
+      winners = [];
+      continue;
+    }
+    const slots = fixedRoundTies(
+      round,
+      draw.real.filter((t) => t.round === round.key),
+      winners,
+    );
+    const open = [...(draw.open?.[round.key] ?? [])];
+    for (const [i, slot] of slots.entries()) {
+      if (slot.real || slot.home === null || slot.away === null) continue;
+      const sides = [slot.home, slot.away];
+      // The feed's game for this tie: the one naming one of its clubs, else one naming none (both sides "TBD").
+      const g = open.findIndex((game) => game.clubs.length > 0 && game.clubs.every((id) => sides.includes(id)));
+      const at = g >= 0 ? g : open.findIndex((game) => game.clubs.length === 0 && slots.length === 1);
+      if (at < 0) {
+        unplaced.push([slot.home, slot.away]);
+        continue;
+      }
+      const game = open.splice(at, 1)[0]!;
+      const leg: Fixture = { id: game.id, matchday: i + 1, utcDate: game.utcDate, homeId: slot.home, awayId: slot.away, result: null };
+      out.push({ round: round.key, homeId: slot.home, awayId: slot.away, legs: [leg] });
+    }
+    winners = slots.map((slot) => (slot.real ? realWinner(slot.real) : null));
+  }
+  return { ties: out, unplaced };
+}
+
+/**
+ * Is one of the club's fixed ties decided by real results but not yet placed (the draw kept lists neither its game nor
+ * a "TBD" one for it: a draw kept before #273, or before the feed listed the game)? Its page then comes back sooner
+ * (clubOtherGames) instead of waiting a day for the next draw.
+ */
+export const awaitsFixedTie = (clubId: TeamId, cup: CupConfig, draw: ClubCupDraw): boolean =>
+  decidedFixedTies(cup, draw).unplaced.some((sides) => sides.includes(clubId));
+
 /** The club's games still to play in a cup's real draw (the draw as kept: its ties, clubs and grounds). */
-export function cupGames(
-  clubId: TeamId,
-  cup: CupConfig,
-  draw: { year?: number; teams: readonly Team[]; real: readonly RealCupTie[]; venues?: Readonly<Record<number, string>> },
-  now = Date.now(),
-): CompetitionGame[] {
+export function cupGames(clubId: TeamId, cup: CupConfig, draw: ClubCupDraw, now = Date.now()): CompetitionGame[] {
   const teams = new Map(draw.teams.map((t) => [t.id, t]));
   const kind = kindOf(cup.country);
-  return draw.real.flatMap((tie) => {
+  return [...draw.real, ...decidedFixedTies(cup, draw).ties].flatMap((tie) => {
     if (tie.homeId !== clubId && tie.awayId !== clubId) return [];
     const stage = cupStage(cup, draw.year, tie);
     const round = (draw.year === undefined ? cup : cupForSeason(cup, draw.year)).rounds.find((r) => r.key === tie.round);
@@ -81,7 +154,8 @@ export function cupGames(
       const home = fixture.homeId === clubId;
       const opponent = teams.get(home ? fixture.awayId : fixture.homeId);
       if (!opponent) return [];
-      const venue = draw.venues?.[fixture.id] ?? round?.venue;
+      // A round played at one ground the config names (the Intercontinental Cup's) keeps the site's spelling of it.
+      const venue = round?.venue ?? draw.venues?.[fixture.id];
       const neutral = Boolean(fixture.neutral || round?.neutral || round?.venue);
       return [{ code: cup.code, name: cup.name, kind, fixture, home, opponent, stage, ...(venue ? { venue } : {}), ...(neutral ? { neutral } : {}) }];
     });

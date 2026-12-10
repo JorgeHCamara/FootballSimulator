@@ -10,7 +10,7 @@ import { buildCupStrengths, type FeederModel } from "../engine/cupModel.ts";
 import { buildLeagueModel, type TeamStrength } from "../engine/ratings.ts";
 import { realResults } from "../engine/results.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
-import { ESPN_TIMEOUT_MS, EspnError, espnFixtures, espnTeams, espnVenues, fetchEspnYear, type EspnCalendarEntry, type EspnEvent, type EspnInit } from "./espn.ts";
+import { ESPN_TIMEOUT_MS, EspnError, espnFixtures, espnOpenGames, espnTeams, espnVenues, fetchEspnYear, type EspnOpenGame, type EspnCalendarEntry, type EspnEvent, type EspnInit } from "./espn.ts";
 import { getLeagueData, noDataCache } from "./leagueData.ts";
 import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
@@ -144,6 +144,11 @@ export interface CupDraw {
   teams: Team[];
   /** Each game's ground, by fixture id, when the feed names it (a club page's fixtures, #269). Absent from a draw kept before it. */
   venues?: Record<number, string>;
+  /**
+   * A fixed round's games still to play whose clubs the feed hasn't both named yet, by round (#273): the club page
+   * places one once earlier rounds' results decide its tie (cupGames). Absent from a draw kept before it.
+   */
+  open?: Partial<Record<CupRoundKey, EspnOpenGame[]>>;
 }
 
 /**
@@ -234,13 +239,15 @@ export const cupSeasonLabel = (cup: Pick<CupConfig, "espn">, year: number) => (c
  * id). It's the kept draw alone (keptEspnCupDraw), so a cache-only read of it doesn't also need the feeder leagues' data
  * (their seasons, their xG: loadFeeders), any of which can be cold on a fresh deployment while the draw is cached.
  */
-export async function getCupDraw(cup: CupConfig): Promise<{ season: string; year: number; teams: Team[]; real: RealCupTie[]; venues?: Record<number, string> }> {
+export async function getCupDraw(
+  cup: CupConfig,
+): Promise<{ season: string; year: number; teams: Team[]; real: RealCupTie[]; venues?: Record<number, string>; open?: CupDraw["open"] }> {
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") {
     const { season, teams, real } = sampleCup(cup);
     return { season, year: currentSeasonYear(cup), teams, real };
   }
-  const { year, real, teams, venues } = await keptEspnCupDraw(cup);
-  return { season: cupSeasonLabel(cup, year), year, teams, real, ...(venues ? { venues } : {}) };
+  const { year, real, teams, venues, open } = await keptEspnCupDraw(cup);
+  return { season: cupSeasonLabel(cup, year), year, teams, real, ...(venues ? { venues } : {}), ...(open ? { open } : {}) };
 }
 
 /** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
@@ -288,7 +295,21 @@ export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: {
     const knownSides = rounds.some((round) => round.fixedTies);
     // Grounds of the games still to play only: a played game's isn't shown anywhere.
     const venues = espnVenues(all.filter((e) => real.some((t) => t.legs.some((f) => f.id === Number(e.id) && !f.result))));
-    return { year, real, roundDates, teams: withFallbackCrests(applyTeamOverrides(espnTeams(all, { knownSides }))), ...(Object.keys(venues).length ? { venues } : {}) };
+    const open: Partial<Record<CupRoundKey, EspnOpenGame[]>> = {};
+    rounds.forEach((round, r) => {
+      const games = round.fixedTies ? espnOpenGames(byRound[r]!) : [];
+      if (!games.length) return;
+      open[round.key] = games;
+      Object.assign(venues, espnVenues(byRound[r]!.filter((e) => games.some((g) => g.id === Number(e.id)))));
+    });
+    return {
+      year,
+      real,
+      roundDates,
+      teams: withFallbackCrests(applyTeamOverrides(espnTeams(all, { knownSides }))),
+      ...(Object.keys(venues).length ? { venues } : {}),
+      ...(Object.keys(open).length ? { open } : {}),
+    };
   }
   throw new Error(`No ${cup.code} first round on ESPN for ${current} or ${current - 1}`);
 }
