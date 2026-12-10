@@ -129,6 +129,87 @@ describe("computeStandings", () => {
     const rows = computeStandings(teams, fixtures, results, { tiebreakers: tiebreakers("PL") });
     assert.deepEqual(rows.find((r) => r.teamId === 1)!.form, ["D", "L", "W", "W", "D"]);
   });
+
+  /** Fixtures from [matchday, kick-off day in December, home, away, score or null]: Alpha (1) is the club followed. */
+  function dated(list: [number, number, number, number, [number, number] | null][]) {
+    const fixtures: Fixture[] = [];
+    const results: ResultMap = {};
+    list.forEach(([matchday, day, homeId, awayId, score], i) => {
+      const id = i + 1;
+      fixtures.push({ id, matchday, utcDate: `2026-12-${String(day).padStart(2, "0")}T20:00:00Z`, homeId, awayId, result: null });
+      if (score) results[id] = { home: score[0], away: score[1] };
+    });
+    return { fixtures, results };
+  }
+  const formOf = (fixtures: Fixture[], results: ResultMap, id = 1) =>
+    computeStandings(teams, fixtures, results, { tiebreakers: tiebreakers("PL") }).find((r) => r.teamId === id)!.form;
+
+  it("orders the form by kick-off, not matchday: a moved game played later is the latest (Rayo 0-5 Athletic, round 8 on Dec 9)", () => {
+    const { fixtures, results } = dated([
+      [8, 9, 2, 1, [0, 5]], // round 8, moved to Dec 9: Alpha wins away, its latest game
+      [10, 1, 1, 3, [1, 1]],
+      [11, 2, 4, 1, [2, 0]],
+      [12, 3, 1, 5, [3, 1]],
+      [13, 4, 6, 1, [1, 1]],
+      [14, 5, 1, 3, [0, 1]],
+    ]);
+    // By kick-off: D (Dec 1), L (2), W (3), D (4), L (5), W (9): the last five end with the moved win.
+    assert.deepEqual(formOf(fixtures, results), ["L", "W", "D", "L", "W"]);
+    // Bravo, beaten at home in it, has it last too.
+    assert.equal(formOf(fixtures, results, 2).at(-1), "L");
+  });
+
+  it("two games out of round order: the Dec 2 win (matchday 23) comes before the Dec 6 draw (matchday 15)", () => {
+    const { fixtures, results } = dated([
+      [12, 1, 1, 2, [2, 0]],
+      [13, 3, 3, 1, [2, 1]],
+      [14, 4, 1, 4, [1, 0]],
+      [23, 2, 5, 1, [0, 4]], // moved forward: played Dec 2
+      [15, 6, 6, 1, [1, 1]],
+    ]);
+    assert.deepEqual(formOf(fixtures, results), ["W", "W", "L", "W", "D"]);
+  });
+
+  it("records home and away wins, losses and draws from the club's side", () => {
+    const { fixtures, results } = dated([
+      [1, 1, 1, 2, [2, 0]], // home win
+      [2, 2, 3, 1, [0, 1]], // away win
+      [3, 3, 1, 4, [0, 2]], // home loss
+      [4, 4, 5, 1, [3, 1]], // away loss
+      [5, 5, 6, 1, [2, 2]], // away draw
+    ]);
+    assert.deepEqual(formOf(fixtures, results), ["W", "W", "L", "L", "D"]);
+    assert.deepEqual(formOf(fixtures, results, 5), ["W"]);
+  });
+
+  it("skips games with no result (unplayed, postponed): they aren't draws", () => {
+    const { fixtures, results } = dated([
+      [1, 1, 1, 2, [1, 0]],
+      [2, 2, 3, 1, null], // postponed
+      [3, 3, 1, 4, [0, 0]],
+      [4, 10, 5, 1, null], // still to play
+    ]);
+    assert.deepEqual(formOf(fixtures, results), ["W", "D"]);
+    assert.deepEqual(formOf(fixtures, results, 3), [], "a club whose only game is unplayed has no form");
+  });
+
+  it("fewer than five played games: only those; more: exactly the last five", () => {
+    const two = dated([
+      [1, 1, 1, 2, [1, 0]],
+      [2, 2, 1, 3, [0, 1]],
+    ]);
+    assert.deepEqual(formOf(two.fixtures, two.results), ["W", "L"]);
+    const seven = dated([
+      [1, 1, 1, 2, [0, 1]],
+      [2, 2, 1, 3, [0, 1]],
+      [3, 3, 1, 4, [1, 0]],
+      [4, 4, 1, 5, [1, 1]],
+      [5, 5, 1, 6, [1, 0]],
+      [6, 6, 2, 1, [0, 0]],
+      [7, 7, 3, 1, [2, 0]],
+    ]);
+    assert.deepEqual(formOf(seven.fixtures, seven.results), ["W", "D", "W", "D", "L"]);
+  });
 });
 
 describe("a split league (Scotland)", () => {

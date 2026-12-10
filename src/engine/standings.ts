@@ -184,6 +184,24 @@ function rankGroup(
   return ordered;
 }
 
+/** A kick-off's time (NaN when a fixture has no usable date). */
+const kickoff = (f: Fixture) => Date.parse(f.utcDate);
+
+/**
+ * Fixtures by kick-off, then matchday and id (a fixture without a date by its matchday): the form's order. Not
+ * sortFixtures's: a rebuilt round (src/lib/espn.ts: assignRounds) keeps a moved game in its original matchday, so a
+ * game played later than its round would otherwise sit among older ones in a club's last five.
+ */
+export function byKickoff<T extends Fixture>(fixtures: readonly T[]): T[] {
+  return [...fixtures].sort((a, b) => {
+    const ka = kickoff(a);
+    const kb = kickoff(b);
+    const time = Number.isNaN(ka) || Number.isNaN(kb) ? 0 : ka - kb;
+    return time || a.matchday - b.matchday || a.id - b.id;
+  });
+}
+
+/** A club's last five played games (oldest first) from its side: W, D or L. `fixtures` in kick-off order (byKickoff). */
 function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: ResultMap): FormResult[] {
   const form: FormResult[] = [];
   for (const f of fixtures) {
@@ -197,7 +215,7 @@ function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: Result
   return form.slice(-5);
 }
 
-/** Sorts fixtures chronologically (matchday, then kick-off, then id). */
+/** Sorts fixtures by matchday, then kick-off, then id (a rebuilt round keeps a moved game: see byKickoff). */
 export function sortFixtures<T extends Fixture>(fixtures: readonly T[]): T[] {
   return [...fixtures].sort(
     (a, b) => a.matchday - b.matchday || a.utcDate.localeCompare(b.utcDate) || a.id - b.id,
@@ -279,7 +297,8 @@ export function computeStandings(
   const fallback = options.fallbackOrder ? new Map(options.fallbackOrder.map((id, i) => [id, i])) : undefined;
   const order = rankGroup(ids, criteria, overall, () => matches, names, fallback);
   const includeForm = options.includeForm ?? true;
-  const chronological = includeForm ? sortFixtures(fixtures) : [];
+  // The form follows kick-off dates, not matchdays (byKickoff).
+  const chronological = includeForm ? byKickoff(fixtures) : [];
 
   return order.map((teamId, index) => {
     const t = overall.get(teamId)!;
