@@ -2234,7 +2234,8 @@ async function step(name, fn) {
       // One short H1 (the club), the chances wording under it; the title keeps the full wording.
       assert.equal(await p.locator("h1").count(), 1);
       const h1 = (await p.locator("h1").innerText()).trim();
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^\d{4}(\/\d{2})? · Title, Champions League and relegation chances$/);
+      // Under the name: its card's chances and its average points (issue #254).
+      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ avg pts$/);
       const title = await p.title();
       assert.ok(title.startsWith(`${h1} `) && title.endsWith(": title, Champions League and relegation chances | FootSimu"), title);
       // The card's three chances (a 0% one gives way to another place the club has a chance of).
@@ -2278,9 +2279,9 @@ async function step(name, fn) {
       // In Portuguese and Spanish too.
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/pt")}`);
       assert.equal((await p.locator("h1").innerText()).trim(), h1);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), / · Chances de título, Champions League e rebaixamento$/);
+      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts em média$/);
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/es")}`);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), / · Probabilidades de título, Champions League y descenso$/);
+      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts de media$/);
       // Conferences (MLS) and annual tables (Argentina) have pages too; continental competitions don't.
       const sitemap = await fullSitemap(BASE_URL);
       // Only the home leagues' club pages are indexable and in the sitemap (src/lib/indexPolicy.ts); the others
@@ -2344,7 +2345,7 @@ async function step(name, fn) {
         assert.ok(!legend.some((x) => /play-?off/i.test(x)), legend.join(" | "));
       }
       if (await p.getByTestId("club-swing").count()) assert.doesNotMatch(await p.getByTestId("club-swing").innerText(), /play-?off/i);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /MLS Cup chances$/);
+      assert.match(await p.getByTestId("club-subtitle").innerText(), / · \d+ avg pts$/);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.
       await p.goto(`${BASE_URL}${first("premier-league")}`);
@@ -2817,11 +2818,11 @@ async function step(name, fn) {
       const sitemap = await fullSitemap(BASE_URL);
       assert.doesNotMatch(sitemap, /movers-image|opengraph-image/);
 
-      // A club page: its card under its chances, with the share menu (as well as the one in its header).
+      // A club page: its card in the Projections tab (issue #254), with the share menu (as well as the one in its header).
       const club = sitemap.match(/https:\/\/footsimu\.com(\/en\/premier-league\/team\/[a-z0-9-]+)</)[1];
       const slug = club.split("/").at(-1);
-      await p.goto(`${BASE_URL}${club}`);
-      const clubBlock = p.locator('[data-testid="club-chances"] [data-testid="club-share-card"]');
+      await p.goto(`${BASE_URL}${club}#projections`);
+      const clubBlock = p.locator('#projections [data-testid="club-share-card"]');
       await clubBlock.scrollIntoViewIfNeeded();
       const clubImg = clubBlock.getByTestId("club-share-card-image");
       assert.equal(await clubImg.getAttribute("src"), `${club}/opengraph-image`);
@@ -2843,7 +2844,7 @@ async function step(name, fn) {
         navigator.canShare = (data) => Boolean(data?.files);
       });
       const phone = await ctx.newPage();
-      await phone.goto(`${BASE_URL}${club}`);
+      await phone.goto(`${BASE_URL}${club}#projections`);
       const bar = phone.locator('[data-testid="club-share-card"] [data-testid="share-bar"]');
       await bar.scrollIntoViewIfNeeded();
       assert.ok((await bar.getByTestId("share-button").boundingBox()).height >= 44);

@@ -51,11 +51,17 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * the server HTML: the home page's HTML went from 108.7-110.4 KB to 115.4-117.6 KB (sample build, uat -> branch;
  * 21.3-21.9 KB to 21.8-22.5 KB gzipped) and its RSC data did not change (41.0-42.2 KB: the cards' tuples were
  * already in it). The home HTML budget was raised to 120 KB for it, the only budget changed.
+ * Issue #254 (2026-12-10) made the club page tabbed (Overview, Fixtures, Projections, Honours & League) with a fixture
+ * planner (W/D/L picks, filters, sort) and every tab's content in the server HTML. Its key games and finishing-position
+ * charts are drawn by client components from compact data (no markup in the RSC data): club RSC 57.0-58.4 KB became
+ * 55.1-56.9 KB, and its HTML 142.0-145.0 KB became 154.7-158.6 KB (+9%: the planner, the filters, a card and three
+ * picks per game, the top-eight chart and round-by-round chart on the overview as well as in Projections). The club
+ * HTML budget was raised to 162 KB for it, the only budget changed.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 43_500, html: 120_000 },
   league: { path: "/premier-league", rsc: 76_000, html: 213_000 },
-  club: { path: "club", rsc: 59_500, html: 147_000 },
+  club: { path: "club", rsc: 59_500, html: 162_000 },
   match: { path: "match", rsc: 38_000, html: 90_000 },
   clubChance: { path: "clubChance", rsc: 28_500, html: 73_500 },
   oddsLatest: { path: "/premier-league/odds", rsc: 89_500, html: 190_000 },

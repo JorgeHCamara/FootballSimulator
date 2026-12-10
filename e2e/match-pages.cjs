@@ -58,7 +58,8 @@ const get = async (url, headers = {}) => {
     for (const [name, viewport] of [["desktop", { width: 1280, height: 900 }], ["phone", { width: 390, height: 800 }]]) {
       for (const lang of LANGS) {
         const page = await browser.newPage({ viewport });
-        await page.goto(`${BASE_URL}${club.replace(/^\/en\//, `/${lang}/`)}`);
+        // The fixtures are the club page's Fixtures tab (issue #254), opened by its address.
+        await page.goto(`${BASE_URL}${club.replace(/^\/en\//, `/${lang}/`)}#fixtures`);
         const link = page.getByTestId("club-match-link").first();
         await link.waitFor({ state: "visible" });
         assert.ok((await link.innerText()).trim().length > 0, `${name} ${lang}: the link has its text`);

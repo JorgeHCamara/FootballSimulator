@@ -5,6 +5,9 @@ import { notFound } from "next/navigation";
 import { AdSlot } from "../../../../../components/AdSlot.ts";
 import { ClientMessages } from "../../../../../components/ClientMessages.tsx";
 import { ClubFixtureRows, type ClubFixtureRow, type FixtureOpponent } from "../../../../../components/ClubFixtureRows.tsx";
+import { ClubTabs } from "../../../../../components/ClubTabs.tsx";
+import { ClubKeyGames, type KeyGameRow } from "../../../../../components/ClubKeyGames.tsx";
+import { DistChart } from "../../../../../components/DistChart.tsx";
 import { Flag } from "../../../../../components/Flag.tsx";
 import { Icon, type IconName } from "../../../../../components/Icon.tsx";
 import { JsonLd } from "../../../../../components/JsonLd.tsx";
@@ -14,13 +17,13 @@ import { TeamBadge } from "../../../../../components/TeamBadge.tsx";
 import { zoneHex, ZONE_STYLES } from "../../../../../components/zones.ts";
 import type { SiteLocale, ZoneKind } from "../../../../../config/leagues.ts";
 import type { FormResult, Team, TeamId } from "../../../../../engine/types.ts";
-import { SHARE_MENU_SCOPE } from "../../../../../i18n/clientMessages.ts";
+import { CLUB_PAGE_SCOPE } from "../../../../../i18n/clientMessages.ts";
 import { Link } from "../../../../../i18n/navigation.ts";
 import { IntentLink } from "../../../../../components/IntentLink.tsx";
 import { mustWinGames, toughestGames, type ClubFixture } from "../../../../../lib/clubOutlook.ts";
 import { clubChancePath, OUTCOMES, outcomeChance } from "../../../../../lib/chancePages.ts";
 import { outcomeKey } from "../../../../../lib/chanceText.ts";
-import { clubDescription, clubHeading, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
+import { clubCardChances, clubDescription, clubHeading, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
 import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
 import { clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
@@ -146,10 +149,7 @@ export default async function ClubPage({ params }: { params: Params }) {
   const toughest = toughestGames(club.fixtures);
   const mustWin = mustWinGames(club.fixtures, row.position, toughest);
   const zoneAt = (p: number): ZoneKind | undefined => club.zones.find((z) => z.ranges.some(([from, to]) => p >= from && p <= to))?.kind;
-  const maxShare = Math.max(0.0001, ...club.distribution);
   const dateFormat = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" });
-  // Phones: "8/11" (day first, also in English), which fits on one line.
-  const shortDate = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "numeric", timeZone: "UTC" });
   const shareProps = {
     path: `/${locale}${team.page}`,
     imagePath: `/${locale}${team.page}/opengraph-image`,
@@ -208,32 +208,6 @@ export default async function ClubPage({ params }: { params: Params }) {
   const relatedLinks = [...related.country, ...related.continental];
   const hasReport = snapshots.length > 1;
 
-  const venue = (f: ClubFixture) => (
-    <span
-      className={f.home ? "venue-home" : "venue-away"}
-      title={t(f.home ? "home" : "away")}
-    >
-      <span aria-hidden>{t(f.home ? "homeShort" : "awayShort")}</span>
-      <span className="sr-only">{t(f.home ? "home" : "away")}</span>
-    </span>
-  );
-  const opponent = (f: ClubFixture) => {
-    const other = teams.get(f.opponentId);
-    if (!other) return null;
-    const name = (
-      <>
-        <TeamBadge team={other} size={20} />
-        <span className="truncate font-medium">{other.shortName}</span>
-      </>
-    );
-    return other.page ? (
-      <IntentLink href={other.page} className="opp-link">
-        {name}
-      </IntentLink>
-    ) : (
-      <span className="flex min-w-0 items-center gap-2">{name}</span>
-    );
-  };
   // The next game's own preview page (odds, likely scores, what each result means), when it is inside the window search
   // engines are pointed at; the other games are plain text.
   const preview = (f: ClubFixture) => {
@@ -241,16 +215,7 @@ export default async function ClubPage({ params }: { params: Params }) {
     const slug = matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId));
     return slug ? matchPath(league, slug) : undefined;
   };
-  const withPreview = (f: ClubFixture, content: React.ReactNode, className = "") => {
-    const href = preview(f);
-    return href ? (
-      <IntentLink href={href} rel={matchLinkRel(f.fixture.utcDate)} className={`hover:underline ${className}`} data-testid="club-match-link">
-        {content}
-      </IntentLink>
-    ) : (
-      <span className={className}>{content}</span>
-    );
-  };
+  const tierOf = new Map<number, 1 | 2>([...toughest.map((f) => [f.fixture.id, 1] as const), ...mustWin.map((f) => [f.fixture.id, 2] as const)]);
   // The fixtures' rows as ClubFixtureRows draws them: each opponent once, each row its text and widths.
   const fixtureRows = (fixtures: readonly ClubFixture[]) => {
     const opponents: FixtureOpponent[] = [];
@@ -263,27 +228,458 @@ export default async function ClubPage({ params }: { params: Params }) {
         index.set(f.opponentId, i);
       }
       const date = new Date(f.fixture.utcDate);
-      return [f.fixture.id, shortDate.format(date), dateFormat.format(date), preview(f) ?? "", f.home ? 1 : 0, i, pct(f.win), pct(f.draw), pct(f.loss), barWidth(f.win), barWidth(f.draw), barWidth(f.loss), t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) })];
+      return [f.fixture.id, dateFormat.format(date), preview(f) ?? "", f.home ? 1 : 0, i, pct(f.win), pct(f.draw), pct(f.loss), barWidth(f.win), barWidth(f.draw), barWidth(f.loss), t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) }), tierOf.get(f.fixture.id) ?? 0];
     });
     // The games whose pages are indexable keep a plain link; the rest are nofollow (matchLinkRel, in the row's own link).
     const indexed = fixtures.filter((f) => preview(f) && matchPageIndexed(f.fixture.utcDate)).map((f) => f.fixture.id);
     return { rows, opponents, indexed };
   };
-  const keyGame = (f: ClubFixture) => (
-    <li key={f.fixture.id} className="flex items-center gap-3 py-2">
-      {venue(f)}
-      <div className="min-w-0 flex-1">
-        {opponent(f)}
-        <p className="mt-0.5 text-xs text-zinc-500">
-          {withPreview(f, dateFormat.format(new Date(f.fixture.utcDate)))} · {t("opponentPosition", { position: ordinal(f.opponentPosition, lang) })}
-        </p>
+  // The key games, as ClubKeyGames draws them: each opponent once, each game its text and widths.
+  const keyOpponents: FixtureOpponent[] = [];
+  const keyIndex = new Map<TeamId, number>();
+  const keyRow = (f: ClubFixture): KeyGameRow => {
+    let i = keyIndex.get(f.opponentId);
+    const other = teams.get(f.opponentId);
+    if (i === undefined) {
+      i = other ? keyOpponents.push({ id: other.id, shortName: other.shortName, tla: other.tla, ...(other.crest ? { crest: other.crest } : {}), ...(other.page ? { page: other.page } : {}) }) - 1 : -1;
+      keyIndex.set(f.opponentId, i);
+    }
+    // Only the next game links to its preview page (#225).
+    const slug = f.fixture.id === nextGameId ? matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId)) : undefined;
+    return [
+      f.fixture.id,
+      dateFormat.format(new Date(f.fixture.utcDate)),
+      slug ? matchPath(league, slug) : "",
+      slug ? (matchLinkRel(f.fixture.utcDate) ?? "") : "",
+      f.home ? 1 : 0,
+      i,
+      pct(f.win),
+      pct(f.draw),
+      pct(f.loss),
+      barWidth(f.win),
+      barWidth(f.draw),
+      barWidth(f.loss),
+      t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) }),
+      t("opponentPosition", { position: ordinal(f.opponentPosition, lang) }),
+    ];
+  };
+  const byId = new Map(club.fixtures.map((f) => [f.fixture.id, f]));
+  const nextUp = upcoming.flatMap((f) => byId.get(f.id) ?? []);
+  const keyGroups = [
+    { label: `${t("nextTitle")} (${nextUp.length})`, note: t("nextNote", { club: team.shortName }), testId: "club-next", games: nextUp },
+    { label: `${t("keyTough")} (${toughest.length})`, note: t("toughestNote", { club: team.shortName }), testId: "club-toughest", games: toughest },
+    { label: `${t("keyMust")} (${mustWin.length})`, note: t("mustWinNote", { club: team.shortName }), testId: "club-must-win", games: mustWin },
+  ]
+    .filter((g) => g.games.length > 0)
+    .map(({ games, ...g }) => ({ ...g, rows: games.map(keyRow) }));
+
+  // The finishing positions, as DistChart draws them: each place's share (shown from 5%), bar height and zone colour.
+  const maxShare = (places: number) => Math.max(0.0001, ...club.distribution.slice(0, places));
+  const distChart = (places: number) => {
+    const max = maxShare(places);
+    const shares = club.distribution.slice(0, places);
+    return (
+      <DistChart
+        label={t("distributionNote", { club: team.shortName })}
+        places={shares.map((share, i) => {
+          const kind = zoneAt(i + 1);
+          return [share >= 0.05 ? pct(share) : "", barWidth(Math.max(share > 0 ? 0.02 : 0, share / max)), kind ? zoneHex(kind) : ""] as const;
+        })}
+        titles={shares.map((share, i) => t("placeShare", { place: ordinal(i + 1, lang), pct: pct(share) }))}
+      />
+    );
+  };
+  // The round-by-round chart: the overview's, and Projections' with a toggle per line (a checkbox each, .tg in globals.css).
+  const trendChart = (id: string, toggles: boolean) =>
+    trend && (
+      <svg viewBox={`0 0 ${TREND_W} ${TREND_H}`} preserveAspectRatio="none" className="h-32 w-full sm:h-40" role="img" aria-labelledby={`${id}-h ${id}-legend`}>
+        {/* 0% and 100%: where the lines can go. */}
+        <path d={`M0 ${trendY(0)}H${TREND_W}M0 ${trendY(1)}H${TREND_W}`} className="trend-grid" vectorEffect="non-scaling-stroke" />
+        {trend.map((l, i) => (
+          <polyline
+            key={l.zone}
+            className={toggles ? `tl${i}` : undefined}
+            points={l.points.map((p) => `${Math.round(trendX(p.round))},${Math.round(trendY(p.chance))}`).join(" ")}
+            fill="none"
+            stroke={zoneHex(l.zone)}
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+    );
+  const trendRange = trend ? t("trendRange", { from: roundName(trendRounds[0]!), to: roundName(trendRounds.at(-1)!) }) : "";
+  const swingBox = (testId: string) =>
+    swingText && (
+      <p className="swing" data-testid={testId}>
+        <Icon name={swing!.to > swing!.from ? "trending-up" : "trending-down"} size={14} className="mt-0.5 shrink-0 text-amber-600" />
+        <span>{swingText}</span>
+      </p>
+    );
+
+  // The honours strip: the three competitions it has won most, and its last league title.
+  const won = honours ? [...honours.rows].filter((h) => h.titles > 0).sort((a, b) => b.titles - a.titles).slice(0, 3) : [];
+  const lastLeague = honours?.rows.find((h) => h.group === "league" && h.lastSeason)?.lastSeason;
+  const lastAny = honours?.rows.find((h) => h.lastSeason)?.lastSeason;
+  // The line under the name: its headline chances (as its card has them) and its average points.
+  const heroLine = outlook.complete
+    ? clubSubtitle(loaded, lang, t as never, tz as never)
+    : [...clubCardChances(loaded, lang, t as never, tz as never).map((c) => `${c.label} ${c.value}`), t("heroAvg", { n: Math.round(club.averagePoints) })].join(" · ");
+
+  const overview = (
+    <>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <section className={`${card} flex flex-col justify-between lg:col-span-5`} data-testid="club-chances">
+          <div>
+            <h2 className="h-card">{t("chancesTitle")}</h2>
+            <p className="sub mb-3">{t("chancesSub", { count })}</p>
+            <div className="space-y-2.5">
+              {club.zones.map((zone, i) => (
+                <div key={zone.kind} data-zone={zone.kind}>
+                  <div className="zline">
+                    <i className={ZONE_STYLES[zone.kind].dot} />
+                    <span className="font-semibold">{tz(zone.kind)}</span>
+                    {zone.ranges.length > 0 && <span className="text-zinc-500">({zone.ranges.map(([from, to]) => placeRange(from, to, lang)).join(", ")})</span>}
+                    <span className="ml-auto font-bold tabular-nums">{pct(zone.chance)}</span>
+                  </div>
+                  <div className={i < 2 && zone.kind !== "relegation" ? "ztrack h-2.5" : "ztrack"}>
+                    <div className="h-full rounded-full" style={{ width: barWidth(zone.chance), background: zoneHex(zone.kind) }} />
+                  </div>
+                </div>
+              ))}
+              {club.playoff && (
+                // The play-off after the table: how often it wins it (promotion, the MLS Cup…) and reaches the final.
+                <div data-testid="club-playoff" data-kind={club.playoff.kind}>
+                  <div className="zline">
+                    <Icon name="trophy" size={12} className="shrink-0 text-zinc-500" />
+                    <span className="font-semibold">{t(`playoff.${club.playoff.kind}`, { name: club.playoff.name ?? "" })}</span>
+                    <span className="ml-auto font-bold tabular-nums">{pct(club.playoff.win)}</span>
+                  </div>
+                  <div className="ztrack">
+                    <div className="h-full rounded-full bg-pitch-600" style={{ width: barWidth(club.playoff.win) }} />
+                  </div>
+                  <p className="sub mt-1">
+                    {t("playoff.final", { pct: pct(club.playoff.final) })}
+                    {club.playoff.promoted !== undefined && <span data-testid="club-promoted"> · {t("playoff.promoted", { pct: pct(club.playoff.promoted) })}</span>}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
+            <div className="tile">
+              <p className="sub flex items-center gap-1">
+                <Icon name="target" size={12} className="text-pitch-600" />
+                {t("likeliest")}
+              </p>
+              {/* The shortest run of places it ends in at least 75% of the time ("6th-9th"), and that chance. */}
+              <p className="kpi-n">
+                <span data-testid="club-likely-finish">{placeRange(club.likelyRange.from, club.likelyRange.to, lang)}</span> <span className="text-xs font-semibold text-pitch-600">({pct(club.likelyRange.chance)})</span>
+              </p>
+            </div>
+            <div className="tile">
+              <p className="sub flex items-center gap-1">
+                <Icon name="chart-column" size={12} className="text-blue-600" />
+                {t("averagePoints")}
+              </p>
+              <p className="kpi-n">{Math.round(club.averagePoints)}</p>
+            </div>
+          </div>
+        </section>
+        <section className={`${card} flex flex-col lg:col-span-7`} data-testid="club-distribution-top">
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h2 className="h-card">{t("distributionTitle")}</h2>
+              <p className="sub">{t("distTop", { count, n: Math.min(8, club.distribution.length) })}</p>
+            </div>
+            {club.distribution.length > 8 && (
+              <a href="#projections" className="lnk">
+                {t("allPlaces", { n: club.distribution.length })}
+                <Icon name="arrow-right" size={14} />
+              </a>
+            )}
+          </div>
+          <div className="mt-auto">{distChart(8)}</div>
+          <ul className="sub mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+            {club.zones
+              .filter((z) => z.ranges.length > 0)
+              .map((z) => (
+                <li key={z.kind} className="inline-flex items-center gap-1">
+                  <i className={`h-2.5 w-2.5 rounded-sm ${ZONE_STYLES[z.kind].dot}`} />
+                  {z.ranges.map(([from, to]) => placeRange(from, to, lang)).join(", ")} ({pct(z.chance)})
+                </li>
+              ))}
+          </ul>
+          {/* Each headline chance on its own page (the race around the club, an FAQ). */}
+          {chanceLinks.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="club-chance-links">
+              {chanceLinks.map((c) => (
+                <li key={c.outcome}>
+                  <IntentLink href={clubChancePath(team.page!, c.outcome)} className="lnk">
+                    <i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: zoneHex(c.zone) }} />
+                    {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
+                    <Icon name="chevron-right" size={14} />
+                  </IntentLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
-      <span className="win-pct">{t("winChance", { pct: pct(f.win) })}</span>
-    </li>
+
+      {(keyGroups.length > 0 || trend) && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {keyGroups.length > 0 && (
+            <div className={`${card} ${trend ? "lg:col-span-7" : "lg:col-span-12"}`} data-testid="club-key-games">
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <h2 className="h-card">{t("keyGames")}</h2>
+                {club.fixtures.length > 0 && (
+                  <a href="#fixtures" className="lnk">
+                    {t("allFixtures", { n: club.fixtures.length })}
+                    <Icon name="arrow-right" size={14} />
+                  </a>
+                )}
+              </div>
+              <ClubKeyGames label={t("keyGames")} groups={keyGroups} opponents={keyOpponents} />
+            </div>
+          )}
+          {trend && (
+            <section className={`${card} ${keyGroups.length ? "lg:col-span-5" : "lg:col-span-12"}`} data-testid="club-trend">
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div>
+                  <h2 id="club-trend-h" className="h-card">
+                    {t("trendShort")}
+                  </h2>
+                  <p className="sub">{trendRange}</p>
+                </div>
+                <a href="#projections" className="lnk">
+                  {t("expand")}
+                  <Icon name="arrow-right" size={14} />
+                </a>
+              </div>
+              {trendChart("club-trend", false)}
+              <ul id="club-trend-legend" className="trend-legend">
+                {trend.map((l) => (
+                  <li key={l.zone}>
+                    <i style={{ background: zoneHex(l.zone) }} />
+                    <b>{legendName(l)}</b>
+                    {pct(l.points.at(-1)!.chance)}
+                  </li>
+                ))}
+              </ul>
+              {swingBox("club-swing")}
+            </section>
+          )}
+        </div>
+      )}
+
+      {honours && (
+        <section className={`${card} flex flex-col justify-between gap-3 md:flex-row md:items-center`} data-testid="club-honours-strip">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-600 dark:bg-yellow-900/40 dark:text-yellow-400">
+                <Icon name="trophy" size={16} />
+              </span>
+              <div>
+                <h2 className="text-xs font-bold">{t("honoursStrip")}</h2>
+                {(lastLeague || lastAny) && <p className="sub">{lastLeague ? t("lastLeague", { season: lastLeague }) : t("lastAny", { season: lastAny! })}</p>}
+              </div>
+            </div>
+            {won.length > 0 && (
+              <ul className="flex flex-wrap items-center gap-2">
+                {won.map((h) => (
+                  <li key={h.slug} className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-semibold tabular-nums dark:bg-zinc-800">
+                    {t("titlesX", { n: h.titles, name: h.name })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <a href="#honours" className="lnk">
+            {t("fullHonours", { n: others.length })}
+            <Icon name="arrow-right" size={14} />
+          </a>
+        </section>
+      )}
+
+      {/* A reserved ad placement, after the overview's cards: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
+      <AdSlot kind="inContent" />
+    </>
+  );
+
+  const fixturesTab = (
+    <section data-testid="club-fixtures">
+      <h2 className="sr-only">{t("fixturesTitle")}</h2>
+      {club.fixtures.length === 0 ? (
+        <p className="text-sm text-zinc-500">{t("fixturesEmpty")}</p>
+      ) : (
+        // The cards, drawn by a client component from their text alone (a far smaller RSC payload), with the planner and filters.
+        <ClubFixtureRows {...fixtureRows(club.fixtures)} club={team.shortName} points={row.points} />
+      )}
+    </section>
+  );
+
+  const projections = (
+    <>
+      <div className="grid gap-4 lg:grid-cols-12">
+        {trend && (
+          <section className={`${card} trend-box lg:col-span-7`} data-testid="club-trend-full">
+            <h2 id="club-trend-full-h" className="text-base font-bold">
+              {t("trendTitle", { club: team.shortName })}
+            </h2>
+            <p className="sub mb-3">{trendRange}</p>
+            <ul id="club-trend-full-legend" className="mb-3 flex flex-wrap gap-1.5">
+              {trend.map((l, i) => (
+                <li key={l.zone}>
+                  <label className="chip tg">
+                    <input type="checkbox" id={`tg${i}`} defaultChecked className="sr-only" />
+                    <i className="h-2.5 w-2.5 rounded-sm" style={{ background: zoneHex(l.zone) }} />
+                    {legendName(l)} {pct(l.points.at(-1)!.chance)}
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {trendChart("club-trend-full", true)}
+            <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
+              <span>{roundName(trendRounds[0]!)}</span>
+              <span>{roundName(trendRounds.at(-1)!)}</span>
+            </div>
+            {swingBox("club-swing-full")}
+            <p className="sub mt-2">{t("trendNote", { count })}</p>
+          </section>
+        )}
+        <section className={`${card} ${trend ? "lg:col-span-5" : "lg:col-span-12"}`} data-testid="club-distribution">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold">{t("distributionTitle")}</h2>
+              <p className="sub">{t("distributionNote", { club: team.shortName })}</p>
+            </div>
+            <span className="text-xs font-bold tabular-nums">{t("likelyShort", { range: placeRange(club.likelyRange.from, club.likelyRange.to, lang), pct: pct(club.likelyRange.chance) })}</span>
+          </div>
+          {distChart(club.distribution.length)}
+          <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {club.distribution.slice(0, 6).map((share, i) => (
+              <li key={i} className="tile text-center">
+                <p className="sub">{ordinal(i + 1, lang)}</p>
+                <p className="kpi-n">{pct(share)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      {/* The club's card, as it's shared: one tap to share it or its link. */}
+      <ShareCardBlock title={t("shareCardTitle", { club: team.shortName })} body={t("shareCardBody")} alt={t("shareCardAlt", { club: team.name })} share={shareProps} testId="club-share-card" />
+    </>
+  );
+
+  const honoursTab = (
+    <div className="grid gap-4 lg:grid-cols-12">
+      {honours && (
+        <section className={`${card} space-y-3 lg:col-span-7`} data-testid="club-honours">
+          <h2 className="flex items-center gap-2 text-base font-bold">
+            <Icon name="trophy" size={18} className="shrink-0 text-amber-500" />
+            {t("honours.title")}
+          </h2>
+          <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-honours-lead">
+            {honours.lead}
+          </p>
+          <table className="w-full text-sm" data-testid="club-honours-table">
+            <caption className="sr-only">{t("honours.label")}</caption>
+            <thead>
+              <tr className="text-xs font-semibold text-zinc-500">
+                <th scope="col" className="py-1 pr-2 text-left font-semibold">
+                  {t("honours.competition")}
+                </th>
+                <th scope="col" className="w-16 px-1 py-1 text-right font-semibold">
+                  {t("honours.titles")}
+                </th>
+                <th scope="col" className="w-20 px-1 py-1 text-right font-semibold">
+                  {t("honours.runnerUp")}
+                </th>
+                <th scope="col" className="w-16 py-1 pl-1 text-right font-semibold">
+                  {t("honours.third")}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {honours.rows.map((h) => (
+                <Fragment key={h.slug}>
+                  {h.groupLabel && (
+                    <tr data-testid="club-honours-group" data-group={h.group}>
+                      <th scope="colgroup" colSpan={4} className="pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                        <Icon name={h.group === "league" ? "trophy" : h.group === "cup" ? "shield" : "globe"} size={14} className="mr-1 inline-block align-[-2px]" />
+                        {h.groupLabel}
+                      </th>
+                    </tr>
+                  )}
+                  <tr data-testid="club-honours-row" data-league={h.slug} data-group={h.group}>
+                    <th scope="row" className="py-2 pr-2 text-left font-medium">
+                      {h.href ? (
+                        <Link href={h.href} className="font-semibold text-pitch-700 hover:underline dark:text-pitch-100">
+                          {h.name}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">{h.name}</span>
+                      )}
+                      {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
+                      {h.includes && (
+                        <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">
+                          {h.includes}
+                        </span>
+                      )}
+                    </th>
+                    <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
+                    <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps ?? "-"}</td>
+                    <td className="py-2 pl-1 text-right tabular-nums">{h.thirds ?? "-"}</td>
+                  </tr>
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <div className={`space-y-4 ${honours ? "lg:col-span-5" : "lg:col-span-12"}`}>
+        <section className={card} data-testid="club-others">
+          <h2 className="h-card">
+            {t("otherClubs", { league: league.name })} ({others.length})
+          </h2>
+          <p className="sub mb-3">{t("otherClubsNote", { club: team.shortName })}</p>
+          {/* Each to its page (for crawlers, a new tab); a plain click shows this club's games against it (ClubTabs). */}
+          <ul className="flex flex-wrap gap-1.5">
+            {others.map((other) => (
+              <li key={other.id}>
+                <IntentLink href={other.page ?? leaguePath} className="chip" data-vs={other.id}>
+                  <TeamBadge team={other} size={16} />
+                  {other.shortName}
+                </IntentLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {(relatedLinks.length > 0 || hasReport) && (
+          <section className={card} data-testid="club-more">
+            <h2 className="h-card mb-3">{t("moreIn", { country: countryT.has(league.country as never) ? countryT(league.country as never) : league.country })}</h2>
+            <ul className="now-links">
+              {hasReport && (
+                <li>
+                  <IntentLink href={latestReportPath(league)}>{chancesT("latestReport")}</IntentLink>
+                </li>
+              )}
+              {relatedLinks.map((c) => (
+                <li key={c.code}>
+                  <IntentLink href={`/${c.slug}`}>{c.name}</IntentLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
   );
 
   const page = (
-    <div className="space-y-6" data-testid="club-page">
+    <div data-testid="club-page">
       <JsonLd
         data={[
           {
@@ -307,422 +703,101 @@ export default async function ClubPage({ params }: { params: Params }) {
           },
         ]}
       />
+      {/* Without JavaScript, every tab's panel (and every key-games list), one under the other. */}
+      <noscript dangerouslySetInnerHTML={{ __html: "<style>.ctab-off{display:block!important}.ctabs{display:none!important}</style>" }} />
 
-      <nav aria-label={seo("breadcrumb")} className="flex min-w-0 items-center text-xs text-zinc-500">
-        <Link href="/" className="shrink-0 hover:underline">
-          {seo("breadcrumbHome")}
-        </Link>
-        <Icon name="chevron-right" size={12} className="mx-1 shrink-0" />
-        <Link href={leaguePath} className="truncate hover:underline">
-          {simulator}
-        </Link>
-        <Icon name="chevron-right" size={12} className="mx-1 shrink-0" />
-        <span className="truncate">{team.name}</span>
-      </nav>
-
-      <header className="space-y-4">
-        <Link
-          href={leaguePath}
-          className="inline-flex items-center gap-2 rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 hover:bg-pitch-100 dark:bg-pitch-900/40 dark:text-pitch-100"
-        >
-          <Flag code={league.flag} width={18} />
-          {league.name} {season}
-        </Link>
-        <div className="flex items-start gap-3 sm:items-center">
-          <span className="mt-0.5 shrink-0 sm:mt-0">
-            <TeamBadge team={team} size={40} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{team.name}</h1>
-            <p className="mt-0.5 text-sm font-medium text-zinc-600 dark:text-zinc-400" data-testid="club-subtitle">
-              {clubSubtitle(loaded, lang, t as never, tz as never)}
-            </p>
-          </div>
-        </div>
-        <p className="max-w-3xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-summary">
-          {summary}
-        </p>
-
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="club-stats">
-          <div className={card}>
-            <dt className="text-xs font-medium text-zinc-500">{t("position")}</dt>
-            <dd className="mt-1 text-2xl font-extrabold tabular-nums">{position}</dd>
-            <dd className="truncate text-xs text-zinc-500">{tableName}</dd>
-          </div>
-          <div className={card}>
-            <dt className="text-xs font-medium text-zinc-500">{t("points")}</dt>
-            <dd className="mt-1 text-2xl font-extrabold tabular-nums">{row.points}</dd>
-          </div>
-          <div className={card}>
-            <dt className="text-xs font-medium text-zinc-500">{t("played")}</dt>
-            <dd className="mt-1 text-2xl font-extrabold tabular-nums">{row.played}</dd>
-            <dd className="text-xs tabular-nums text-zinc-500">
-              {row.won}-{row.drawn}-{row.lost}
-            </dd>
-          </div>
-          <div className={card}>
-            <dt className="text-xs font-medium text-zinc-500">{t("form")}</dt>
-            <dd className="mt-2 flex gap-1" data-testid="club-form">
-              {row.form.length === 0 ? (
-                <span className="text-sm text-zinc-500">{t("formEmpty")}</span>
-              ) : (
-                row.form.map((result, i) => (
-                  <span key={i} className={FORM[result].className} data-result={result}>
-                    <Icon name={FORM[result].icon} size={14} strokeWidth={3} title={t(`formResult.${result}`)} />
-                  </span>
-                ))
-              )}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Link
-            href={leaguePath}
-            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700"
-            data-testid="club-simulate"
-          >
-            <Icon name="dices" size={18} />
-            {t("simulate", { club: team.shortName })}
+      <header className="bleed -mt-6 border-b border-zinc-200 pb-4 pt-3 dark:border-zinc-800">
+        <nav aria-label={seo("breadcrumb")} className="mb-3 flex min-w-0 items-center text-xs text-zinc-500">
+          <Link href="/" className="shrink-0 hover:underline">
+            {seo("breadcrumbHome")}
           </Link>
-          <div className="hidden sm:block">
+          <Icon name="chevron-right" size={12} className="mx-1 shrink-0" />
+          <Link href={leaguePath} className="truncate hover:underline">
+            {simulator}
+          </Link>
+          <Icon name="chevron-right" size={12} className="mx-1 shrink-0" />
+          <span className="truncate">{team.name}</span>
+        </nav>
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="shrink-0">
+              <TeamBadge team={team} size={52} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="break-words text-xl font-extrabold tracking-tight sm:text-2xl">{team.name}</h1>
+                <Link
+                  href={leaguePath}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-pitch-100 bg-pitch-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-pitch-700 hover:bg-pitch-100 dark:border-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100"
+                >
+                  <Flag code={league.flag} width={16} />
+                  {league.name} {season}
+                </Link>
+              </div>
+              <p className="mt-0.5 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400" data-testid="club-subtitle">
+                {heroLine}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+            <dl className="kpi max-sm:w-full max-sm:justify-between" data-testid="club-stats">
+              <div>
+                <dt className="kpi-l">{t("kpiPos")}</dt>
+                <dd className="kpi-n" title={tableName}>
+                  {position}
+                </dd>
+              </div>
+              <div>
+                <dt className="kpi-l">{t("kpiPts")}</dt>
+                <dd className="kpi-n">{row.points}</dd>
+              </div>
+              <div>
+                <dt className="kpi-l">{t("played")}</dt>
+                <dd className="kpi-n">
+                  {row.played}{" "}
+                  <span className="whitespace-nowrap text-[11px] font-medium text-zinc-400 max-sm:hidden">
+                    ({row.won}-{row.drawn}-{row.lost})
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="kpi-l">{t("form")}</dt>
+                <dd className="flex gap-1" data-testid="club-form">
+                  {row.form.length === 0 ? (
+                    <span className="text-xs text-zinc-500">{t("formEmpty")}</span>
+                  ) : (
+                    row.form.map((result, i) => (
+                      <span key={i} className={`${FORM[result].className} size-5`} data-result={result}>
+                        <Icon name={FORM[result].icon} size={12} strokeWidth={3} title={t(`formResult.${result}`)} />
+                      </span>
+                    ))
+                  )}
+                </dd>
+              </div>
+            </dl>
+            <Link href={leaguePath} className="btn-g whitespace-nowrap max-sm:flex-1 sm:text-sm" data-testid="club-simulate">
+              <Icon name="dices" size={16} />
+              {t("heroSimulate")}
+            </Link>
             <ShareMenu {...shareProps} variant="inline" />
           </div>
-          <div className="sm:hidden">
-            <ShareMenu {...shareProps} variant="bar" />
-          </div>
+        </div>
+        {/* Where the club stands and its chances, in words: in the HTML whole; two lines on phones until Read more (no script). */}
+        <div className="mt-3">
+          <input type="checkbox" id="sum-more" className="peer sr-only" />
+          <p className="max-w-4xl text-sm leading-relaxed text-zinc-700 max-md:[.peer:not(:checked)~&]:line-clamp-2 dark:text-zinc-300" data-testid="club-summary">
+            {summary}
+          </p>
+          <label htmlFor="sum-more" className="lnk cursor-pointer peer-checked:hidden md:hidden">
+            {t("readMore")}
+          </label>
         </div>
       </header>
 
-      <section className="space-y-3" data-testid="club-chances">
-        <h2 className="sec-h">{t("chancesTitle")}</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-          {club.zones.map((zone) => (
-            <div key={zone.kind} className={card} data-zone={zone.kind}>
-              <div className="flex items-start gap-2">
-                <span className={`mt-px h-3 w-3 shrink-0 rounded-sm ${ZONE_STYLES[zone.kind].dot}`} />
-                <span className="text-xs font-semibold leading-tight">{tz(zone.kind)}</span>
-              </div>
-              <p className="stat-n">{pct(zone.chance)}</p>
-              {zone.ranges.length > 0 && <p className="text-xs text-zinc-500">{zone.ranges.map(([from, to]) => placeRange(from, to, lang)).join(", ")}</p>}
-              <div className="chance-track">
-                <div className="h-full rounded-full" style={{ width: barWidth(zone.chance), background: zoneHex(zone.kind) }} />
-              </div>
-            </div>
-          ))}
-          {club.playoff && (
-            // The play-off after the table: how often it wins it (promotion, the MLS Cup…) and reaches the final.
-            <div className={card} data-testid="club-playoff" data-kind={club.playoff.kind}>
-              <div className="flex items-start gap-2 text-xs font-semibold">
-                <Icon name="trophy" size={14} className="mt-px shrink-0 text-zinc-500" />
-                <span className="leading-tight">{t(`playoff.${club.playoff.kind}`, { name: club.playoff.name ?? "" })}</span>
-              </div>
-              <p className="stat-n">{pct(club.playoff.win)}</p>
-              <p className="text-xs text-zinc-500">{t("playoff.final", { pct: pct(club.playoff.final) })}</p>
-              {club.playoff.promoted !== undefined && (
-                <p className="text-xs text-zinc-500" data-testid="club-promoted">
-                  {t("playoff.promoted", { pct: pct(club.playoff.promoted) })}
-                </p>
-              )}
-              <div className="chance-track">
-                <div className="h-full rounded-full bg-pitch-600" style={{ width: barWidth(club.playoff.win) }} />
-              </div>
-            </div>
-          )}
-          <div className={card}>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <Icon name="target" size={14} className="shrink-0 text-zinc-500" />
-              <span className="leading-tight">{t("likeliest")}</span>
-            </div>
-            {/* The shortest run of places it ends in at least 75% of the time ("6th–9th"), and that chance. */}
-            <p className="mt-2 whitespace-nowrap text-xl font-extrabold tabular-nums sm:text-2xl" data-testid="club-likely-finish">
-              {placeRange(club.likelyRange.from, club.likelyRange.to, lang)}
-            </p>
-            <p className="text-xs text-zinc-500">{pct(club.likelyRange.chance)}</p>
-          </div>
-          <div className={card}>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <Icon name="chart-column" size={14} className="shrink-0 text-zinc-500" />
-              <span className="leading-tight">{t("averagePoints")}</span>
-            </div>
-            <p className="stat-n">{Math.round(club.averagePoints)}</p>
-          </div>
-        </div>
-        <p className="text-xs text-zinc-500">{t("chancesNote", { count })}</p>
-        {/* Each headline chance on its own page (the race around the club, an FAQ). */}
-        {chanceLinks.length > 0 && (
-          <ul className="flex flex-wrap gap-2" data-testid="club-chance-links">
-            {chanceLinks.map((c) => (
-              <li key={c.outcome}>
-                <IntentLink href={clubChancePath(team.page!, c.outcome)} className="chip-link">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: zoneHex(c.zone) }} />
-                  {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
-                  <Icon name="chevron-right" size={16} className="shrink-0 text-zinc-400" />
-                </IntentLink>
-              </li>
-            ))}
-          </ul>
-        )}
-        {/* The club's card, as it's shared: one tap to share it or its link. */}
-        <ShareCardBlock
-          title={t("shareCardTitle", { club: team.shortName })}
-          body={t("shareCardBody")}
-          alt={t("shareCardAlt", { club: team.name })}
-          share={shareProps}
-          testId="club-share-card"
-        />
-      </section>
-
-      {honours && (
-        <section className="space-y-3" data-testid="club-honours">
-          <h2 className="sec-h flex items-center gap-2">
-            <Icon name="trophy" size={18} className="shrink-0 text-amber-500" />
-            {t("honours.title")}
-          </h2>
-          <div className={`${card} space-y-3`}>
-            <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-honours-lead">
-              {honours.lead}
-            </p>
-            <table className="w-full text-sm" data-testid="club-honours-table">
-              <caption className="sr-only">{t("honours.label")}</caption>
-              <thead>
-                <tr className="text-xs font-semibold text-zinc-500">
-                  <th scope="col" className="py-1 pr-2 text-left font-semibold">
-                    {t("honours.competition")}
-                  </th>
-                  <th scope="col" className="w-16 px-1 py-1 text-right font-semibold">
-                    {t("honours.titles")}
-                  </th>
-                  <th scope="col" className="w-20 px-1 py-1 text-right font-semibold">
-                    {t("honours.runnerUp")}
-                  </th>
-                  <th scope="col" className="w-16 py-1 pl-1 text-right font-semibold">
-                    {t("honours.third")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {honours.rows.map((h) => (
-                  <Fragment key={h.slug}>
-                    {h.groupLabel && (
-                      <tr data-testid="club-honours-group" data-group={h.group}>
-                        <th scope="colgroup" colSpan={4} className="pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                          <Icon name={h.group === "league" ? "trophy" : h.group === "cup" ? "shield" : "globe"} size={14} className="mr-1 inline-block align-[-2px]" />
-                          {h.groupLabel}
-                        </th>
-                      </tr>
-                    )}
-                    <tr data-testid="club-honours-row" data-league={h.slug} data-group={h.group}>
-                      <th scope="row" className="py-2 pr-2 text-left font-medium">
-                        {h.href ? (
-                          <Link href={h.href} className="font-semibold text-pitch-700 hover:underline dark:text-pitch-100">
-                            {h.name}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold">{h.name}</span>
-                        )}
-                        {h.last && <span className="block text-xs font-normal text-zinc-500">{h.last}</span>}
-                        {h.includes && <span className="block text-xs font-normal text-zinc-500" data-testid="club-honours-includes">{h.includes}</span>}
-                      </th>
-                      <td className="px-1 py-2 text-right font-bold tabular-nums">{h.titles}</td>
-                      <td className="px-1 py-2 text-right tabular-nums">{h.runnerUps ?? "-"}</td>
-                      <td className="py-2 pl-1 text-right tabular-nums">{h.thirds ?? "-"}</td>
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {trend && (
-        <section className="space-y-3" data-testid="club-trend">
-          <h2 id="club-trend-h" className="sec-h">{t("trendTitle", { club: team.shortName })}</h2>
-          <div className={card}>
-            <svg
-              viewBox={`0 0 ${TREND_W} ${TREND_H}`}
-              preserveAspectRatio="none"
-              className="h-32 w-full sm:h-40"
-              role="img"
-              aria-labelledby="club-trend-h club-trend-legend"
-            >
-              {/* 0% and 100%: where the lines can go. */}
-              <path d={`M0 ${trendY(0)}H${TREND_W}M0 ${trendY(1)}H${TREND_W}`} className="trend-grid" vectorEffect="non-scaling-stroke" />
-              {trend.map((l) => (
-                <polyline
-                  key={l.zone}
-                  points={l.points.map((p) => `${Math.round(trendX(p.round))},${Math.round(trendY(p.chance))}`).join(" ")}
-                  fill="none"
-                  stroke={zoneHex(l.zone)}
-                  strokeWidth={2.5}
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-            </svg>
-            <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
-              <span>{roundName(trendRounds[0]!)}</span>
-              <span>{roundName(trendRounds.at(-1)!)}</span>
-            </div>
-            <ul id="club-trend-legend" className="trend-legend">
-              {trend.map((l) => (
-                <li key={l.zone}>
-                  <i style={{ background: zoneHex(l.zone) }} />
-                  <b>{legendName(l)}</b>
-                  {pct(l.points.at(-1)!.chance)}
-                </li>
-              ))}
-            </ul>
-            {swingText && (
-              <p className="mt-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" data-testid="club-swing">
-                {swingText}
-              </p>
-            )}
-            <p className="mt-2 text-xs text-zinc-500">{t("trendNote", { count })}</p>
-          </div>
-        </section>
-      )}
-
-      <section className="space-y-3" data-testid="club-distribution">
-        <h2 className="sec-h">{t("distributionTitle")}</h2>
-        <div className={card}>
-          <div className="flex h-36 items-end gap-px sm:gap-1" role="img" aria-label={t("distributionNote", { club: team.shortName })}>
-            {club.distribution.map((share, i) => {
-              const kind = zoneAt(i + 1);
-              return (
-                <div key={i} className="dist-col" title={`${ordinal(i + 1, lang)}: ${pct(share)}`}>
-                  {share >= 0.05 && <span className="dist-pct">{pct(share)}</span>}
-                  <div
-                    className={kind ? "dist-bar" : "dist-bar dist-bar-plain"}
-                    style={{ height: barWidth(Math.max(share > 0 ? 0.02 : 0, share / maxShare)), ...(kind ? { background: zoneHex(kind) } : {}) }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-1 flex gap-px border-t border-zinc-200 pt-1 sm:gap-1 dark:border-zinc-700">
-            {club.distribution.map((_, i) => (
-              <span key={i} className={club.distribution.length > 20 && (i + 1) % 5 !== 0 && i !== 0 ? "dist-n dist-n-sparse" : "dist-n"}>
-                {i + 1}
-              </span>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-zinc-500">{t("distributionNote", { club: team.shortName })}</p>
-        </div>
-      </section>
-
-      {/* A reserved ad placement, after the chances and finishing positions: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
-      <AdSlot kind="inContent" />
-
-      {upcoming.length > 0 && (
-        <section className="space-y-3" data-testid="club-next">
-          <h2 className="sec-h">{t("nextTitle")}</h2>
-          {/* Short classes (.next-list, src/app/globals.css): the club page stays within its budget. */}
-          <ul className={`${card} next-list`}>
-            {upcoming.map((f) => {
-              const home = f.homeId === team.id;
-              const other = teams.get(home ? f.awayId : f.homeId);
-              const slug = matchSlug(league, f, teams.get(f.homeId), teams.get(f.awayId));
-              return (
-                <li key={f.id}>
-                  <span className={home ? "venue-home" : "venue-away"} title={t(home ? "home" : "away")}>
-                    <span aria-hidden>{t(home ? "homeShort" : "awayShort")}</span>
-                    <span className="sr-only">{t(home ? "home" : "away")}</span>
-                  </span>
-                  <span className="text-zinc-500">{dateFormat.format(new Date(f.utcDate))}</span>
-                  {other && (other.page ? <IntentLink href={other.page}>{other.name}</IntentLink> : <b>{other.name}</b>)}
-                  {slug && f.id === nextGameId && (
-                    <IntentLink href={matchPath(league, slug)} rel={matchLinkRel(f.utcDate)} className="pv">
-                      {t("nextPreview")}
-                    </IntentLink>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {club.fixtures.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="space-y-3" data-testid="club-toughest">
-            <h2 className="sec-h">{t("toughestTitle")}</h2>
-            <div className={card}>
-              <p className="text-xs text-zinc-500">{t("toughestNote", { club: team.shortName })}</p>
-              <ul className="mt-1 divide-y divide-zinc-200/70 dark:divide-zinc-800">{toughest.map(keyGame)}</ul>
-            </div>
-          </section>
-          <section className="space-y-3" data-testid="club-must-win">
-            <h2 className="sec-h">{t("mustWinTitle")}</h2>
-            <div className={card}>
-              <p className="text-xs text-zinc-500">{t("mustWinNote", { club: team.shortName })}</p>
-              {mustWin.length ? (
-                <ul className="mt-1 divide-y divide-zinc-200/70 dark:divide-zinc-800">{mustWin.map(keyGame)}</ul>
-              ) : (
-                <p className="mt-3 text-sm text-zinc-500">{t("mustWinEmpty")}</p>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-
-      <section className="space-y-3" data-testid="club-fixtures">
-        <h2 className="sec-h">{t("fixturesTitle")}</h2>
-        {club.fixtures.length === 0 ? (
-          <p className="text-sm text-zinc-500">{t("fixturesEmpty")}</p>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex justify-end gap-3 border-b border-zinc-200 bg-zinc-100 px-3 py-1.5 text-[11px] font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-300">
-              <span className="flex w-28 justify-between sm:w-40">
-                <span>{t("win")}</span>
-                <span>{t("draw")}</span>
-                <span>{t("loss")}</span>
-              </span>
-            </div>
-            <ul className="divide-y divide-zinc-200/70 dark:divide-zinc-800">
-              {/* The same rows, drawn by a client component from their text alone (a far smaller RSC payload). */}
-              <ClubFixtureRows {...fixtureRows(club.fixtures)} labels={{ home: t("home"), away: t("away"), homeShort: t("homeShort"), awayShort: t("awayShort") }} />
-            </ul>
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-3" data-testid="club-others">
-        <h2 className="sec-h">{t("otherClubs", { league: league.name })}</h2>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {others.map((other) => (
-            <li key={other.id}>
-              <IntentLink
-                href={other.page ?? leaguePath}
-                className="club-tile"
-              >
-                <TeamBadge team={other} size={20} />
-                <span className="truncate">{other.name}</span>
-              </IntentLink>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {(relatedLinks.length > 0 || hasReport) && (
-        <section className="space-y-3" data-testid="club-more">
-          <h2 className="sec-h">{t("moreIn", { country: countryT.has(league.country as never) ? countryT(league.country as never) : league.country })}</h2>
-          <ul className="now-links">
-            {hasReport && (
-              <li>
-                <IntentLink href={latestReportPath(league)}>{chancesT("latestReport")}</IntentLink>
-              </li>
-            )}
-            {relatedLinks.map((c) => (
-              <li key={c.code}>
-                <IntentLink href={`/${c.slug}`}>{c.name}</IntentLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ClubTabs count={club.fixtures.length} note={t("chancesNote", { count })}>
+        {[overview, fixturesTab, projections, honoursTab]}
+      </ClubTabs>
     </div>
   );
-  return <ClientMessages scope={SHARE_MENU_SCOPE}>{page}</ClientMessages>;
+  return <ClientMessages scope={CLUB_PAGE_SCOPE}>{page}</ClientMessages>;
 }
