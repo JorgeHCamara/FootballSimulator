@@ -5,17 +5,21 @@ import { featuredChances, type ClubOutlook, type HeadlineChance, type LeagueOutl
 import { hasClubPages } from "./clubs.ts";
 import { CLUB_CHANCE_PAGES_INDEXED, clubPageIndexed, matchPageIndexed, seasonSettled } from "./indexPolicy.ts";
 import { listOf, ordinal, percent } from "./clubText.ts";
-import { getLeagueData, type LeagueData } from "./leagueData.ts";
+import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
-import { memoPerRequest } from "./requestScope.ts";
+import { countRead, memoPerRequest } from "./requestScope.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { allGames } from "./leagueRefresh.ts";
 import { lastResultAt } from "./sitemapDates.ts";
 import { isSettled, settleTime } from "./settledMatch.ts";
 import { readFor } from "./berthData.ts";
 import { getCupDraw } from "./cupData.ts";
-import { continentalGames, cupGames, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
+import { awaitsFixedTie, continentalGames, cupGames, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
+import { isNotCached } from "./cacheOnly.ts";
+import { CLUB_RETRY_SECONDS } from "./costChoices.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
+import { unstable_cache } from "next/cache.js";
 
 /** A domestic league's outlook: the shared one, as its league, club and chance pages read it. */
 export interface LoadedLeague {
@@ -69,6 +73,10 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
  * it, and untracked, so the page keeps its own clock and tags (its league's) instead of being rebuilt whenever one of
  * those competitions changes. A competition that isn't cached, or fails, is left out. None for a league whose clubs
  * aren't numbered as ESPN numbers them (sharesEspnIds); with the sample data, the fixed-ties cups' only.
+ *
+ * A competition not cached yet, or a fixed tie decided but not in the kept draw yet (awaitsFixedTie), would have left
+ * the page without that game for a day (#273: Palmeiras's Challenger Cup, on the deployment that changed the
+ * Intercontinental Cup's config, and so its draw's key): the page is then kept an hour instead (retrySoon).
  */
 export async function clubOtherGames(league: LeagueConfig, data: LeagueData, team: Pick<Team, "id">, now = Date.now()): Promise<CompetitionGame[]> {
   const ids = sharesEspnIds(data);
@@ -76,17 +84,42 @@ export async function clubOtherGames(league: LeagueConfig, data: LeagueData, tea
   const build = process.env.NEXT_PHASE === "phase-production-build";
   const { cups, continental } = otherCompetitions(league);
   const sample = ids === "sample";
+  let retry = false;
+  const missed = (error: unknown): CompetitionGame[] => {
+    if (isNotCached(error)) retry = true;
+    return [];
+  };
   const games = await Promise.all([
     ...cups
       .filter((cup) => !sample || cup.rounds.some((r) => r.fixedTies))
-      .map((cup) => readFor(build, () => getCupDraw(cup)).then((draw) => cupGames(team.id, cup, draw, now), () => [])),
+      .map((cup) =>
+        readFor(build, () => getCupDraw(cup)).then((draw) => {
+          if (awaitsFixedTie(team.id, cup, draw)) retry = true;
+          return cupGames(team.id, cup, draw, now);
+        }, missed),
+      ),
     ...(sample
       ? []
       : continental.map((c) =>
-          readFor(build, () => getLeagueData(c)).then((d) => (sharesEspnIds(d) === "espn" ? continentalGames(team.id, c, d, now) : []), () => []),
+          readFor(build, () => getLeagueData(c)).then((d) => (sharesEspnIds(d) === "espn" ? continentalGames(team.id, c, d, now) : []), missed),
         )),
   ]);
+  if (retry && !build) await retrySoon();
   return games.flat();
+}
+
+/**
+ * Keeps the page CLUB_RETRY_SECONDS at most (clubOtherGames): a tiny entry, tracked (a page follows the shortest-lived
+ * entry it reads), with no tag and nothing fetched; read only by a page that missed a game. Its read is counted as
+ * "club-retry" in the page's cache-reads line.
+ */
+async function retrySoon(): Promise<void> {
+  try {
+    countRead("club-retry");
+    await unstable_cache(keyedByParts(async () => true), ["club-retry"], { revalidate: CLUB_RETRY_SECONDS })();
+  } catch (error) {
+    if (!noDataCache(error)) throw error;
+  }
 }
 
 /** Where a club stands: "Arsenal are 3rd in the Premier League table with 24 points from 9 games." (or before its first game, or once the season is over). */

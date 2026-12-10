@@ -5,7 +5,9 @@ import { getCupBySlug } from "../config/cups.ts";
 import { getLeagueBySlug } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import type { Fixture, Team } from "../engine/types.ts";
-import { byKickoff, continentalGames, cupGames, otherCompetitions, sharesEspnIds } from "./clubCompetitions.ts";
+import { awaitsFixedTie, byKickoff, continentalGames, cupGames, otherCompetitions, sharesEspnIds } from "./clubCompetitions.ts";
+import { loadEspnCupDraw } from "./cupData.ts";
+import type { EspnEvent } from "./espn.ts";
 import { sampleLeague } from "./sampleLeague.ts";
 
 // The FIFA Intercontinental Cup 2026 as ESPN has it on 10 December (#269): the play-off and the second round played,
@@ -130,5 +132,101 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
     } finally {
       delete process.env.FOOTSIMU_SAMPLE_DATA;
     }
+  });
+});
+
+// #273: the Intercontinental Cup exactly as ESPN's board lists it on 10 December 2026 (ids, kick-offs, scores and
+// grounds as read that day): the Challenger Cup ("playoff", 401931575) is a fixed tie whose clubs come from earlier
+// rounds' results (the Derby of the Americas' winner v the AAP Cup's), and the final (401931554) is PSG v "TBD Away".
+type Side = [id: string, name: string, score: string];
+const espnEvent = (id: string, date: string, slug: string, state: "pre" | "post", home: Side, away: Side, venue: string): EspnEvent => ({
+  id,
+  date,
+  season: { year: 2026, slug },
+  status: { type: { name: state === "post" ? "STATUS_FULL_TIME" : "STATUS_SCHEDULED", state, completed: state === "post" } },
+  competitions: [
+    {
+      competitors: [home, away].map(([teamId, name, score], i) => ({
+        homeAway: i === 0 ? ("home" as const) : ("away" as const),
+        score,
+        team: { id: teamId, displayName: name, shortDisplayName: name, logo: `https://a.espncdn.com/i/teamlogos/soccer/500/${teamId}.png` },
+      })),
+      venue: { fullName: venue },
+    },
+  ],
+} as EspnEvent);
+const ICC_FIRST = espnEvent("401909659", "2026-08-26T18:00Z", "first-round", "post", ["8346", "Al Ahli", "1"], ["22344", "Auckland FC", "0"], "King Abdullah Sports City");
+const ICC_AAP = espnEvent("401913270", "2026-09-19T13:00Z", "second-round", "post", ["7084", "Mamelodi Sundowns", "2"], ["8346", "Al Ahli", "1"], "Loftus Versfeld Stadium");
+const ICC_DERBY = espnEvent("401931552", "2026-12-09T17:00Z", "second-round", "post", ["2029", "Palmeiras", "2"], ["223", "Toluca", "1"], "Jassim Bin Hamad Stadium");
+const ICC_CHALLENGER = espnEvent("401931575", "2026-12-12T17:00Z", "playoff", "pre", ["2029", "Palmeiras", "0"], ["7084", "Mamelodi Sundowns", "0"], "Jassim Bin Hamad Stadium");
+const ICC_FINAL = espnEvent("401931554", "2026-12-16T16:00Z", "final", "pre", ["160", "Paris Saint-Germain", "0"], ["131554", "TBD Away", "0"], "Ahmad bin Ali Stadium");
+/** The same game before the feed names its clubs: both sides "TBD". */
+const tbd = (event: EspnEvent): EspnEvent => ({
+  ...event,
+  competitions: [{ ...event.competitions[0]!, competitors: event.competitions[0]!.competitors.map((c, i) => ({ ...c, team: { id: String(131000 + i), displayName: i ? "TBD Away" : "TBD Home" } })) }],
+});
+
+/** The draw loadEspnCupDraw keeps for these games, read through a stubbed ESPN board, as getCupDraw returns it. */
+async function keptDraw(events: EspnEvent[]) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ events, leagues: [{ season: { year: 2026 }, calendar: [] }] }))) as typeof fetch;
+  try {
+    const { year, real, teams, venues, open } = await loadEspnCupDraw(icc, { cache: "no-store" });
+    return { year, real, teams, ...(venues ? { venues } : {}), ...(open ? { open } : {}) };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+describe("the Intercontinental Cup as ESPN lists it (#273)", () => {
+  const show = (games: ReturnType<typeof cupGames>) =>
+    games.map((g) => [g.code, g.name, g.stage, g.fixture.id, g.fixture.utcDate, g.opponent.name, Boolean(g.opponent.crest), g.venue, g.neutral, g.home]);
+  const CHALLENGER_CUP = ["ICC", "FIFA Intercontinental Cup", { tie: "challengerCup" }, 401931575, "2026-12-12T17:00Z", "Mamelodi Sundowns", true, "Jassim bin Hamad Stadium", true, true];
+
+  it("Palmeiras: the Challenger Cup against Mamelodi Sundowns, 12 December 17:00 UTC; PSG nothing until the final's opponent is known", async () => {
+    const draw = await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL]);
+    assert.deepEqual(show(cupGames(PALMEIRAS, icc, draw, NOW)), [CHALLENGER_CUP]);
+    assert.deepEqual(cupGames(SUNDOWNS, icc, draw, NOW).map((g) => [g.fixture.id, g.opponent.name, g.home]), [[401931575, "Palmeiras", false]]);
+    assert.deepEqual(cupGames(PSG, icc, draw, NOW), []);
+    assert.deepEqual(cupGames(TOLUCA, icc, draw, NOW), []);
+    assert.equal(awaitsFixedTie(PALMEIRAS, icc, draw), false);
+    assert.equal(awaitsFixedTie(PSG, icc, draw), false);
+  });
+
+  it("a Challenger Cup the feed still lists as TBD v TBD counts once the Derby and the AAP Cup have decided its clubs", async () => {
+    const draw = await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, tbd(ICC_CHALLENGER), ICC_FINAL]);
+    assert.ok(!draw.real.some((t) => t.round === "thirdRound"), "the parser lists no game without both clubs");
+    assert.deepEqual(draw.open?.thirdRound, [{ id: 401931575, utcDate: "2026-12-12T17:00Z", clubs: [] }]);
+    assert.deepEqual(show(cupGames(PALMEIRAS, icc, draw, NOW)), [CHALLENGER_CUP]);
+    assert.deepEqual(cupGames(PSG, icc, draw, NOW), []);
+  });
+
+  it("no side decided by a game not yet played: before the Derby, Palmeiras has the Derby alone, no simulated Challenger Cup", async () => {
+    const derbyToCome = espnEvent("401931552", "2026-12-09T17:00Z", "second-round", "pre", ["2029", "Palmeiras", "0"], ["223", "Toluca", "0"], "Jassim Bin Hamad Stadium");
+    const draw = await keptDraw([ICC_FIRST, ICC_AAP, derbyToCome, tbd(ICC_CHALLENGER), ICC_FINAL]);
+    const before = Date.parse("2026-12-08T12:00:00Z");
+    assert.deepEqual(cupGames(PALMEIRAS, icc, draw, before).map((g) => [g.fixture.id, g.opponent.name]), [[401931552, "Toluca"]]);
+    assert.deepEqual(cupGames(SUNDOWNS, icc, draw, before), []);
+    assert.equal(awaitsFixedTie(SUNDOWNS, icc, draw), false);
+  });
+
+  it("once the Challenger Cup is played, PSG's final against its winner, on the feed's date at Ahmad bin Ali Stadium", async () => {
+    const played = espnEvent("401931575", "2026-12-12T17:00Z", "playoff", "post", ["2029", "Palmeiras", "2"], ["7084", "Mamelodi Sundowns", "1"], "Jassim Bin Hamad Stadium");
+    const draw = await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, played, ICC_FINAL]);
+    const after = Date.parse("2026-12-13T12:00:00Z");
+    assert.deepEqual(
+      cupGames(PSG, icc, draw, after).map((g) => [g.stage, g.fixture.id, g.fixture.utcDate, g.opponent.name, g.venue, g.home]),
+      [[{ round: "final" }, 401931554, "2026-12-16T16:00Z", "Palmeiras", "Ahmad bin Ali Stadium", true]],
+    );
+    assert.deepEqual(cupGames(PALMEIRAS, icc, draw, after).map((g) => [g.fixture.id, g.opponent.name, g.home]), [[401931554, "Paris Saint-Germain", false]]);
+    assert.deepEqual(cupGames(SUNDOWNS, icc, draw, after), []);
+  });
+
+  it("a draw kept before the feed's TBD games were read: a decided tie it can't place sends the page back sooner", async () => {
+    const { open: _, ...old } = await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, tbd(ICC_CHALLENGER), ICC_FINAL]);
+    assert.deepEqual(cupGames(PALMEIRAS, icc, old, NOW), []);
+    assert.equal(awaitsFixedTie(PALMEIRAS, icc, old), true);
+    assert.equal(awaitsFixedTie(SUNDOWNS, icc, old), true);
+    assert.equal(awaitsFixedTie(PSG, icc, old), false);
   });
 });

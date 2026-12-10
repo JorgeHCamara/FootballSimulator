@@ -239,6 +239,27 @@ export async function fetchEspnSeason(
 /** Placeholder sides for knockout games whose teams aren't decided yet. */
 const isPlaceholder = (c: EspnCompetitor) => /^TBD\b/i.test(c.team.displayName) || !/^\d+$/.test(c.team.id);
 
+/** A scheduled game whose clubs aren't all named yet ("TBD"): when it kicks off and the clubs it does name. */
+export interface EspnOpenGame {
+  id: number;
+  utcDate: string;
+  clubs: number[];
+}
+
+/**
+ * The games still to play with a side still "TBD", which espnFixtures skips: a fixed cup tie (the FIFA
+ * Intercontinental Cup's Challenger Cup, its final) is listed with its date and ground before the feed names both
+ * clubs, sometimes still after the games that decide them are over (#273).
+ */
+export function espnOpenGames(events: readonly EspnEvent[]): EspnOpenGame[] {
+  return events.flatMap((event) => {
+    const competitors = event.competitions[0]?.competitors ?? [];
+    if (competitors.length !== 2 || !competitors.some(isPlaceholder) || event.status.type.state !== "pre") return [];
+    if (Number.isNaN(Date.parse(event.date))) return [];
+    return [{ id: Number(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => Number(c.team.id)) }];
+  });
+}
+
 /** Games that may be listed again under a new date. */
 export const REPLACEABLE_STATUSES = new Set(["STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_ABANDONED", "STATUS_SUSPENDED"]);
 
