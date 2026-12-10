@@ -1411,10 +1411,10 @@ html[data-world-playing] .world-hero .world-hero-extra {
     @apply lg:w-fit lg:gap-1 lg:rounded-xl lg:border lg:border-zinc-200/70 lg:bg-zinc-100 lg:p-1 dark:lg:border-zinc-700/60 dark:lg:bg-zinc-800/80;
   }
   .lp-tabs .sim-tab {
-    @apply lg:rounded-lg lg:px-2.5 lg:py-1.5 lg:text-xs lg:font-semibold;
+    @apply lg:rounded-lg lg:px-2 lg:py-1.5 lg:text-xs lg:font-semibold;
   }
   .lp-bar .sim-btn {
-    @apply lg:h-8 lg:gap-1.5 lg:rounded-xl lg:px-3 lg:text-xs lg:font-semibold;
+    @apply lg:h-8 lg:gap-1.5 lg:rounded-xl lg:px-2.5 lg:text-xs lg:font-semibold;
   }
   /* The share button's icon at the actions' size. */
   .lp-bar .sim-btn > svg {

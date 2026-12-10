@@ -861,10 +861,10 @@ export function LeagueSimulator({
     { view: "table", label: t("table"), icon: "table-2", ...shortOf(t("table"), t("tableShort")) },
     ...(readOnly || page ? [] : [{ view: "matches" as const, label: t("viewMatches"), icon: "pencil-line" as const }]),
     ...(projected ? [{ view: "projected" as const, label: t("viewProjected"), icon: "flag" as const }] : []),
-    ...(projected?.rounds ? [{ view: "rounds" as const, label: t("viewRounds"), icon: "history" as const, ...(page ? {} : { short: t("viewRoundsShort") }) }] : []),
+    ...(projected?.rounds ? [{ view: "rounds" as const, label: t("viewRounds"), icon: "history" as const, short: t("viewRoundsShort") }] : []),
     { view: "chances", label: t("chances"), icon: "chart-column" },
     // In the page (issue #257): the recent seasons, and the page's text and FAQ.
-    // A league page names its views in full (its bar wraps instead, issue #257).
+    // A league page names these two in full (issue #257): the rounds label is the one shortened below 1280px.
     ...(winners ? [{ view: "winners" as const, label: winners.label, icon: "trophy" as const, ...(page ? {} : shortOf(winners.label, winners.short)) }] : []),
     ...(info ? [{ view: "info" as const, label: t("viewInfo"), icon: "info" as const, ...(page ? {} : shortOf(t("viewInfo"), t("viewInfoShort"))) }] : []),
   ];
@@ -954,9 +954,11 @@ export function LeagueSimulator({
             {!page && <Icon name={v.icon} size={16} className="shrink-0" />}
             {v.short ? (
               <>
-                {/* The short label on phones and desktops up to 1535px (the bar is tight, #193), in full beyond. */}
-                <span className="2xl:hidden">{v.short}</span>
-                <span className="max-2xl:hidden">{v.label}</span>
+                {/* The short label where the bar is tight (#193): on phones and desktops up to 1535px, or up to 1279px on a
+                    league page (issue #257: the mockup's full labels from 1280px, Undo, Reset and Share by their icons
+                    in Portuguese and Spanish). */}
+                <span className={page ? "xl:hidden" : "2xl:hidden"}>{v.short}</span>
+                <span className={page ? "max-xl:hidden" : "max-2xl:hidden"}>{v.label}</span>
               </>
             ) : (
               v.label

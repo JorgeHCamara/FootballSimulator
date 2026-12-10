@@ -3121,7 +3121,7 @@ async function step(name, fn) {
         if (width === 1366) {
           await d.goto(`${BASE_URL}/es/premier-league`);
           assert.equal((await d.getByTestId("past-winners-tab").innerText()).trim(), "Campeones");
-          // A league page's views by the mockup's full labels (issue #257): Undo, Reset and Share by their icons make room.
+          // A league page's views by the mockup's full labels from 1280px (issue #257), the short rounds label below.
           assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Por jornada");
           // The actions whole: icon and label.
           assert.notEqual(await d.locator(".sim-actions .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
@@ -3137,7 +3137,7 @@ async function step(name, fn) {
       const pills = await browser.newPage({ viewport: { width: 360, height: 740 } });
       await pills.goto(`${BASE_URL}/es/premier-league`);
       assert.equal(await pills.getByTestId("actions").evaluate((a) => getComputedStyle(a).position), "fixed");
-      assert.equal((await pills.locator("#tab-rounds").innerText()).trim(), "Por jornada");
+      assert.equal((await pills.locator("#tab-rounds").innerText()).trim(), "Jornadas");
       await pills.close();
       // Other leagues: a second division's promotion, the MLS Cup (its play-off) and the MLS play-offs.
       await p.goto(`${BASE_URL}/en/championship`);
