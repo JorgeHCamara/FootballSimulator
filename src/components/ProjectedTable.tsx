@@ -9,6 +9,7 @@ import { reallocateZones } from "../engine/berths.ts";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { unpackHistory, type PackedHistory } from "../lib/projectedPack.ts";
+import { biggestMoves } from "../lib/projectedMoves.ts";
 import { ZONE_STYLES } from "./zones.ts";
 
 export interface ProjectedLabels {
@@ -35,6 +36,12 @@ export interface ProjectedLabels {
   /** A round worked out with a new model: under the picker, and in the round-by-round grid's note. */
   modelChange: string;
   modelChangeNote: string;
+  /** The points chart beside the table (issue #257): its title and note; the biggest climber's and faller's cards. */
+  chartTitle: string;
+  chartNote: string;
+  climber: string;
+  faller: string;
+  sinceBefore: string;
   /** Each table's name (conferences), by table id. */
   tableNames: Record<string, string>;
   zones: Partial<Record<ZoneKind, string>>;
@@ -110,6 +117,28 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   );
   const zoneAt = (i: number, id: number, place: number) => (moved ? moved[i]!.zoneOf.get(id) : zoneOf(place));
   const legend = [...new Set(zones.map((z) => z.kind))];
+  // Beside the table (issue #257, one table only): each club's projected points as a bar in its place's colour, and
+  // the clubs that moved most since the round before (none after a new model: its moves aren't the results').
+  const single = tables.length === 1 ? tables[0]! : undefined;
+  const ranked = single ? [...single.teamIds].sort((a, b) => (entry.teams[a]?.place ?? Infinity) - (entry.teams[b]?.place ?? Infinity) || a - b).filter((id) => entry.teams[id]) : [];
+  const maxPoints = Math.max(1, ...ranked.map((id) => entry.teams[id]!.averagePoints));
+  const { climber, faller } = biggestMoves(entry, before, ranked);
+  const moveCard = (m: { id: number; d: number } | undefined, kind: "climber" | "faller") => {
+    const team = m && byId.get(m.id);
+    if (!m || !team) return null;
+    return (
+      <div className="min-w-0 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900" data-testid={`projected-${kind}`}>
+        <p className={`text-[11px] font-bold uppercase tracking-wide ${kind === "climber" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>{labels[kind]}</p>
+        <p className="mt-1 flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <TeamBadge team={team} size={18} />
+          <span className="truncate">{name(m.id)}</span>
+        </p>
+        <p className="text-xs text-zinc-500">
+          {(m.d > 0 ? labels.up : labels.down).replace("{n}", String(Math.abs(m.d)))} · {labels.sinceBefore}
+        </p>
+      </div>
+    );
+  };
   const order = (teamIds: readonly number[], e = entry) =>
     [...teamIds].sort((a, b) => (e.teams[a]?.place ?? Infinity) - (e.teams[b]?.place ?? Infinity) || a - b);
   const name = (id: number, short = false) => {
@@ -193,6 +222,8 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
         </p>
       )}
 
+      <div className={single ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start" : "space-y-4"}>
+      <div className="min-w-0 space-y-4">
       <div className={`grid gap-4 ${tables.length > 1 ? "lg:grid-cols-2" : ""}`}>
         {tables.map((table) => (
           <div key={table.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
@@ -254,6 +285,38 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
           ))}
         </ul>
       )}
+      </div>
+      {single && (
+        <div className="min-w-0 space-y-3" data-testid="projected-side">
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" data-testid="projected-chart">
+            <h3 className="text-base font-bold">{labels.chartTitle}</h3>
+            <p className="text-xs text-zinc-500">{labels.chartNote}</p>
+            <ol className="mt-3 space-y-1 text-xs tabular-nums">
+              {ranked.map((id) => {
+                const club = entry.teams[id]!;
+                const zone = zoneAt(index, id, club.place);
+                return (
+                  // One short class a part (src/app/globals.css: .pj-bar*), as the table's cells: twenty bars a page.
+                  <li key={id} className="pj-bar-row">
+                    <span className="pj-bar-name">{`${club.place}. ${byId.get(id)?.shortName ?? ""}`}</span>
+                    <span className="pj-bar-track">
+                      <span className={`pj-bar ${zone ? ZONE_STYLES[zone].dot : "bg-zinc-400 dark:bg-zinc-500"}`} style={{ width: `${((club.averagePoints / maxPoints) * 100).toFixed(1)}%` }} />
+                    </span>
+                    <span className="text-right font-semibold">{Math.round(club.averagePoints)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          {(climber || faller) && (
+            <div className="grid grid-cols-2 gap-3">
+              {moveCard(climber, "climber")}
+              {moveCard(faller, "faller")}
+            </div>
+          )}
+        </div>
+      )}
+      </div>
       </div>
 
       {entries.length > 1 && (

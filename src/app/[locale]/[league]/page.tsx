@@ -24,7 +24,7 @@ import { routing } from "../../../i18n/routing.ts";
 import { getCupData, type CupData } from "../../../lib/cupData.ts";
 import { getContinentalPriors, getExternalSeeds } from "../../../lib/continental.ts";
 import { indexedMatchIds } from "../../../lib/indexPolicy.ts";
-import { leagueIntro } from "../../../lib/leagueIntro.ts";
+import { firstSentence, leagueIntro } from "../../../lib/leagueIntro.ts";
 import { leagueEditorial } from "../../../data/leagueIntros.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
@@ -36,7 +36,9 @@ import { pageClock } from "../../../lib/sharedOutlook.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../lib/oddsReports.ts";
 import { chanceAnchor, snapshotOutcomeKey, snapshotOutcomes } from "../../../lib/chancePages.ts";
 import { chanceRacesSlot } from "../../../components/ChanceRaces.tsx";
-import { hasPastWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
+import { hasPastWinners, leagueWinners, pastWinnersPath } from "../../../lib/winnersData.ts";
+import { mostTitles, recentSeasons } from "../../../lib/winners.ts";
+import { PastWinners } from "../../../components/PastWinners.tsx";
 import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
 import { hubMeta, hubWording, META_KEYS, seoValues, type Wording } from "../../../lib/hubMeta.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
@@ -59,6 +61,9 @@ type Params = Promise<{ locale: string; league: string }>;
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => COMPETITIONS.map((c) => ({ locale, league: c.slug })));
 }
+
+/** How many seasons the league page's Past Winners view lists (the whole history is on its own page, issue #257). */
+const RECENT_WINNERS = 10;
 
 /** The season a page covers: a season of several tournaments ("Clausura 2026") is shown by its year. */
 const pageSeason = (data: { season: string; tournaments?: unknown[] }) => (data.tournaments ? (data.season.split(" ").at(-1) ?? data.season) : data.season);
@@ -295,6 +300,117 @@ export default async function LeaguePage({ params }: { params: Params }) {
       : undefined;
   const pastWinners = loaded.kind === "league" && hasPastWinners(loaded.config.slug) ? { href: pastWinnersPath(loaded.config), label: (await getTranslations("PastWinners"))("tab") } : undefined;
 
+  // Issue #257: a league page of one simulator is a compact hero and tabs (the simulator's views), with the recent past
+  // winners and the page's text (the whole intro, "right now", the facts, the steps and the FAQ) in views of their own.
+  // Every view is in the server's HTML. The cups (issue #258) and the tournaments' switch (Argentina) keep their layout.
+  const tabbed = loaded.kind === "league" && !tournamentSwitch;
+  const introText = leagueIntroText ? `${leagueIntroText} ${seo(seasonDone ? "introActionOver" : "introAction", values)}` : seo(intro, values);
+  const introTestId = leagueIntroText ? "league-intro" : "page-intro";
+  const winnerRows = tabbed && pastWinners ? leagueWinners(loaded.config.slug) : undefined;
+  const winners =
+    pastWinners && winnerRows?.length
+      ? {
+          label: pastWinners.label,
+          short: (await getTranslations("PastWinners"))("tabShort"),
+          node: (
+            <PastWinners
+              rows={recentSeasons(winnerRows, RECENT_WINNERS)}
+              titles={mostTitles(winnerRows, 5)}
+              more={{ href: pastWinners.href, label: (await getTranslations("PastWinners"))("seeAll") }}
+              testId="league-past-winners"
+            />
+          ),
+        }
+      : undefined;
+
+  const sourceLine =
+    data.source === "live" &&
+    (seasonDone ? (
+      // Between seasons (issue #177): no "updated hourly" claim, the season's end and when the next one starts.
+      <p className="text-xs text-zinc-500" data-testid="season-over">
+        {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
+        {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
+        {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+      </p>
+    ) : (
+      <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
+    ));
+  const pills = (latestOdds || chanceLinks.length > 0) && (
+    // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps (beside the title on a desktop).
+    <div className={`no-scrollbar -mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:*:shrink sm:overflow-visible sm:px-0 ${tabbed ? "lg:justify-end" : ""}`}>
+      {latestOdds && (
+        <IntentLink
+          href={latestReportPath(config)}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-pitch-600/40 bg-pitch-50 px-3 py-1.5 text-sm font-semibold text-pitch-800 hover:bg-pitch-100 dark:bg-pitch-900/30 dark:text-pitch-100 dark:hover:bg-pitch-900/50"
+          data-testid="league-latest-odds"
+        >
+          <Icon name="trending-up" size={16} className="shrink-0" />
+          {oddsT("leagueLink", { round: oddsT("round", { n: latestOdds }) })}
+        </IntentLink>
+      )}
+      {chanceLinks.length > 0 && (
+        // Every club's title, promotion, play-off and relegation chances: each race in the Chances view (a plain
+        // anchor, so the simulator hears the hash change and opens the view).
+        <ul className="flex gap-2 whitespace-nowrap sm:flex-wrap" data-testid="league-chances">
+          {chanceLinks.map((c) => (
+            <li key={c.outcome}>
+              <a
+                href={`#${chanceAnchor(c.outcome)}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
+              >
+                <Icon name="chart-column" size={16} className="shrink-0 text-zinc-500" />
+                {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  const title = (
+    <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+      <Flag code={config.flag} width={36} />
+      <span>
+        {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
+      </span>
+    </h1>
+  );
+  const nowSection = <CompetitionNow competition={config} {...(nowLeague ? { league: nowLeague } : {})} {...(nowCup ? { cup: nowCup } : {})} teams={nowTeams} lang={lang} />;
+  const facts = loaded.kind === "league" ? <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} /> : null;
+  const steps = (
+    <section className="space-y-3">
+      <h2 className="text-xl font-bold tracking-tight">{seo("howTitle", values)}</h2>
+      <ol className="space-y-2">
+        {(["step1", "step2", "step3"] as const).map((step, i) => (
+          <li key={step} className="flex gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-xs font-bold text-white">{i + 1}</span>
+            <span className="pt-0.5">{seo(stepKey(step), values)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+  const faqSection = <Faq title={seo("faqTitle")} items={faq} />;
+  // The Info & FAQ view: the whole intro, "right now", the model, the related links and the format on the left; the
+  // steps and the FAQ on the right (one column on phones).
+  const info = tabbed ? (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="league-info">
+      <div className="min-w-0 space-y-4">
+        <div className="info-card">
+          <div className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" data-testid={introTestId}>
+            <p>{introText}</p>
+          </div>
+        </div>
+        <div className="info-card">{nowSection}</div>
+        {facts && <div className="info-card">{facts}</div>}
+      </div>
+      <div className="min-w-0 space-y-4">
+        <div className="info-card">{steps}</div>
+        {faqSection}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-3 sm:space-y-4" data-source={data.source}>
       <JsonLd
@@ -331,64 +447,33 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <span>{values.simulator}</span>
       </nav>
 
-      <header className="space-y-1.5 sm:space-y-2">
-        <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-          <Flag code={config.flag} width={36} />
-          <span>
-            {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
-          </span>
-        </h1>
-        {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
-            lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);
-            leagues with no generated intro keep their generic text. Phones: two lines and one Read more (the whole text is
-            still in the page); in full from tablets up. */}
-        <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId={leagueIntroText ? "league-intro" : "page-intro"}>
-          {leagueIntroText ? `${leagueIntroText} ${seo(seasonDone ? "introActionOver" : "introAction", values)}` : seo(intro, values)}
-        </ClampedIntro>
-        {data.source === "live" &&
-          (seasonDone ? (
-            // Between seasons (issue #177): no "updated hourly" claim, the season's end and when the next one starts.
-            <p className="text-xs text-zinc-500" data-testid="season-over">
-              {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
-              {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
-              {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+      {tabbed ? (
+        // The compact hero (issue #257): the title, the intro's first sentence (the whole intro is in Info & FAQ) and
+        // the data's source; the latest odds and the races' chips beside it on a desktop.
+        <header className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+          <div className="min-w-0 space-y-1">
+            {title}
+            <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" data-testid="hero-intro">
+              {firstSentence(introText)}
             </p>
-          ) : (
-            <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
-          ))}
-        {(latestOdds || chanceLinks.length > 0) && (
-          // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps.
-          <div className="no-scrollbar -mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:*:shrink sm:overflow-visible sm:px-0">
-        {latestOdds && (
-          <IntentLink
-            href={latestReportPath(config)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-pitch-600/40 bg-pitch-50 px-3 py-1.5 text-sm font-semibold text-pitch-800 hover:bg-pitch-100 dark:bg-pitch-900/30 dark:text-pitch-100 dark:hover:bg-pitch-900/50"
-            data-testid="league-latest-odds"
-          >
-            <Icon name="trending-up" size={16} className="shrink-0" />
-            {oddsT("leagueLink", { round: oddsT("round", { n: latestOdds }) })}
-          </IntentLink>
-        )}
-        {chanceLinks.length > 0 && (
-          // Every club's title, promotion, play-off and relegation chances: each race in the Chances view (a plain
-          // anchor, so the simulator hears the hash change and opens the view).
-          <ul className="flex gap-2 whitespace-nowrap sm:flex-wrap" data-testid="league-chances">
-            {chanceLinks.map((c) => (
-              <li key={c.outcome}>
-                <a
-                  href={`#${chanceAnchor(c.outcome)}`}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
-                >
-                  <Icon name="chart-column" size={16} className="shrink-0 text-zinc-500" />
-                  {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+            {sourceLine}
           </div>
-        )}
-      </header>
+          {pills && <div className="min-w-0 lg:max-w-[46%] lg:shrink-0 lg:pt-1.5">{pills}</div>}
+        </header>
+      ) : (
+        <header className="space-y-1.5 sm:space-y-2">
+          {title}
+          {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
+              lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);
+              leagues with no generated intro keep their generic text. Phones: two lines and one Read more (the whole text is
+              still in the page); in full from tablets up. */}
+          <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId={introTestId}>
+            {introText}
+          </ClampedIntro>
+          {sourceLine}
+          {pills}
+        </header>
+      )}
 
       {/* The simulator's messages: a cup's or a league's (src/i18n/clientMessages.ts). */}
       <ClientMessages scope={loaded.kind === "cup" ? CUP_SCOPE : LEAGUE_SCOPE}>
@@ -427,6 +512,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(loaded.data.firstPhaseIds ? { firstPhaseIds: loaded.data.firstPhaseIds } : {})}
             {...(loaded.data.fallbackOrder ? { fallbackOrder: loaded.data.fallbackOrder } : {})}
             {...(pastWinners ? { pastWinners } : {})}
+            {...(winners ? { winners } : {})}
+            {...(info ? { info } : {})}
             {...(indexedMatches.length ? { indexedMatches } : {})}
             {...(projected ? { projected } : {})}
             {...(chanceRaces ? { chances: chanceRaces.node } : {})}
@@ -443,24 +530,16 @@ export default async function LeaguePage({ params }: { params: Params }) {
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />
 
-      <CompetitionNow competition={config} {...(nowLeague ? { league: nowLeague } : {})} {...(nowCup ? { cup: nowCup } : {})} teams={nowTeams} lang={lang} />
-
-      {loaded.kind === "league" && <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} />}
-
-      <div className="grid gap-8 pt-8 lg:grid-cols-2">
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold tracking-tight">{seo("howTitle", values)}</h2>
-          <ol className="space-y-2">
-            {(["step1", "step2", "step3"] as const).map((step, i) => (
-              <li key={step} className="flex gap-3 text-sm text-zinc-600 dark:text-zinc-400">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-xs font-bold text-white">{i + 1}</span>
-                <span className="pt-0.5">{seo(stepKey(step), values)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <Faq title={seo("faqTitle")} items={faq} />
-      </div>
+      {!tabbed && (
+        <>
+          {nowSection}
+          {facts}
+          <div className="grid gap-8 pt-8 lg:grid-cols-2">
+            {steps}
+            {faqSection}
+          </div>
+        </>
+      )}
     </div>
   );
 }

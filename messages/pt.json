@@ -148,6 +148,14 @@
     "viewRounds": "Rodada a rodada",
     "viewRoundsShort": "Rodadas",
     "viewMatches": "Jogos",
+    "viewInfo": "Info e FAQ",
+    "viewInfoShort": "Info",
+    "tableShort": "Tabela",
+    "chancesChart": "Chances num relance",
+    "chancesChartNote": "Os {count} maiores, das mesmas temporadas simuladas da tabela abaixo.",
+    "chartMetric": "Mostrar",
+    "sortBy": "Ordenar",
+    "sortTable": "Ordem da tabela",
     "simulateRestShort": "Simular resto",
     "introReadMore": "Ler mais",
     "introReadLess": "Ler menos",
@@ -1393,7 +1401,12 @@
     "historyTitle": "Rodada a rodada",
     "historyNote": "A posição de cada clube na classificação final projetada após cada rodada. Toque numa rodada para ver a tabela dela.",
     "modelChange": "O modelo mudou antes desta rodada (agora leva em conta que a força de cada clube é uma estimativa): as posições mudaram com ele e com os resultados, por isso nenhuma mudança é mostrada.",
-    "modelChangeNote": "Uma linha antes de uma rodada marca uma atualização do modelo."
+    "modelChangeNote": "Uma linha antes de uma rodada marca uma atualização do modelo.",
+    "chartTitle": "Pontos projetados",
+    "chartNote": "Média de pontos finais; a cor segue as vagas.",
+    "climber": "Quem mais subiu",
+    "faller": "Quem mais caiu",
+    "sinceBefore": "desde a rodada anterior"
   },
   "Quiz": {
     "metaTitle": "Quiz diário de futebol: campeões e chances",
@@ -1467,7 +1480,7 @@
       "relegation": "Chance de rebaixamento"
     },
     "chip": "Chances de {topic}",
-    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números.", "top": "Os três clubes mais prováveis em cada disputa. As chances de todos os clubes estão na tabela acima, cada uma com link para a sua página."},
+    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números.", "top": "Os três clubes mais prováveis em cada disputa. As chances de todos os clubes estão na tabela completa, cada uma com link para a sua página."},
     "columns": {
       "club": "Clube",
       "position": "Pos.",
@@ -1543,6 +1556,8 @@
   "PastWinners": {
     "title": "Campeões anteriores",
     "tab": "Campeões anteriores",
+    "tabShort": "Campeões",
+    "seeAll": "Ver todos os campeões",
     "breadcrumb": "Campeões anteriores",
     "heading": "Campeões anteriores {article, select, masc {do} other {da}} {league}",
     "metaTitle": "Campeões {article, select, masc {do} other {da}} {league} desde {year}",

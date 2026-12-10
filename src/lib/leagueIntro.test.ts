@@ -5,7 +5,7 @@ import { getLeagueBySlug, type LeagueConfig, type SiteLocale } from "../config/l
 import { reallocateZones } from "../engine/berths.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { berthSetup, type BerthHolder } from "./berthHolders.ts";
-import { hasIntro, leagueIntro } from "./leagueIntro.ts";
+import { firstSentence, hasIntro, leagueIntro } from "./leagueIntro.ts";
 import { LEAGUE_EDITORIAL } from "../data/leagueIntros.ts";
 
 /*
@@ -173,5 +173,16 @@ describe("league intro (#225)", () => {
     assert.match(leagueIntro({ league: league("la-liga"), lang: "es", season: "2026", teams, fixtures, editorial: "  Una frase propia.  " })!, / Una frase propia\.$/);
     // The content file is empty until someone writes into it.
     assert.deepEqual(LEAGUE_EDITORIAL, {});
+  });
+});
+
+describe("firstSentence (the league page's hero, issue #257)", () => {
+  it("the text up to its first sentence's end", () => {
+    assert.equal(firstSentence("Arsenal lead the Premier League 2026/27. The top four go to the Champions League."), "Arsenal lead the Premier League 2026/27.");
+    assert.equal(firstSentence("¿Quién gana? ¡Simula la temporada!"), "¿Quién gana?");
+    assert.equal(firstSentence("Uma frase só."), "Uma frase só.");
+  });
+  it("not at an abbreviation", () => {
+    assert.equal(firstSentence("St. Pauli and F.C. Porto lead. Then the rest."), "St. Pauli and F.C. Porto lead.");
   });
 });

@@ -291,6 +291,18 @@ export interface WinnersFilter {
 }
 
 /** Every club a row names: its placings, the clubs level with them and a revoked champion. */
+/**
+ * The rows of the latest `seasons` seasons, newest first (rows come newest first): a season of two tournaments keeps
+ * both. The league page's Past Winners tab shows these (issue #257); its own page, every season.
+ */
+export function recentSeasons(rows: readonly WinnerRow[], seasons: number): WinnerRow[] {
+  const kept = new Set<string>();
+  return rows.filter((r) => {
+    if (kept.size < seasons) kept.add(r.season);
+    return kept.has(r.season);
+  });
+}
+
 export const rowClubs = (r: WinnerRow): WinnerClub[] => [r.stripped, r.champion, r.runnerUp, r.third].flatMap((c) => (c ? [c, ...(c.tiedWith ?? [])] : []));
 
 /** The rows an era or decade chip and a club search leave (a search leaves out the seasons without placings). */

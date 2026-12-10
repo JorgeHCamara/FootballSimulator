@@ -46,8 +46,8 @@ export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfie
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = ["NextUp", "Countries", "Continents"] as const satisfies MessageScope;
 
-/** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path). */
-export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion"] as const satisfies MessageScope;
+/** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path, and its recent past winners). */
+export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion", "PastWinners"] as const satisfies MessageScope;
 
 /** A cup's simulator (its rounds, bracket and chances, and its past winners). */
 export const CUP_SCOPE = ["Simulator", "Cup", "PastWinners"] as const satisfies MessageScope;

@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { decadeOf, decades, eras, filterRows, inEra, mostTitles, type Era, type WinnerClub, type WinnerRow } from "../lib/winners.ts";
+import { decadeOf, decades, eras, filterRows, inEra, mostTitles, type Era, type TitleCount, type WinnerClub, type WinnerRow } from "../lib/winners.ts";
+import { Link } from "../i18n/navigation.ts";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 
@@ -10,7 +11,11 @@ type BadgeClub = Pick<WinnerClub, "id" | "crest" | "tla"> & { name: string };
 
 /** A club's badge: its crest; the site's disc for a My World club without one; a shield for a historic club that has none. */
 function Badge({ club, size = 20 }: { club: BadgeClub; size?: number }) {
-  if (club.crest) return <img src={club.crest} alt="" width={size} height={size} loading="lazy" className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+  if (club.crest) {
+    // A size class (src/app/globals.css: .crest-N) rather than an inline style: a season list draws dozens.
+    const sizing = size === 20 ? { className: `crest-${size}` } : { className: "shrink-0 object-contain", style: { width: size, height: size } };
+    return <img src={club.crest} alt="" width={size} height={size} loading="lazy" {...sizing} />;
+  }
   if (club.tla && club.id !== null) return <TeamBadge team={{ id: club.id, name: club.name, shortName: club.name, tla: club.tla }} size={size} textless />;
   return (
     <span className="inline-flex shrink-0 text-zinc-400" data-testid="shield-badge">
@@ -26,20 +31,20 @@ const RANK = ["bg-amber-400 text-amber-950", "bg-zinc-300 text-zinc-800", "bg-am
 const RANK_OTHER = "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300";
 
 /** A club in a placing: the badge and the name used that season (with "now …" when the club is called something else today), and the points. */
-function ClubLine({ club, champion, revoked = false }: { club: WinnerClub; champion: boolean; revoked?: boolean }) {
+function ClubLine({ club, revoked = false }: { club: WinnerClub; revoked?: boolean }) {
   const t = useTranslations("PastWinners");
   const renamed = club.name !== club.currentName;
   const now = renamed ? t("now", { club: club.currentName }) : undefined;
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
+    <span className="pw-club">
       <Badge club={{ id: club.id, crest: club.crest, tla: club.tla, name: club.currentName }} />
       <span
-        className={`min-w-0 truncate text-sm ${revoked ? "text-zinc-500 line-through" : champion ? "font-semibold text-pitch-900 dark:text-pitch-100" : ""}`}
+        className={revoked ? "pw-name text-zinc-500 line-through" : "pw-name"}
         {...(now ? { title: now, "aria-label": `${club.name} (${now})` } : {})}
       >
         {club.name}
       </span>
-      {club.points !== null && <span className="ml-auto shrink-0 text-xs tabular-nums text-zinc-500">{t("points", { points: club.points })}</span>}
+      {club.points !== null && <span className="pw-pts">{t("points", { points: club.points })}</span>}
     </span>
   );
 }
@@ -47,15 +52,15 @@ function ClubLine({ club, champion, revoked = false }: { club: WinnerClub; champ
 /** One placing: its club, and the clubs level with it below; a revoked title shows the club struck through. */
 function Placing({ club, place, stripped = null }: { club: WinnerClub | null; place: Place; stripped?: WinnerClub | null }) {
   const t = useTranslations("PastWinners");
-  const champion = place === "champion";
-  const box = `flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 sm:min-h-9 ${champion ? "bg-pitch-50 dark:bg-pitch-900/30" : ""}`;
-  const label = <span className="w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:hidden">{t(place)}</span>;
+  // A champion looks like the runner-up and third place (issue #257): no colour of its own.
+  const box = "pw-place";
+  const label = <span className="pw-label">{t(place)}</span>;
   if (!club && stripped) {
     return (
       <div className={box} data-place={place} data-revoked="true">
         {label}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
-          <ClubLine club={stripped} champion revoked />
+          <ClubLine club={stripped} revoked />
           <span className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">{t("revoked")}</span>
         </span>
       </div>
@@ -74,11 +79,11 @@ function Placing({ club, place, stripped = null }: { club: WinnerClub | null; pl
     <div className={box} data-place={place} {...(tied.length > 0 ? { "data-tied": String(tied.length + 1) } : {})}>
       {label}
       {tied.length === 0 ? (
-        <ClubLine club={club} champion={champion} />
+        <ClubLine club={club} />
       ) : (
         <span className="flex min-w-0 flex-1 flex-col gap-1 py-1" title={t("tied")}>
           {[club, ...tied].map((c) => (
-            <ClubLine key={c.key} club={c} champion={champion} />
+            <ClubLine key={c.key} club={c} />
           ))}
           <span className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">{t("tied")}</span>
         </span>
@@ -92,7 +97,7 @@ function Row({ row }: { row: WinnerRow }) {
   const t = useTranslations("PastWinners");
   const notes = row.notes.join(" ");
   const season = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold tabular-nums">
+    <div className="pw-season">
       <span>{row.season}</span>
       {row.tournament && <span className="font-medium text-zinc-500">{t.has(`tournaments.${row.tournament}`) ? t(`tournaments.${row.tournament}`) : row.tournament}</span>}
       {row.world && (
@@ -107,10 +112,9 @@ function Row({ row }: { row: WinnerRow }) {
       )}
     </div>
   );
-  const card = "rounded-xl border border-zinc-200 bg-white px-3 py-2 sm:rounded-none sm:border-0 sm:bg-transparent dark:border-zinc-800 dark:bg-zinc-900 sm:dark:bg-transparent";
   if (row.status !== "completed") {
     return (
-      <li className={`${card} grid gap-1 text-sm text-zinc-500 sm:grid-cols-[6.5rem_1fr] sm:items-center sm:gap-3`} data-testid="past-winners-row" data-status={row.status}>
+      <li className="pw-row pw-row-note" data-testid="past-winners-row" data-status={row.status}>
         {season}
         <p className="min-h-11 content-center sm:min-h-9">
           {t(row.status === "not_held" ? "notHeld" : "abandoned")}
@@ -121,7 +125,7 @@ function Row({ row }: { row: WinnerRow }) {
   }
   return (
     <li
-      className={`${card} grid gap-1 sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:items-center sm:gap-3`}
+      className="pw-row"
       data-testid="past-winners-row"
       data-status="completed"
       {...(row.world ? { "data-world": "true" } : {})}
@@ -140,12 +144,27 @@ function Row({ row }: { row: WinnerRow }) {
  * won it most, era or decade chips and a club search. Real seasons from the
  * league's history file; in My World, the world's own seasons on top.
  */
-export function PastWinners({ rows, comingSoon = false, testId = "past-winners" }: { rows: WinnerRow[]; /** No real history for this league yet: say so (My World shows its own seasons). */ comingSoon?: boolean; testId?: string }) {
+export function PastWinners({
+  rows,
+  comingSoon = false,
+  testId = "past-winners",
+  titles,
+  more,
+}: {
+  rows: WinnerRow[];
+  /** No real history for this league yet: say so (My World shows its own seasons). */
+  comingSoon?: boolean;
+  testId?: string;
+  /** The clubs with most titles over the whole history, when `rows` are only the latest seasons (the league page's tab, issue #257). */
+  titles?: TitleCount[];
+  /** A link to the whole history (its own page) under the rows. */
+  more?: { href: string; label: string };
+}) {
   const t = useTranslations("PastWinners");
   const [era, setEra] = useState<Era | null>(null);
   const [decade, setDecade] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const summary = useMemo(() => mostTitles(rows, 5), [rows]);
+  const summary = useMemo(() => titles ?? mostTitles(rows, 5), [titles, rows]);
   const eraList = useMemo(() => eras(rows), [rows]);
   // Chips: the competition's eras when it had more than one name, else the decades.
   const byEra = eraList.length > 1;
@@ -270,6 +289,15 @@ export function PastWinners({ rows, comingSoon = false, testId = "past-winners" 
             </section>
           ))}
         </div>
+      )}
+
+      {more && (
+        <p className="text-sm">
+          <Link href={more.href} className="inline-flex items-center gap-1 font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="past-winners-all">
+            {more.label}
+            <Icon name="arrow-right" size={14} />
+          </Link>
+        </p>
       )}
     </div>
   );

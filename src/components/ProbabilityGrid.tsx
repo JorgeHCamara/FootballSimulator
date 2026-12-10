@@ -11,9 +11,14 @@ import { ITERATIONS, useMonteCarlo } from "./useMonteCarlo.ts";
 import { ZONE_STYLES } from "./zones.ts";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 export { ITERATIONS };
+
+/** A measure the chart shows and the table can be sorted by (issue #257). */
+type Metric = "first" | "relegation" | "points";
+/** How many clubs the chart shows. */
+const CHART_TOP = 8;
 
 /**
  * What the table links to besides the clubs (src/components/ChanceRaces.tsx, from the shared outlook): which title the
@@ -77,6 +82,9 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const continental = Boolean(league.continental && top8);
   const positions = Array.from({ length: rows.length }, (_, i) => i + 1);
   const pct = (p: number) => (p === 0 ? "–" : p < 0.001 ? "<0.1%" : format.number(p, { style: "percent", maximumFractionDigits: p < 0.1 ? 1 : 0 }));
+  // The chart's measure and the table's order (issue #257): picked by the visitor, from the numbers below.
+  const [metric, setMetric] = useState<Metric>("first");
+  const [sort, setSort] = useState<Metric | "table">("table");
 
   const linked = (content: ReactNode, href: string | undefined, label: string) =>
     href ? (
@@ -88,7 +96,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
     );
   if (!result) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="chances-table flex h-64 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
         <span className="animate-pulse">{t("calculating")}</span>
       </div>
     );
@@ -112,20 +120,85 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const crowded = numberColumns >= 6;
   // Six or more: the strip only in a card of 46rem (not beside the fixtures rail, 702px at most), the club names down to
   // 5rem; with room to spare for fonts drawn up to 8% wider than expected (issue #195's review measured that much).
+  // The measures a chart and a sort can use: the first number column (the title, 1st place or, in a continental
+  // competition, winning it), relegation where there is one, and the average points.
+  const firstOf = (id: TeamId) => (continental ? (result.playoffWins?.[id] ?? 0) / result.iterations : probabilityInRange(result, id, 1, 1));
+  const measures: { key: Metric; label: string; value: (id: TeamId) => number; text: (v: number) => string }[] = [
+    ...(continental || showFirst ? [{ key: "first" as const, label: continental ? t("winChance") : firstHeader, value: firstOf, text: pct }] : []),
+    ...(relegation ? [{ key: "relegation" as const, label: t("relegationChance"), value: (id: TeamId) => probabilityInRange(result, id, relegation.from, relegation.to), text: pct }] : []),
+    { key: "points" as const, label: t("averagePoints"), value: (id: TeamId) => result.averagePoints[id] ?? 0, text: (v: number) => v.toFixed(1) },
+  ];
+  const measure = measures.find((m) => m.key === metric) ?? measures[0]!;
+  const sortBy = sort === "table" ? undefined : measures.find((m) => m.key === sort);
+  const sorted = sortBy ? [...rows].sort((a, b) => sortBy.value(b.teamId) - sortBy.value(a.teamId)) : rows;
+  const top = [...rows].sort((a, b) => measure.value(b.teamId) - measure.value(a.teamId)).slice(0, CHART_TOP);
+  const topMax = Math.max(...top.map((r) => measure.value(r.teamId)), measure.key === "points" ? 1 : 0.0001);
+  const barColor = measure.key === "relegation" ? "bg-red-500" : measure.key === "first" ? "bg-amber-400" : "bg-pitch-600";
+
   const stripClass = crowded ? "hidden @min-[46rem]:table-cell" : wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
   const teamClass = crowded ? "@max-[46rem]:w-full @max-[46rem]:max-w-0 @max-[46rem]:min-w-20" : wide ? "@max-[43rem]:w-full @max-[43rem]:max-w-0 @max-[43rem]:min-w-24" : "";
 
   return (
-    <section className="@container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined} data-crowded={crowded || undefined}>
-      <p className="border-b border-zinc-100 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-800">
-        {t("basedOn", { count: format.number(result.iterations) })}
-        {/* Domestic leagues rate clubs from this season's form and last season's results. */}
-        {!league.continental && (
-          <span className="block pt-0.5" data-testid="chances-note">
-            {t("chancesEarlyNote")}
-          </span>
+    <>
+    {/* The highest eight by a measure the visitor picks (issue #257): bars drawn with CSS, no chart library. */}
+    <section className="chances-chart rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances-chart">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-base font-bold">{t("chancesChart")}</h3>
+          <p className="text-xs text-zinc-500">{t("chancesChartNote", { count: CHART_TOP })}</p>
+        </div>
+        {measures.length > 1 && (
+          <div className="seg seg-sm" role="group" aria-label={t("chartMetric")}>
+            {measures.map((m) => (
+              <button key={m.key} type="button" aria-pressed={measure.key === m.key} onClick={() => setMetric(m.key)} data-testid="chances-metric">
+                {m.label}
+              </button>
+            ))}
+          </div>
         )}
-      </p>
+      </div>
+      <ol className="mt-3 space-y-1.5 text-sm">
+        {top.map((row) => {
+          const v = measure.value(row.teamId);
+          const team = teams.get(row.teamId)!;
+          return (
+            <li key={row.teamId} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem] items-center gap-2" data-testid="chances-bar">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <TeamBadge team={team} size={16} />
+                <span className="truncate text-xs font-medium">{team.shortName}</span>
+              </span>
+              <span className="h-3.5 rounded-sm bg-zinc-100 dark:bg-zinc-800">
+                <span className={`block h-full rounded-sm ${barColor}`} style={{ width: `${Math.max(v > 0 ? 1 : 0, (v / topMax) * 100).toFixed(1)}%` }} />
+              </span>
+              <span className="text-right text-xs font-semibold tabular-nums">{measure.text(v)}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+    <section className="chances-table @container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined} data-crowded={crowded || undefined}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+        <p className="min-w-0 text-xs text-zinc-500">
+          {t("basedOn", { count: format.number(result.iterations) })}
+          {/* Domestic leagues rate clubs from this season's form and last season's results. */}
+          {!league.continental && (
+            <span className="block pt-0.5" data-testid="chances-note">
+              {t("chancesEarlyNote")}
+            </span>
+          )}
+        </p>
+        <label className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-500">
+          {t("sortBy")}
+          <select value={sort} onChange={(e) => setSort(e.target.value as Metric | "table")} className="h-8 rounded-lg border border-zinc-300 bg-white px-2 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" data-testid="chances-sort">
+            <option value="table">{t("sortTable")}</option>
+            {measures.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {/* No scroll box of its own (issue #175): the table fits its width, every row at full height (src/app/globals.css: .grid-wrap). */}
       <div className="grid-wrap">
         <table className="w-full text-sm">
@@ -169,7 +242,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {sorted.map((row) => {
               const team = teams.get(row.teamId)!;
               const counts = result.positionCounts[row.teamId] ?? [];
               return (
@@ -291,12 +364,13 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
       </div>
       {/* The one in-page link to the races below (#225): each club's own chance pages are noindex, so they aren't linked here. */}
       {links?.races && (
-        <p className="mt-2 text-sm">
+        <p className="px-3 pb-3 pt-1 text-sm">
           <a href={links.races} className="font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="grid-races-link">
             {t("gridRacesLink")}
           </a>
         </p>
       )}
     </section>
+    </>
   );
 }

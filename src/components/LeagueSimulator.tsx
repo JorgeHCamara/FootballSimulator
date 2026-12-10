@@ -117,6 +117,13 @@ interface Props {
   gridLinks?: GridLinks;
   /** A new season's games not published yet (LeagueData.unscheduled, packed): in the chances only, never shown. */
   unscheduled?: FixtureInput;
+  /**
+   * The league's recent past winners, rendered by the server (issue #257): the Past Winners view, in place of the link
+   * to its own page (which keeps the whole history, and the canonical address for it).
+   */
+  winners?: { node: ReactNode; label: string; short?: string };
+  /** The page's full intro, "right now", facts, steps and FAQ, rendered by the server: the Info & FAQ view (issue #257). */
+  info?: ReactNode;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -160,6 +167,8 @@ export function LeagueSimulator({
   chances,
   gridLinks,
   unscheduled: givenUnscheduled,
+  winners,
+  info,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const teams = useMemo(() => unpackTeams(givenTeams), [givenTeams]);
@@ -181,7 +190,7 @@ export function LeagueSimulator({
   const tabsRef = useRef<HTMLDivElement>(null);
   /** A view picked by the visitor (not the address on load): the page then moves so it starts under the bar. */
   const picked = useRef(false);
-  const viewOptions = (wide: boolean) => ({ projected: Boolean(projected), rounds: Boolean(projected?.rounds), wide });
+  const viewOptions = (wide: boolean) => ({ projected: Boolean(projected), rounds: Boolean(projected?.rounds), wide, winners: Boolean(winners), info: Boolean(info) });
 
   const pick = (next: LeagueView) => {
     picked.current = true;
@@ -829,12 +838,17 @@ export function LeagueSimulator({
   );
 
   // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.
+  // A short label (phones and desktops up to 1535px) where the full one would crowd the bar (#193, #257).
+  const shortOf = (label: string, short?: string) => (short && short !== label ? { short } : {});
   const views: { view: LeagueView; label: string; icon: IconName; short?: string }[] = [
-    { view: "table", label: t("table"), icon: "table-2" },
+    { view: "table", label: t("table"), icon: "table-2", ...shortOf(t("table"), t("tableShort")) },
     ...(readOnly ? [] : [{ view: "matches" as const, label: t("viewMatches"), icon: "pencil-line" as const }]),
     ...(projected ? [{ view: "projected" as const, label: t("viewProjected"), icon: "flag" as const }] : []),
     ...(projected?.rounds ? [{ view: "rounds" as const, label: t("viewRounds"), icon: "history" as const, short: t("viewRoundsShort") }] : []),
     { view: "chances", label: t("chances"), icon: "chart-column" },
+    // In the page (issue #257): the recent seasons, and the page's text and FAQ.
+    ...(winners ? [{ view: "winners" as const, label: winners.label, icon: "trophy" as const, ...shortOf(winners.label, winners.short) }] : []),
+    ...(info ? [{ view: "info" as const, label: t("viewInfo"), icon: "info" as const, ...shortOf(t("viewInfo"), t("viewInfoShort")) }] : []),
   ];
   /** Left and right move between the views (and pick them), Home and End jump to the ends. */
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -921,10 +935,11 @@ export function LeagueSimulator({
               role="tab"
               id={`tab-${v.view}`}
               aria-selected={view === v.view}
-              aria-controls={`view-${v.view === "rounds" ? "projected" : v.view === "matches" ? "fixtures" : v.view}`}
+              aria-controls={v.view === "rounds" ? "view-projected" : v.view === "matches" ? "fixtures" : `view-${v.view}`}
               tabIndex={view === v.view ? 0 : -1}
               {...(v.short ? { "aria-label": v.label } : {})}
               className={`sim-tab ${v.view === "matches" ? "lg:hidden" : ""}`}
+              {...(v.view === "winners" ? { "data-testid": "past-winners-tab" } : {})}
               onClick={() => pick(v.view)}
             >
               <Icon name={v.icon} size={16} className="shrink-0" />
@@ -939,7 +954,7 @@ export function LeagueSimulator({
               )}
             </button>
           ))}
-          {pastWinners && (
+          {pastWinners && !winners && (
             // Its own page (every season's champion, runner-up and third place); the simulator and its predictions stay as they are.
             <Link href={pastWinners.href} role="tab" aria-selected={false} className="sim-tab" data-testid="past-winners-tab">
               <Icon name="trophy" size={16} className="shrink-0" />
@@ -978,7 +993,9 @@ export function LeagueSimulator({
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+      {/* Without JavaScript, every view one under the other (the tabs can't switch). */}
+      <noscript dangerouslySetInnerHTML={{ __html: "<style>.sim [data-pane]{display:block!important}.sim .sim-tabs{display:none!important}</style>" }} />
+      <div className="sim-grid grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div ref={panesRef} className={`min-w-0 ${readOnly ? "lg:col-span-2" : ""}`}>
           <div data-pane="table chances">{groupSwitch}</div>
           <div id="view-table" role="tabpanel" aria-labelledby="tab-table" data-pane="table">
@@ -1041,11 +1058,22 @@ export function LeagueSimulator({
               {projected.node}
             </div>
           )}
-          <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
+          {/* The races beside the chart, the table under both (issue #257, src/app/globals.css: .chances-layout). */}
+          <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances" className={chances ? "chances-layout" : "space-y-4"}>
             {/* Worked out in the browser, only while it's open. */}
             {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
             {chances}
           </div>
+          {winners && (
+            <div id="view-winners" role="tabpanel" aria-labelledby="tab-winners" data-pane="winners">
+              {winners.node}
+            </div>
+          )}
+          {info && (
+            <div id="view-info" role="tabpanel" aria-labelledby="tab-info" data-pane="info">
+              {info}
+            </div>
+          )}
         </div>
 
         {!readOnly && (
