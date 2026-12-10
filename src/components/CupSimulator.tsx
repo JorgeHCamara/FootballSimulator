@@ -375,9 +375,10 @@ export function CupSimulator({ cup, data: given, heading, info }: Props) {
               {t("simulateAll")}
             </button>
             {anySimulated && (
-              <button type="button" className="sim-btn grow lg:grow-0" onClick={() => redraw(seasonKey)} data-testid="new-draw">
+              // Desktop: its icon (named by aria-label and title), so the bar keeps one row in every language once it shows.
+              <button type="button" className="sim-btn grow lg:w-9 lg:grow-0 lg:px-0" onClick={() => redraw(seasonKey)} aria-label={t("newDraw")} title={t("newDraw")} data-testid="new-draw">
                 <Icon name="git-compare-arrows" size={16} className="shrink-0" />
-                {t("newDraw")}
+                <span className="lg:hidden">{t("newDraw")}</span>
               </button>
             )}
             {/* Undo, Reset and Share: their icons (named by aria-label and title), so the bar keeps one row in every language. */}

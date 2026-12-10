@@ -74,25 +74,48 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
     });
 
     await step("the command bar: the tabs (Past Winners unless the cup has no page), the actions, the pill", async () => {
-      const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      let p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       for (const lang of LANGS) {
         await p.goto(`${BASE_URL}/${lang}/fa-cup`);
         const tabs = p.locator('[role="tablist"]').first().locator('[role="tab"]');
         assert.deepEqual((await tabs.allInnerTexts()).map((x) => x.trim()), TABS[lang], lang);
-        // The tabs and the actions on one row in every language, at 1024 and 1440.
-        for (const width of [1024, 1440]) {
-          await p.setViewportSize({ width, height: 900 });
-          const [tabsBox, actionsBox] = [await p.locator('[role="tablist"]').first().boundingBox(), await p.getByTestId("actions").boundingBox()];
-          assert.ok(Math.abs(tabsBox.y - actionsBox.y) < 6 && actionsBox.x > tabsBox.x + tabsBox.width, `${lang} at ${width}: the tabs and the actions on one row`);
+      }
+      // The tabs and the actions on one row in every language, at 1024, 1280 and 1440, before and after a simulated draw
+      // (New draw shows): with room to spare, as a font a little wider than this browser's must still fit (the review's
+      // runner measures these bars up to about 40px wider), so at least 60px are left over here, as on the league page.
+      const spare = () =>
+        p.evaluate(() => {
+          const tabs = document.querySelector('.cup-bar [role="tablist"]');
+          const actions = document.querySelector('[data-testid="actions"]');
+          const row = actions.parentElement;
+          const [t, a] = [tabs.getBoundingClientRect(), actions.getBoundingClientRect()];
+          const width = (el) => [...el.children].filter((c) => c.offsetParent !== null).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+          const gaps = (el) => Math.max(0, [...el.children].filter((c) => c.offsetParent !== null).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
+          const pad = (el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
+          const used = width(tabs) + pad(tabs) + width(actions) + gaps(actions) + parseFloat(getComputedStyle(row).columnGap || "0");
+          return { sameRow: Math.abs(t.top - a.top) < 6, spare: Math.round(row.clientWidth - used) };
+        });
+      for (const lang of LANGS) {
+        for (const drawn of [false, true]) {
+          // A fresh page each time: a draw is saved for the cup, whatever the language, and would carry over.
+          await p.close();
+          p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+          await p.goto(`${BASE_URL}/${lang}/fa-cup`);
+          if (drawn) {
+            await p.getByTestId("actions").locator("button").first().click();
+            await p.getByTestId("new-draw").waitFor();
+          }
+          for (const width of [1024, 1280, 1440]) {
+            await p.setViewportSize({ width, height: 900 });
+            const row = await spare();
+            const where = `${lang} at ${width}${drawn ? " with New draw" : ""}`;
+            assert.ok(row.sameRow, `${where}: the tabs and the actions on one row`);
+            assert.ok(row.spare >= 60, `${where}: ${row.spare}px to spare`);
+          }
         }
       }
-      // Still one row with New draw in it (after a simulated draw), in Spanish, the longest, at 1024.
-      await p.setViewportSize({ width: 1024, height: 900 });
-      await p.goto(`${BASE_URL}/es/fa-cup`);
-      await p.getByTestId("actions").locator("button").first().click();
-      await p.getByTestId("new-draw").waitFor();
-      const [t, a] = [await p.locator('[role="tablist"]').first().boundingBox(), await p.getByTestId("actions").boundingBox()];
-      assert.ok(Math.abs(t.y - a.y) < 6, "es at 1024 with New draw: one row");
+      // Named in full, the icons on a desktop (the last page is Spanish, drawn): New draw, and Past Winners' short label.
+      assert.equal(await p.getByTestId("new-draw").getAttribute("aria-label"), "Nuevo sorteo");
       assert.equal(await p.getByTestId("past-winners-tab").getAttribute("aria-label"), "Campeones anteriores");
       await p.setViewportSize({ width: 1440, height: 900 });
       await p.goto(`${BASE_URL}/en/fa-cup`);
