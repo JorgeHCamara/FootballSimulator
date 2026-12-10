@@ -41,10 +41,12 @@ import { cupNow, leagueNow } from "../../../lib/competitionNow.ts";
 import { hubMeta, hubWording, META_KEYS, seoValues, type Wording } from "../../../lib/hubMeta.ts";
 import { CompetitionNow, competitionNowFaq } from "../../../components/CompetitionNow.tsx";
 import { reportReads } from "../../../lib/reportReads.ts";
+import { clientCup, clientCupData, clientLeague } from "../../../lib/clientConfig.ts";
+import { packTeams } from "../../../lib/teamPack.ts";
 
 /**
  * Rebuilt when the league's results change, else every six hours at most:
- * the league's data is only replaced when new results are in (/api/revalidate/leagues revalidates its tags; see leagueDataKeepSeconds), and a league whose data is kept an hour (no route, football-data.org, the cups) still refreshes hourly through its fetches.
+ * the league's data is only replaced when new results are in (/api/revalidate/leagues revalidates its tags; see leagueDataKeepSeconds), and a league whose data is kept an hour (no route, football-data.org) still refreshes hourly through its fetches; a cup's draw is kept a day with the job on, which expires its tag when the draw or a result changes (refreshCups).
  * Its own literal is the longest it may go (Next only takes a literal here): what it
  * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
  * league's data and the outlook marker are kept that long, and a page follows the
@@ -391,12 +393,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
       {/* The simulator's messages: a cup's or a league's (src/i18n/clientMessages.ts). */}
       <ClientMessages scope={loaded.kind === "cup" ? CUP_SCOPE : LEAGUE_SCOPE}>
         {loaded.kind === "cup" ? (
-          <CupSimulator cup={loaded.config} data={loaded.data} />
+          <CupSimulator cup={clientCup(loaded.config)} data={clientCupData(loaded.config, loaded.data)} />
         ) : loaded.data.tournaments && loaded.config.annual ? (
           // Several tournaments a season (Argentina): a switch between them and the annual table.
           <TournamentSwitch
             league={{ ...loaded.config, annual: loaded.config.annual }}
-            teams={leagueTeams}
+            teams={packTeams(leagueTeams, loaded.config.slug)}
             tournaments={loaded.data.tournaments}
             current={loaded.data.tournaments.find((x) => x.seasonKey === loaded.data.seasonKey)?.id ?? loaded.data.tournaments[0]!.id}
             {...(loaded.data.groups ? { groups: loaded.data.groups } : {})}
@@ -410,8 +412,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
           />
         ) : (
           <LeagueSimulator
-            league={loaded.config}
-            teams={leagueTeams}
+            league={clientLeague(loaded.config)}
+            teams={packTeams(leagueTeams, loaded.config.slug)}
             fixtures={packFixtures(loaded.data.fixtures)}
             {...(loaded.data.unscheduled?.length ? { unscheduled: packFixtures(loaded.data.unscheduled) } : {})}
             seasonKey={loaded.data.seasonKey}

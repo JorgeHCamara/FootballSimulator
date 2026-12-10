@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import type { CupConfig } from "../config/cups.ts";
+import type { ClientCup } from "../config/cups.ts";
 import type { CompetitionCode } from "../config/leagues.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { bracketSides, levelTieRule, needsShootout, tieAggregate, tieWinner, type CupRound, type CupTie } from "../engine/cup.ts";
@@ -12,7 +12,7 @@ import { MatchRow } from "./FixtureList.tsx";
 import { Icon } from "./Icon.tsx";
 
 export interface CupViewProps {
-  cup: CupConfig;
+  cup: ClientCup;
   rounds: CupRound[];
   teams: Map<TeamId, Team>;
   predictions: ResultMap;
@@ -33,7 +33,7 @@ export interface CupViewProps {
  * Every division code a cup club can have needs its `Cup.division` message,
  * or next-intl shows the raw key.
  */
-export function useDivisionTag(divisions: Record<TeamId, CompetitionCode>, cup: CupConfig) {
+export function useDivisionTag(divisions: Record<TeamId, CompetitionCode>, cup: ClientCup) {
   const t = useTranslations("Cup");
   return (id: TeamId): string | undefined => {
     const code = divisions[id];
@@ -255,7 +255,7 @@ export function CupRounds(props: RoundsProps) {
 }
 
 /** A round whose draw hasn't been made: who it waits for and how many clubs go in the hat. */
-export function PendingRound({ cup, round, rounds, predictions, teams }: { cup: CupConfig; round: CupRound; rounds: CupRound[]; predictions: ResultMap; teams: Map<TeamId, Team> }) {
+export function PendingRound({ cup, round, rounds, predictions, teams }: { cup: ClientCup; round: CupRound; rounds: CupRound[]; predictions: ResultMap; teams: Map<TeamId, Team> }) {
   const t = useTranslations("Cup");
   const previous = rounds[round.index - 1];
   // Fixed bracket (Coppa Italia): the pairings are already known, only the clubs aren't.

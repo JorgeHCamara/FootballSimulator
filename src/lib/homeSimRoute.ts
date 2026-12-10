@@ -7,7 +7,7 @@ import type { LeagueData } from "./leagueData.ts";
  * The answer of /api/home-sim/{code} (src/app/api/home-sim/[code]/route.ts):
  * what the home page's "Simulate rest of season" plays for a hero league.
  *
- * The route is kept 30 minutes (ISR), whatever it answers, so only a real
+ * The route is kept an hour (ISR), whatever it answers, so only a real
  * answer may be given: a pack, or null when there is none to play (the season
  * is over, or the league page has to play it: simPack). A read that failed
  * (ESPN, the data cache, the outlook) is never answered: at run time it's

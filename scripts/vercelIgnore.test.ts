@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 // @ts-expect-error a plain script, run by Vercel before anything is installed
 import { decide } from "./vercel-ignore.mjs";
@@ -47,3 +48,26 @@ describe("the ignored build step", () => {
     assert.equal(decide({ ref: "", previous: undefined, changed: undefined }).build, true);
   });
 });
+
+describe("vercel.json (issue #239)", () => {
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+
+  it("keeps the ignored build step", () => {
+    assert.equal(config.ignoreCommand, "node scripts/vercel-ignore.mjs");
+  });
+
+  it("creates no Git deployment for claude/* branches, at one level or deeper, and for no other branch", () => {
+    // A glob's * doesn't cross a "/", ** does: both patterns, so neither claude/x nor claude/x/y deploys.
+    assert.deepEqual(config.git.deploymentEnabled, { "claude/*": false, "claude/**": false });
+  });
+
+  it("never turns off main or uat (uat's prebuilt deploy and main's production build depend on them), and has no blanket rule", () => {
+    const rules = Object.keys(config.git.deploymentEnabled);
+    for (const branch of ["main", "uat"]) {
+      assert.ok(!rules.includes(branch), branch);
+      for (const rule of rules) assert.ok(!(rule === "*" || rule === "**" || (rule.endsWith("*") && branch.startsWith(rule.slice(0, -1)))), `${rule} would match ${branch}`);
+    }
+    assert.equal(typeof config.git.deploymentEnabled, "object", "not a blanket false");
+  });
+});
+

@@ -30,6 +30,8 @@
 
 export const TRACED_FILES = {
   history: ["./src/data/history/**/*"],
+  // The cup and continental titles of the club pages' honours block (issue #244).
+  honours: ["./src/data/honours/**/*"],
   snapshots: ["./src/data/snapshots/**/*"],
   xg: ["./src/data/xg/**/*"],
   cards: ["./src/assets/fonts/**/*"],
@@ -65,7 +67,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/[league]/odds/[round]/page": ["snapshots", "xg"],
   "/[locale]/[league]/odds/[round]/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/odds/[round]/movers-image/route": ["cards", "snapshots", "xg"],
-  "/[locale]/[league]/team/[teamSlug]/page": ["snapshots", "xg"],
+  // The club page's honours (issue #235) are counted from the history files.
+  "/[locale]/[league]/team/[teamSlug]/page": ["history", "honours", "snapshots", "xg"],
   "/[locale]/[league]/team/[teamSlug]/chances/[outcome]/page": ["snapshots", "xg"],
   "/[locale]/[league]/team/[teamSlug]/opengraph-image/route": ["cards", "snapshots", "xg"],
   "/[locale]/[league]/match/[matchSlug]/page": ["xg"],

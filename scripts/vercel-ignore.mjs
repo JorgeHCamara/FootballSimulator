@@ -15,7 +15,13 @@
 // a first deployment, a redeploy of the same commit, a comparison that can't
 // be made.
 //
-// Previews cost build minutes too. uat (where the owner reviews merged work)
+// Previews cost build minutes too, and even a skipped Git build still creates a
+// deployment (shown as Canceled, "Ignored Build Step"). vercel.json's
+// git.deploymentEnabled therefore stops Vercel from creating any deployment for
+// claude/* (issue #239: "claude/*" for one level, "claude/**" for deeper names,
+// since a glob's * doesn't cross a "/"); uat and main are never listed there.
+// This script stays as the second guard: uat's Git build, main's data-only
+// commits, and the branches deploymentEnabled doesn't name. uat (where the owner reviews merged work)
 // is built on GitHub Actions and uploaded as a prebuilt deployment
 // (.github/workflows/deploy-uat.yml, issue #200), so Vercel's own Git build of
 // it is skipped; every other branch (claude/*, bot/snapshot-fixtures, feature

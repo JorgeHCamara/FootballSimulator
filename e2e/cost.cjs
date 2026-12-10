@@ -5,7 +5,7 @@
 // - A live share card: kept three days by the CDN, a week stale (browsers an hour); every card: e2e/cards.cjs.
 // - /favicon.ico: the brand icon, a static file (no function).
 // - Addresses that aren't a language (/llms.txt, /wp-login.php, /xmlrpc.php): a cacheable 404, not a 500.
-// - The home page: rebuilt on its own 30-minute clock (s-maxage=1800), in each language, and carrying none of its
+// - The home page: rebuilt on its own hourly clock (s-maxage=3600, issue #240), in each language, and carrying none of its
 //   leagues' tags (src/lib/untrackedRead.ts), so a result or a new round's snapshots doesn't rewrite it; checked on
 //   the build's own record of each page's tags (.next/server/app/<locale>.meta). Its simulator data
 //   (/api/home-sim/<code>) keeps the same clock.
@@ -97,13 +97,13 @@ const numbersOf = (view) => ({
   assert.equal((await fetch(`${BASE_URL}/es`)).status, 200);
   assert.equal((await fetch(`${BASE_URL}/`, { redirect: "manual" })).status, 307);
 
-  // The home page: 30 minutes, no league's tags.
+  // The home page: an hour, no league's tags.
   const fs = require("node:fs");
   const path = require("node:path");
   for (const lang of ["en", "pt", "es"]) {
     const res = await fetch(`${BASE_URL}/${lang}`);
     assert.equal(res.status, 200);
-    assert.equal(sMaxAge(res.headers.get("cache-control")), 1800, `/${lang}: ${res.headers.get("cache-control")}`);
+    assert.equal(sMaxAge(res.headers.get("cache-control")), 3600, `/${lang}: ${res.headers.get("cache-control")}`);
     const meta = path.join(__dirname, "..", ".next", "server", "app", `${lang}.meta`);
     if (fs.existsSync(meta)) {
       const tags = (JSON.parse(fs.readFileSync(meta, "utf8")).headers?.["x-next-cache-tags"] ?? "").split(",");
@@ -113,13 +113,13 @@ const numbersOf = (view) => ({
   for (const code of ["PL", "PD", "BSA"]) {
     const res = await fetch(`${BASE_URL}/api/home-sim/${code}`);
     assert.equal(res.status, 200);
-    assert.equal(sMaxAge(res.headers.get("cache-control")), 1800, `/api/home-sim/${code}`);
+    assert.equal(sMaxAge(res.headers.get("cache-control")), 3600, `/api/home-sim/${code}`);
     const pack = await res.json();
     assert.ok(pack === null || (Array.isArray(pack.teams) && Array.isArray(pack.games)), `/api/home-sim/${code}: a pack or none`);
   }
   assert.equal((await fetch(`${BASE_URL}/api/home-sim/XX`)).status, 404, "only the hero's leagues");
 
-  console.log(`cost: impact cacheable by kick-off and the same in EN/PT/ES (${checked} games), live card three days, favicon, junk paths 404, home page on its 30-minute clock`);
+  console.log(`cost: impact cacheable by kick-off and the same in EN/PT/ES (${checked} games), live card three days, favicon, junk paths 404, home page on its hourly clock`);
 })().catch((error) => {
   console.error(error);
   process.exit(1);

@@ -1044,6 +1044,42 @@
     "summaryLikeliest": "A posição final provável é {range} ({pct} das temporadas), com média de {avgPoints} pontos.",
     "chancesTitle": "Chances na temporada",
     "chancesNote": "Em {count} simulações do resto da temporada, a partir dos resultados reais até agora. Atualizado a cada poucas horas.",
+    "honours": {
+      "title": "Conquistas",
+      "label": "Conquistas por competição",
+      "competition": "Competição",
+      "titles": "Títulos",
+      "runnerUp": "Vice",
+      "third": "Terceiro",
+      "lastTitle": "Último título {season}",
+      "nation": {
+        "England": "inglesa",
+        "Germany": "alemã",
+        "Italy": "italiana",
+        "France": "francesa"
+      },
+      "tier": {
+        "1": "primeira divisão",
+        "2": "segunda divisão"
+      },
+      "tierNoun": {
+        "1": "primeira divisão",
+        "2": "segunda divisão"
+      },
+      "includes": "Inclui {names}",
+      "leadCup": "{club}: {competition}, {count, plural, one {1 título, em {season}.} other {{count} títulos, o último em {season}.}}",
+      "group": {"league": "Liga", "cup": "Copa nacional", "continental": "Continental"},
+      "leadTier": {
+        "titles": "{club} {count, plural, one {foi campeão da {tier} {nation} uma vez, em {season}.} other {foi campeão da {tier} {nation} {count} vezes, a última em {season}.}}",
+        "runnerUp": "{club} {count, plural, one {foi vice-campeão da {tierNoun} {nation} uma vez.} other {foi vice-campeão da {tierNoun} {nation} {count} vezes.}}",
+        "third": "{club} {count, plural, one {terminou em terceiro lugar na {tierNoun} {nation} uma vez.} other {terminou em terceiro lugar na {tierNoun} {nation} {count} vezes.}}"
+      },
+      "lead": {
+        "titles": "{club} {count, plural, one {tem um título {article, select, masc {do} other {da}} {league}, conquistado em {season}.} other {tem {count} títulos {article, select, masc {do} other {da}} {league}, o último em {season}.}}",
+        "runnerUp": "{club} {count, plural, one {foi vice-campeão {article, select, masc {do} other {da}} {league} uma vez.} other {foi vice-campeão {article, select, masc {do} other {da}} {league} {count} vezes.}}",
+        "third": "{club} {count, plural, one {terminou em terceiro lugar {article, select, masc {no} other {na}} {league} uma vez.} other {terminou em terceiro lugar {article, select, masc {no} other {na}} {league} {count} vezes.}}"
+      }
+    },
     "likeliest": "Posição provável",
     "averagePoints": "Média de pontos",
     "playoff": {

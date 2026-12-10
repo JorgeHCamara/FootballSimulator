@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import type { CupConfig } from "../config/cups.ts";
+import type { ClientCup } from "../config/cups.ts";
 import type { CompetitionCode } from "../config/leagues.ts";
 import type { CupMonteCarloInput, CupMonteCarloResult } from "../engine/cupMontecarlo.ts";
 import type { Team, TeamId } from "../engine/types.ts";
@@ -13,7 +13,7 @@ import { useMonteCarlo } from "./useMonteCarlo.ts";
 const SHOWN = 24;
 
 interface Props {
-  cup: CupConfig;
+  cup: ClientCup;
   input: CupMonteCarloInput | null;
   teams: Map<TeamId, Team>;
   divisions: Record<TeamId, CompetitionCode>;

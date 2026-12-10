@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { zoneForPosition, type LeagueConfig, type Zone } from "../config/leagues.ts";
+import { zoneForPosition, type Zone } from "../config/leagues.ts";
+import type { ClientLeague } from "../lib/clientConfig.ts";
 import type { FormResult, StandingRow, Team, TeamId } from "../engine/types.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
@@ -17,7 +18,7 @@ const FORM_STYLES: Record<FormResult, string> = {
 const RELEGATION = new Set(["relegation", "relegationPlayoff"]);
 
 interface Props {
-  league: LeagueConfig;
+  league: ClientLeague;
   rows: StandingRow[];
   teams: Map<TeamId, Team>;
   /**

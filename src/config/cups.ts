@@ -121,6 +121,13 @@ export interface CupConfig {
 }
 
 /**
+ * The cup as a client component reads it (src/lib/clientConfig.ts, issue #238): without the texts in the languages the
+ * page isn't in, the ESPN feed, the next season's dates, the formats of other seasons and My World's entrants, none of
+ * which the cup simulator reads. A CupConfig is one; the engine's cup functions take this, so either goes in.
+ */
+export type ClientCup = Omit<CupConfig, "simulatorName" | "aka" | "espn" | "nextSeason" | "formats" | "worldEntrants">;
+
+/**
  * The Copa do Brasil 2026 (126 clubs, CBF's regulations): four single-game rounds, the 20 Série A clubs enter in the
  * fifth round, two legs from there to the semi-finals (level on aggregate: straight to penalties), and a single
  * final at a neutral ground. Clubs entering rounds 1–4 come from the real draw only.

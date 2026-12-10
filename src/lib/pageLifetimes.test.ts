@@ -76,7 +76,7 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.equal(exportOf("[locale]/[league]/odds/[round]/page.tsx"), ARCHIVE_KEEP_SECONDS);
   });
 
-  it("the Brasileirão's berths read the cup's hourly draw and the Libertadores' data untracked, so they set no clock and carry no tag of the page (#219)", () => {
+  it("the Brasileirão's berths read the cup's draw and the Libertadores' data untracked, so they set no clock and carry no tag of the page (#219)", () => {
     const source = read("lib/berthData.ts");
     // Every read of those two competitions goes through readFor, which runs outside the render's work-unit store.
     assert.match(source, /export const readFor = <T,>\(build: boolean, read: \(\) => Promise<T>, fill = false\): Promise<T> => untracked\(/);
@@ -87,8 +87,8 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.match(source, /return untracked\(async \(\) => \{\s+const warmed/);
   });
 
-  it("the home page keeps its own half-hour clock and reads its leagues untracked", () => {
-    assert.equal(exportOf("[locale]/page.tsx"), 1800);
+  it("the home page keeps its own hourly clock and reads its leagues untracked", () => {
+    assert.equal(exportOf("[locale]/page.tsx"), 3600);
     assert.match(read("app/[locale]/page.tsx"), /await untracked\(\(\) =>/);
   });
 });
@@ -107,24 +107,26 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
-  "app/[locale]/page.tsx": ["1800"],
+  "app/[locale]/page.tsx": ["3600"],
   "app/[locale]/quiz/page.tsx": ["86400"],
   // Routes' own clocks: their data, not a page's lifetime.
   "app/[locale]/[league]/match/[matchSlug]/impact/route.ts": ["IMPACT_KEEP_SECONDS"],
-  "app/api/home-sim/[code]/route.ts": ["1800"],
+  "app/api/home-sim/[code]/route.ts": ["3600"],
   "app/data/my-world/start.json/route.ts": ["21600"],
   "app/sitemaps/sitemap.ts": ["86400"],
   // The data entries. leagueData: the league's kept data (the net with the job on), and the football-data.org fallback's
   // fetch, an hour, which only runs when ESPN failed: a page built from it should look again soon.
   "lib/leagueData.ts": ["keepSeconds", "REVALIDATE_SECONDS", "leagueDataKeepSeconds()", "leagueDataKeepSeconds()"],
   "lib/publishedData.ts": ["keep"],
+  // The home page's odds-card summaries (#238): kept as long as the shorter of the league's data and snapshots they summarise, and tagged with both.
+  "lib/leagueSummary.ts": ["seconds"],
   "lib/oddsPage.ts": ["leagueDataKeepSeconds()"],
   "lib/oddsArchive.ts": ["ARCHIVE_KEEP_SECONDS"],
   "lib/settledMatch.ts": ["SETTLED_MATCH_KEEP_SECONDS"],
   "lib/myWorldStart.ts": ["leagueDataKeepSeconds()"],
-  // The cup's draw is hourly because its own page follows it (no job expires a cup); the Brasileirão's berths read it
-  // untracked (the test above).
-  "lib/cupData.ts": ["REVALIDATE_SECONDS", "REVALIDATE_SECONDS"],
+  // The cup's draw: a day with the job on (it expires the cup's tag when the draw or a result changes, refreshCups, #241),
+  // an hour without (cupKeepSeconds); the Brasileirão's berths read it untracked (the test above).
+  "lib/cupData.ts": ["cupKeepSeconds()", "cupKeepSeconds()"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
   // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).

@@ -46,9 +46,14 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * static data (src/config/siteChrome.ts), so their element trees left the RSC data: match 43.7-44.3 KB of RSC and
  * 95.0-96.3 KB of HTML became 36.4-37.0 and 86.7-87.9 (-16%, -9%), club chances 34.3-35.0 and 78.7-79.8 became
  * 27.0-27.6 and 70.3-71.4 (-21%, -11%). Every budget lowered by the same.
+ * Issue #247 (2026-12-09): the home page's "Latest odds across the world" cards were drawn once the page had loaded,
+ * so the server HTML held an empty grid (no cards for a crawler or a visitor without JavaScript). They are now in
+ * the server HTML: the home page's HTML went from 108.7-110.4 KB to 115.4-117.6 KB (sample build, uat -> branch;
+ * 21.3-21.9 KB to 21.8-22.5 KB gzipped) and its RSC data did not change (41.0-42.2 KB: the cards' tuples were
+ * already in it). The home HTML budget was raised to 120 KB for it, the only budget changed.
  */
 const BUDGETS = {
-  home: { path: "/", rsc: 43_500, html: 113_000 },
+  home: { path: "/", rsc: 43_500, html: 120_000 },
   league: { path: "/premier-league", rsc: 76_000, html: 213_000 },
   club: { path: "club", rsc: 59_500, html: 147_000 },
   match: { path: "match", rsc: 38_000, html: 90_000 },

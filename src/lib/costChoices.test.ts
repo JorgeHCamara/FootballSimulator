@@ -66,9 +66,9 @@ describe("the cost choices, as shipped", () => {
     assert.match(outlook, /\["league-pages", code\], \[outlookTag\(code\)\], safetyNetSeconds\(\)\)/);
     assert.match(outlook, /\["page-clock", code\], \[\], safetyNetSeconds\(\)\)/);
     const read = (page: string) => readFileSync(new URL(`../app/${page}`, import.meta.url), "utf8");
-    // The home page keeps its own 30-minute clock instead: it reads its leagues untracked (src/lib/untrackedRead.ts),
+    // The home page keeps its own hourly clock instead: it reads its leagues untracked (src/lib/untrackedRead.ts),
     // so none of their tags or shorter clocks reach it.
-    assert.match(read("[locale]/page.tsx"), /export const revalidate = 1800;/);
+    assert.match(read("[locale]/page.tsx"), /export const revalidate = 3600;/);
     assert.match(read("[locale]/page.tsx"), /await untracked\(\(\) =>/);
     assert.doesNotMatch(read("[locale]/page.tsx"), /pageClock/);
     assert.match(read("[locale]/quiz/page.tsx"), /await pageClock\("quiz"\)/);

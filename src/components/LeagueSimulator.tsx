@@ -4,7 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { reallocateZones } from "../engine/berths.ts";
 import { berthSetup, type BerthHolder } from "../lib/berthHolders.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
+import type { SiteLocale } from "../config/leagues.ts";
+import type { ClientLeague } from "../lib/clientConfig.ts";
+import { unpackTeams, type TeamsInput } from "../lib/teamPack.ts";
 import { unpackFixtures, type FixtureInput } from "../lib/fixturePack.ts";
 import { expectedGoals, expectedGoalsNeutral, sampleLikelyScore, simulateFixtures } from "../engine/match.ts";
 import type { MonteCarloInput } from "../engine/montecarlo.ts";
@@ -53,8 +55,10 @@ import { chanceAnchorOf, parseView, viewHash, type LeagueView } from "../lib/lea
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props {
-  league: LeagueConfig;
-  teams: Team[];
+  /** The league as a client reads it (src/lib/clientConfig.ts: no texts in the other languages, no feed). */
+  league: ClientLeague;
+  /** As objects, or packed by the server (src/lib/teamPack.ts: one table, the common addresses said once). */
+  teams: TeamsInput;
   /** As objects, or packed by the server (src/lib/fixturePack.ts: a page carries far fewer bytes). */
   fixtures: FixtureInput;
   seasonKey: string;
@@ -134,7 +138,7 @@ function nextSeasonLabel(season: string): string {
 
 export function LeagueSimulator({
   league,
-  teams,
+  teams: givenTeams,
   fixtures: givenFixtures,
   seasonKey,
   season: seasonLabel,
@@ -158,6 +162,7 @@ export function LeagueSimulator({
   unscheduled: givenUnscheduled,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
+  const teams = useMemo(() => unpackTeams(givenTeams), [givenTeams]);
   const fixtures = useMemo(() => unpackFixtures(givenFixtures), [givenFixtures]);
   const unscheduled = useMemo(() => (givenUnscheduled ? unpackFixtures(givenUnscheduled) : []), [givenUnscheduled]);
   const t = useTranslations("Simulator");

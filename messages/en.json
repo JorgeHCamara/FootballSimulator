@@ -1044,6 +1044,42 @@
     "summaryLikeliest": "Their likely finish is {range} ({pct} of seasons), averaging {avgPoints} points.",
     "chancesTitle": "Season chances",
     "chancesNote": "From {count} simulations of the rest of the season, starting from the real results so far. Updated every few hours.",
+    "honours": {
+      "title": "Honours",
+      "label": "Honours by competition",
+      "competition": "Competition",
+      "titles": "Titles",
+      "runnerUp": "Runner-up",
+      "third": "Third",
+      "lastTitle": "Last title {season}",
+      "nation": {
+        "England": "English",
+        "Germany": "German",
+        "Italy": "Italian",
+        "France": "French"
+      },
+      "tier": {
+        "1": "top-flight",
+        "2": "second-tier"
+      },
+      "tierNoun": {
+        "1": "top flight",
+        "2": "second tier"
+      },
+      "includes": "Incl. {names}",
+      "leadCup": "{club}: {competition}, {count, plural, one {1 title, in {season}.} other {{count} titles, most recently in {season}.}}",
+      "group": {"league": "League", "cup": "Domestic cup", "continental": "Continental"},
+      "leadTier": {
+        "titles": "{club} {count, plural, one {have been {nation} {tier} champions once, in {season}.} other {have been {nation} {tier} champions {count} times, most recently in {season}.}}",
+        "runnerUp": "{club} {count, plural, one {have finished runners-up in the {nation} {tierNoun} once.} other {have finished runners-up in the {nation} {tierNoun} {count} times.}}",
+        "third": "{club} {count, plural, one {have finished third in the {nation} {tierNoun} once.} other {have finished third in the {nation} {tierNoun} {count} times.}}"
+      },
+      "lead": {
+        "titles": "{club} {count, plural, one {have won {article, select, none {} other {the }}{league} once, in {season}.} other {have won {article, select, none {} other {the }}{league} {count} times, most recently in {season}.}}",
+        "runnerUp": "{club} {count, plural, one {have finished runners-up in {article, select, none {} other {the }}{league} once.} other {have finished runners-up in {article, select, none {} other {the }}{league} {count} times.}}",
+        "third": "{club} {count, plural, one {have finished third in {article, select, none {} other {the }}{league} once.} other {have finished third in {article, select, none {} other {the }}{league} {count} times.}}"
+      }
+    },
     "likeliest": "Likely finish",
     "averagePoints": "Average points",
     "playoff": {

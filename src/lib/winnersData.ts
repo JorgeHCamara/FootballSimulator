@@ -9,9 +9,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CREST_FALLBACKS } from "../config/crests.ts";
-import type { LeagueConfig } from "../config/leagues.ts";
+import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { HONOURS_TIER, HONOURS_UNIFIED } from "../config/honours.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import serieC2026 from "../data/serie-c/2026.json" with { type: "json" };
+import { buildHonoursIndex, clubHonours, type ClubHonours, type HonoursIndex } from "./clubHonours.ts";
 import { fold, parseLeagueHistory, winnerRows, type LeagueHistory, type WinnerRow } from "./winners.ts";
 
 export const HISTORY_DIR = join(process.cwd(), "src", "data", "history");
@@ -70,3 +72,21 @@ export function leagueWinners(slug: string): WinnerRow[] | undefined {
 }
 
 export const pastWinnersPath = (league: Pick<LeagueConfig, "slug">) => `/${league.slug}/past-winners`;
+
+const honoursIndexes = new Map<string, HonoursIndex | null>();
+
+/**
+ * A club's honours from the Past Winners files of its league's country (every
+ * league of that country with a history file, top flight first); undefined for
+ * a country without one (Portugal, the USA…) or a club with no top-three
+ * finish. Static build data: each country's index is built once.
+ */
+export function honoursFor(league: Pick<LeagueConfig, "country">, team: { id: number; name: string }): ClubHonours | undefined {
+  let index = honoursIndexes.get(league.country);
+  if (index === undefined) {
+    const sources = LEAGUES.filter((l) => l.country === league.country && hasPastWinners(l.slug)).map((l) => ({ slug: l.slug, name: l.name, history: leagueHistory(l.slug)!, tier: HONOURS_TIER[l.slug], unified: HONOURS_UNIFIED.has(l.slug) }));
+    index = sources.length > 0 ? buildHonoursIndex(sources) : null;
+    honoursIndexes.set(league.country, index);
+  }
+  return index ? clubHonours(index, team) : undefined;
+}
