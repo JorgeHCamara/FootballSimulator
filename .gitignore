@@ -19,3 +19,6 @@ redesign-screens/
 
 # IndexNow: the last run's sitemap list (scripts/indexnow.ts; the workflow keeps it in the Actions cache)
 /.indexnow/
+
+# The header search's club index, written before every build (scripts/build-search-index.ts)
+/public/search/
