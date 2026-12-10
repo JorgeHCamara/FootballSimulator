@@ -5,9 +5,10 @@ import { getCupBySlug } from "../config/cups.ts";
 import { getLeagueBySlug } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import type { Fixture, Team } from "../engine/types.ts";
-import { awaitsFixedTie, byKickoff, continentalGames, cupGames, otherCompetitions, sharesEspnIds } from "./clubCompetitions.ts";
+import { awaitsFixedTie, byKickoff, continentalGames, cupGames, keptCopyBehind, otherCompetitions, sharesEspnIds } from "./clubCompetitions.ts";
 import { loadEspnCupDraw } from "./cupData.ts";
 import type { EspnEvent } from "./espn.ts";
+import { readsEntry, readsSoFar, withRequestScope } from "./requestScope.ts";
 import { sampleLeague } from "./sampleLeague.ts";
 
 // The FIFA Intercontinental Cup 2026 as ESPN has it on 10 December (#269): the play-off and the second round played,
@@ -125,6 +126,14 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
       const data = { ...sampleLeague(bsa), season: "2026", seasonKey: "BSA:sample", source: "sample" as const };
       const games = await clubOtherGames(bsa, data, { id: PALMEIRAS });
       assert.deepEqual(games.map((g) => [g.code, g.stage, g.opponent.id]), [["ICC", { tie: "challengerCup" }, SUNDOWNS]]);
+      // What it checked, in full on the page's cache-reads line (#275).
+      await withRequestScope(async () => {
+        await clubOtherGames(bsa, data, { id: PALMEIRAS });
+        assert.equal(readsEntry("club", readsSoFar()).club, "ICC=ok,games=1");
+        // A league whose ids can't be matched checks nothing, and says so rather than reading as "no games".
+        await clubOtherGames(bsa, { ...data, source: "live", provider: "football-data" }, { id: PALMEIRAS });
+        assert.equal(readsEntry("club", readsSoFar()).club, "skipped:live/football-data");
+      });
       // Another sample club (numbered 1, 2, 3... like every sample cup's): nothing, not a made-up cup's game.
       assert.deepEqual(await clubOtherGames(bsa, data, { id: data.teams.find((t) => t.id !== PALMEIRAS)!.id }), []);
       // A league read from football-data.org: no match by id at all.
@@ -228,5 +237,55 @@ describe("the Intercontinental Cup as ESPN lists it (#273)", () => {
     assert.equal(awaitsFixedTie(PALMEIRAS, icc, old), true);
     assert.equal(awaitsFixedTie(SUNDOWNS, icc, old), true);
     assert.equal(awaitsFixedTie(PSG, icc, old), false);
+  });
+});
+
+// #275: uat on 10 December 2026, 22:26 UTC. Palmeiras's pages kept the Intercontinental Cup's draw from before the
+// Derby of the Americas (read cache-only, a stale entry is served as it is: its refresh is refused), and showed no game.
+describe("a kept draw behind the clock (#275)", () => {
+  const UAT = Date.parse("2026-12-10T22:26:52Z");
+  const derbyToCome = espnEvent("401931552", "2026-12-09T17:00Z", "second-round", "pre", ["2029", "Palmeiras", "0"], ["223", "Toluca", "0"], "Jassim Bin Hamad Stadium");
+  const legs = (draw: { real: readonly RealCupTie[] }) => draw.real.flatMap((t) => t.legs);
+
+  it("the draw kept before the Derby: no game for Palmeiras and nothing for #273's retry, but its own game is over without a result", async () => {
+    const stale = await keptDraw([ICC_FIRST, ICC_AAP, derbyToCome, tbd(ICC_CHALLENGER), ICC_FINAL]);
+    assert.deepEqual(cupGames(PALMEIRAS, icc, stale, UAT), []);
+    // The Challenger Cup's home side waits for a result the kept draw doesn't have: no tie to place, so no retry.
+    assert.equal(awaitsFixedTie(PALMEIRAS, icc, stale), false);
+    assert.equal(keptCopyBehind(PALMEIRAS, legs(stale), UAT), true);
+    assert.equal(keptCopyBehind(TOLUCA, legs(stale), UAT), true);
+    // Clubs whose own games in it are all played or still to come: nothing says the copy is behind for them.
+    assert.equal(keptCopyBehind(SUNDOWNS, legs(stale), UAT), false);
+    assert.equal(keptCopyBehind(PSG, legs(stale), UAT), false);
+  });
+
+  it("the draw as ESPN has it now: up to date, the Challenger Cup on Palmeiras's page", async () => {
+    const fresh = await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL]);
+    assert.equal(keptCopyBehind(PALMEIRAS, legs(fresh), UAT), false);
+    assert.deepEqual(cupGames(PALMEIRAS, icc, fresh, UAT).map((g) => [g.stage, g.fixture.id, g.opponent.name, g.venue]), [
+      [{ tie: "challengerCup" }, 401931575, "Mamelodi Sundowns", "Jassim bin Hamad Stadium"],
+    ]);
+  });
+
+  it("only a game over by the clock (three hours after kick-off) and of the last week", () => {
+    const derby = [game(401931552, "2026-12-09T17:00Z", PALMEIRAS, TOLUCA)];
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-09T19:30:00Z")), false, "still under way, or just over");
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-09T20:30:00Z")), true);
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-16T16:00:00Z")), true);
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-16T18:00:00Z")), false, "a game postponed for good stops counting after a week");
+    assert.equal(keptCopyBehind(PALMEIRAS, [game(401931552, "2026-12-09T17:00Z", PALMEIRAS, TOLUCA, { home: 2, away: 1 })], UAT), false);
+  });
+
+  it("a draw found behind is read as its cup's page reads it on this server for an hour, or until it's found up to date", async () => {
+    const { BehindDraws } = await import("./clubPage.ts");
+    const marks = new BehindDraws();
+    assert.equal(marks.due("ICC", UAT), false);
+    marks.mark("ICC", UAT);
+    assert.equal(marks.due("ICC", UAT + 1000), true);
+    assert.equal(marks.due("CDB", UAT + 1000), false);
+    assert.equal(marks.due("ICC", UAT + 3600_000), false, "an hour at most");
+    marks.mark("ICC", UAT);
+    marks.clear("ICC");
+    assert.equal(marks.due("ICC", UAT + 1000), false);
   });
 });

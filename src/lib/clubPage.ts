@@ -8,14 +8,14 @@ import { listOf, ordinal, percent } from "./clubText.ts";
 import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
-import { countRead, memoPerRequest } from "./requestScope.ts";
+import { countRead, memoPerRequest, noteReads } from "./requestScope.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { allGames } from "./leagueRefresh.ts";
 import { lastResultAt } from "./sitemapDates.ts";
 import { isSettled, settleTime } from "./settledMatch.ts";
 import { readFor } from "./berthData.ts";
 import { getCupDraw } from "./cupData.ts";
-import { awaitsFixedTie, continentalGames, cupGames, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
+import { awaitsFixedTie, continentalGames, cupGames, keptCopyBehind, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
 import { isNotCached } from "./cacheOnly.ts";
 import { CLUB_RETRY_SECONDS } from "./costChoices.ts";
 import { keyedByParts } from "./dataCacheKey.ts";
@@ -77,36 +77,101 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
  * A competition not cached yet, or a fixed tie decided but not in the kept draw yet (awaitsFixedTie), would have left
  * the page without that game for a day (#273: Palmeiras's Challenger Cup, on the deployment that changed the
  * Intercontinental Cup's config, and so its draw's key): the page is then kept an hour instead (retrySoon).
+ *
+ * A kept draw past its keep time is the other way to miss one (#275). A cache-only read of a stale entry gets the
+ * stale copy: Next refreshes it in the background, and that refresh, run cache-only too, is refused (its ESPN
+ * request throws NotCached, which Next only logs). With nothing else reading the draw (uat: no refresh job, and each
+ * deployment's cup page comes from its build), Palmeiras's pages kept the draw from before the Derby of the Americas
+ * and showed no game. So a draw found behind the clock for the club (keptCopyBehind: its own game is over and has no
+ * result), or unable to place a tie its results decided, is marked on this server (behindDraws), and for the next
+ * hour the club pages rendered here read it as the cup's own page does: a fresh entry is returned as it is (nothing
+ * fetched), a stale one is refreshed in the background, as any page read of it would be, until a read finds it up to
+ * date for its club. The page itself comes back within the hour (retrySoon). Not in the same render: Next starts one
+ * refresh of an entry per render, and the cache-only read has already started (and lost) it.
+ *
+ * What it found is written on the page's cache-reads line, in full ("club": "CDB=ok,ICC=behind,LIB=cold,games=1", or
+ * "skipped" when the league's ids can't be matched), so a page that checked nothing doesn't read as "no games".
  */
 export async function clubOtherGames(league: LeagueConfig, data: LeagueData, team: Pick<Team, "id">, now = Date.now()): Promise<CompetitionGame[]> {
   const ids = sharesEspnIds(data);
-  if (!ids) return [];
+  if (!ids) {
+    noteReads("club", `skipped:${data.source}/${data.provider ?? "none"}`);
+    return [];
+  }
   const build = process.env.NEXT_PHASE === "phase-production-build";
   const { cups, continental } = otherCompetitions(league);
   const sample = ids === "sample";
   let retry = false;
-  const missed = (error: unknown): CompetitionGame[] => {
-    if (isNotCached(error)) retry = true;
+  const found: string[] = [];
+  const missed = (code: string) => (error: unknown): CompetitionGame[] => {
+    const cold = isNotCached(error);
+    if (cold) retry = true;
+    found.push(`${code}=${cold ? "cold" : "failed"}`);
     return [];
   };
   const games = await Promise.all([
     ...cups
       .filter((cup) => !sample || cup.rounds.some((r) => r.fixedTies))
-      .map((cup) =>
-        readFor(build, () => getCupDraw(cup)).then((draw) => {
-          if (awaitsFixedTie(team.id, cup, draw)) retry = true;
+      .map((cup) => {
+        // Marked behind on this server: read as the cup's own page reads it (refreshed if stale), else cache-only.
+        const refresh = !build && behindDraws.due(cup.code, now);
+        return readFor(build, () => getCupDraw(cup), refresh).then((draw) => {
+          const behind = keptCopyBehind(team.id, draw.real.flatMap((tie) => tie.legs), now) || awaitsFixedTie(team.id, cup, draw);
+          found.push(`${cup.code}=${behind ? "behind" : "ok"}${refresh ? "+refresh" : ""}`);
+          if (behind && !build) {
+            retry = true;
+            behindDraws.mark(cup.code, now);
+          } else if (refresh) behindDraws.clear(cup.code);
           return cupGames(team.id, cup, draw, now);
-        }, missed),
-      ),
+        }, missed(cup.code));
+      }),
     ...(sample
       ? []
       : continental.map((c) =>
-          readFor(build, () => getLeagueData(c)).then((d) => (sharesEspnIds(d) === "espn" ? continentalGames(team.id, c, d, now) : []), missed),
+          readFor(build, () => getLeagueData(c)).then((d) => {
+            if (sharesEspnIds(d) !== "espn") {
+              found.push(`${c.code}=skipped`);
+              return [];
+            }
+            found.push(`${c.code}=ok`);
+            return continentalGames(team.id, c, d, now);
+          }, missed(c.code)),
         )),
   ]);
+  const all = games.flat();
+  noteReads("club", [...found.sort(), `games=${all.length}`, ...(retry && !build ? ["retry"] : [])].join(","));
   if (retry && !build) await retrySoon();
-  return games.flat();
+  return all;
 }
+
+/**
+ * The cups whose kept draw a club page rendered on this server found behind (clubOtherGames, #275), each until an hour
+ * after (CLUB_RETRY_SECONDS): this server's memory only, no data cache read or write, so a new instance starts with
+ * none and marks a draw again when its pages find it behind.
+ */
+export class BehindDraws {
+  private readonly until = new Map<string, number>();
+  private readonly keepMs: number;
+  constructor(keepMs = CLUB_RETRY_SECONDS * 1000) {
+    this.keepMs = keepMs;
+  }
+  mark(code: string, now: number): void {
+    this.until.set(code, now + this.keepMs);
+  }
+  /** The draw read again and found up to date: back to cache-only reads. */
+  clear(code: string): void {
+    this.until.delete(code);
+  }
+  due(code: string, now: number): boolean {
+    const until = this.until.get(code);
+    if (until === undefined) return false;
+    if (until > now) return true;
+    this.until.delete(code);
+    return false;
+  }
+}
+
+const behindDraws = new BehindDraws();
 
 /**
  * Keeps the page CLUB_RETRY_SECONDS at most (clubOtherGames): a tiny entry, tracked (a page follows the shortest-lived
