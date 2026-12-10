@@ -62,6 +62,9 @@ export const PAST_WINNERS_SCOPE = ["PastWinners"] as const satisfies MessageScop
 /** My World: the game's own words, the league simulator's (its fixtures and dice) and the cups'. */
 export const MY_WORLD_SCOPE = ["World", "Simulator", "PastWinners", "Cup", "Zones"] as const satisfies MessageScope;
 
+/** FootSimu Career: the game's own words and the countries' names (a nested provider replaces the layout's). */
+export const CAREER_SCOPE = ["Career", "Countries"] as const satisfies MessageScope;
+
 type Messages = Record<string, unknown>;
 
 /** The messages a scope sends, from all of a locale's: missing namespaces or keys are left out. */

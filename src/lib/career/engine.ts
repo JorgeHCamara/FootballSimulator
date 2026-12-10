@@ -114,24 +114,35 @@ export function seasonClubs(data: CareerData, league: string, club: number): num
   return ids;
 }
 
-/** Rounds of a season of `games` games each: the double round robin's, again from the start when it runs out. */
-function seasonRounds(ids: number[], games: number): [number, number][][] {
-  const fixtures = doubleRoundRobin(ids);
-  const byRound = new Map<number, [number, number][]>();
-  for (const f of fixtures) {
-    const round = byRound.get(f.matchday) ?? [];
-    round.push([f.homeId as number, f.awayId as number]);
-    byRound.set(f.matchday, round);
-  }
-  const all = [...byRound.keys()].sort((a, b) => a - b).map((k) => byRound.get(k)!);
-  return Array.from({ length: games }, (_, i) => all[i % all.length]!);
+/**
+ * A season's games, `games` for each club: the double round robin's rounds, again from the start when they run out. With
+ * an odd number of clubs (byes) a club can end a game short.
+ */
+function seasonGames(ids: number[], games: number): [number, number][] {
+  const fixtures = doubleRoundRobin(ids).sort((a, b) => a.matchday - b.matchday || a.id - b.id);
+  const played = new Map(ids.map((id) => [id, 0]));
+  const out: [number, number][] = [];
+  for (let pass = 0; pass < 4 && [...played.values()].some((n) => n < games); pass++)
+    for (const f of fixtures) {
+      const [h, a] = [f.homeId as number, f.awayId as number];
+      if (played.get(h)! >= games || played.get(a)! >= games) continue;
+      out.push([h, a]);
+      played.set(h, played.get(h)! + 1);
+      played.set(a, played.get(a)! + 1);
+    }
+  return out;
 }
 
 /** Sorts a table by the league's tiebreakers (letters, see CareerLeague), then by a draw. */
 export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): TableRow[] {
   const points = (r: TableRow) => 3 * r[2] + r[3];
-  const key: Record<string, (r: TableRow) => number> = { p: points, w: (r) => r[2], d: (r) => r[5] - r[6], f: (r) => r[5] };
-  const order = [..."p" + tiebreakers.replace(/p/g, "")].map((k) => key[k]).filter((k) => k !== undefined);
+  const key: Record<string, (r: TableRow) => number> = {
+    p: points,
+    w: (r) => r[2],
+    d: (r) => r[5] - r[6],
+    f: (r) => r[5],
+  };
+  const order = [...("p" + tiebreakers.replace(/p/g, ""))].map((k) => key[k]).filter((k) => k !== undefined);
   const lots = new Map(rows.map((r) => [r[0], rng()]));
   return [...rows].sort((a, b) => {
     for (const k of order) if (k(b) !== k(a)) return k(b) - k(a);
@@ -149,7 +160,10 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
   const strength = new Map<number, { attack: number; defence: number }>();
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
-    strength.set(id, { attack: base.attack * Math.exp(K.SEASON_NOISE * sampleNormal(rng)), defence: base.defence * Math.exp(K.SEASON_NOISE * sampleNormal(rng)) });
+    strength.set(id, {
+      attack: base.attack * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
+      defence: base.defence * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
+    });
   }
   // The player's pull on his club, in full for a starter, and any event's.
   const share = Math.min(1, input.minutes / K.FULL_SHARE);
@@ -161,24 +175,29 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
   const rows = new Map<number, TableRow>(ids.map((id) => [id, [id, 0, 0, 0, 0, 0, 0]]));
   let clubGoals = 0;
   let clubCleanSheets = 0;
-  for (const round of seasonRounds(ids, league.games))
-    for (const [homeId, awayId] of round) {
-      const h = strength.get(homeId)!;
-      const a = strength.get(awayId)!;
-      const xg = { home: clampRate(K.AVG_HOME_GOALS * h.attack * a.defence), away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence) };
-      const score = sampleDixonColes(xg, league.rho, rng);
-      for (const [id, gf, ga] of [[homeId, score.home, score.away], [awayId, score.away, score.home]] as const) {
-        const row = rows.get(id)!;
-        row[1]++;
-        row[gf > ga ? 2 : gf === ga ? 3 : 4]++;
-        row[5] += gf;
-        row[6] += ga;
-        if (id === input.club) {
-          clubGoals += gf;
-          if (ga === 0) clubCleanSheets++;
-        }
+  for (const [homeId, awayId] of seasonGames(ids, league.games)) {
+    const h = strength.get(homeId)!;
+    const a = strength.get(awayId)!;
+    const xg = {
+      home: clampRate(K.AVG_HOME_GOALS * h.attack * a.defence),
+      away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence),
+    };
+    const score = sampleDixonColes(xg, league.rho, rng);
+    for (const [id, gf, ga] of [
+      [homeId, score.home, score.away],
+      [awayId, score.away, score.home],
+    ] as const) {
+      const row = rows.get(id)!;
+      row[1]++;
+      row[gf > ga ? 2 : gf === ga ? 3 : 4]++;
+      row[5] += gf;
+      row[6] += ga;
+      if (id === input.club) {
+        clubGoals += gf;
+        if (ga === 0) clubCleanSheets++;
       }
     }
+  }
   const table = sortTable([...rows.values()], league.tiebreakers, rng);
   const place = table.findIndex((r) => r[0] === input.club) + 1;
 

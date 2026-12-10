@@ -1,0 +1,223 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { LEAGUES } from "../../config/leagues.ts";
+import { createRng } from "../../engine/rng.ts";
+import { LEAGUE_TIERS } from "../continental.ts";
+import { CAREER_LISTED } from "../site.ts";
+import { leagueClubs } from "../siteSearchIndex.ts";
+import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
+import * as K from "./constants.ts";
+import { parseCareerData, type CareerData } from "./data.ts";
+import { curve, minutesShare, points, roleOf, simulateSeason } from "./engine.ts";
+import { choose, newCareer, offerPool, seasons, summary, type CareerState } from "./game.ts";
+import { CAREER_TIERS } from "./leagueTiers.ts";
+import { reconcile } from "./storage.ts";
+
+const body = buildCareerData();
+const data = parseCareerData(body, careerDataVersion(body));
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const root = join(import.meta.dirname, "../../..");
+
+/** A career played to its end, choosing with a policy. */
+function play(seed: number, position: K.Position, policy: (s: CareerState) => number, speed: K.Speed = "normal", d: CareerData = data): CareerState {
+  let state = newCareer(d, { name: "", country: "England", position, speed, seed });
+  while (state.decision) state = choose(d, state, policy(state));
+  return state;
+}
+/** Stays put: the middle academy, no loans, no moves, every event declined. */
+const loyal = (s: CareerState) => {
+  if (s.decision!.kind === "academy") return 1;
+  const i = s.decision!.options.findIndex((o) => o.kind === "stay" || o.kind === "decline");
+  return i >= 0 ? i : 0;
+};
+/** Always the strongest club on offer. */
+const ambitious = (s: CareerState) => {
+  const options = s.decision!.options;
+  const q = (i: number) => (options[i]!.kind === "club" ? data.club.get((options[i] as { club: number }).club)!.q : -1);
+  const best = options.reduce((b, _, i) => (q(i) > q(b) ? i : b), 0);
+  return q(best) < 0 ? options.findIndex((o) => o.kind !== "retire") : best;
+};
+
+describe("FootSimu Career's data file", () => {
+  const domestic = LEAGUES.filter((l) => !l.continental);
+
+  it("has all 36 leagues and every club of their committed copies, once", () => {
+    assert.equal(data.leagues.length, 36);
+    assert.deepEqual(data.leagues.map((l) => l.code), domestic.map((l) => l.code));
+    const ids = new Set(domestic.flatMap((l) => leagueClubs(l, false).map((c) => c.id)));
+    assert.equal(data.club.size, ids.size);
+    for (const id of ids) assert.ok(data.club.has(id), `club ${id}`);
+    assert.equal(data.countries.length, 24);
+  });
+
+  it("is the same on every build, named by its contents", () => {
+    assert.equal(buildCareerData(), body);
+    assert.match(careerDataName(body), /^career\.[0-9a-f]{10}\.txt$/);
+    assert.notEqual(careerDataVersion(body), careerDataVersion(body + " "));
+  });
+
+  it("stays within its size budget (12-16 KB gzipped, issue #267)", async () => {
+    const { gzipSync } = await import("node:zlib");
+    assert.ok(gzipSync(body, { level: 9 }).length < 16_500, `${gzipSync(body).length} bytes gzipped`);
+  });
+
+  it("rates every league: the existing tiers are LEAGUE_TIERS', the others proposed", () => {
+    for (const league of domestic) assert.ok(CAREER_TIERS[league.code], league.code);
+    assert.equal(Object.keys(CAREER_TIERS).length, 36);
+    for (const [code, { tier, source }] of Object.entries(CAREER_TIERS)) {
+      if (source === "existing") assert.equal(tier, LEAGUE_TIERS[code as keyof typeof LEAGUE_TIERS], code);
+      else assert.equal(LEAGUE_TIERS[code as keyof typeof LEAGUE_TIERS], undefined, `${code} has a tier in LEAGUE_TIERS: mark it existing`);
+    }
+  });
+
+  it("puts the clubs on 48-88, and the clubs with no prior (Série C, Primera B) at their league's average", () => {
+    const qs = [...data.club.values()].map((c) => c.q);
+    assert.equal(Math.round(Math.min(...qs)), K.Q_MIN);
+    assert.equal(Math.round(Math.max(...qs)), K.Q_MIN + K.Q_RANGE);
+    for (const code of ["BSC", "COLB"]) {
+      const levels = new Set(data.league.get(code)!.clubs.map((id) => data.club.get(id)!.q.toFixed(6)));
+      assert.equal(levels.size, 1, code);
+    }
+  });
+
+  it("ranks each league's clubs by level, with the opening title odds where the snapshot has them", () => {
+    const pl = data.league.get("PL")!;
+    assert.deepEqual(pl.clubs.map((id) => data.club.get(id)!.rank), pl.clubs.map((_, i) => i + 1));
+    assert.ok(pl.clubs.some((id) => (data.club.get(id)!.odds ?? 0) > 10));
+  });
+});
+
+describe("FootSimu Career's model", () => {
+  it("follows the ageing curve: up to 26, down after, linear between its points", () => {
+    assert.equal(curve(16), 0.64);
+    assert.equal(curve(26), 1);
+    assert.ok(Math.abs(curve(17) - 0.695) < 1e-9);
+    for (let age = 16; age < 26; age++) assert.ok(curve(age + 1) > curve(age), `${age}`);
+    for (let age = 26; age < 40; age++) assert.ok(curve(age + 1) < curve(age), `${age}`);
+    assert.equal(curve(45), 0.66);
+  });
+
+  it("gives minutes by rating against the club's level, halved under 18", () => {
+    assert.ok(Math.abs(minutesShare(70, 70, 20) - 0.5) < 1e-9);
+    assert.equal(minutesShare(99, 50, 25), K.MINUTES_MAX);
+    assert.equal(minutesShare(40, 88, 25), K.MINUTES_MIN);
+    assert.equal(minutesShare(70, 70, 17), minutesShare(70, 70, 20) / 2);
+    assert.equal(roleOf(0.7), "starter");
+    assert.equal(roleOf(0.5), "rotation");
+    assert.equal(roleOf(0.39), "bench");
+  });
+
+  it("simulates a whole league: every club plays its games, the table sorted, the place and title its own", () => {
+    for (const code of ["PL", "ARG", "MX", "BSC"]) {
+      const league = data.league.get(code)!;
+      const club = league.clubs[0]!;
+      const out = simulateSeason(data, { league: code, club, ovr: 80, minutes: 0.9, position: "ST" }, createRng(7));
+      assert.equal(out.table.length, league.clubs.length, code);
+      for (const row of out.table) assert.ok(row[1] === league.games || (league.clubs.length % 2 === 1 && row[1] === league.games - 1), `${code}: games`);
+      for (let i = 1; i < out.table.length; i++) assert.ok(points(out.table[i - 1]!) >= points(out.table[i]!), `${code}: sorted`);
+      assert.equal(out.table[out.place - 1]![0], club);
+      assert.equal(out.title, out.place === 1);
+    }
+  });
+});
+
+describe("FootSimu Career's game", () => {
+  it("replays the same career and the same tables from the same seed and choices", () => {
+    for (const speed of ["intense", "normal", "express"] as const) {
+      const a = play(1234, "CM", ambitious, speed);
+      const b = play(1234, "CM", ambitious, speed);
+      assert.deepEqual(a, b, speed);
+      assert.notDeepEqual(seasons(play(1235, "CM", ambitious, speed)), seasons(a));
+      assert.ok(a.blocks.every((block) => block.seasons.length <= K.SPEEDS[speed]));
+    }
+  });
+
+  it("keeps each season's final table: the saved one is the simulated one, matching the place and the title", () => {
+    const state = play(42, "ST", loyal);
+    const saved = JSON.parse(JSON.stringify(state)) as CareerState;
+    assert.deepEqual(saved, state);
+    for (const s of seasons(saved)) {
+      const league = data.league.get(s.league)!;
+      assert.equal(s.table.length, league.clubs.length);
+      assert.ok(s.table.every((row) => row.length === 7 && row[1] >= league.games - (league.clubs.length % 2)));
+      assert.equal(s.table[s.place - 1]![0], s.club);
+      assert.equal(s.title, s.place === 1 && s.minutes >= K.TITLE_MINUTES);
+      for (let i = 1; i < s.table.length; i++) assert.ok(points(s.table[i - 1]!) >= points(s.table[i]!));
+    }
+    assert.ok(!("results" in seasons(saved)[0]!));
+  });
+
+  it("starts at 16 with three academies from the player's country, and ends by 40", () => {
+    const state = newCareer(data, { name: "", country: "Brazil", position: "ST", speed: "normal", seed: 9 });
+    assert.equal(state.age, K.START_AGE);
+    assert.ok(state.potential >= K.POTENTIAL_MIN && state.potential <= K.POTENTIAL_MAX);
+    assert.ok(state.scout >= 1 && state.scout <= 5);
+    assert.equal(state.decision!.kind, "academy");
+    assert.equal(state.decision!.options.length, 3);
+    for (const o of state.decision!.options) assert.equal(data.league.get(data.club.get((o as { club: number }).club)!.league)!.country, "Brazil");
+    const end = play(9, "ST", loyal);
+    assert.ok(end.retired);
+    assert.ok(seasons(end).at(-1)!.age <= K.LAST_AGE);
+  });
+
+  it("offers clubs near the player's level, from his country while he is young", () => {
+    const state = newCareer(data, { name: "", country: "Spain", position: "CM", speed: "normal", seed: 3 });
+    const young = { ...state, age: 18 };
+    for (const id of offerPool(data, young, 60)) {
+      const c = data.club.get(id)!;
+      assert.equal(data.league.get(c.league)!.country, "Spain");
+    }
+    const older = { ...state, age: 25 };
+    const pool = offerPool(data, older, 80);
+    assert.ok(pool.every((id) => data.club.get(id)!.q >= 80 - K.OFFER_BELOW - 1e-9 && data.club.get(id)!.q <= 80 + K.OFFER_ABOVE + 1e-9));
+    assert.ok(new Set(pool.map((id) => data.league.get(data.club.get(id)!.league)!.country)).size > 1);
+  });
+
+  it("is balanced: a striker peaks about 75, a goalkeeper about 73, and ambitious careers play far less than loyal ones", () => {
+    const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+    const st = avg(seeds.map((s) => summary(play(s, "ST", loyal)).peakOvr));
+    const gk = avg(seeds.map((s) => summary(play(s, "GK", loyal)).peakOvr));
+    assert.ok(st > 73.5 && st < 77.5, `striker peak ${st}`);
+    assert.ok(gk > 71.5 && gk < 75.5, `goalkeeper peak ${gk}`);
+    assert.ok(gk < st);
+    const loyalApps = avg(seeds.map((s) => summary(play(s, "ST", loyal)).apps));
+    const ambitiousApps = avg(seeds.map((s) => summary(play(s, "ST", ambitious)).apps));
+    assert.ok(ambitiousApps < 0.7 * loyalApps, `ambitious ${ambitiousApps}, loyal ${loyalApps}`);
+  });
+
+  it("carries a save over to a new data file, a vanished club replaced by one of a similar level", () => {
+    let state = newCareer(data, { name: "", country: "England", position: "ST", speed: "normal", seed: 5 });
+    state = choose(data, state, 0);
+    const club = state.club!;
+    const gone = data.club.get(club)!;
+    const smaller = body
+      .split("\n")
+      .filter((line) => !line.startsWith(`${club}|`))
+      .join("\n");
+    const next = parseCareerData(smaller, "next");
+    const carried = reconcile(next, state);
+    assert.equal(carried.data, "next");
+    assert.notEqual(carried.club, club);
+    const replacement = next.club.get(carried.club!)!;
+    assert.equal(replacement.league, gone.league);
+    assert.ok(Math.abs(replacement.q - gone.q) < 6);
+    assert.ok(carried.decision);
+  });
+});
+
+describe("FootSimu Career while it is unlisted", () => {
+  const read = (path: string) => readFileSync(join(root, path), "utf8");
+  const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]));
+
+  it("is noindex, out of the sitemap, and linked from nowhere", () => {
+    assert.equal(CAREER_LISTED, false);
+    assert.match(read("src/app/[locale]/career/page.tsx"), /CAREER_LISTED \? \{\} : \{ robots: \{ index: false, follow: true \} \}/);
+    assert.match(read("src/lib/sitemapEntries.ts"), /CAREER_LISTED \? \["\/career"\] : \[\]/);
+    const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
+      (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
+    );
+    assert.deepEqual(linking, []);
+  });
+});

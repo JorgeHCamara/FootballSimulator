@@ -27,30 +27,35 @@ if (process.argv.includes("--clubs"))
   for (const l of data.leagues) console.log(`\n${l.code}: ${l.clubs.map((id) => `${data.club.get(id)!.name} ${fmt(data.club.get(id)!.q)}`).join(", ")}`);
 
 /** A career played with a policy: which option of each decision. */
-export function play(seed: number, position: Position, policy: (state: CareerState) => number): CareerState {
+function play(seed: number, position: Position, policy: (state: CareerState) => number): CareerState {
   let state = newCareer(data, { name: "", country: "England", position, speed: "normal", seed });
   while (state.decision) state = choose(data, state, policy(state));
   return state;
 }
-const loyal = (s: CareerState) => s.decision!.options.findIndex((o) => o.kind === "stay" || o.kind === "accept") >= 0 ? s.decision!.options.findIndex((o) => o.kind === "stay" || o.kind === "accept") : 1;
+/** Stays put: the middle academy, no loans, no moves, every event declined. */
+const loyal = (s: CareerState) => {
+  if (s.decision!.kind === "academy") return 1;
+  const i = s.decision!.options.findIndex((o) => o.kind === "stay" || o.kind === "decline");
+  return i >= 0 ? i : 0;
+};
+/** Always the strongest club on offer. */
 const ambitious = (s: CareerState) => {
-  const opts = s.decision!.options;
-  let best = 0;
-  opts.forEach((o, i) => {
-    if (o.kind === "club" && data.club.get(o.club)!.q > (opts[best]!.kind === "club" ? data.club.get((opts[best] as { club: number }).club)!.q : 0)) best = i;
-  });
-  return opts[best]!.kind === "retire" ? 0 : best;
+  const options = s.decision!.options;
+  const q = (i: number) => (options[i]!.kind === "club" ? data.club.get((options[i] as { club: number }).club)!.q : -1);
+  const best = options.reduce((b, _, i) => (q(i) > q(b) ? i : b), 0);
+  return q(best) < 0 ? options.findIndex((o) => o.kind !== "retire") : best;
 };
 
-const N = 300;
-console.log(`\nCareers (${N} seeds each, England, normal speed): peak OVR and apps`);
+const N = 200;
+console.log(`\nCareers (${N} seeds each, England, normal speed, loyal: the middle academy, no moves, events declined): peak OVR and apps`);
 for (const position of POSITIONS) {
   const peaks = Array.from({ length: N }, (_, i) => summary(play(i + 1, position, loyal)).peakOvr);
   console.log(`  ${position.padEnd(4)} peak OVR ${fmt(avg(peaks))}`);
 }
 const loyalApps = Array.from({ length: N }, (_, i) => summary(play(i + 1, "ST", loyal)).apps);
-const ambitiousApps = Array.from({ length: N }, (_, i) => summary(play(i + 1, "ST", ambitious)).apps);
-const ambitiousGoals = Array.from({ length: N }, (_, i) => summary(play(i + 1, "ST", ambitious)).goals);
+const ambitiousRuns = Array.from({ length: N }, (_, i) => summary(play(i + 1, "ST", ambitious)));
+const ambitiousApps = ambitiousRuns.map((r) => r.apps);
+const ambitiousGoals = ambitiousRuns.map((r) => r.goals);
 const loyalGoals = Array.from({ length: N }, (_, i) => summary(play(i + 1, "ST", loyal)).goals);
 console.log(`  ST loyal: ${fmt(avg(loyalApps))} apps, ${fmt(avg(loyalGoals))} goals; ambitious: ${fmt(avg(ambitiousApps))} apps, ${fmt(avg(ambitiousGoals))} goals`);
 const lengths = Array.from({ length: 50 }, (_, i) => seasons(play(i + 1, "CM", loyal)).length);
