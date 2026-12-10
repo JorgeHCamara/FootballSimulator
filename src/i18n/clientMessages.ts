@@ -37,8 +37,11 @@ export const SHARE_MENU_KEYS = [
   "downloadImage",
 ] as const;
 
-/** A page whose only client component with messages is the share menu (club pages, odds reports). */
+/** A page whose only client component with messages is the share menu (odds reports). */
 export const SHARE_MENU_SCOPE = [{ namespace: "Simulator", keys: SHARE_MENU_KEYS }] as const satisfies MessageScope;
+
+/** A club page: the share menu, and its tabs' and fixture planner's words (issue #254). */
+export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfies MessageScope;
 
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = ["NextUp", "Countries", "Continents"] as const satisfies MessageScope;
