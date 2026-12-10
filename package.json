@@ -11,7 +11,7 @@
     "build": "node scripts/build-search-index.ts && next build",
     "start": "next start",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
-    "test:e2e": "node e2e/smoke.cjs && node e2e/serie-c.cjs && node e2e/primera-b.cjs && node e2e/next-up.cjs && node e2e/budget.cjs && node e2e/preservation.cjs && node e2e/cost.cjs && node e2e/match-pages.cjs && node e2e/cards.cjs && node e2e/competition-now.cjs && node e2e/league-intro.cjs && node e2e/club-honours.cjs && node e2e/home-odds.cjs && node e2e/site-search.cjs && node e2e/club-tabs.cjs && node e2e/league-tabs.cjs",
+    "test:e2e": "node e2e/smoke.cjs && node e2e/serie-c.cjs && node e2e/primera-b.cjs && node e2e/next-up.cjs && node e2e/budget.cjs && node e2e/preservation.cjs && node e2e/cost.cjs && node e2e/match-pages.cjs && node e2e/cards.cjs && node e2e/competition-now.cjs && node e2e/league-intro.cjs && node e2e/club-honours.cjs && node e2e/home-odds.cjs && node e2e/site-search.cjs && node e2e/club-tabs.cjs && node e2e/league-tabs.cjs && node e2e/cup-tabs.cjs",
     "typecheck": "tsc --noEmit",
     "priors": "NODE_USE_ENV_PROXY=1 node scripts/build-priors.ts",
     "world-clubs": "NODE_USE_ENV_PROXY=1 node scripts/build-world-clubs.ts",

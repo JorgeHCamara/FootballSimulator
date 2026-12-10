@@ -397,7 +397,11 @@
     "step3Asia": "Abra a aba Chances para ver as chances de cada time de título, Liga dos Campeões da AFC Elite e rebaixamento.",
     "breadcrumb": "Trilha de navegação",
     "introReducido": "Use o {simulator} para prever o resto da {league} {season} ({aka}). Digite seus placares ou simule os jogos restantes: as duas zonas se atualizam na hora com os critérios de desempate oficiais. Os líderes das duas zonas fazem uma final única pelo título e pelo primeiro acesso à Liga Profesional; do 2º ao 8º de cada zona, mais o perdedor da final, disputam o Reducido pelo segundo. Os dois últimos de cada zona caem.",
-    "step3Reducido": "Abra a aba Chances para ver a chance de cada clube de vencer sua zona, de chegar ao Reducido, de ser campeão, de subir e de cair."
+    "step3Reducido": "Abra a aba Chances para ver a chance de cada clube de vencer sua zona, de chegar ao Reducido, de ser campeão, de subir e de cair.",
+    "cupSummaryRounds": "{count} fases",
+    "cupSummaryOneLeg": "Confrontos em jogo único",
+    "cupSummaryTwoLegs": "Alguns confrontos em ida e volta",
+    "cupSummaryFinal": "Final em {venue}"
   },
   "Faq": {
     "league": [
@@ -820,7 +824,22 @@
     "bracketStatus": "Chave fixa",
     "levelPenalties": "Sem prorrogação: um jogo empatado aos 90 minutos vai direto para os pênaltis.",
     "levelPenaltiesTwoLegs": "Dois jogos, decididos no placar agregado; empate após o segundo jogo: direto para os pênaltis, sem prorrogação.",
-    "levelExtraTime": "Empate aos 90 minutos: prorrogação e depois pênaltis."
+    "levelExtraTime": "Empate aos 90 minutos: prorrogação e depois pênaltis.",
+    "pillWinner": "Campeão da {title} {year}: {club}",
+    "tiesDecided": "{done} de {total} confrontos decididos",
+    "rounds": "Fases",
+    "filterTies": "Mostrar confrontos",
+    "filterAll": "Todos",
+    "filterUndecided": "Indefinidos",
+    "searchClub": "Buscar um clube",
+    "noTiesMatch": "Nenhum confronto com este filtro.",
+    "contenders": "Principais candidatos",
+    "contendersMetric": "Chance mostrada",
+    "contendersBy": {
+      "win": "Chance de ganhar a copa",
+      "final": "Chance de chegar à final",
+      "quarterFinals": "Chance de chegar às quartas de final"
+    }
   },
   "Continents": {
     "Europe": "Europa",

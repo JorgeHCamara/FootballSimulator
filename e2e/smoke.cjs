@@ -742,7 +742,7 @@ async function step(name, fn) {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       for (const slug of ["fa-cup", "efl-cup", "copa-del-rey", "dfb-pokal", "coppa-italia", "copa-do-brasil"]) {
         await p.goto(`${BASE_URL}/en/${slug}`);
-        assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Past Winners"], slug);
+        assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Past Winners", "Info & FAQ"], slug);
       }
       await p.goto(`${BASE_URL}/en/fa-cup`);
       await p.getByTestId("past-winners-tab").click();

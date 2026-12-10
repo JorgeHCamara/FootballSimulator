@@ -399,7 +399,11 @@
     "step3Asia": "Abre la pestaña Probabilidades para ver las opciones de cada equipo de título, Liga de Campeones de la AFC Élite y descenso.",
     "breadcrumb": "Ruta de navegación",
     "introReducido": "Usa el {simulator} para predecir el resto de la {league} {season} ({aka}). Escribe tus resultados o simula los partidos que faltan: las dos zonas se actualizan al instante con los criterios de desempate oficiales. Los ganadores de las dos zonas juegan una final única por el título y el primer ascenso a la Liga Profesional; del 2.º al 8.º de cada zona, más el perdedor de la final, juegan el Reducido por el segundo. Los dos últimos de cada zona descienden.",
-    "step3Reducido": "Abre la pestaña Probabilidades para ver la probabilidad de cada club de ganar su zona, de jugar el Reducido, de salir campeón, de ascender y de descender."
+    "step3Reducido": "Abre la pestaña Probabilidades para ver la probabilidad de cada club de ganar su zona, de jugar el Reducido, de salir campeón, de ascender y de descender.",
+    "cupSummaryRounds": "{count} rondas",
+    "cupSummaryOneLeg": "Eliminatorias a partido único",
+    "cupSummaryTwoLegs": "Algunas eliminatorias a ida y vuelta",
+    "cupSummaryFinal": "Final en {venue}"
   },
   "Faq": {
     "league": [
@@ -822,7 +826,22 @@
     "bracketStatus": "Cuadro fijo",
     "levelPenalties": "Sin prórroga: un partido empatado a los 90 minutos va directo a los penaltis.",
     "levelPenaltiesTwoLegs": "Doble partido, decidido por el global; empate tras la vuelta: directo a los penaltis, sin prórroga.",
-    "levelExtraTime": "Empate a los 90 minutos: prórroga y después penaltis."
+    "levelExtraTime": "Empate a los 90 minutos: prórroga y después penaltis.",
+    "pillWinner": "Campeón de la {title} {year}: {club}",
+    "tiesDecided": "{done} de {total} eliminatorias decididas",
+    "rounds": "Rondas",
+    "filterTies": "Mostrar eliminatorias",
+    "filterAll": "Todas",
+    "filterUndecided": "Sin decidir",
+    "searchClub": "Buscar un club",
+    "noTiesMatch": "Ninguna eliminatoria coincide con este filtro.",
+    "contenders": "Principales candidatos",
+    "contendersMetric": "Probabilidad mostrada",
+    "contendersBy": {
+      "win": "Probabilidad de ganar la copa",
+      "final": "Probabilidad de llegar a la final",
+      "quarterFinals": "Probabilidad de llegar a cuartos de final"
+    }
   },
   "Continents": {
     "Europe": "Europa",

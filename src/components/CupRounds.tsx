@@ -43,7 +43,7 @@ export function useDivisionTag(divisions: Record<TeamId, CompetitionCode>, cup: 
 }
 
 /** One tie as a card: its game (or both legs), the aggregate, the shoot-out when level, the winner in bold. */
-export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean }) {
+export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true, stacked = false }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean; stacked?: boolean }) {
   const t = useTranslations("Cup");
   const tag = useDivisionTag(divisions, cup);
   const winner = tieWinner(tie, predictions);
@@ -84,6 +84,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
           inlineDice={!readOnly}
           disabled={readOnly}
           kickOff={kickOff}
+          stacked={stacked}
           onScore={(score) => onScore(leg, score)}
           onSimulate={() => onSimulate(leg)}
         />
@@ -98,6 +99,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
           fixture={tie.shootout}
           prediction={predictions[tie.shootout.id]}
           readOnly={readOnly}
+          stacked={stacked}
           onScore={(score) => onScore(tie.shootout, score)}
           onSimulate={() => onSimulate(tie.shootout)}
         />
@@ -111,7 +113,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
  * (small boxes aligned with the score above) so a card with penalties is
  * only slightly taller than its neighbours.
  */
-function ShootoutLine({ fixture, prediction, readOnly = false, onScore, onSimulate }: { fixture: Fixture; prediction: Score | undefined; readOnly?: boolean; onScore: (score: Score | null) => void; onSimulate: () => void }) {
+function ShootoutLine({ fixture, prediction, readOnly = false, stacked = false, onScore, onSimulate }: { fixture: Fixture; prediction: Score | undefined; readOnly?: boolean; stacked?: boolean; onScore: (score: Score | null) => void; onSimulate: () => void }) {
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
   const locked = readOnly || (fixture.result !== null && prediction === undefined);
@@ -131,8 +133,9 @@ function ShootoutLine({ fixture, prediction, readOnly = false, onScore, onSimula
     prediction ? "border-pitch-500/60 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
   }`;
   return (
-    <li className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2.5" data-testid="shootout-line" data-fixture={fixture.id}>
-      <span className="text-right text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{t("penalties")}</span>
+    // A stacked card: the label on the left, the boxes on the right under the scores.
+    <li className={`grid items-center gap-2 px-3 pb-2.5 ${stacked ? "grid-cols-[minmax(0,1fr)_auto_auto]" : "grid-cols-[1fr_auto_1fr]"}`} data-testid="shootout-line" data-fixture={fixture.id}>
+      <span className={`${stacked ? "" : "text-right "}text-[11px] font-semibold uppercase tracking-wide text-zinc-500`}>{t("penalties")}</span>
       <span className="flex items-center gap-1">
         {readOnly ? (
           <span className="flex h-7 items-center gap-1 rounded-md bg-zinc-100 px-2.5 text-sm font-bold tabular-nums dark:bg-zinc-800">
@@ -164,12 +167,19 @@ function ShootoutLine({ fixture, prediction, readOnly = false, onScore, onSimula
 interface RoundsProps extends CupViewProps {
   roundIndex: number;
   onSelect: (index: number) => void;
+  /** A cup's own page (issue #258): the rounds as a stepper of cards, a filter (all or undecided ties) and a club search over the round's ties, three cards a row on a desktop. My World keeps the plain bar. */
+  page?: boolean;
 }
+
+/** A club's name for the search: lower case, without accents ("Atlético" matches "atletico"). */
+const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Round bar (First Round … Final) and the selected round: a card grid, or the bracket from the quarter-finals. */
 export function CupRounds(props: RoundsProps) {
-  const { cup, rounds, roundIndex, onSelect, predictions, kickOff = true, ownDraw = false } = props;
+  const { cup, rounds, roundIndex, onSelect, predictions, kickOff = true, ownDraw = false, page = false } = props;
   const t = useTranslations("Cup");
+  const [undecidedOnly, setUndecidedOnly] = useState(false);
+  const [query, setQuery] = useState("");
   const format = useFormatter();
   const round = rounds[roundIndex]!;
   // The closing rounds (quarter-finals on), not an early round that happens to be small (Coppa Italia's preliminary round).
@@ -190,8 +200,54 @@ export function CupRounds(props: RoundsProps) {
     return date && !Number.isNaN(Date.parse(date)) ? format.dateTime(new Date(date), { day: "numeric", month: "short" }) : "";
   };
 
+  const grid = !(bracketFrom >= 0 && roundIndex >= bracketFrom) && !(round.drawn === "pending" && round.ties.length === 0);
+  const search = fold(query.trim());
+  const named = (id: TeamId) => {
+    const team = props.teams.get(id);
+    return team ? fold(`${team.name} ${team.shortName}`).includes(search) : false;
+  };
+  const shownTies = page
+    ? round.ties.filter((tie) => (!undecidedOnly || tieWinner(tie, predictions) === null) && (!search || named(tie.homeId) || named(tie.awayId)))
+    : round.ties;
+  const segment = (active: boolean) =>
+    `rounded-md px-2.5 py-1 text-xs font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`;
+
   return (
     <div className="space-y-3">
+      {page ? (
+        // The rounds as a stepper: a card each (its date and how many ties are decided, a check once complete); one row
+        // that slides sideways on phones and tablets, the whole width on a desktop.
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-testid="round-bar">
+          <div className="flex min-w-max gap-2 lg:grid lg:min-w-0 lg:auto-cols-fr lg:grid-flow-col" role="tablist" aria-label={t("rounds")}>
+            {rounds.map((r, i) => {
+              const active = i === roundIndex;
+              const complete = r.drawn !== "pending" && decided(r) === size(r);
+              return (
+                <button
+                  key={r.config.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelect(i)}
+                  className={`flex w-[7.5rem] flex-col items-start rounded-lg border px-2.5 py-1.5 text-left lg:w-auto ${
+                    active
+                      ? "border-pitch-600 bg-white ring-1 ring-pitch-600 dark:bg-zinc-900"
+                      : complete
+                        ? "border-pitch-300 bg-pitch-50 hover:border-pitch-500 dark:border-pitch-900 dark:bg-pitch-900/20"
+                        : "border-zinc-200 bg-white hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600"
+                  }`}
+                >
+                  <span className="flex w-full items-start justify-between gap-1 text-sm font-semibold leading-snug">
+                    {t(`round.${r.config.key}`)}
+                    {complete && <Icon name="check" size={14} strokeWidth={3} className="mt-0.5 shrink-0 text-pitch-600 dark:text-pitch-100" />}
+                  </span>
+                  <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-testid="round-bar">
         <div className="flex min-w-max gap-1 rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800" role="tablist">
           {rounds.map((r, i) => {
@@ -216,6 +272,36 @@ export function CupRounds(props: RoundsProps) {
           })}
         </div>
       </div>
+      )}
+
+      {page && grid && round.ties.length > 1 && (
+        // All or the undecided ties only, how many are decided, and a club search (on the round's ties, in the browser).
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900" data-testid="tie-filter">
+          <div className="flex rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800" role="group" aria-label={t("filterTies")}>
+            <button type="button" aria-pressed={!undecidedOnly} className={segment(!undecidedOnly)} onClick={() => setUndecidedOnly(false)}>
+              {t("filterAll")}
+            </button>
+            <button type="button" aria-pressed={undecidedOnly} className={segment(undecidedOnly)} onClick={() => setUndecidedOnly(true)}>
+              {t("filterUndecided")}
+            </button>
+          </div>
+          <span className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="ties-decided">
+            {t("tiesDecided", { done: decided(round), total: round.ties.length })}
+          </span>
+          <label className="relative w-full sm:ml-auto sm:w-60">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("searchClub")}
+              aria-label={t("searchClub")}
+              className="h-8 w-full rounded-lg border border-zinc-300 bg-white pl-8 pr-2 text-sm outline-none focus:border-pitch-500 focus:ring-2 focus:ring-pitch-500/30 dark:border-zinc-700 dark:bg-zinc-950"
+              data-testid="tie-search"
+            />
+          </label>
+        </div>
+      )}
 
       {round.config.venue && <p className="text-xs text-zinc-500">{t("atVenue", { venue: round.config.venue })}</p>}
       {levelTieRule(round.config) && (
@@ -235,12 +321,18 @@ export function CupRounds(props: RoundsProps) {
         <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />
       ) : (
         <div className="space-y-3">
-          {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). Two per row at most, so the clubs' names fit. */}
-          <div className="grid auto-rows-fr gap-3 lg:grid-cols-2" data-testid="round-grid">
-            {round.ties.map((tie) => (
-              <TieCard key={tie.game.id} tie={tie} {...props} />
+          {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). My World: two a row at most;
+              a cup's page: one a row on phones (each as tall as it needs), two on tablets, three on a desktop for a big round. */}
+          <div className={`grid gap-3 ${page ? `md:auto-rows-fr md:grid-cols-2 ${round.ties.length > 4 ? "lg:grid-cols-3" : ""}` : "auto-rows-fr lg:grid-cols-2"}`} data-testid="round-grid">
+            {shownTies.map((tie) => (
+              <TieCard key={tie.game.id} tie={tie} {...props} stacked={page} />
             ))}
           </div>
+          {shownTies.length === 0 && round.ties.length > 0 && (
+            <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700" data-testid="no-ties-match">
+              {t("noTiesMatch")}
+            </p>
+          )}
           {round.byes && round.byes.length > 0 && (
             // A short first round's winners don't fill this draw: these clubs go through without a game until the real draw comes.
             <p className="rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300" data-testid="cup-byes">
