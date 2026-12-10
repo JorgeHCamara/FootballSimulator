@@ -22,10 +22,15 @@ export function searchText(c: CompetitionConfig, locale: SiteLocale): string {
   return [...new Set(words)].join(" ");
 }
 
-/** Does a competition's search text match what was typed (every word, anywhere)? */
+/**
+ * Does a competition's search text match what was typed: every word typed
+ * starts one of its words ("fa cup" finds the FA Cup, not the FIFA
+ * Intercontinental Cup; "brasil" finds the Brasileirão)?
+ */
 export function matchesQuery(text: string, query: string): boolean {
   const words = foldText(query).split(/\s+/).filter(Boolean);
-  return words.every((w) => text.includes(w));
+  const own = text.split(/\s+/);
+  return words.every((w) => own.some((word) => word.startsWith(w)));
 }
 
 /**

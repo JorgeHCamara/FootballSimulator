@@ -254,6 +254,9 @@ describe("home hub: every competition", () => {
     assert.ok(matchesQuery(text("FAC"), "emirates"), "the FA Cup's sponsor name");
     assert.ok(matchesQuery(text("FAC", "pt"), "copa da inglaterra"));
     assert.ok(!matchesQuery(text("PL"), "liga"));
+    // Each word typed starts a word: "fa cup" isn't the FIFA Intercontinental Cup (#265).
+    assert.deepEqual(COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "fa cup")).map((c) => c.code), ["FAC"]);
+    assert.ok(matchesQuery(text("ICC"), "fifa inter"));
     assert.ok(matchesQuery(text("PL"), ""), "an empty filter shows everything");
     const hits = COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "bundesliga")).map((c) => c.code);
     assert.deepEqual(hits.sort(), ["ABL", "BL1", "BL2"]);
