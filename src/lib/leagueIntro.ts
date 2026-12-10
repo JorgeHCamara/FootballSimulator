@@ -268,3 +268,13 @@ export function leagueIntro(input: IntroInput): string | undefined {
   const text = [...sentences, editorial?.trim()].filter((s): s is string => Boolean(s)).join(" ");
   return text || undefined;
 }
+
+/**
+ * A text's first sentence (the league page's hero, issue #257: the whole intro is in its Info & FAQ view): up to the
+ * first full stop, question or exclamation mark that ends a word of three letters or more and is followed by a
+ * capital, so "St. Pauli" or "F.C. Porto" don't end it. The whole text when it is one sentence.
+ */
+export function firstSentence(text: string): string {
+  const end = /(?<=[^\s.]{3}[.!?])\s+(?=[\p{Lu}¿¡])/u.exec(text);
+  return end ? text.slice(0, end.index) : text;
+}

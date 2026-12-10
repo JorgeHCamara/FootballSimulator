@@ -51,18 +51,38 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * the server HTML: the home page's HTML went from 108.7-110.4 KB to 115.4-117.6 KB (sample build, uat -> branch;
  * 21.3-21.9 KB to 21.8-22.5 KB gzipped) and its RSC data did not change (41.0-42.2 KB: the cards' tuples were
  * already in it). The home HTML budget was raised to 120 KB for it, the only budget changed.
+ * Issue #254 (2026-12-10) made the club page tabbed (Overview, Fixtures, Projections, Honours & League) with a fixture
+ * planner (W/D/L picks, filters, sort) and every tab's content in the server HTML. Its key games and finishing-position
+ * charts are drawn by client components from compact data (no markup in the RSC data): club RSC 57.0-58.4 KB became
+ * 55.1-56.9 KB, and its HTML 142.0-145.0 KB became 154.7-158.6 KB (+9%: the planner, the filters, a card and three
+ * picks per game, the top-eight chart and round-by-round chart on the overview as well as in Projections). The club
+ * HTML budget was raised to 162 KB for it, the only budget changed.
+ * Issue #257 (2026-12-10) made the league page tabbed (Table, Projected, Rounds, Chances, Past Winners, Info & FAQ)
+ * with every tab's content in the server HTML: the Past Winners tab (the ten latest seasons and the most titles, its
+ * rows on short classes: .pw-*), the projected table's points chart and its climber and faller (.pj-bar*), and the
+ * hero's first sentence. The intro, facts, steps and FAQ moved into the Info & FAQ tab. League RSC 71.1-72.9 KB became
+ * 81.7-83.8 KB and its HTML 205.2-208.1 KB became 243.1-246.3 KB (34.8-35.7 KB to 39.9-41.1 KB gzipped; sample build,
+ * uat -> branch). The league budgets were raised to 86 KB and 250 KB for it, the only budgets changed.
+ * Issue #257, second pass (2026-12-10): the league page now follows the approved mockup: the Past Winners tab holds the
+ * whole history (the owner's ask; packed by src/lib/winnersPack.ts, 15.7 KB of RSC for the Premier League, its rows
+ * past the ten latest seasons drawn in the browser), a most-titles card and era chips; the Projected tab a points chart,
+ * movers and a legend; the Info tab cards for the format, model, links and places. League RSC 81.7-83.8 KB became
+ * 92.6-94.9 KB and its HTML 243.1-246.3 KB became 275.8-279.2 KB (45.3-46.6 KB gzipped; sample build). The league
+ * budgets were raised to 97 KB and 286 KB for it, the only budgets changed.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 43_500, html: 120_000 },
-  league: { path: "/premier-league", rsc: 76_000, html: 213_000 },
-  club: { path: "club", rsc: 59_500, html: 147_000 },
+  league: { path: "/premier-league", rsc: 97_000, html: 286_000 },
+  club: { path: "club", rsc: 59_500, html: 162_000 },
   match: { path: "match", rsc: 38_000, html: 90_000 },
   clubChance: { path: "clubChance", rsc: 28_500, html: 73_500 },
   oddsLatest: { path: "/premier-league/odds", rsc: 89_500, html: 190_000 },
   oddsRound: { path: "oddsRound", rsc: 91_000, html: 192_000 },
   // My World (issue #179): its history and start data are static files of their own (src/app/data/my-world), read by the
   // browser when a world needs them; the page was 1.15 MB of HTML and 1.0 MB of RSC with them, 97-99 / 58-60 KB without.
-  myWorld: { path: "/my-world", rsc: 55_000, html: 200_000 },
+  // Issue #258: its cups' views (CupRounds, CupChampion) share the cup page's messages, which gained the round filter, the
+  // club search, the pill and the contenders' chart (about 0.7 KB in ES); 55,000 left no room.
+  myWorld: { path: "/my-world", rsc: 56_000, html: 200_000 },
 };
 
 const size = async (url, headers = {}) => {

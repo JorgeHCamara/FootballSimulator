@@ -13,13 +13,16 @@ interface Props {
   danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Test ids for the two buttons (e2e). */
+  confirmTestId?: string;
+  cancelTestId?: string;
 }
 
 /**
  * Modal confirmation built on the native <dialog> element, which provides focus
  * trapping, Esc to close and the backdrop; this component only styles it.
  */
-export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, danger, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel, danger, onConfirm, onCancel, confirmTestId, cancelTestId }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -68,6 +71,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
             type="button"
             autoFocus
             onClick={onCancel}
+            data-testid={cancelTestId}
             className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
           >
             {cancelLabel}
@@ -75,6 +79,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel,
           <button
             type="button"
             onClick={onConfirm}
+            data-testid={confirmTestId}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold text-white ${
               danger ? "bg-red-600 hover:bg-red-700" : "bg-pitch-600 hover:bg-pitch-700"
             }`}

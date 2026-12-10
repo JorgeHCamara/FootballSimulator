@@ -125,7 +125,7 @@ export function ZoneColumns({
     `min-h-8 rounded-md px-3 text-sm font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"}`;
   return (
     <>
-      <div className="min-w-0 space-y-3 lg:col-span-2 lg:col-start-1 lg:row-start-2" data-testid="world-zones" data-league={code}>
+      <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1" data-testid="world-zones" data-league={code}>
         <div className="flex flex-wrap items-center gap-2">
         {season.stages.length > 1 && (
           <div role="tablist" className="flex w-fit gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800" data-testid="world-tournaments">
@@ -207,8 +207,9 @@ export function ZoneColumns({
           </section>
         )}
       </div>
-      <div className="min-w-0 lg:col-start-3 lg:row-start-2" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
         <FixtureList
+          compact
           matchday={shown}
           matchdays={matchdays}
           onMatchdayChange={(md) => {

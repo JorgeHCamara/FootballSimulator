@@ -18,6 +18,7 @@ export function ChanceRace({
   lang,
   standing,
   highlight,
+  compact = false,
 }: {
   rows: readonly RaceRow[];
   teams: ReadonlyMap<TeamId, Team>;
@@ -29,6 +30,8 @@ export function ChanceRace({
   /** "3rd · 24 pts". */
   standing: (position: string, points: number) => string;
   highlight?: TeamId;
+  /** The league page's race cards (issue #257 mockup). */
+  compact?: boolean;
 }) {
   // Each row's text, drawn by ChanceRaceList (the same markup, a far smaller RSC payload).
   const list = rows.flatMap((r, i): ChanceRaceRow[] => {
@@ -38,5 +41,5 @@ export function ChanceRace({
     const club = { id: team.id, name: team.name, tla: team.tla, ...(team.slug ? { slug: team.slug } : {}), ...(team.crest ? { crest: team.crest } : {}) };
     return [[club, team.page && !own ? (link === "club" ? team.page : clubChancePath(team.page, outcome)) : "", standing(ordinal(r.position, lang), r.points), `${Math.round(Math.max(r.chance > 0 ? 2 : 0, r.chance * 100) * 10) / 10}%`, percent(r.chance, lang), own ? 1 : 0, i + 1]];
   });
-  return <ChanceRaceList rows={list} color={color} />;
+  return <ChanceRaceList rows={list} color={color} compact={compact} />;
 }

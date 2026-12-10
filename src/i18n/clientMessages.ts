@@ -37,17 +37,21 @@ export const SHARE_MENU_KEYS = [
   "downloadImage",
 ] as const;
 
-/** A page whose only client component with messages is the share menu (club pages, odds reports). */
+/** A page whose only client component with messages is the share menu (odds reports). */
 export const SHARE_MENU_SCOPE = [{ namespace: "Simulator", keys: SHARE_MENU_KEYS }] as const satisfies MessageScope;
+
+/** A club page: the share menu, and its tabs' and fixture planner's words (issue #254). */
+export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfies MessageScope;
 
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = ["NextUp", "Countries", "Continents"] as const satisfies MessageScope;
 
-/** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path). */
-export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion"] as const satisfies MessageScope;
+/** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path, and its recent past winners). */
+export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion", "PastWinners"] as const satisfies MessageScope;
 
-/** A cup's simulator (its rounds, bracket and chances, and its past winners). */
-export const CUP_SCOPE = ["Simulator", "Cup", "PastWinners"] as const satisfies MessageScope;
+/** A cup's simulator (its rounds, bracket and chances, and its past winners), and its page's own words (its bar's pill and
+ * tabs, the chances table's sorting), which My World's cups don't need (CupPage). */
+export const CUP_SCOPE = ["Simulator", "Cup", "CupPage", "PastWinners"] as const satisfies MessageScope;
 
 /** A shared prediction: the league's simulator, read-only. */
 export const SHARE_PAGE_SCOPE = ["Simulator", "Zones"] as const satisfies MessageScope;

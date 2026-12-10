@@ -71,20 +71,22 @@ interface Props {
   kickOff?: boolean;
   /** Results to look at only (a past My World season): no score boxes or dice, nothing to change. */
   readOnly?: boolean;
+  /** A league page's fixtures card (issue #257): one line a game, its buttons beside it, a hint under the list. */
+  compact?: boolean;
 }
 
 export function FixtureList(props: Props) {
   // The first game of the matchday shown still to be played, with a preview page (see MatchRow's eagerPreview).
   const nextToPlay = props.matchPage ? props.fixtures.find((f) => !f.result && props.matchPage!(f))?.id : undefined;
-  const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, matchRel, kickOff = true, readOnly = false } = props;
+  const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, matchRel, kickOff = true, readOnly = false, compact = false } = props;
   const t = useTranslations("Simulator");
   const index = matchdays.indexOf(matchday);
   const navButton =
     "rounded-lg px-3 py-1.5 text-lg leading-none hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800";
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-      <header className="flex items-center justify-between border-b border-zinc-100 px-2 py-2 dark:border-zinc-800">
+    <section className={compact ? "lp-card" : "rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}>
+      <header className={`flex items-center justify-between border-b px-2 py-2 ${compact ? "border-zinc-200 dark:border-zinc-800" : "border-zinc-100 dark:border-zinc-800"}`}>
         <button
           type="button"
           className={navButton}
@@ -144,9 +146,15 @@ export function FixtureList(props: Props) {
               {...(matchPage?.(f) ? { preview: matchPage(f)! } : {})}
               {...(matchRel?.(f) ? { previewRel: matchRel(f)! } : {})}
               kickOff={kickOff}
+              compact={compact}
             />
           ))}
         </ul>
+      )}
+      {compact && !readOnly && matchPage && matchday !== PLAYOFF_MATCHDAY && matchday !== PLAYOUT_MATCHDAY && (
+        <p className="border-t border-zinc-100 bg-zinc-50/70 px-4 py-2 text-right text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/30 dark:text-zinc-400" data-testid="fixtures-hint">
+          {t("fixturesHint")}
+        </p>
       )}
     </section>
   );
@@ -410,7 +418,8 @@ interface RowProps {
   /** The next row is attached to this one: no divider below. */
   joinsNext?: boolean;
   /** Small pills after the club names (e.g. a cup club's division). */
-  tags?: { home?: string; away?: string };
+  /** Each club's division tag; a cup's page also gives each its tier (0 the top flight), which colours it. */
+  tags?: { home?: string; away?: string; homeTier?: number; awayTier?: number };
   /** Decided knockout game: the winner's name is bold, the loser's dimmed. */
   winner?: TeamId | null;
   /** The dice sits in the date line instead of its own line below (cup cards). */
@@ -423,6 +432,10 @@ interface RowProps {
   eagerPreview?: boolean;
   /** The kick-off time above the game (else only its label, if it has one). */
   kickOff?: boolean;
+  /** One club a line, its score on the right (a cup page's cards, three a row on a desktop: issue #258). */
+  stacked?: boolean;
+  /** One line: the kick-off over the game, the preview and the dice beside it (a league page's card, issue #257). */
+  compact?: boolean;
   fixture: Fixture;
   home: Team;
   away: Team;
@@ -453,7 +466,7 @@ function TeamName({ team }: { team: Team }) {
   );
 }
 
-export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true }: RowProps) {
+export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false, compact = false }: RowProps) {
   const side = (id: TeamId) => (winner == null ? "" : winner === id ? "font-bold" : "opacity-60");
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
@@ -483,11 +496,28 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
 
   return (
     <li
-      className={`px-3 ${attached ? "pt-0 pb-2.5" : "py-2.5"} ${joinsNext ? "border-b-0" : ""}`}
+      className={compact ? "flex items-center gap-2 px-3.5 py-2 max-sm:flex-wrap max-sm:gap-y-1 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40" : `px-3 ${attached ? "pt-0 pb-2.5" : "py-2.5"} ${joinsNext ? "border-b-0" : ""}`}
       data-testid="match-row"
       data-fixture={fixture.id}
       {...(attached ? { "data-attached": "true" } : {})}
     >
+      {compact ? (
+        <CompactGame
+          fixture={fixture}
+          home={home}
+          away={away}
+          shown={shown}
+          showInputs={showInputs}
+          disabled={disabled}
+          draft={draft}
+          tone={inputTone}
+          update={update}
+          edit={() => setEditing(true)}
+          kickOff={kickOff}
+          {...(label ? { label } : {})}
+        />
+      ) : (
+      <>
       {(kickOff || label || inlineDice) && (
         <div className="mb-1 flex items-center justify-between text-[11px] text-zinc-500">
           {attached || !kickOff ? (
@@ -510,10 +540,52 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
           )}
         </div>
       )}
+      {stacked ? (
+        // One club a line (badge, name, division), the score on the right: a narrow card keeps the names whole.
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <span className="grid min-w-0 gap-1 text-sm font-medium">
+            {([home, away] as const).map((team, i) => (
+              <span key={team.id} className={`flex h-7 min-w-0 items-center gap-2 ${side(team.id)}`}>
+                <TeamBadge team={team} size={20} />
+                <TeamName team={team} />
+                {(i === 0 ? tags?.home : tags?.away) && <Tag label={(i === 0 ? tags?.home : tags?.away)!} tier={i === 0 ? tags?.homeTier : tags?.awayTier} />}
+              </span>
+            ))}
+          </span>
+          {showInputs ? (
+            <span className="grid gap-1">
+              {(["home", "away"] as const).map((key) => (
+                <input
+                  key={key}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={99}
+                  aria-label={t(key === "home" ? "homeGoals" : "awayGoals", { team: (key === "home" ? home : away).name })}
+                  className={`${scoreBox} ${inputTone} h-7 w-9 text-sm`}
+                  disabled={disabled}
+                  value={draft[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                />
+              ))}
+            </span>
+          ) : disabled ? (
+            <span className="grid w-9 gap-1 rounded-md bg-zinc-100 text-center text-sm font-bold leading-7 tabular-nums dark:bg-zinc-800" data-testid="match-score">
+              <span>{shown!.home}</span>
+              <span>{shown!.away}</span>
+            </span>
+          ) : (
+            <button type="button" title={t("editResult")} onClick={() => setEditing(true)} className="grid w-9 gap-1 rounded-md bg-zinc-100 text-sm font-bold leading-7 tabular-nums dark:bg-zinc-800">
+              <span>{shown!.home}</span>
+              <span>{shown!.away}</span>
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <span className={`flex min-w-0 items-center justify-end gap-2 text-right text-sm font-medium ${side(home.id)}`}>
           <TeamName team={home} />
-          {tags?.home && <Tag label={tags.home} />}
+          {tags?.home && <Tag label={tags.home} tier={tags.homeTier} />}
           <TeamBadge team={home} size={22} />
         </span>
         <span className="flex items-center gap-1">
@@ -545,7 +617,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
             </>
           ) : disabled ? (
             // A result to look at only: not a button.
-            <span className="flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800" data-testid="match-score">
+            <span className="score-shown flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800" data-testid="match-score">
               {shown!.home} <span className="text-zinc-400">–</span> {shown!.away}
             </span>
           ) : (
@@ -553,7 +625,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
               type="button"
               title={t("editResult")}
               onClick={() => setEditing(true)}
-              className="flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800"
+              className="score-shown flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800"
             >
               {shown!.home} <span className="text-zinc-400">–</span> {shown!.away}
             </button>
@@ -562,12 +634,15 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
         <span className={`flex min-w-0 items-center gap-2 text-sm font-medium ${side(away.id)}`}>
           <TeamBadge team={away} size={22} />
           <TeamName team={away} />
-          {tags?.away && <Tag label={tags.away} />}
+          {tags?.away && <Tag label={tags.away} tier={tags.awayTier} />}
         </span>
       </div>
+      )}
+      </>
+      )}
       {/* The game's actions: its preview page, then the dice. A full fingertip each on phones, smaller from tablets up. */}
       {(preview || (showInputs && !disabled && !inlineDice)) && (
-        <div className="mt-1 flex justify-end gap-2" data-testid="match-actions">
+        <div className={compact ? "flex shrink-0 items-center gap-1 max-sm:order-2 max-sm:ml-auto" : "mt-1 flex justify-end gap-2"} data-testid="match-actions">
           {preview &&
             (eagerPreview ? (
               <Link
@@ -577,7 +652,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
                 // it's tapped (a first visit works out the season; its "What this result means" loads after, on the page).
                 prefetch
                 aria-label={t("matchPreview")}
-                className={actionButton}
+                className={compact ? "fixture-chip" : actionButton}
                 data-testid="match-preview-link"
               >
                 {/* A spinner from the tap until the preview shows (when it isn't prefetched yet). */}
@@ -585,13 +660,13 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
               </Link>
             ) : (
               // The other games: fetched in full once the pointer, focus or a finger is on the button.
-              <IntentLink href={preview} rel={previewRel} intentPrefetch aria-label={t("matchPreview")} className={actionButton} data-testid="match-preview-link">
+              <IntentLink href={preview} rel={previewRel} intentPrefetch aria-label={t("matchPreview")} className={compact ? "fixture-chip" : actionButton} data-testid="match-preview-link">
                 <LinkPendingIcon name="chart-column" />
               </IntentLink>
             ))}
           {showInputs && !disabled && !inlineDice && (
-            <button type="button" onClick={onSimulate} aria-label={t("simulateMatch")} className={actionButton} data-testid="match-dice-button">
-              <Icon name="dices" size={18} />
+            <button type="button" onClick={onSimulate} aria-label={t("simulateMatch")} className={compact ? "fixture-chip" : actionButton} data-testid="match-dice-button">
+              <Icon name="dices" size={compact ? 14 : 18} />
             </button>
           )}
         </div>
@@ -600,9 +675,91 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
   );
 }
 
+/**
+ * A league page's game on one line (issue #257): the kick-off over it, the home club (name, then badge) on the right
+ * of the score boxes, the away club on their left.
+ */
+function CompactGame({
+  fixture,
+  home,
+  away,
+  shown,
+  showInputs,
+  disabled,
+  draft,
+  tone,
+  update,
+  edit,
+  kickOff,
+  label,
+}: {
+  fixture: Fixture;
+  home: Team;
+  away: Team;
+  shown: Score | null;
+  showInputs: boolean;
+  disabled: boolean;
+  draft: { home: string; away: string };
+  tone: string;
+  update: (side: "home" | "away", value: string) => void;
+  edit: () => void;
+  kickOff: boolean;
+  label?: string;
+}) {
+  const t = useTranslations("Simulator");
+  const box = `score-box ${tone} h-7 w-7 text-xs font-extrabold`;
+  const score = shown && (
+    <>
+      {shown.home} <span className="text-zinc-400">:</span> {shown.away}
+    </>
+  );
+  return (
+    <div className="min-w-0 flex-1 max-sm:contents">
+      {(kickOff || label) && (
+        <div className="mb-0.5 flex items-center gap-1.5 text-[10px] max-sm:order-1 max-sm:mb-0 max-sm:min-w-0 max-sm:flex-1 text-zinc-500 dark:text-zinc-400">
+          {kickOff && <KickOff utcDate={fixture.utcDate} />}
+          {label && <span className="font-semibold">{kickOff ? `· ${label}` : label}</span>}
+        </div>
+      )}
+      {/* Phones: under the kick-off line, or (with none, as in My World) on the actions' line. */}
+      <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-xs ${kickOff || label ? "max-sm:order-3 max-sm:basis-full" : "max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"} font-bold text-zinc-800 dark:text-zinc-100`}>
+        <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
+          <TeamName team={home} />
+          <TeamBadge team={home} size={18} />
+        </span>
+        <span className="flex items-center gap-1">
+          {showInputs ? (
+            <>
+              <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("homeGoals", { team: home.name })} className={box} disabled={disabled} value={draft.home} onChange={(e) => update("home", e.target.value)} />
+              <span className="text-xs font-bold text-zinc-400">:</span>
+              <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("awayGoals", { team: away.name })} className={box} disabled={disabled} value={draft.away} onChange={(e) => update("away", e.target.value)} />
+            </>
+          ) : disabled ? (
+            <span className="flex h-7 items-center gap-1 rounded-lg bg-zinc-100 px-2.5 tabular-nums dark:bg-zinc-800" data-testid="match-score">
+              {score}
+            </span>
+          ) : (
+            <button type="button" title={t("editResult")} onClick={edit} className="flex h-7 items-center gap-1 rounded-lg bg-zinc-100 px-2.5 tabular-nums dark:bg-zinc-800">
+              {score}
+            </button>
+          )}
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <TeamBadge team={away} size={18} />
+          <TeamName team={away} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /** A small pill, e.g. a cup club's division. */
-function Tag({ label }: { label: string }) {
-  return <span className="shrink-0 rounded bg-zinc-200 px-1 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">{label}</span>;
+export function Tag({ label, tier }: { label: string; tier?: number | undefined }) {
+  return (
+    <span className="div-tag shrink-0 rounded bg-zinc-200 px-1 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" {...(tier !== undefined ? { "data-tier": Math.min(tier, 4) } : {})}>
+      {label}
+    </span>
+  );
 }
 
 /** A play-off leg whose clubs aren't decided yet, e.g. "6th place × 3rd place". */

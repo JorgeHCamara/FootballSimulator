@@ -50,6 +50,7 @@ import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { zoneHex } from "./zones.ts";
 import { WorldCup } from "./WorldCup.tsx";
+import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DivisionTabs, openingMatchday, Picker, WorldSeason } from "./WorldSeason.tsx";
 
 type View = { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unreadable" } | { kind: "world"; world: World; saved: boolean };
@@ -58,7 +59,6 @@ type View = { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unr
 const UNDO_STEPS = 50;
 
 const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900";
-const primary = "flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700 disabled:opacity-60";
 const secondary = "flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-4 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800";
 
 /**
@@ -156,7 +156,7 @@ function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) 
   const t = useTranslations("World");
   // As tall as the set-up's first step (the country cards), so nothing below moves when it appears.
   return (
-    <div className={`${card} mt-4 flex min-h-[520px] items-start gap-2 text-sm text-zinc-500 sm:min-h-[400px] lg:mt-6 lg:min-h-[396px]`} data-testid="world-loading">
+    <div className="lp-card flex min-h-[520px] items-start gap-2 p-4 text-sm text-zinc-500 sm:min-h-[400px] lg:min-h-[396px]" data-testid="world-loading">
       {failed ? (
         <div className="space-y-3" data-testid="world-load-failed">
           <p>{t("loadFailed")}</p>
@@ -184,6 +184,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const [countries, setCountries] = useState<WorldCountry[]>([]);
   const [league, setLeague] = useState<DivisionCode | null>(null);
   const [club, setClub] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
   // A country whose live data didn't load can't be picked; with none to pick, no new world for now.
   const available = (country: WorldCountry) => packReady(pack, [country]);
   const ready = WORLD_COUNTRIES.some(available);
@@ -227,17 +228,29 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     setCountries((picked) => WORLD_COUNTRIES.filter((c) => (c === country ? !picked.includes(c) : picked.includes(c))));
     setLeague(null);
     setClub(null);
+    setQuery("");
+  };
+  const selectAll = () => {
+    setCountries(WORLD_COUNTRIES.filter(available));
+    setLeague(null);
+    setClub(null);
+  };
+  const clearAll = () => {
+    setCountries([]);
+    setLeague(null);
+    setClub(null);
   };
   const countryNames = (list: readonly WorldCountry[]) => list.map((c) => t(`countries.${c}`)).join(t("setup.and"));
   const counts = countries.length ? `${t("setup.leaguesCount", { count: leagues.length })} · ${t("setup.cupsCount", { count: cups.length })}` : "";
-  const step = "flex items-center gap-2 text-base font-bold";
+  const q = query.trim().toLocaleLowerCase(locale);
+  const shownClubs = [...clubs].sort((a, b) => a.name.localeCompare(b.name, locale)).filter((c) => !q || c.name.toLocaleLowerCase(locale).includes(q));
+  const stepCard = "lp-card p-4";
+  const stepHead = "flex items-center gap-2 text-sm font-bold text-zinc-900 dark:text-white";
   const number = (active: boolean) =>
-    `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${active ? "bg-pitch-600" : "bg-zinc-300 dark:bg-zinc-700"}`;
-  const locked = "rounded-xl border-2 border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-700";
-  const tag = "inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800";
-  const cardButton = (active: boolean) =>
-    `flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-sm font-semibold transition ${active ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-200 bg-white hover:border-pitch-500 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 dark:disabled:hover:border-zinc-800"}`;
-  const muted = (text: string) => <span className="font-normal text-zinc-500">{text}</span>;
+    `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-pitch-600 text-white" : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"}`;
+  const locked = "rounded-xl border border-dashed border-zinc-200 p-4 text-center text-xs text-zinc-400 dark:border-zinc-800";
+  const tag = "inline-flex items-center gap-1 rounded border border-zinc-200/80 bg-white px-1.5 py-0.5 dark:border-zinc-700 dark:bg-zinc-900";
+  const muted = (text: string) => <span className="font-normal text-zinc-500 dark:text-zinc-400">{text}</span>;
   const rows: [string, ReactNode][] = [
     [t("setup.rowCountries"), countries.length ? countries.map((c) => t(`countries.${c}`)).join(", ") : muted(t("setup.noneYet"))],
     [t("competitions"), counts || muted("–")],
@@ -245,33 +258,46 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     [t("setup.rowSeason"), season || muted("–")],
   ];
   return (
-    <section ref={sectionRef} className="pt-4 max-lg:pb-[76px] lg:pt-6" data-testid="world-setup">
+    <section ref={sectionRef} className="max-lg:pb-[76px]" data-testid="world-setup">
       {/* The strip and the steps' numbers say what this is; the heading stays for screen readers. */}
       <h2 className="sr-only">{t("setup.title")}</h2>
       {reset && (
-        <p className={`${card} mb-4 flex gap-2 text-sm`} role="status" data-testid="world-reset">
+        <p className="lp-card mb-3.5 flex gap-2 p-4 text-sm" role="status" data-testid="world-reset">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-pitch-700" />
           {t(`reset.${reset}`)}
         </p>
       )}
       {!ready ? (
-        <p className={`${card} flex gap-2 text-sm`} role="alert" data-testid="world-missing">
+        <p className="lp-card flex gap-2 p-4 text-sm" role="alert" data-testid="world-missing">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-red-600" />
           {t("missing", { leagues: (pack.missing.length ? pack.missing : worldDivisions(WORLD_COUNTRIES)).map(name).join(", ") })}
         </p>
       ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-7">
-          <div className="min-w-0 space-y-6">
-            <div className="space-y-3">
-              <div className="lg:flex lg:items-baseline lg:gap-2">
-                <h3 className={step}>
-                  <span className={number(true)}>1</span>
-                  {t("setup.countries")}
-                </h3>
-                <p className="mt-1 text-[13px] text-zinc-500 lg:mt-0 dark:text-zinc-400">{t("setup.countriesHint")}</p>
+        <div className="grid items-start gap-4 lg:grid-cols-12">
+          <div className="min-w-0 space-y-3.5 lg:col-span-9">
+            {/* Step 1: one card per country, with what it brings (counted from the config), a tick once picked. */}
+            <div className={stepCard}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h3 className={`${stepHead} self-center`}>
+                    <span className={number(true)}>1</span>
+                    {t("setup.countries")}
+                  </h3>
+                  <p className="text-xs text-zinc-500 max-sm:hidden dark:text-zinc-400">{t("setup.countriesHint")}</p>
+                </div>
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold">
+                  <button type="button" onClick={selectAll} className="text-pitch-700 hover:underline max-sm:py-2 dark:text-pitch-500" data-testid="world-select-all">
+                    {t("setup.selectAll")}
+                  </button>
+                  <span className="text-zinc-300 dark:text-zinc-700" aria-hidden>
+                    ·
+                  </span>
+                  <button type="button" onClick={clearAll} disabled={!countries.length} className="text-zinc-500 hover:text-zinc-700 disabled:opacity-50 max-sm:py-2 dark:hover:text-zinc-300" data-testid="world-clear">
+                    {t("setup.clear")}
+                  </button>
+                </p>
               </div>
-              {/* One card per country, all the same height: the flag and the name, what it brings (counted from the config), a tick once picked. */}
-              <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              <ul className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
                 {WORLD_COUNTRIES.map((country) => {
                   const picked = countries.includes(country);
                   const ok = available(country);
@@ -287,150 +313,175 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                         aria-pressed={picked}
                         disabled={!ok}
                         {...(why ? { title: why, "aria-description": why } : {})}
-                        className={`relative flex h-full w-full flex-col items-start gap-2.5 rounded-[14px] border-2 p-3.5 text-left transition ${picked ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-200 bg-white hover:border-pitch-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 dark:disabled:hover:border-zinc-800"}`}
+                        className={`flex h-full w-full flex-col items-stretch gap-1.5 rounded-xl border p-3 text-left transition ${picked ? "border-pitch-500 bg-pitch-50/70 ring-1 ring-pitch-500/30 dark:bg-pitch-900/30" : "border-zinc-200 bg-zinc-50/50 hover:border-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-200 dark:border-zinc-800 dark:bg-zinc-800/30 dark:hover:border-zinc-700 dark:disabled:hover:border-zinc-800"}`}
                         data-testid="world-country"
                         data-country={country}
                         data-picked={picked}
                       >
-                        <span className="flex min-w-0 max-w-full items-center gap-2.5 pr-5">
-                          <Flag code={COUNTRY_FLAG[country]} width={36} />
-                          <span className="truncate text-[15.5px] font-bold">{countryName}</span>
-                        </span>
-                        <span className="flex flex-wrap gap-1.5 text-zinc-700 dark:text-zinc-300">
-                          <span className={tag}>
-                            <Icon name="table-2" size={13} className="shrink-0" />
-                            {t("setup.leaguesCount", { count: facts.leagues })}
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Flag code={COUNTRY_FLAG[country]} width={22} />
+                            <span className="truncate text-sm font-extrabold text-zinc-900 dark:text-white">{countryName}</span>
                           </span>
-                          <span className={tag}>
-                            <Icon name="trophy" size={13} className="shrink-0" />
-                            {t("setup.cupsCount", { count: facts.cups })}
-                          </span>
-                          <span className={tag}>
-                            <Icon name="shield" size={13} className="shrink-0" />
-                            {t("setup.clubs", { count: facts.clubs })}
+                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${picked ? "bg-pitch-600 text-white" : "border border-zinc-300 dark:border-zinc-600"}`} aria-hidden>
+                            {picked && <Icon name="check" size={10} strokeWidth={3} />}
                           </span>
                         </span>
-                        <span className="hidden w-full space-y-0.5 text-xs text-zinc-500 lg:block dark:text-zinc-400">
-                          <span className="block truncate">{COUNTRY_LEAGUES[country].map((code) => t(`leagues.${code}.name`)).join(" · ")}</span>
-                          <span className="block truncate">{COUNTRY_CUPS[country].map((code) => t(`cups.${code}.name`)).join(" · ")}</span>
-                          <span className="flex items-center gap-1">
-                            <Icon name="arrow-down" size={12} className="shrink-0" />
-                            <span className="truncate">{t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}</span>
+                        <span className="flex flex-wrap gap-1.5 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                          <span className={tag}>{t("setup.leaguesCount", { count: facts.leagues })}</span>
+                          <span className={tag}>{t("setup.cupsCount", { count: facts.cups })}</span>
+                          <span className={tag}>{t("setup.clubs", { count: facts.clubs })}</span>
+                        </span>
+                        <span className="block min-w-0 max-sm:hidden">
+                          <span className="block truncate text-[11px] text-zinc-600 dark:text-zinc-400">{COUNTRY_LEAGUES[country].map((code) => t(`leagues.${code}.name`)).join(" · ")}</span>
+                          <span className="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+                            {COUNTRY_CUPS[country].map((code) => t(`cups.${code}.name`)).join(" · ")} · {t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}
                           </span>
                         </span>
-                        {picked && (
-                          <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-pitch-600 text-white" aria-hidden="true">
-                            <Icon name="check" size={12} strokeWidth={3} />
-                          </span>
-                        )}
                       </button>
                     </li>
                   );
                 })}
               </ul>
             </div>
-            <div className="space-y-3">
-              <h3 className={step}>
-                <span className={number(countries.length > 0)}>2</span>
-                {t("setup.league")}
-              </h3>
-              {countries.length === 0 ? (
-                <p className={locked}>{t("setup.leagueLocked")}</p>
-              ) : (
-                <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                  {leagues.map((code) => (
-                    <li key={code}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLeague(code);
-                          setClub(null);
-                        }}
-                        aria-pressed={league === code}
-                        className={cardButton(league === code)}
-                        data-testid="world-league"
-                        data-league={code}
-                      >
-                        <Flag code={divisionConfig(code).flag} width={24} />
-                        <span className="min-w-0">
-                          <span className="block truncate">{t(`leagues.${code}.name`)}</span>
-                          <span className="block text-xs font-normal text-zinc-500">{t("setup.clubs", { count: divisionConfig(code).teams })}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="space-y-3">
-              <h3 className={step}>
-                <span className={number(Boolean(league))}>3</span>
-                {t("setup.club")}
-              </h3>
-              {!league ? (
-                <p className={locked}>{t("setup.clubLocked")}</p>
-              ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {[...clubs]
-                    .sort((a, b) => a.name.localeCompare(b.name, locale))
-                    .map((c) => (
+            {/* Steps 2 and 3 side by side (tablets and up), each list scrolling within its card. */}
+            <div className="grid gap-3.5 md:grid-cols-12">
+              <div className={`${stepCard} flex flex-col md:col-span-5`}>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <h3 className={stepHead}>
+                    <span className={number(countries.length > 0)}>2</span>
+                    {t("setup.league")}
+                  </h3>
+                  {countries.length > 0 && <span className="text-[11px] font-medium text-zinc-400">{t("setup.available", { count: leagues.length })}</span>}
+                </div>
+                {countries.length === 0 ? (
+                  <p className={locked}>{t("setup.leagueLocked")}</p>
+                ) : (
+                  <ul className="thin-scroll space-y-1.5 md:max-h-[250px] md:overflow-y-auto md:pr-1">
+                    {leagues.map((code) => {
+                      const active = league === code;
+                      return (
+                        <li key={code}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLeague(code);
+                              setClub(null);
+                              setQuery("");
+                            }}
+                            aria-pressed={active}
+                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition max-sm:min-h-11 ${active ? "border-pitch-500 bg-pitch-50/70 text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" : "border-zinc-200 text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800/50"}`}
+                            data-testid="world-league"
+                            data-league={code}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <Flag code={divisionConfig(code).flag} width={18} />
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-bold">{t(`leagues.${code}.name`)}</span>
+                                <span className="block truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+                                  {t(`countries.${divisionCountry(code)}`)} · {t("setup.clubs", { count: divisionConfig(code).teams })}
+                                </span>
+                              </span>
+                            </span>
+                            <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{code}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+              <div className={`${stepCard} flex flex-col md:col-span-7`}>
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className={stepHead}>
+                    <span className={number(Boolean(league))}>3</span>
+                    {t("setup.club")}
+                  </h3>
+                  {league && (
+                    <label className="relative">
+                      <span className="sr-only">{t("setup.filterClubs")}</span>
+                      <Icon name="search" size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-zinc-400" />
+                      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("setup.filterClubs")} className="lp-input w-40 pl-7 sm:w-44" data-testid="world-club-search" />
+                    </label>
+                  )}
+                </div>
+                {!league ? (
+                  <p className={locked}>{t("setup.clubLocked")}</p>
+                ) : shownClubs.length === 0 ? (
+                  <p className="p-4 text-center text-xs text-zinc-400" data-testid="world-club-none">
+                    {t("setup.noClubs", { query: query.trim() })}
+                  </p>
+                ) : (
+                  <ul className="thin-scroll grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:max-h-[250px] md:overflow-y-auto md:pr-1">
+                    {shownClubs.map((c) => (
                       <li key={c.id}>
                         <button
                           type="button"
                           onClick={() => setClub(c.id)}
                           aria-pressed={club === c.id}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${club === c.id ? "border-pitch-600 bg-pitch-50 font-semibold dark:bg-pitch-900/40" : "border-zinc-200 bg-white hover:border-pitch-500 dark:border-zinc-800 dark:bg-zinc-900"}`}
+                          className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition max-sm:min-h-11 ${club === c.id ? "border-pitch-500 bg-pitch-50/80 ring-1 ring-pitch-500/30 dark:bg-pitch-900/40" : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60"}`}
                           data-testid="world-club"
                         >
-                          <TeamBadge team={c} size={22} textless />
-                          <span className="truncate">{c.name}</span>
-                          {club === c.id && <Icon name="check" size={16} strokeWidth={3} className="ml-auto shrink-0 text-pitch-700" />}
+                          <TeamBadge team={c} size={20} textless />
+                          <span className="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">{c.name}</span>
                         </button>
                       </li>
                     ))}
-                </ul>
-              )}
+                  </ul>
+                )}
+              </div>
             </div>
           </div>
 
           {/* "Your world": what's picked so far, and the button. Desktop: a card beside the steps, stuck under the
               header. Phones: a bar above the tab bar (globals.css: .world-panel), two lines and the button. */}
-          <aside ref={panelRef} className="world-panel" aria-live="polite" data-testid="world-panel">
-            <h2 className="flex items-center gap-2 text-base font-bold max-lg:hidden">
-              <Icon name="globe" size={16} className="shrink-0 text-pitch-700 dark:text-pitch-100" />
-              {t("setup.yourWorld")}
-            </h2>
-            <dl className="mt-3 divide-y divide-zinc-200 text-sm max-lg:hidden dark:divide-zinc-800">
+          <aside ref={panelRef} className="world-panel lg:col-span-3 lg:space-y-3.5" aria-live="polite" data-testid="world-panel">
+            <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5 max-lg:hidden dark:border-zinc-800">
+              <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">{t("setup.yourWorld")}</h2>
+              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{t("setup.draft")}</span>
+            </div>
+            <dl className="space-y-2.5 text-xs max-lg:hidden">
               {rows.map(([label, value]) => (
-                <div key={label} className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="shrink-0 text-zinc-500 dark:text-zinc-400">{label}</dt>
-                  <dd className="min-w-0 text-right font-semibold">{value}</dd>
+                <div key={label} className="flex items-start justify-between gap-2">
+                  <dt className="shrink-0 font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-zinc-900 dark:text-white">{value}</dd>
                 </div>
               ))}
             </dl>
+            {countries.length > 1 && (
+              <p className="rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900 max-lg:hidden dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200" data-testid="world-multi">
+                {t.rich("setup.multi", {
+                  b: (chunks) => <strong>{chunks}</strong>,
+                  count: countries.length,
+                  leagues: t("setup.leaguesCount", { count: leagues.length }),
+                  cups: t("setup.cupsCount", { count: cups.length }),
+                })}
+              </p>
+            )}
             <div className="min-w-0 flex-1 lg:hidden">
               <p className="truncate text-sm font-bold">{chosen ? chosen.name : countries.length ? countries.map((c) => t(`countries.${c}`)).join(", ") : t("setup.startHint")}</p>
               <p className="truncate text-[13px] text-zinc-500 dark:text-zinc-400">{chosen && league ? `${t(`leagues.${league}.name`)} · ${counts}` : counts || t("setup.stepOf", { n: 1 })}</p>
             </div>
             {chosen && league && (
-              <p className="mt-3 text-[13px] text-zinc-700 max-lg:sr-only dark:text-zinc-300" data-testid="world-summary">
+              <p className="sr-only" data-testid="world-summary">
                 {t("setup.summary", { club: chosen.name, league: t(`leagues.${league}.in`), season })} {t("setup.summaryCountries", { countries: countryNames(countries) })}
               </p>
             )}
-            <button
-              type="button"
-              className={`${primary} shrink-0 lg:mt-4 lg:w-full`}
-              disabled={!chosen || !league}
-              onClick={() => chosen && league && onCreate(league, chosen.id, [...countries])}
-              data-testid="world-create"
-            >
-              <Icon name="play" size={18} className="shrink-0" />
-              {t("setup.create")}
-            </button>
-            <p className="mt-3 flex items-start gap-1.5 text-xs text-zinc-500 max-lg:hidden dark:text-zinc-400">
-              <Icon name="info" size={14} className="mt-px shrink-0" />
-              {t("hero.saved")} · {t("hero.noSignup")}
-            </p>
+            <div className="shrink-0 lg:space-y-2 lg:border-t lg:border-zinc-100 lg:pt-2 lg:dark:border-zinc-800">
+              <button
+                type="button"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-pitch-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 lg:h-auto lg:w-full lg:py-2.5 lg:text-xs dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
+                disabled={!chosen || !league}
+                onClick={() => chosen && league && onCreate(league, chosen.id, [...countries])}
+                data-testid="world-create"
+              >
+                {t("setup.create")}
+                <Icon name="arrow-right" size={14} strokeWidth={2.5} className="shrink-0" />
+              </button>
+              <p className="pt-0.5 text-center text-[11px] text-zinc-400 max-lg:hidden dark:text-zinc-500">
+                {t("hero.saved")} · {t("hero.noSignup")}
+              </p>
+            </div>
           </aside>
         </div>
       )}
@@ -462,10 +513,8 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const opening = (c: WorldCountry): DivisionCode => (myDivision && divisionCountry(myDivision) === c ? myDivision : COUNTRY_LEAGUES[c][0]!);
   // The country whose competitions the tabs show, and the competition shown.
   const [country, setCountry] = useState<WorldCountry>(myCountry);
-  // The games-left panel's open countries: the club's, every one opened in the tables, and any opened by hand.
-  const [openLeft, setOpenLeft] = useState<WorldCountry[]>([myCountry]);
-  useEffect(() => setOpenLeft((open) => (open.includes(country) ? open : [...open, country])), [country]);
-  const toggleLeft = (c: WorldCountry) => setOpenLeft((open) => (open.includes(c) ? open.filter((x) => x !== c) : [...open, c]));
+  // The competition's season (its table and fixtures, or rounds), or the club's seasons (the strip's button).
+  const [tab, setTab] = useState<"main" | "seasons">("main");
   const [viewed, setViewed] = useState<DivisionCode | WorldCupCode>(opening(myCountry));
   // The matchday each league's fixtures show (else its next round).
   const [matchdays, setMatchdays] = useState<Partial<Record<DivisionCode, number>>>({});
@@ -474,14 +523,18 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const [playing, setPlaying] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const last = world.history.at(-1);
-  // Where the visitor's club is when the season changes: its own division, on its next round, this season.
+  // The season's review, over the tables once the season ends ("Keep viewing tables" closes it, the header opens it again).
+  const [reviewOpen, setReviewOpen] = useState(Boolean(world.review));
+  const stripRef = useRef<HTMLDivElement>(null);
+  // Where the visitor's club is when the season changes: its own division, on its next round, this season (while the
+  // review is out, the season just finished).
   useEffect(() => {
     setCountry(myCountry);
-    setOpenLeft([myCountry]);
     setViewed(opening(myCountry));
     setMatchdays({});
-    setYear(world.year);
-  }, [world.year, world.userClub]); // eslint-disable-line react-hooks/exhaustive-deps
+    setYear(world.review && last ? last.year : world.year);
+    setReviewOpen(Boolean(world.review));
+  }, [world.year, world.userClub, world.review]); // eslint-disable-line react-hooks/exhaustive-deps
   const states = useMemo(() => seasonStates(world), [world]);
   const cups = useMemo(() => cupStates(world), [world]);
   // The competition shown: a league's season, or a cup's.
@@ -522,13 +575,22 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const pickCountry = (c: WorldCountry) => {
     setCountry(c);
     setViewed(opening(c));
+    setTab("main");
   };
   /** A league's or a cup's games left, tapped: its table and fixtures (its rounds), this season. */
   const showLeague = (code: DivisionCode | WorldCupCode) => {
     setCountry(isWorldCup(code) ? cupCountry(code) : divisionCountry(code));
     setViewed(code);
     setYear(world.year);
-    document.querySelector('[data-testid="world-tables"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTab("main");
+    // The strip into view when the header has pushed it below the screen (phones).
+    const strip = stripRef.current;
+    if (strip && strip.getBoundingClientRect().top > window.innerHeight - 120) strip.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  /** The next season, from the review: it opens at the top, on the club and its games left. */
+  const startNext = () => {
+    onSet(startNextSeason(world));
+    requestAnimationFrame(() => document.querySelector('[data-testid="world-club-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   // The fixtures stay on the matchday shown while its scores change (as on the league pages), even once it's complete.
   const shown = state ? (matchdays[state.code] ?? openingMatchday(state)) : 1;
@@ -537,116 +599,181 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
     onChange(changed);
   };
 
+  const newWorldButton = (extra: string) => (
+    <button
+      type="button"
+      className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-200 dark:hover:bg-zinc-800 ${extra}`}
+      onClick={() => setConfirming(true)}
+      data-testid="world-new-button"
+    >
+      <Icon name="rotate-ccw" size={13} className="shrink-0" />
+      <span className="max-sm:sr-only">{t("newWorld.button")}</span>
+    </button>
+  );
+  const pill = "flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition max-sm:min-h-8";
+  const reviewSeason = last ? worldSeasonLabel(world, last.year, myCountry) : season;
+  // While the review is out, the header is on the season just finished: the club's league and final place in it.
+  const finished = (() => {
+    if (!world.review || !last) return undefined;
+    for (const d of last.divisions) {
+      const at = d.rows.findIndex((r) => r[0] === world.userClub);
+      if (at >= 0) return { code: d.code, position: at + 1, points: d.rows[at]![7] };
+    }
+    return undefined;
+  })();
+
   return (
-    <div className="space-y-6" data-testid="world" data-year={world.year}>
-      {/* The visitor's club and the season in progress. */}
-      <section className={`${card} flex scroll-mt-4 flex-col gap-4 lg:flex-row lg:items-center`} data-testid="world-club-card">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <TeamBadge team={me} size={44} textless />
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-pitch-700 dark:text-pitch-100">{t("yourClub")}</p>
-            <p className="truncate text-xl font-extrabold" data-testid="world-my-club">
-              {me.name}
-            </p>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="world-season">
-              {t("season", { season: worldSeasonLabel(world, world.year, myCountry) })}
-              {myDivision ? ` · ${t(`leagues.${myDivision}.name`)}` : world.nationalLeague.includes(me.id) ? ` · ${t(`leagues.${LOWER_LEAGUE[clubCountry(me)]}.name`)}` : ""}
-              {myRow && myRow.played > 0 ? ` · ${t("standing", { position: ordinal(myRow.position, locale), points: myRow.points })}` : ""}
+    <div className="space-y-3.5" data-testid="world" data-year={world.year}>
+      {/* The command header: the visitor's club, the season's games left (all countries, then the one shown) and the
+          season's end, and a new world. */}
+      <section className="lp-card relative scroll-mt-4 p-4" data-testid="world-club-card">
+        <div className="grid items-center gap-4 xl:grid-cols-12">
+          <div className="flex items-center justify-between gap-3 max-xl:pr-12 sm:max-xl:pr-32 xl:col-span-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <TeamBadge team={me} size={44} textless />
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-pitch-700 dark:text-pitch-500">{t("yourClub")}</span>
+                  <span className="text-zinc-300 dark:text-zinc-700" aria-hidden>
+                    ·
+                  </span>
+                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400" data-testid="world-season-tag">
+                    {t("season", { season: finished ? reviewSeason : worldSeasonLabel(world, world.year, myCountry) })}
+                  </span>
+                </p>
+                <h2 className="truncate text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white" data-testid="world-my-club">
+                  {me.name}
+                </h2>
+                <p className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-400" data-testid="world-season">
+                  {finished
+                    ? `${t(`leagues.${finished.code}.name`)} · ${t("standing", { position: ordinal(finished.position, locale), points: finished.points })}`
+                    : <>
+                        {myDivision ? t(`leagues.${myDivision}.name`) : world.nationalLeague.includes(me.id) ? t(`leagues.${LOWER_LEAGUE[clubCountry(me)]}.name`) : ""}
+                        {myRow && myRow.played > 0 ? ` · ${t("standing", { position: ordinal(myRow.position, locale), points: myRow.points })}` : ""}
+                      </>}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="space-y-2 border-t border-zinc-100 pt-3 xl:col-span-6 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0 dark:border-zinc-800">
+            {world.review ? (
+              // The season is over and its review is out: the review again, or the next season.
+              <div className="space-y-2" data-testid="world-review-bar">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <Icon name="trophy" size={14} className="shrink-0 text-amber-500" />
+                    {t("review.title", { season: reviewSeason })}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setReviewOpen(true)} className="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 max-sm:min-h-9 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800" data-testid="world-review-open">
+                      {t("review.open")}
+                    </button>
+                    <button type="button" onClick={startNext} className="flex items-center gap-1 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 max-sm:min-h-9" data-testid="world-review-next">
+                      {t("review.next")}
+                      <Icon name="arrow-right" size={13} strokeWidth={2.5} className="shrink-0" />
+                    </button>
+                  </div>
+                </div>
+                <ProgressBar share={1} />
+              </div>
+            ) : (
+              <div className="space-y-2" data-testid="world-left-card">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{t("left.title")}</p>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${leftAll === 0 ? "border-pitch-500/40 bg-pitch-50 text-pitch-700 dark:border-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}
+                      data-testid="world-left-total"
+                      data-left={leftAll}
+                    >
+                      {t("left.count", { count: leftAll })}
+                    </span>
+                  </div>
+                  {/* The season's end, once every game is played (play-offs and cups included). */}
+                  {done && (
+                    <button type="button" onClick={endSeason} disabled={playing} className="flex items-center gap-1.5 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60 max-sm:min-h-9" data-testid="world-end-season">
+                      <Icon name={playing ? "loader-circle" : "trophy"} size={13} className={`shrink-0 ${playing ? "animate-spin" : ""}`} />
+                      {t("endSeason")}
+                    </button>
+                  )}
+                </div>
+                <ProgressBar share={playedShare(leftAll, totalAll)} />
+                {/* Every country's games left, a tap to show it (more than one country). */}
+                {left.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-zinc-100 pb-2 dark:border-zinc-800/80">
+                    <span className="mr-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t("left.allCountries")}</span>
+                    {left.map(({ country: c, games }) => {
+                      const active = c === country;
+                      const finished = games === 0;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => pickCountry(c)}
+                          aria-pressed={active}
+                          className={`${pill} font-bold ${active ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900" : finished ? "border-pitch-500/40 bg-pitch-50 text-pitch-700 dark:border-pitch-800 dark:bg-pitch-900/40 dark:text-pitch-100" : "border-amber-200/80 bg-amber-50/50 text-zinc-700 hover:border-amber-400 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-zinc-200"}`}
+                          data-testid="world-left-country"
+                          data-country={c}
+                          data-left={games}
+                        >
+                          <Flag code={COUNTRY_FLAG[c]} width={14} />
+                          {t(`countries.${c}`)}
+                          <span className={`flex items-center gap-0.5 text-[10px] tabular-nums ${active ? (finished ? "text-pitch-100 dark:text-pitch-700" : "text-amber-300 dark:text-amber-700") : finished ? "text-pitch-600 dark:text-pitch-500" : "text-amber-700 dark:text-amber-400"}`}>
+                            {finished && <Icon name="check" size={10} strokeWidth={3} />}
+                            {t("left.countShort", { count: games })}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {/* The shown country's leagues and cups, each with its games left: a tap shows it. */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {left.length > 1 && <span className="mr-0.5 text-[10px] font-bold text-zinc-400">{t(`countries.${country}`)}:</span>}
+                  {(left.find((l) => l.country === country)?.items ?? []).map(({ code, games: n }) => {
+                    const current = tab === "main" && viewed === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => showLeague(code)}
+                        aria-pressed={current}
+                        className={`${pill} ${current ? "border-pitch-500 bg-pitch-50 text-pitch-800 dark:bg-pitch-900/50 dark:text-pitch-100" : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300"}`}
+                        data-testid="world-left"
+                        data-league={code}
+                        data-left={n}
+                      >
+                        {name(code)}
+                        <span className={`flex items-center gap-0.5 font-bold tabular-nums ${n === 0 ? "text-pitch-600 dark:text-pitch-500" : "text-zinc-400 dark:text-zinc-500"}`}>
+                          {n === 0 && <Icon name="check" size={10} strokeWidth={3} />}
+                          {t("left.countShort", { count: n })}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {done && <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t("endSeasonNote", { season })}</p>}
+              </div>
+            )}
+          </div>
+          {/* A new world, and where this one is saved: the right column on a wide screen, the card's top right corner below it. */}
+          <div className="flex flex-col items-end justify-center gap-1.5 max-xl:absolute max-xl:right-4 max-xl:top-4 xl:col-span-2 xl:border-l xl:border-zinc-100 xl:pl-4 xl:dark:border-zinc-800">
+            {newWorldButton("")}
+            <p className="text-right text-[10px] leading-tight text-zinc-400 max-xl:hidden dark:text-zinc-500" data-testid="world-saved-note">
+              {t("savedNote")}
             </p>
           </div>
         </div>
-        {/* Games left in each league; the season's end once every league is played (not while its review shows). */}
-        {!world.review && (
-          <div className={`space-y-3 lg:shrink-0 ${left.length > 1 ? "lg:w-[36rem] xl:w-[42rem]" : "lg:w-[26rem]"}`} data-testid="world-left-card">
-            {/* The season's games left, all countries: one count and a bar of the share played. */}
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("left.title")}</p>
-                <p className="text-sm font-semibold tabular-nums" data-testid="world-left-total" data-left={leftAll}>
-                  {t("left.count", { count: leftAll })}
-                </p>
-              </div>
-              <ProgressBar share={playedShare(leftAll, totalAll)} />
-            </div>
-            {/* One row per country, its competitions under it: the club's country open, the others a tap away.
-                On bigger screens, two columns: the first half of the countries, then the rest. */}
-            <div className={`grid items-start gap-3 ${left.length > 1 ? "lg:grid-cols-2" : ""}`}>
-              {(left.length > 1 ? [left.slice(0, Math.ceil(left.length / 2)), left.slice(Math.ceil(left.length / 2))] : [left]).map((column, k) => (
-                <ul key={k} className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800" data-testid="world-left-column">
-                  {column.map(({ country: c, items, games, total }) => {
-                    const open = left.length === 1 || openLeft.includes(c);
-                    const listId = `world-left-${c}`;
-                    return (
-                      <li key={c} data-testid="world-left-country" data-country={c} data-open={open}>
-                        {left.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => toggleLeft(c)}
-                            aria-expanded={open}
-                            aria-controls={listId}
-                            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
-                            data-testid="world-left-toggle"
-                          >
-                            <Flag code={COUNTRY_FLAG[c]} width={20} />
-                            <span className="min-w-0 flex-1 truncate font-semibold">{t(`countries.${c}`)}</span>
-                            <span className="hidden w-14 shrink-0 sm:block lg:hidden xl:block">
-                              <ProgressBar share={playedShare(games, total)} />
-                            </span>
-                            <span className={`shrink-0 whitespace-nowrap text-right text-xs tabular-nums sm:min-w-[4.75rem] ${games === 0 ? "font-semibold text-pitch-700 dark:text-pitch-100" : "text-zinc-600 dark:text-zinc-300"}`}>
-                              {t("left.countShort", { count: games })}
-                            </span>
-                            <Icon name="chevron-down" size={16} className={`shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} />
-                          </button>
-                        )}
-                        <ul id={listId} hidden={!open} className={`grid grid-cols-1 gap-x-3 px-1.5 pb-1.5 pt-0.5 sm:grid-cols-2 ${left.length > 1 ? "lg:grid-cols-1" : ""}`}>
-                          {items.map(({ code, games: n }) => (
-                            <li key={code}>
-                              <button
-                                type="button"
-                                onClick={() => showLeague(code)}
-                                className="flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                                data-testid="world-left"
-                                data-league={code}
-                                data-left={n}
-                              >
-                                <span className="min-w-0 flex-1 truncate text-zinc-700 dark:text-zinc-200">{name(code)}</span>
-                                <span className={`flex shrink-0 items-center gap-1 tabular-nums ${n === 0 ? "font-semibold text-pitch-700 dark:text-pitch-100" : "text-zinc-500"}`}>
-                                  {n === 0 && <Icon name="check" size={12} strokeWidth={3} />}
-                                  {t("left.countShort", { count: n })}
-                                </span>
-                              </button>
-                            </li>
-                        ))}
-                        </ul>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ))}
-            </div>
-            {done ? (
-              <div className="space-y-1">
-                <button type="button" className={`${primary} w-full`} onClick={endSeason} disabled={playing} data-testid="world-end-season">
-                  <Icon name={playing ? "loader-circle" : "trophy"} size={18} className={playing ? "animate-spin" : ""} />
-                  {t("endSeason")}
-                </button>
-                <p className="text-xs text-zinc-500">{t("endSeasonNote", { season })}</p>
-              </div>
-            ) : (
-              <p className="text-xs text-zinc-500">{t("left.note")}</p>
-            )}
-          </div>
-        )}
       </section>
 
       {!saved && (
-        <p className={`${card} flex gap-2 text-sm`} role="status" data-testid="world-unsaved">
+        <p className="lp-card flex gap-2 p-4 text-sm" role="status" data-testid="world-unsaved">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-red-600" />
           {t("notSaved")}
         </p>
       )}
       {!myDivision && me.left !== undefined && (
-        <p className={`${card} flex gap-2 text-sm`} role="status" data-testid="world-out">
+        <p className="lp-card flex gap-2 p-4 text-sm" role="status" data-testid="world-out">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-pitch-700" />
           {/* A season in the league below, then back up; or (a world from before the National League) gone for good. */}
           {world.nationalLeague.includes(me.id)
@@ -655,99 +782,104 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
         </p>
       )}
 
-      {world.review && last && (
-        <Review
-          record={last}
-          world={world}
-          locale={locale}
-          onStart={() => {
-            onSet(startNextSeason(world));
-            // The new season from its top: the club, its games left, then the tables and fixtures.
-            requestAnimationFrame(() => document.querySelector('[data-testid="world-club-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
-          }}
-        />
-      )}
-
-      {/* The season, league by league, as on the league pages (or a finished one, picked to look back at); the next one only once it's started from the review. */}
-      {!world.review && (
-        <section className="scroll-mt-4 space-y-3" data-testid="world-tables">
-          {/* The country, then the season: more countries will be picked here once there are more pyramids. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <CountryPicker world={world} value={country} onChange={pickCountry} testId="world-season-country" />
-            <h2 className="text-xl font-bold tracking-tight" data-testid="world-season-heading">
-              {t("seasonHeading", { season: shownSeason })}
-            </h2>
-          </div>
-          <DivisionTabs country={country} value={viewed} onChange={setViewed} label={t("competitions")} testId="world-tabs" />
-          <p className="text-xs text-zinc-500">
-            {cupShown
-              ? year !== world.year
-                ? t("pastCup", { season: shownSeason, cup: name(cupShown.code) })
-                : cupShown.season.real
-                  ? t("cupFirst", { cup: t(`cups.${cupShown.code}.the`) })
-                  : t("cupNew", {
-                      cup: t(`cups.${cupShown.code}.the`),
-                      outsiders: (() => {
-                        const count = outsidersNeeded(cupShown.cup, world.divisions.filter((d) => divisionCountry(d.code) === cupCountry(cupShown.code)).reduce((n, d) => n + d.clubs.length, 0));
-                        return count ? t("cupOutsiders", { count }) : "";
-                      })(),
-                    })
-              : year !== world.year
-                ? t("pastNote", { season: shownSeason })
-                : firstSeason
-                  ? t("firstSeason")
-                  : t("newSeason")}
-          </p>
-          {cupShown ? (
-            <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
-          ) : state ? (
-            <WorldSeason
-              world={world}
-              state={state}
-              year={year}
-              onYear={setYear}
-              matchday={shown}
-              onMatchday={(md) => setMatchdays((m) => ({ ...m, [state.code]: md }))}
-              onChange={changeShown}
-              canUndo={canUndo}
-              onUndo={onUndo}
-              locale={locale}
-            />
-          ) : null}
-        </section>
-      )}
-
-      <Path world={world} locale={locale} />
-
-      <section className="space-y-2 border-t border-zinc-200 pt-6 dark:border-zinc-800" data-testid="world-new">
-        <p className="text-xs text-zinc-500">{t("savedNote")}</p>
-        {confirming ? (
-          <div className={`${card} space-y-3`} role="alertdialog" aria-label={t("newWorld.button")}>
-            <p className="text-sm font-semibold">{t("newWorld.confirm")}</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="button" className={`${primary} bg-red-600 hover:bg-red-700`} onClick={onReset} data-testid="world-new-confirm">
-                <Icon name="rotate-ccw" size={18} />
-                {t("newWorld.yes")}
-              </button>
-              <button type="button" className={secondary} onClick={() => setConfirming(false)} data-testid="world-new-cancel">
-                {t("newWorld.no")}
-              </button>
+      {/* The season, league by league, as on the league pages (or a finished one, picked to look back at); the club's seasons instead, a tap away. */}
+      <section className="scroll-mt-4 space-y-3.5" data-testid="world-tables">
+        {/* The country, the season, its competitions; the club's seasons on the right. */}
+        <div ref={stripRef} className="lp-card flex scroll-mt-20 flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-strip">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 border-zinc-200 pr-2 sm:border-r dark:border-zinc-800">
+              <CountryPicker world={world} value={country} onChange={pickCountry} testId="world-season-country" left={world.review ? undefined : Object.fromEntries(left.map((l) => [l.country, l.games]))} />
+              <h2 className="text-xs font-semibold text-zinc-500 max-sm:sr-only dark:text-zinc-400" data-testid="world-season-heading">
+                {t("seasonHeading", { season: shownSeason })}
+              </h2>
             </div>
+            <DivisionTabs country={country} value={tab === "main" ? viewed : null} onChange={(code) => {
+              setTab("main");
+              setViewed(code);
+            }} label={t("competitions")} testId="world-tabs" />
           </div>
-        ) : (
-          <button type="button" className={secondary} onClick={() => setConfirming(true)} data-testid="world-new-button">
-            <Icon name="rotate-ccw" size={18} />
-            {t("newWorld.button")}
+          <button
+            type="button"
+            onClick={() => setTab((v) => (v === "main" ? "seasons" : "main"))}
+            aria-pressed={tab === "seasons"}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs transition max-sm:min-h-9 ${tab === "seasons" ? "border-pitch-600 bg-pitch-600 font-bold text-white shadow-sm" : "border-zinc-200 font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"}`}
+            data-testid="world-path-toggle"
+          >
+            <Icon name="history" size={14} className="shrink-0" />
+            {t("path.title", { club: me.shortName })}
           </button>
+        </div>
+        {tab === "seasons" ? (
+          <Path world={world} locale={locale} />
+        ) : (
+          <>
+            <p className="px-1 text-[11px] text-zinc-500 dark:text-zinc-400" data-testid="world-note">
+              {cupShown
+                ? year !== world.year
+                  ? t("pastCup", { season: shownSeason, cup: name(cupShown.code) })
+                  : cupShown.season.real
+                    ? t("cupFirst", { cup: t(`cups.${cupShown.code}.the`) })
+                    : t("cupNew", {
+                        cup: t(`cups.${cupShown.code}.the`),
+                        outsiders: (() => {
+                          const count = outsidersNeeded(cupShown.cup, world.divisions.filter((d) => divisionCountry(d.code) === cupCountry(cupShown.code)).reduce((n, d) => n + d.clubs.length, 0));
+                          return count ? t("cupOutsiders", { count }) : "";
+                        })(),
+                      })
+                : year !== world.year
+                  ? t("pastNote", { season: shownSeason })
+                  : firstSeason
+                    ? t("firstSeason")
+                    : t("newSeason")}
+            </p>
+            {cupShown ? (
+              <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
+            ) : state ? (
+              <WorldSeason
+                world={world}
+                state={state}
+                year={year}
+                onYear={setYear}
+                matchday={shown}
+                onMatchday={(md) => setMatchdays((m) => ({ ...m, [state.code]: md }))}
+                onChange={changeShown}
+                canUndo={canUndo}
+                onUndo={onUndo}
+                locale={locale}
+              />
+            ) : null}
+          </>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirming}
+        danger
+        title={t("newWorld.title")}
+        message={t("newWorld.message")}
+        confirmLabel={t("newWorld.yes")}
+        cancelLabel={t("newWorld.no")}
+        onCancel={() => setConfirming(false)}
+        onConfirm={onReset}
+        confirmTestId="world-new-confirm"
+        cancelTestId="world-new-cancel"
+      />
+      {world.review && last && <Review open={reviewOpen} record={last} world={world} locale={locale} onKeep={() => setReviewOpen(false)} onStart={startNext} />}
     </div>
   );
 }
 
 /** The season just ended: how the visitor's club did, then one country at a time (the club's to begin with) its champions, cup finals and who went up and down; the next season starts from here. */
-function Review({ record, world, locale, onStart }: { record: SeasonRecord; world: World; locale: SiteLocale; onStart: () => void }) {
+function Review({ open, record, world, locale, onKeep, onStart }: { open: boolean; record: SeasonRecord; world: World; locale: SiteLocale; onKeep: () => void; onStart: () => void }) {
   const t = useTranslations("World");
+  // A modal over the tables (the native <dialog>: focus kept inside, Esc closes it).
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
   const name = (id: TeamId) => world.clubs[id]!.name;
   // The visitor's club's season.
   const i = record.divisions.findIndex((d) => d.rows.some((r) => r[0] === world.userClub));
@@ -778,12 +910,34 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
       ))}
     </ul>
   );
+  const seasonLabel = worldSeasonLabel(world, record.year);
   return (
-    <section className={`${card} space-y-4 border-pitch-600/40`} data-testid="world-review" data-note={note}>
-      <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-        <Icon name="trophy" size={22} className="text-amber-500" />
-        {t("review.title", { season: worldSeasonLabel(world, record.year) })}
-      </h2>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="world-review-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onKeep();
+      }}
+      onClick={(e) => {
+        // A click on the backdrop lands on the <dialog> itself.
+        if (e.target === e.currentTarget) onKeep();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl lg:max-w-4xl overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/50 backdrop:backdrop-blur-xs open:flex open:flex-col dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+    >
+      <div className="flex items-start justify-between gap-3 px-5 pt-5">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-pitch-600 dark:text-pitch-500">{t("review.eyebrow")}</p>
+          <h2 id="world-review-title" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            <Icon name="trophy" size={20} className="shrink-0 text-amber-500" />
+            {t("review.title", { season: seasonLabel })}
+          </h2>
+        </div>
+        <button type="button" onClick={onKeep} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label={t("review.close")} data-testid="world-review-close">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+      <section className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm" data-testid="world-review" data-note={note}>
       {headline && (
         <p className={`rounded-lg p-3 text-sm font-semibold ${good ? "bg-pitch-50 text-pitch-800 dark:bg-pitch-900/40 dark:text-pitch-100" : note === "R" ? "bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200" : "bg-zinc-50 dark:bg-zinc-800"}`} data-testid="world-review-headline">
           {headline}
@@ -820,7 +974,7 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
       </div>
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("review.champions")}</h3>
-        <ul className="grid gap-1 sm:grid-cols-2">
+        <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {divisions.flatMap((d) => {
             // A league decided by finals (Argentina's): each tournament's champion (the Apertura's and the Clausura's); else the table's 1st.
             const titles = (world.winners ?? []).filter((w) => w.year === record.year && w.code === d.code && w.final && w.top[0]);
@@ -835,13 +989,12 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
               </li>
             ));
           })}
-          {/* The cups: their winners and finals. */}
+          {/* The cups: their winners. */}
           {cups.map((c) => (
             <li key={c.code} className="flex min-w-0 items-center gap-2 text-sm" data-testid="world-review-cup" data-cup={c.code} data-winner={c.final[0]}>
               <Icon name="trophy" size={14} className="shrink-0 text-amber-500" />
               <span className="shrink-0 text-zinc-500">{t(`cups.${c.code}.name`)}:</span>
               <span className={`truncate font-semibold ${c.final[0] === world.userClub ? "text-pitch-700 dark:text-pitch-100" : ""}`}>{name(c.final[0])}</span>
-              <span className="truncate text-zinc-500">{t(c.final[4] ? "review.cupFinalPens" : "review.cupFinal", { loser: name(c.final[1]), score: `${c.final[2]}–${c.final[3]}` })}</span>
             </li>
           ))}
         </ul>
@@ -869,13 +1022,17 @@ function Review({ record, world, locale, onStart }: { record: SeasonRecord; worl
           </div>
         ))}
       </div>
-      <div className="flex justify-end">
-        <button type="button" className={`${primary} w-full sm:w-auto`} onClick={onStart} data-testid="world-start-season">
+      </section>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+        <button type="button" onClick={onKeep} className="rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800" data-testid="world-review-keep">
+          {t("review.keep")}
+        </button>
+        <button type="button" onClick={onStart} className="flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="world-start-season">
           {t("review.next")}
-          <Icon name="chevron-right" size={18} />
+          <Icon name="arrow-right" size={14} strokeWidth={2.5} className="shrink-0" />
         </button>
       </div>
-    </section>
+    </dialog>
   );
 }
 
@@ -896,7 +1053,7 @@ const OUTCOME_STYLE: Record<PathOutcome, { icon?: "trophy" | "arrow-up" | "arrow
 };
 
 /** The country picker: the world's countries (the one picked's flag, then the names). */
-function CountryPicker({ world, value, onChange, testId }: { world: World; value: WorldCountry; onChange: (country: WorldCountry) => void; testId: string }) {
+function CountryPicker({ world, value, onChange, testId, left }: { world: World; value: WorldCountry; onChange: (country: WorldCountry) => void; testId: string; /** Each country's games left this season, after its name. */ left?: Partial<Record<WorldCountry, number>> }) {
   const t = useTranslations("World");
   const countries = WORLD_COUNTRIES.filter((c) => (world.countries ?? ["ENG"]).includes(c));
   return (
@@ -904,7 +1061,7 @@ function CountryPicker({ world, value, onChange, testId }: { world: World; value
       icon={<Flag code={COUNTRY_FLAG[value]} width={18} className="shrink-0" />}
       label={t("country")}
       value={value}
-      options={countries.map((c) => ({ value: c, label: t(`countries.${c}`) }))}
+      options={countries.map((c) => ({ value: c, label: left?.[c] === undefined ? t(`countries.${c}`) : `${t(`countries.${c}`)} (${t("left.countShort", { count: left[c] })})` }))}
       onChange={(c) => onChange(c as WorldCountry)}
       testId={testId}
     />
@@ -938,67 +1095,87 @@ function Path({ world, locale }: { world: World; locale: SiteLocale }) {
   const pickLeague = (code: DivisionCode) => setPicked(leagueOf(world.userClub) === code ? world.userClub : (clubsOf(code)[0] ?? club.id));
   /** Another country: its league with the visitor's club, else its top league. */
   const pickCountry = (c: WorldCountry) => pickLeague(divisionCountry(leagueOf(world.userClub)) === c ? leagueOf(world.userClub) : COUNTRY_LEAGUES[c][0]!);
+  const th = "px-3 py-2 font-bold";
   return (
-    <section className="space-y-3" data-testid="world-path">
-      <h2 className="text-xl font-bold tracking-tight">{t("path.title", { club: club.shortName })}</h2>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" data-testid="world-path-pickers">
-        <CountryPicker world={world} value={country} onChange={pickCountry} testId="world-path-country" />
-        <Picker
-          icon={<Icon name="trophy" size={16} className="shrink-0 text-zinc-500" />}
-          label={t("path.league")}
-          value={league}
-          options={COUNTRY_LEAGUES[country].map((code) => ({ value: code, label: t(`leagues.${code}.name`) }))}
-          onChange={(code) => pickLeague(code as DivisionCode)}
-          testId="world-path-league"
-        />
-        <Picker
-          icon={<TeamBadge team={club} size={18} textless />}
-          label={t("path.club")}
-          value={String(club.id)}
-          options={clubs.map((id) => ({ value: String(id), label: world.clubs[id]!.name }))}
-          onChange={(id) => setPicked(Number(id))}
-          testId="world-path-club"
-        />
+    <section className="lp-card space-y-3.5 p-4" data-testid="world-path">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-100 pb-3 dark:border-zinc-800">
+        <div className="min-w-0">
+          <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">{t("path.title", { club: club.shortName })}</h2>
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{t("path.note")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2" data-testid="world-path-pickers">
+          <CountryPicker world={world} value={country} onChange={pickCountry} testId="world-path-country" />
+          <Picker
+            icon={<Icon name="trophy" size={14} className="shrink-0 text-zinc-500" />}
+            label={t("path.league")}
+            value={league}
+            options={COUNTRY_LEAGUES[country].map((code) => ({ value: code, label: t(`leagues.${code}.name`) }))}
+            onChange={(code) => pickLeague(code as DivisionCode)}
+            testId="world-path-league"
+          />
+          <Picker
+            icon={<TeamBadge team={club} size={16} textless />}
+            label={t("path.club")}
+            value={String(club.id)}
+            options={clubs.map((id) => ({ value: String(id), label: world.clubs[id]!.name }))}
+            onChange={(id) => setPicked(Number(id))}
+            testId="world-path-club"
+          />
+        </div>
       </div>
       {steps.length === 0 ? (
-        <p className="text-sm text-zinc-500">{t("path.empty")}</p>
+        <p className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-xs font-bold text-zinc-700 dark:border-zinc-800 dark:text-zinc-300" data-testid="world-path-empty">
+          {t("path.empty")}
+        </p>
       ) : (
-        <ol className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-          {steps.map((s) => {
-            const style = OUTCOME_STYLE[s.outcome];
-            const place = s.position === null ? "–" : ordinal(s.position, locale);
-            return (
-              <li key={s.year} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid="world-path-step" data-league={s.code} data-move={s.move} data-outcome={s.outcome}>
-                <span className="w-16 shrink-0 font-semibold tabular-nums">{worldSeasonLabel(world, s.year, (Object.keys(LOWER_LEAGUE) as WorldCountry[]).find((c) => LOWER_LEAGUE[c] === s.code) ?? divisionCountry(s.code as DivisionCode))}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate">{t(`leagues.${s.code}.name`)}</span>
-                    {s.cups.map((code) => (
-                      <span
-                        key={code}
-                        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
-                        title={t("path.cupWon", { cup: t(`cups.${code}.name`) })}
-                        data-testid="world-path-cup"
-                        data-cup={code}
-                      >
-                        <Icon name="trophy" size={10} strokeWidth={2.5} />
-                        {t(`cups.${code}.name`)}
+        <div className="overflow-x-auto">
+          <table className="lp-table">
+            <thead>
+              <tr>
+                <th className={th}>{t("path.season")}</th>
+                <th className={th}>{t("path.competition")}</th>
+                <th className={`${th} text-center`}>{t("path.pos")}</th>
+                <th className={`${th} text-right`}>{t("columns.note")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.map((s) => {
+                const style = OUTCOME_STYLE[s.outcome];
+                const place = s.position === null ? "–" : ordinal(s.position, locale);
+                return (
+                  <tr key={s.year} data-testid="world-path-step" data-league={s.code} data-move={s.move} data-outcome={s.outcome}>
+                    <td className="whitespace-nowrap px-3 py-2 font-bold tabular-nums">{worldSeasonLabel(world, s.year, (Object.keys(LOWER_LEAGUE) as WorldCountry[]).find((c) => LOWER_LEAGUE[c] === s.code) ?? divisionCountry(s.code as DivisionCode))}</td>
+                    <td className="px-3 py-2">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span>{t(`leagues.${s.code}.name`)}</span>
+                        {s.cups.map((code) => (
+                          <span
+                            key={code}
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"
+                            title={t("path.cupWon", { cup: t(`cups.${code}.name`) })}
+                            data-testid="world-path-cup"
+                            data-cup={code}
+                          >
+                            <Icon name="trophy" size={10} strokeWidth={2.5} />
+                            {t(`cups.${code}.name`)}
+                          </span>
+                        ))}
                       </span>
-                    ))}
-                  </span>
-                  {/* Phones: the place under the league. */}
-                  <span className="block text-xs tabular-nums text-zinc-500 sm:hidden">{place}</span>
-                </span>
-                <span className="hidden w-10 shrink-0 text-right tabular-nums text-zinc-600 sm:block dark:text-zinc-300">{place}</span>
-                <span className={`flex w-36 shrink-0 items-center justify-end gap-1.5 text-right text-xs font-semibold sm:w-44 ${style.tone}`}>
-                  {style.icon && <Icon name={style.icon} size={14} strokeWidth={style.icon === "trophy" || style.icon === "target" ? 2 : 2.5} className="shrink-0" />}
-                  {style.zone && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: zoneHex(style.zone) }} aria-hidden />}
-                  <span className="min-w-0 truncate">{t(`path.${s.outcome}`)}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                    </td>
+                    <td className={`px-3 py-2 text-center font-extrabold tabular-nums ${s.position === 1 ? "text-amber-600" : ""}`}>{place}</td>
+                    <td className="px-3 py-2">
+                      <span className={`flex items-center justify-end gap-1.5 text-right font-semibold ${style.tone}`}>
+                        {style.icon && <Icon name={style.icon} size={13} strokeWidth={style.icon === "trophy" || style.icon === "target" ? 2 : 2.5} className="shrink-0" />}
+                        {style.zone && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: zoneHex(style.zone) }} aria-hidden />}
+                        <span className="whitespace-nowrap">{t(`path.${s.outcome}`)}</span>
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

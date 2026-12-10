@@ -6,7 +6,7 @@ import type { TeamId } from "../engine/types.ts";
 import { divisionConfig, divisionCountry, LOWER_LEAGUE, neighbours, type DivisionCode, type RowNote, type TableRow, type WorldClub } from "../lib/myWorld.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
-import { ZONE_STYLES } from "./zones.ts";
+import { zoneHex } from "./zones.ts";
 
 /** A saved row's note as an icon (its meaning in a label and the legend under the table). */
 const NOTE_ICONS: Record<Exclude<RowNote, "">, { icon: IconName; className: string }> = {
@@ -21,9 +21,9 @@ const RELEGATION = new Set(["relegation", "relegationPlayoff"]);
 
 /**
  * A My World table: the season in progress (`final` false) or a saved final
- * table, with each club's outcome. Places are coloured as on the league's
- * own page (the whole row, with the legend under the table); the visitor's
- * club is in bold with a bar on its left; new clubs are labelled.
+ * table, with each club's outcome. Places are marked as on the league's own
+ * page (a stripe on the row's left, the legend under the table); the
+ * visitor's club is tinted, in bold, with a "You" chip; new clubs are labelled.
  */
 export function WorldTable({
   rows,
@@ -69,134 +69,137 @@ export function WorldTable({
   const legend = [...new Set(zones.map((z) => z.kind))];
   const noteLabel = (note: RowNote) => (note === "R" && bottom ? t("notes.out", { league: t(`leagues.${LOWER_LEAGUE[divisionCountry(code)]}.the`) }) : note ? t(`notes.${note}`) : "");
   const used = final ? [...new Set(rows.map((r) => r.note).filter(Boolean))] : [];
-  const cell = "px-1.5 py-2 text-right tabular-nums";
+  const cell = "px-1.5 py-1.5 text-center tabular-nums";
   return (
     <div className="space-y-2">
       {title && (
-        <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-200" data-testid="world-table-title">
+        <h3 className="px-1 text-xs font-bold text-zinc-700 dark:text-zinc-200" data-testid="world-table-title">
           {title}
         </h3>
       )}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full table-fixed text-sm" data-testid={testId} data-league={code}>
-          <thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-800/60">
-            <tr>
-              <th scope="col" className="w-9 py-2 pl-3 text-left font-semibold">
-                {t("columns.position")}
-              </th>
-              <th scope="col" className="py-2 pl-1 text-left font-semibold">
-                {t("columns.club")}
-              </th>
-              <th scope="col" className={`${cell} w-9 font-semibold sm:w-11`}>
-                {t("columns.played")}
-              </th>
-              <th scope="col" className={`${cell} hidden w-11 font-semibold sm:table-cell`}>
-                {t("columns.won")}
-              </th>
-              <th scope="col" className={`${cell} hidden w-11 font-semibold sm:table-cell`}>
-                {t("columns.drawn")}
-              </th>
-              <th scope="col" className={`${cell} hidden w-11 font-semibold sm:table-cell`}>
-                {t("columns.lost")}
-              </th>
-              <th scope="col" className={`${cell} w-11 font-semibold sm:w-14`}>
-                {t("columns.goalDifference")}
-              </th>
-              <th scope="col" className={`${cell} w-12 pr-3 font-semibold sm:w-14`}>
-                {t("columns.points")}
-              </th>
-              {final && <th scope="col" className="w-8 pr-3" aria-label={t("columns.note")} />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const club = clubs[row.clubId]!;
-              const zone = zoneOf(row);
-              const isQualified = qualified?.has(row.clubId) ?? false;
-              const own = row.clubId === highlight;
-              const note = final ? row.note : "";
-              const icon = note ? NOTE_ICONS[note] : undefined;
-              return (
-                <tr
-                  key={row.clubId}
-                  className={`row-line ${zone ? ZONE_STYLES[zone].row : own ? "bg-pitch-50 dark:bg-pitch-900/30" : ""} ${own ? "font-semibold" : ""}`}
-                  data-testid="world-row"
-                  data-club={row.clubId}
-                  data-zone={zone ?? ""}
-                  {...(zone ? { title: tz(zone) } : {})}
-                  {...(own ? { "aria-current": "true" as const } : {})}
-                  {...(note ? { "data-note": note } : {})}
-                >
-                  <td className="py-2 pl-3 text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300" style={own ? { boxShadow: "inset 3px 0 0 var(--color-pitch-600)" } : undefined}>
-                    {row.position}
-                  </td>
-                  <td className="py-2 pl-1">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <TeamBadge team={club} size={20} textless />
-                      <span className="truncate">{club.name}</span>
-                      {isQualified && (
-                        <span className="shrink-0 text-yellow-500" title={qualifiedNote} aria-label={qualifiedNote} data-testid="world-qualified-tag">
-                          <Icon name="trophy" size={14} />
-                        </span>
-                      )}
-                      {club.origin === "new" && (
-                        <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300" title={t("newClubHint")}>
-                          {t("newClub")}
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  <td className={cell}>{row.played}</td>
-                  <td className={`${cell} hidden sm:table-cell`}>{row.won}</td>
-                  <td className={`${cell} hidden sm:table-cell`}>{row.drawn}</td>
-                  <td className={`${cell} hidden sm:table-cell`}>{row.lost}</td>
-                  <td className={cell}>{row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}</td>
-                  <td className={`${cell} pr-3 font-bold`}>{row.points}</td>
-                  {final && (
-                    <td className="pr-3 text-right">
-                      {icon && (
-                        <span title={noteLabel(note)} className={`inline-flex ${icon.className}`}>
-                          <Icon name={icon.icon} size={16} strokeWidth={2.5} />
-                          <span className="sr-only">{noteLabel(note)}</span>
-                        </span>
-                      )}
+      <div className="lp-card">
+        <div className="overflow-x-auto">
+          <table className="lp-table" data-testid={testId} data-league={code}>
+            <thead>
+              <tr>
+                <th scope="col" className="w-9 py-2 pl-3 pr-1.5 text-left">
+                  {t("columns.position")}
+                </th>
+                <th scope="col" className="px-2 py-2 text-left">
+                  {t("columns.club")}
+                </th>
+                <th scope="col" className={`${cell} w-9`}>
+                  {t("columns.played")}
+                </th>
+                <th scope="col" className={`${cell} w-9 max-sm:hidden`}>
+                  {t("columns.won")}
+                </th>
+                <th scope="col" className={`${cell} w-9 max-sm:hidden`}>
+                  {t("columns.drawn")}
+                </th>
+                <th scope="col" className={`${cell} w-9 max-sm:hidden`}>
+                  {t("columns.lost")}
+                </th>
+                <th scope="col" className={`${cell} w-10`}>
+                  {t("columns.goalDifference")}
+                </th>
+                <th scope="col" className="w-11 py-2 pl-1.5 pr-3 text-right">
+                  {t("columns.points")}
+                </th>
+                {final && <th scope="col" className="w-8 pr-3" aria-label={t("columns.note")} />}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const club = clubs[row.clubId]!;
+                const zone = zoneOf(row);
+                const isQualified = qualified?.has(row.clubId) ?? false;
+                const own = row.clubId === highlight;
+                const note = final ? row.note : "";
+                const icon = note ? NOTE_ICONS[note] : undefined;
+                const gd = row.goalDifference;
+                return (
+                  <tr
+                    key={row.clubId}
+                    className={`lp-row ${own ? "bg-pitch-50/70 font-semibold dark:bg-pitch-900/30" : ""}`}
+                    style={zone ? { borderLeftColor: zoneHex(zone) } : undefined}
+                    data-testid="world-row"
+                    data-club={row.clubId}
+                    data-zone={zone ?? ""}
+                    {...(zone ? { title: tz(zone) } : {})}
+                    {...(own ? { "aria-current": "true" as const } : {})}
+                    {...(note ? { "data-note": note } : {})}
+                  >
+                    <td className="py-1.5 pl-2.5 pr-1.5 font-bold tabular-nums text-zinc-500 dark:text-zinc-400">{row.position}</td>
+                    <td className="max-w-0 px-2 py-1.5 sm:max-w-none">
+                      <span className="flex min-w-0 items-center gap-2 text-zinc-900 dark:text-zinc-100">
+                        <TeamBadge team={club} size={18} textless />
+                        <span className="truncate">{club.name}</span>
+                        {own && <span className="shrink-0 rounded bg-pitch-600 px-1.5 py-px text-[9px] font-bold uppercase text-white" data-testid="world-you">{t("you")}</span>}
+                        {isQualified && (
+                          <span className="shrink-0 text-yellow-500" title={qualifiedNote} aria-label={qualifiedNote} data-testid="world-qualified-tag">
+                            <Icon name="trophy" size={14} />
+                          </span>
+                        )}
+                        {club.origin === "new" && (
+                          <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300" title={t("newClubHint")}>
+                            {t("newClub")}
+                          </span>
+                        )}
+                      </span>
                     </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <td className={`${cell} text-zinc-500 dark:text-zinc-400`}>{row.played}</td>
+                    <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.won}</td>
+                    <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.drawn}</td>
+                    <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.lost}</td>
+                    <td className={`${cell} font-medium ${gd > 0 ? "text-pitch-600 dark:text-pitch-500" : gd < 0 ? "text-red-500 dark:text-red-400" : "text-zinc-400"}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                    <td className="py-1.5 pl-1.5 pr-3 text-right font-extrabold tabular-nums text-zinc-900 dark:text-white">{row.points}</td>
+                    {final && (
+                      <td className="pr-3 text-right">
+                        {icon && (
+                          <span title={noteLabel(note)} className={`inline-flex ${icon.className}`}>
+                            <Icon name={icon.icon} size={15} strokeWidth={2.5} />
+                            <span className="sr-only">{noteLabel(note)}</span>
+                          </span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {(legend.length > 0 || qualifiedNote || (final && used.length > 0)) && (
+          <div className="space-y-1 border-t border-zinc-100 bg-zinc-50/60 px-3.5 py-2 text-[10px] font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/30 dark:text-zinc-400">
+            {legend.length > 0 && (
+              <ul data-testid="world-zone-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {legend.map((kind) => (
+                  <li key={kind} className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: zoneHex(kind) }} />
+                    {tz(kind)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {final && used.length > 0 && (
+              <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-hidden>
+                {(["C", "P", "W", "O", "R"] as const)
+                  .filter((n) => used.includes(n))
+                  .map((n) => (
+                    <li key={n} className="inline-flex items-center gap-1">
+                      <span className={NOTE_ICONS[n].className}>
+                        <Icon name={NOTE_ICONS[n].icon} size={12} strokeWidth={2.5} />
+                      </span>
+                      {noteLabel(n)}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {qualifiedNote && <p data-testid="world-qualified-note">{qualifiedNote}</p>}
+          </div>
+        )}
       </div>
-      {legend.length > 0 && (
-        <ul data-testid="world-zone-legend" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-          {legend.map((kind) => (
-            <li key={kind} className="flex items-center gap-1.5">
-              <span className={`h-3 w-3 rounded-sm ring-1 ring-zinc-300 dark:ring-zinc-600 ${ZONE_STYLES[kind].row}`} />
-              {tz(kind)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {qualifiedNote && (
-        <p className="text-xs text-zinc-500" data-testid="world-qualified-note">
-          {qualifiedNote}
-        </p>
-      )}
-      {final && used.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500" aria-hidden>
-          {(["C", "P", "W", "O", "R"] as const)
-            .filter((n) => used.includes(n))
-            .map((n) => (
-              <li key={n} className="flex items-center gap-1">
-                <span className={NOTE_ICONS[n].className}>
-                  <Icon name={NOTE_ICONS[n].icon} size={14} strokeWidth={2.5} />
-                </span>
-                {noteLabel(n)}
-              </li>
-            ))}
-        </ul>
-      )}
     </div>
   );
 }

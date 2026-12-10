@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Params }) {
   // Each league's real Past Winners: a static file, its address with a hash of its content (src/lib/worldStatic.ts).
   const winnersUrl = worldWinnersUrl();
   return (
-    <div className="space-y-6" data-testid="my-world">
+    <div className="space-y-3.5" data-testid="my-world">
       {/* A world already being played: the hero goes, its H1 kept for screen readers (before the hero, so it never shows). */}
       <WorldPlayingFlag />
       {/* The hero: the page's one H1, the mode in a few words, a button to the game below. */}

@@ -117,6 +117,18 @@ interface Props {
   gridLinks?: GridLinks;
   /** A new season's games not published yet (LeagueData.unscheduled, packed): in the chances only, never shown. */
   unscheduled?: FixtureInput;
+  /**
+   * The league's recent past winners, rendered by the server (issue #257): the Past Winners view, in place of the link
+   * to its own page (which keeps the whole history, and the canonical address for it).
+   */
+  winners?: { node: ReactNode; label: string; short?: string };
+  /** The page's full intro, "right now", facts, steps and FAQ, rendered by the server: the Info & FAQ view (issue #257). */
+  info?: ReactNode;
+  /**
+   * The league page's title row (issue #257, Jorge's mockup): the title, the season, the race so far and the chips, over
+   * the views and the actions; together stuck under the site header on a desktop.
+   */
+  heading?: ReactNode;
 }
 
 /** Desktop: the fixtures beside the table (no Matches view), the actions in the sticky bar. */
@@ -160,6 +172,9 @@ export function LeagueSimulator({
   chances,
   gridLinks,
   unscheduled: givenUnscheduled,
+  winners,
+  info,
+  heading,
 }: Props) {
   // The same objects whichever way they came (unpacked once).
   const teams = useMemo(() => unpackTeams(givenTeams), [givenTeams]);
@@ -168,6 +183,8 @@ export function LeagueSimulator({
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
+  // A league page (issue #257): its views in cards, the fixtures under the table on phones (no Matches view).
+  const page = Boolean(info);
   const [hydrated, setHydrated] = useState(readOnly);
   // The view shown (src/lib/leagueView.ts), kept in the address's hash: the table first (the server's HTML), then
   // the address's own (#chances from the Past Winners page, #projected, #rounds, #matches) once loaded.
@@ -176,12 +193,16 @@ export function LeagueSimulator({
   const [notice, setNotice] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  /** The league page's title row and bar together (stuck as one on a desktop). */
+  const topRef = useRef<HTMLDivElement>(null);
+  /** What sticks under the site header: the page's title row and bar on a desktop, else the bar. */
+  const stuckEl = () => (topRef.current && window.matchMedia(WIDE).matches ? topRef.current : barRef.current);
   const panesRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   /** A view picked by the visitor (not the address on load): the page then moves so it starts under the bar. */
   const picked = useRef(false);
-  const viewOptions = (wide: boolean) => ({ projected: Boolean(projected), rounds: Boolean(projected?.rounds), wide });
+  const viewOptions = (wide: boolean) => ({ projected: Boolean(projected), rounds: Boolean(projected?.rounds), wide: wide || page, winners: Boolean(winners), info: Boolean(info) });
 
   const pick = (next: LeagueView) => {
     picked.current = true;
@@ -196,7 +217,7 @@ export function LeagueSimulator({
    */
   const toRace = (anchor: string) => {
     const race = document.getElementById(anchor);
-    const bar = barRef.current;
+    const bar = stuckEl();
     if (!race || !bar) return;
     const heading = race.querySelector("h3") ?? race;
     // Where the bar's bottom is once stuck: its sticky top (under the site header) and its height.
@@ -248,7 +269,7 @@ export function LeagueSimulator({
       if (left < tabs.scrollLeft || left + pill.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left - 16;
     }
     const panes = panesRef.current?.getBoundingClientRect().top;
-    const bar = barRef.current?.getBoundingClientRect().bottom;
+    const bar = stuckEl()?.getBoundingClientRect().bottom;
     if (panes !== undefined && bar !== undefined && panes < bar) window.scrollBy({ top: panes - bar, behavior: "instant" });
   }, [view]);
 
@@ -263,6 +284,11 @@ export function LeagueSimulator({
       frame = 0;
       const top = bar.getBoundingClientRect().top;
       bar.toggleAttribute("data-stuck", top <= headerHeight() + 0.5 && root.getBoundingClientRect().top < top);
+      const pageTop = topRef.current;
+      if (pageTop) {
+        const at = pageTop.getBoundingClientRect().top;
+        pageTop.toggleAttribute("data-stuck", window.matchMedia(WIDE).matches && at <= headerHeight() + 0.5 && root.getBoundingClientRect().top < at);
+      }
       const actions = actionsRef.current;
       if (actions) {
         const below = window.innerHeight - actions.getBoundingClientRect().height - (window.matchMedia("(min-width: 768px)").matches ? 0 : 57);
@@ -829,12 +855,18 @@ export function LeagueSimulator({
   );
 
   // The views, in order: Matches on phones only (desktop has the fixtures beside the table), then Past winners' link.
+  // A short label (phones and desktops up to 1535px) where the full one would crowd the bar (#193, #257).
+  const shortOf = (label: string, short?: string) => (short && short !== label ? { short } : {});
   const views: { view: LeagueView; label: string; icon: IconName; short?: string }[] = [
-    { view: "table", label: t("table"), icon: "table-2" },
-    ...(readOnly ? [] : [{ view: "matches" as const, label: t("viewMatches"), icon: "pencil-line" as const }]),
+    { view: "table", label: t("table"), icon: "table-2", ...shortOf(t("table"), t("tableShort")) },
+    ...(readOnly || page ? [] : [{ view: "matches" as const, label: t("viewMatches"), icon: "pencil-line" as const }]),
     ...(projected ? [{ view: "projected" as const, label: t("viewProjected"), icon: "flag" as const }] : []),
     ...(projected?.rounds ? [{ view: "rounds" as const, label: t("viewRounds"), icon: "history" as const, short: t("viewRoundsShort") }] : []),
     { view: "chances", label: t("chances"), icon: "chart-column" },
+    // In the page (issue #257): the recent seasons, and the page's text and FAQ.
+    // A league page names these two in full (issue #257): the rounds label is the one shortened below 1280px.
+    ...(winners ? [{ view: "winners" as const, label: winners.label, icon: "trophy" as const, ...(page ? {} : shortOf(winners.label, winners.short)) }] : []),
+    ...(info ? [{ view: "info" as const, label: t("viewInfo"), icon: "info" as const, ...(page ? {} : shortOf(t("viewInfo"), t("viewInfoShort"))) }] : []),
   ];
   /** Left and right move between the views (and pick them), Home and End jump to the ends. */
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -891,15 +923,97 @@ export function LeagueSimulator({
       <span className="truncate">{t("simulateRestShort")}</span>
     </button>
   );
-  const resetButton = (className = "") => (
-    <button type="button" className={`sim-btn sim-icon ${className}`} onClick={onReset} aria-label={t("reset")} title={t("reset")}>
-      <Icon name="rotate-ccw" size={16} />
+  // A league page's desktop bar names it (issue #257); the phones' button under the table stays an icon.
+  const resetButton = (className = "", labelled = false) => (
+    <button type="button" className={`sim-btn ${labelled ? "" : "sim-icon"} ${className}`} onClick={onReset} aria-label={t("reset")} title={t("reset")}>
+      <Icon name="rotate-ccw" size={16} className="shrink-0" />
+      {labelled && <span className="sim-act-label">{t("reset")}</span>}
     </button>
+  );
+
+  // Its icon alone on desktops where the labelled bar would wrap (globals.css: .sim-act-label), named all the same.
+  const actionLabel = (label: string) => (page ? <span className="sim-act-label max-lg:hidden">{label}</span> : null);
+  const bar = (
+    <div ref={barRef} className={`sim-bar ${page ? "lp-bar" : ""}`}>
+      <div ref={tabsRef} className={`sim-tabs no-scrollbar ${page ? "lp-tabs" : ""}`} role="tablist" aria-label={t("views")} onKeyDown={onTabKey}>
+        {views.map((v) => (
+          <button
+            key={v.view}
+            type="button"
+            role="tab"
+            id={`tab-${v.view}`}
+            aria-selected={view === v.view}
+            aria-controls={v.view === "rounds" ? "view-projected" : v.view === "matches" ? "fixtures" : `view-${v.view}`}
+            tabIndex={view === v.view ? 0 : -1}
+            {...(v.short ? { "aria-label": v.label } : {})}
+            className={`sim-tab ${v.view === "matches" ? "lg:hidden" : ""}`}
+            {...(v.view === "winners" ? { "data-testid": "past-winners-tab" } : {})}
+            onClick={() => pick(v.view)}
+          >
+            {/* A league page's views by their words alone (issue #257). */}
+            {!page && <Icon name={v.icon} size={16} className="shrink-0" />}
+            {v.short ? (
+              <>
+                {/* The short label where the bar is tight (#193): on phones and desktops up to 1535px, or up to 1279px on a
+                    league page (issue #257: the mockup's full labels from 1280px, Undo, Reset and Share by their icons
+                    in Portuguese and Spanish). */}
+                <span className={page ? "xl:hidden" : "2xl:hidden"}>{v.short}</span>
+                <span className={page ? "max-xl:hidden" : "max-2xl:hidden"}>{v.label}</span>
+              </>
+            ) : (
+              v.label
+            )}
+          </button>
+        ))}
+        {pastWinners && !winners && (
+          // Its own page (every season's champion, runner-up and third place); the simulator and its predictions stay as they are.
+          <Link href={pastWinners.href} role="tab" aria-selected={false} className="sim-tab" data-testid="past-winners-tab">
+            {!page && <Icon name="trophy" size={16} className="shrink-0" />}
+            {pastWinners.label}
+          </Link>
+        )}
+      </div>
+      {!readOnly && (
+        <div ref={actionsRef} className="sim-actions" data-testid="actions">
+          <button
+            type="button"
+            className="sim-btn sim-btn-primary"
+            onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
+            disabled={(onPlayoff && !seasonComplete) || slotRound}
+          >
+            <Icon name="dices" size={16} className="shrink-0" />
+            <span className="truncate">{t("simulateMatchday")}</span>
+          </button>
+          {/* A finished season: no Rest of season (nothing to play), Replay season in its place. A season over with a play-off still
+              to come keeps it, on phones under the table. */}
+          {!nothingToSimulate && simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
+          {seasonOver && (
+            <button type="button" className="sim-btn" onClick={replaySeason} title={t("replaySeasonNote")} data-testid="replay-season">
+              <Icon name="rotate-ccw" size={16} className="shrink-0" />
+              <span className="truncate">{t("replaySeason")}</span>
+            </button>
+          )}
+          {/* A league page's desktop names Undo, Reset and Share (issue #257); phones keep Undo's icon. */}
+          <button type="button" className={`sim-btn ${page ? "sim-undo" : "sim-icon"}`} onClick={() => undo(seasonKey)} disabled={!canUndo} aria-label={t("undo")} title={t("undo")}>
+            <Icon name="undo-2" size={16} className="shrink-0" />
+            {actionLabel(t("undo"))}
+          </button>
+          {resetButton("max-lg:hidden", page)}
+          <div className="max-lg:hidden">
+            {page ? (
+              <ShareMenu {...shareProps} variant="inline" buttonClassName="sim-btn" />
+            ) : (
+              <ShareMenu {...shareProps} variant="inline" iconOnly />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 
   return (
     // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
-    <div ref={rootRef} className={`sim ${readOnly ? "" : "max-lg:pb-[72px]"}`} data-view={view}>
+    <div ref={rootRef} className={`sim ${readOnly ? "" : "max-lg:pb-[72px]"}`} data-view={view} {...(page ? { "data-layout": "page" } : {})}>
       {notice && (
         <div className="mb-4 flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
           {notice}
@@ -912,77 +1026,25 @@ export function LeagueSimulator({
       {/* The views and the actions, stuck under the site header while the simulator is on screen. Phones: the
           views as a row of pills; the actions fixed above the tab bar. (Nothing here may set a transform or a
           filter: the phones' fixed action bar is inside it.) */}
-      <div ref={barRef} className="sim-bar">
-        <div ref={tabsRef} className="sim-tabs no-scrollbar" role="tablist" aria-label={t("views")} onKeyDown={onTabKey}>
-          {views.map((v) => (
-            <button
-              key={v.view}
-              type="button"
-              role="tab"
-              id={`tab-${v.view}`}
-              aria-selected={view === v.view}
-              aria-controls={`view-${v.view === "rounds" ? "projected" : v.view === "matches" ? "fixtures" : v.view}`}
-              tabIndex={view === v.view ? 0 : -1}
-              {...(v.short ? { "aria-label": v.label } : {})}
-              className={`sim-tab ${v.view === "matches" ? "lg:hidden" : ""}`}
-              onClick={() => pick(v.view)}
-            >
-              <Icon name={v.icon} size={16} className="shrink-0" />
-              {v.short ? (
-                <>
-                  {/* The short label on phones and desktops up to 1535px (the bar is tight, #193), in full beyond. */}
-                  <span className="2xl:hidden">{v.short}</span>
-                  <span className="max-2xl:hidden">{v.label}</span>
-                </>
-              ) : (
-                v.label
-              )}
-            </button>
-          ))}
-          {pastWinners && (
-            // Its own page (every season's champion, runner-up and third place); the simulator and its predictions stay as they are.
-            <Link href={pastWinners.href} role="tab" aria-selected={false} className="sim-tab" data-testid="past-winners-tab">
-              <Icon name="trophy" size={16} className="shrink-0" />
-              {pastWinners.label}
-            </Link>
-          )}
+      {page ? (
+        // The league page (issue #257): the title row over the bar, stuck together under the site header on a desktop;
+        // on phones the title row scrolls away and the bar sticks alone (.lp-top steps aside: display contents).
+        <div ref={topRef} className="lp-top">
+          {heading}
+          {bar}
         </div>
-        {!readOnly && (
-          <div ref={actionsRef} className="sim-actions" data-testid="actions">
-            <button
-              type="button"
-              className="sim-btn sim-btn-primary"
-              onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
-              disabled={(onPlayoff && !seasonComplete) || slotRound}
-            >
-              <Icon name="dices" size={16} className="shrink-0" />
-              <span className="truncate">{t("simulateMatchday")}</span>
-            </button>
-            {/* A finished season: no Rest of season (nothing to play), Replay season in its place. A season over with a play-off still
-                to come keeps it, on phones under the table. */}
-            {!nothingToSimulate && simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
-            {seasonOver && (
-              <button type="button" className="sim-btn" onClick={replaySeason} title={t("replaySeasonNote")} data-testid="replay-season">
-                <Icon name="rotate-ccw" size={16} className="shrink-0" />
-                <span className="truncate">{t("replaySeason")}</span>
-              </button>
-            )}
-            <button type="button" className="sim-btn sim-icon" onClick={() => undo(seasonKey)} disabled={!canUndo} aria-label={t("undo")} title={t("undo")}>
-              <Icon name="undo-2" size={16} />
-            </button>
-            {resetButton("max-lg:hidden")}
-            <div className="max-lg:hidden">
-              <ShareMenu {...shareProps} variant="inline" iconOnly />
-            </div>
-          </div>
-        )}
-      </div>
+      ) : (
+        bar
+      )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+      {/* Without JavaScript, every view one under the other (the tabs can't switch). */}
+      <noscript dangerouslySetInnerHTML={{ __html: "<style>.sim [data-pane]{display:block!important}.sim .sim-tabs{display:none!important}</style>" }} />
+      <div className="sim-grid grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div ref={panesRef} className={`min-w-0 ${readOnly ? "lg:col-span-2" : ""}`}>
           <div data-pane="table chances">{groupSwitch}</div>
           <div id="view-table" role="tabpanel" aria-labelledby="tab-table" data-pane="table">
             <StandingsTable
+              compact={page}
               league={tableLeague}
               rows={rows}
               teams={displayTeams}
@@ -1041,11 +1103,22 @@ export function LeagueSimulator({
               {projected.node}
             </div>
           )}
-          <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances">
+          {/* The races beside the chart, the table under both (issue #257, src/app/globals.css: .chances-layout). */}
+          <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances" className={chances ? "chances-layout" : "space-y-4"}>
             {/* Worked out in the browser, only while it's open. */}
-            {view === "chances" && <ProbabilityGrid league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
+            {view === "chances" && <ProbabilityGrid card={page} league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
             {chances}
           </div>
+          {winners && (
+            <div id="view-winners" role="tabpanel" aria-labelledby="tab-winners" data-pane="winners">
+              {winners.node}
+            </div>
+          )}
+          {info && (
+            <div id="view-info" role="tabpanel" aria-labelledby="tab-info" data-pane="info">
+              {info}
+            </div>
+          )}
         </div>
 
         {!readOnly && (
@@ -1053,6 +1126,7 @@ export function LeagueSimulator({
           // Phones: the Matches view.
           <div id="fixtures" role="tabpanel" aria-labelledby="tab-matches" className="sim-rail" data-testid="fixtures">
             <FixtureList
+              compact={page}
               matchday={matchday}
               matchdays={matchdays}
               onMatchdayChange={setMatchday}

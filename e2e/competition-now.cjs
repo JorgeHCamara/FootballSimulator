@@ -61,6 +61,8 @@ const PAGES = [
           const ctx = await browser.newContext(phone ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } });
           const p = await ctx.newPage();
           await p.goto(`${BASE_URL}/en/${slug}`);
+          // A league or cup page keeps the section in its Info & FAQ tab (issues #257, #258).
+          if (await p.locator("#tab-info").count()) await p.locator("#tab-info").click();
           const section = p.getByTestId("competition-now");
           await section.scrollIntoViewIfNeeded();
           assert.ok(await section.isVisible());

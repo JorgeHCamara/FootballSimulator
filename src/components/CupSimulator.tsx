@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ClientCup, ClientCupData } from "../lib/clientConfig.ts";
 import { unpackStrengths } from "../lib/strengthPack.ts";
 import { unpackTeams } from "../lib/teamPack.ts";
@@ -15,7 +15,6 @@ import {
   needsShootout,
   simulateCup,
   simulateCupRound,
-  tieAggregate,
   tieWinner,
   type CupBuildOptions,
 } from "../engine/cup.ts";
@@ -29,10 +28,9 @@ import { decodeResults, encodeResults } from "../lib/shareCodec.ts";
 import { emptySeason, useSimStore } from "../store/simStore.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { CupChances } from "./CupChances.tsx";
+import { CupChampion } from "./CupChampion.tsx";
 import { CupRounds } from "./CupRounds.tsx";
-import { TeamBadge } from "./TeamBadge.tsx";
 import { Icon } from "./Icon.tsx";
-import { Link } from "../i18n/navigation.ts";
 
 /** Fewer runs than a league: every run plays up to 123 games. */
 const CUP_ITERATIONS = 5_000;
@@ -42,33 +40,78 @@ interface Props {
   cup: ClientCup;
   /** Its data with the clubs and ratings packed by the server (clientCupData). */
   data: ClientCupData;
+  /** The page's title, the cup's summary line and the data's source (server-rendered), in the command bar's first row (issue #258). */
+  heading?: ReactNode;
+  /** The Info & FAQ view: the whole intro, "right now", how it works and the FAQ (server-rendered). */
+  info?: ReactNode;
+  /** The Past Winners view (server-rendered): the cup's history, or what its page says until it comes. */
+  winners?: ReactNode;
 }
 
-type Tab = "fixtures" | "chances";
+/** The views, each with its address hash (#chances, #winners, #info; the fixtures are the page's own address, or #fixtures). */
+type View = "fixtures" | "chances" | "winners" | "info";
 
-export function CupSimulator({ cup, data: given }: Props) {
+/** The view an address's hash asks for: the fixtures for anything else (or a view the page hasn't). */
+const viewOf = (hash: string, has: { info: boolean; winners: boolean }): View =>
+  hash === "#chances" ? "chances" : hash === "#info" && has.info ? "info" : hash === "#winners" && has.winners ? "winners" : "fixtures";
+
+export function CupSimulator({ cup, data: given, heading, info, winners: winnersView }: Props) {
   const t = useTranslations("Cup");
+  const tp = useTranslations("CupPage");
   const ts = useTranslations("Simulator");
   const { seasonKey } = given;
   const teams = useMemo(() => unpackTeams(given.teams), [given.teams]);
   const strengths = useMemo(() => unpackStrengths(given.strengths), [given.strengths]);
   const data = useMemo(() => ({ ...given, teams, strengths }), [given, teams, strengths]);
   const [hydrated, setHydrated] = useState(false);
-  const [tab, setTab] = useState<Tab>("fixtures");
+  const [view, setView] = useState<View>("fixtures");
+  const barRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const pw = useTranslations("PastWinners");
 
-  // Linked from the Past Winners page's "Chances" tab (#chances): on load, and when the address's hash becomes #chances later.
+  // A view's hash (#chances from the Past Winners page's "Chances" tab, #info, #fixtures): on load, and when the address's hash changes later.
   useEffect(() => {
     const open = () => {
-      if (window.location.hash === "#chances") setTab("chances");
+      if (window.location.hash) setView(viewOf(window.location.hash, { info: Boolean(info), winners: Boolean(winnersView) }));
     };
     open();
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
+  }, [info, winnersView]);
+  // Desktop: the command bar sticks under the site header; a line under it once stuck.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const mark = () => bar.toggleAttribute("data-stuck", getComputedStyle(bar).position === "sticky" && bar.getBoundingClientRect().top <= (Number.parseFloat(getComputedStyle(bar).top) || 0) + 0.5 && window.scrollY > 0);
+    mark();
+    window.addEventListener("scroll", mark, { passive: true });
+    return () => window.removeEventListener("scroll", mark);
   }, []);
+  /** A view, with its hash in the address (none for the fixtures); the view starts under the stuck bar. */
+  const pick = (next: View) => {
+    setView(next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${next === "fixtures" ? "" : `#${next}`}`);
+    const bar = barRef.current;
+    if (bar?.hasAttribute("data-stuck")) {
+      const root = bar.parentElement!;
+      const top = root.getBoundingClientRect().top + window.scrollY - (Number.parseFloat(getComputedStyle(bar).top) || 0);
+      if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
+    }
+  };
+  /** Left and right move between the views (and pick them), Home and End jump to the ends. */
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+    const step = keys[e.key];
+    if (step === undefined) return;
+    const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")];
+    const at = tabs.findIndex((b) => b === document.activeElement);
+    const next = tabs[Math.abs(step) === Infinity ? (step < 0 ? 0 : tabs.length - 1) : (at + step + tabs.length) % tabs.length];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+    next.click();
+  };
 
   const season = useSimStore((s) => (hydrated ? s.seasons[seasonKey] : undefined) ?? emptySeason);
   const canUndo = useSimStore((s) => (s.history[seasonKey]?.length ?? 0) > 0);
@@ -226,21 +269,60 @@ export function CupSimulator({ cup, data: given }: Props) {
   const anySimulated = rounds.some((r) => r.drawn === "simulated" && r.ties.length > 0);
   const monteCarloInput = useMemo<CupMonteCarloInput | null>(
     () =>
-      tab === "chances" && hydrated
+      view === "chances" && hydrated
         ? { config: cup, real: data.real, fixed: fixedReal, strengths: data.strengths, options: { entrants: data.entrants, tiers }, iterations: CUP_ITERATIONS, seed: 2026 }
         : null,
-    [tab, hydrated, cup, data.real, data.strengths, data.entrants, fixedReal, tiers],
+    [view, hydrated, cup, data.real, data.strengths, data.entrants, fixedReal, tiers],
   );
 
-  const actionButton =
-    "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800";
-  const primaryButton = "rounded-lg bg-pitch-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-pitch-700 disabled:opacity-40";
-  const tabButton = (active: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`;
-  const view = { cup, rounds, teams: teamMap, predictions: season.predictions, divisions: data.divisions, onScore, onSimulate: simulateOne };
+  // Before the chances are in, the waiting table lists the clubs still in by division, then by name.
+  const aliveOrder = useMemo(
+    () => [...alive].sort((a, b) => (tiers[a] ?? 99) - (tiers[b] ?? 99) || (teamMap.get(a)?.shortName ?? "").localeCompare(teamMap.get(b)?.shortName ?? "")),
+    [alive, tiers, teamMap],
+  );
+
+  // The pill in the bar (issue #258): the winner once the final is decided (to the winner and the road to the final,
+  // under the bracket), or the cup's call to decide every round (to the first open round).
+  const championRef = useRef<HTMLDivElement>(null);
+  const pillText =
+    winner !== null
+      ? t("pillWinner", { title: cup.title, year: data.season, club: teamMap.get(winner)?.shortName ?? "" })
+      : tp("pillPending", { title: cup.title, year: data.season });
+  const onPill = () => {
+    pick("fixtures");
+    setRoundIndex(winner !== null ? rounds.length - 1 : firstOpen);
+    if (winner !== null) requestAnimationFrame(() => championRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  };
+
+  // The views by their words alone (Jorge's mockup): Fixtures, Chances, Past Winners (not for a cup whose Past Winners
+  // are My World's only, the Copa Argentina) and Info & FAQ.
+  const tabs: { view: View; label: string }[] = [
+    { view: "fixtures", label: t("fixtures") },
+    { view: "chances", label: ts("chances") },
+    ...(winnersView ? [{ view: "winners" as const, label: tp("pastWinnersTab") }] : []),
+    ...(info ? [{ view: "info" as const, label: ts("viewInfo") }] : []),
+  ];
+  const tab = (v: (typeof tabs)[number]) => (
+    <button
+      key={v.view}
+      type="button"
+      role="tab"
+      id={`tab-${v.view}`}
+      aria-selected={view === v.view}
+      aria-controls={`view-${v.view}`}
+      tabIndex={view === v.view ? 0 : -1}
+      className="sim-tab"
+      {...(v.view === "winners" ? { "data-testid": "past-winners-tab" } : {})}
+      onClick={() => pick(v.view)}
+    >
+      {v.label}
+    </button>
+  );
+  const viewProps = { cup, rounds, teams: teamMap, predictions: season.predictions, divisions: data.divisions, onScore, onSimulate: simulateOne };
 
   return (
-    <div className="space-y-4">
+    // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
+    <div className="sim space-y-4" data-view={view}>
       {notice && (
         <div className="flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
           {notice}
@@ -250,52 +332,83 @@ export function CupSimulator({ cup, data: given }: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === "fixtures"} className={tabButton(tab === "fixtures")} onClick={() => setTab("fixtures")}>
-            {t("fixtures")}
+      {/* The command bar (Jorge's mockup), stuck under the site header on a desktop: the title and the pill, then the
+          views and the actions, each named (by its icon alone where its label would wrap the bar: globals.css,
+          .sim-act-label). */}
+      <div ref={barRef} className="cup-bar">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div className="min-w-0">{heading}</div>
+          <button
+            type="button"
+            onClick={onPill}
+            className={`inline-flex max-w-full items-center gap-2 self-start rounded-full border px-3 py-1 text-xs md:shrink-0 md:self-center ${
+              winner !== null
+                ? "border-amber-400 bg-amber-400 font-extrabold text-zinc-950 shadow-sm hover:bg-amber-300"
+                : "border-amber-200/80 bg-amber-50 font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50"
+            }`}
+            data-testid="cup-pill"
+          >
+            <Icon name="trophy" size={14} className={`shrink-0 ${winner !== null ? "" : "text-amber-500"}`} />
+            <span className="truncate">{pillText}</span>
           </button>
-          <button type="button" role="tab" aria-selected={tab === "chances"} className={tabButton(tab === "chances")} onClick={() => setTab("chances")}>
-            {ts("chances")}
-          </button>
-          {/* Its own page (every season's winner and runner-up); the simulator and its predictions stay as they are. Not for a cup whose Past Winners are My World's only (the Copa Argentina). */}
-          {!cup.noPastWinnersPage && (
-            <Link href={`/${cup.slug}/past-winners`} role="tab" aria-selected={false} className={tabButton(false)} data-testid="past-winners-tab">
-              {pw("title")}
-            </Link>
-          )}
         </div>
-        <div className="flex flex-wrap gap-2" data-testid="actions">
-          <button type="button" className={`${primaryButton} grow lg:grow-0`} onClick={simulateRound} disabled={round.drawn === "pending" || roundDecided}>
-            {t("simulateRound")}
-          </button>
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={simulateAll} disabled={winner !== null}>
-            {t("simulateAll")}
-          </button>
-          {anySimulated && (
-            <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={() => redraw(seasonKey)} data-testid="new-draw">
-              {t("newDraw")}
+        <div className="lp-bar mt-2.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="sim-tabs lp-tabs no-scrollbar" role="tablist" aria-label={ts("views")} onKeyDown={onTabKey}>
+            {tabs.map(tab)}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0" data-testid="actions">
+            <button type="button" className="sim-btn sim-btn-primary" onClick={simulateRound} disabled={round.drawn === "pending" || roundDecided}>
+              <Icon name="dices" size={16} className="shrink-0" />
+              {t("simulateRound")}
             </button>
-          )}
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={() => undo(seasonKey)} disabled={!canUndo}>
-            {ts("undo")}
-          </button>
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={onReset}>
-            {ts("reset")}
-          </button>
-          <button type="button" className={`${actionButton} grow lg:grow-0`} onClick={share}>
-            {copied ? ts("linkCopied") : ts("share")}
-          </button>
+            <button type="button" className="sim-btn" onClick={simulateAll} disabled={winner !== null}>
+              <Icon name="fast-forward" size={16} className="shrink-0" />
+              {t("simulateAll")}
+            </button>
+            {/* Reshuffles the simulated draws: off until a round has one. */}
+            <button type="button" className="sim-btn" onClick={() => redraw(seasonKey)} disabled={!anySimulated} aria-label={t("newDraw")} title={t("newDraw")} data-testid="new-draw">
+              <Icon name="shuffle" size={16} className="shrink-0" />
+              <span className="sim-act-label">{t("newDraw")}</span>
+            </button>
+            <button type="button" className="sim-btn" onClick={() => undo(seasonKey)} disabled={!canUndo} aria-label={ts("undo")} title={ts("undo")}>
+              <Icon name="undo-2" size={16} className="shrink-0" />
+              <span className="sim-act-label">{ts("undo")}</span>
+            </button>
+            <button type="button" className="sim-btn" onClick={onReset} aria-label={ts("reset")} title={ts("reset")}>
+              <Icon name="rotate-ccw" size={16} className="shrink-0" />
+              <span className="sim-act-label">{ts("reset")}</span>
+            </button>
+            <button type="button" className="sim-btn" onClick={share} aria-label={copied ? ts("linkCopied") : ts("share")} title={ts("share")}>
+              <Icon name={copied ? "check" : "share-2"} size={16} className="shrink-0" />
+              <span className="sim-act-label">{copied ? ts("linkCopied") : ts("share")}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {tab === "fixtures" ? (
-        <>
-          <CupRounds {...view} roundIndex={roundIndex} onSelect={setRoundIndex} />
-          <CupChampion cup={cup} rounds={rounds} winner={winner} predictions={season.predictions} teams={teamMap} season={data.season} />
-        </>
-      ) : (
-        <CupChances cup={cup} input={monteCarloInput} teams={teamMap} divisions={data.divisions} alive={alive} fromRound={chancesFrom} />
+      {/* Without JavaScript, every view one under the other (the tabs can't switch). */}
+      <noscript dangerouslySetInnerHTML={{ __html: "<style>.sim [data-pane]{display:block!important}.sim .sim-tabs{display:none!important}</style>" }} />
+      <div data-pane="fixtures" role="tabpanel" id="view-fixtures" aria-labelledby="tab-fixtures" className="space-y-4">
+        <CupRounds {...viewProps} roundIndex={roundIndex} onSelect={setRoundIndex} page />
+        {/* The winner and the road to the final, under the bracket once the final is decided (the bar's pill leads here). */}
+        {winner !== null && (
+          <div ref={championRef}>
+            <CupChampion cup={cup} rounds={rounds} winner={winner} predictions={season.predictions} teams={teamMap} season={data.season} />
+          </div>
+        )}
+      </div>
+      <div data-pane="chances" role="tabpanel" id="view-chances" aria-labelledby="tab-chances">
+        <CupChances cup={cup} input={monteCarloInput} teams={teamMap} divisions={data.divisions} alive={aliveOrder} fromRound={chancesFrom} />
+      </div>
+      {winnersView && (
+        <div data-pane="winners" role="tabpanel" id="view-winners" aria-labelledby="tab-winners">
+          {winnersView}
+        </div>
+      )}
+      {info && (
+        <div data-pane="info" role="tabpanel" id="view-info" aria-labelledby="tab-info">
+          {info}
+        </div>
       )}
 
       <ConfirmDialog
@@ -312,46 +425,5 @@ export function CupSimulator({ cup, data: given }: Props) {
         }}
       />
     </div>
-  );
-}
-
-/** The cup winner with its road to the final, once the final is decided (My World's cups use it too). */
-export function CupChampion({ cup, rounds, winner, predictions, teams, season }: { cup: ClientCup; rounds: ReturnType<typeof buildCup>; winner: TeamId | null; predictions: ResultMap; teams: Map<TeamId, import("../engine/types.ts").Team>; season: string }) {
-  const t = useTranslations("Cup");
-  const team = winner !== null ? teams.get(winner) : undefined;
-  const road = team
-    ? rounds.flatMap((round) => {
-        const tie = round.ties.find((x) => x.homeId === winner || x.awayId === winner);
-        if (!tie) return [];
-        const score = tieAggregate(tie, predictions);
-        const pens = predictions[tie.shootout.id] ?? tie.shootout.result;
-        const home = tie.homeId === winner;
-        const opponent = teams.get(home ? tie.awayId : tie.homeId)?.shortName ?? "";
-        const line = score ? `${home ? score.home : score.away}–${home ? score.away : score.home}${tie.legs.length === 2 ? ` ${t("onAggregate")}` : ""}` : "";
-        const pensLine = pens && needsShootout(tie, predictions) ? ` (${Math.max(pens.home, pens.away)}–${Math.min(pens.home, pens.away)} ${t("onPenalties")})` : "";
-        return [{ key: round.config.key, text: `${t(`round.${round.config.key}`)}: ${line} v ${opponent}${pensLine}` }];
-      })
-    : [];
-  return (
-    <section className="rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40" data-testid="champion">
-      <h2 className="font-bold">{t("champion", { title: cup.title, year: season })}</h2>
-      {team ? (
-        <>
-          <p className="mt-2 flex items-center gap-2 rounded-lg bg-white px-3 py-2 dark:bg-zinc-900" data-testid="champion-team">
-            <TeamBadge team={team} size={28} />
-            <span className="text-lg font-semibold">{team.name}</span>
-            <Icon name="trophy" size={24} className="ml-auto text-yellow-500" />
-          </p>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("road")}</p>
-          <ul className="mt-1 grid gap-x-4 text-sm text-zinc-700 sm:grid-cols-2 dark:text-zinc-300">
-            {road.map((r) => (
-              <li key={r.key}>{r.text}</li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("championPending")}</p>
-      )}
-    </section>
   );
 }

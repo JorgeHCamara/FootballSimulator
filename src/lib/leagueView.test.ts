@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { chanceAnchor } from "./chancePages.ts";
 import { chanceAnchorOf, LEAGUE_VIEWS, parseView, viewHash } from "./leagueView.ts";
 
-const all = { projected: true, rounds: true, wide: false };
+const all = { projected: true, rounds: true, wide: false, winners: true, info: true };
 
 describe("league simulator views", () => {
   it("the table without a hash, each view by its own", () => {
@@ -25,6 +25,16 @@ describe("league simulator views", () => {
     assert.equal(parseView("#matches", all), "matches");
     assert.equal(parseView("#matches", { ...all, wide: true }), "table");
     assert.equal(parseView("#chances", { ...all, wide: true }), "chances");
+  });
+
+  it("Past Winners and Info & FAQ (issue #257) only where the page has them", () => {
+    assert.equal(parseView("#winners", all), "winners");
+    assert.equal(parseView("#info", all), "info");
+    assert.equal(parseView("#info", { ...all, wide: true }), "info");
+    const none = { projected: true, rounds: true, wide: false };
+    assert.equal(parseView("#winners", none), "table");
+    assert.equal(parseView("#info", none), "table");
+    assert.equal(parseView("#winners", { ...all, winners: false }), "table");
   });
 
   it("an unknown hash is the table", () => {

@@ -23,6 +23,8 @@ export interface HonoursView {
     runnerUps: number | null;
     thirds: number | null;
     last: string | null;
+    /** The season of its last title ("2025/26"), or null. */
+    lastSeason: string | null;
     includes: string | null;
   }[];
 }
@@ -57,6 +59,7 @@ export function honoursView(honours: ClubHonours, club: string, locale: string, 
         runnerUps: r.runnerUps,
         thirds: r.thirds,
         last: r.lastTitle ? t("honours.lastTitle", { season: r.lastTitle }) : null,
+        lastSeason: r.lastTitle ?? null,
         includes: r.predecessors.length > 0 ? t("honours.includes", { names: listOf(r.predecessorNames ? [r.predecessorNames[lang]] : r.predecessors, locale as SiteLocale) }) : null,
       };
     }),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { tieWinner } from "../engine/cup.ts";
 import { worldSeasonLabel, type World } from "../lib/myWorld.ts";
 import { cupCountry } from "../lib/worldCountries.ts";
@@ -17,15 +17,12 @@ import {
 } from "../lib/worldCups.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { CupRounds } from "./CupRounds.tsx";
-import { CupChampion } from "./CupSimulator.tsx";
+import { CupChampion } from "./CupChampion.tsx";
 import { worldCupWinners } from "../lib/worldWinners.ts";
-import { Icon } from "./Icon.tsx";
 import { PastWinners } from "./PastWinners.tsx";
 import { SeasonPicker } from "./WorldSeason.tsx";
 
 const noop = () => {};
-// Phones: the season picker, the buttons, the rounds. Desktop, as on the cup pages: the picker and the buttons on one row above the rounds.
-const grid = "grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start";
 
 /** A finished season's cup, to look back at: every round with its scores, and the winner (nothing to change). */
 function PastCup({ world, year, code }: { world: World; year: number; code: WorldCupCode }) {
@@ -34,7 +31,7 @@ function PastCup({ world, year, code }: { world: World; year: number; code: Worl
   const [roundIndex, setRoundIndex] = useState(() => Math.max(0, (past?.rounds?.length ?? 1) - 1));
   if (!past) return null;
   return (
-    <div className="min-w-0 space-y-4 lg:col-span-2 lg:col-start-1 lg:row-start-2" data-testid="world-past-cup" data-cup={code}>
+    <div className="min-w-0 space-y-3.5" data-testid="world-past-cup" data-cup={code}>
       {past.rounds ? (
         <CupRounds
           cup={past.cup}
@@ -49,9 +46,10 @@ function PastCup({ world, year, code }: { world: World; year: number; code: Worl
           readOnly
           kickOff={false}
           ownDraw
+          page
         />
       ) : (
-        <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300" data-testid="world-past-no-fixtures">
+        <p className="lp-card p-4 text-xs text-zinc-600 dark:text-zinc-300" data-testid="world-past-no-fixtures">
           {t("pastNoFixtures")}
         </p>
       )}
@@ -95,44 +93,42 @@ export function WorldCup({
   const round = rounds[shown]!;
   const roundDecided = round.drawn !== "pending" && round.ties.every((tie) => tieWinner(tie, picks) !== null);
   const picked = Object.keys(picks).length > 0;
-  const actionButton =
-    "grow rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 lg:grow-0 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800";
+  const actionButton = "rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700";
 
   const pw = useTranslations("PastWinners");
   // Past Winners instead of the rounds: this world's finished seasons of the cup (no real history yet).
   const [winners, setWinners] = useState(false);
-  // The view, beside the season picker: the rounds (Fixtures), or Past Winners (the one shown is pressed).
-  const view = (active: boolean) =>
-    `flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold sm:flex-initial ${active ? "border-pitch-600 bg-pitch-600 text-white hover:bg-pitch-700" : "border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"}`;
-  const picker = (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:col-start-1 lg:row-start-1 lg:self-center">
-      <SeasonPicker
-        world={world}
-        year={year}
-        country={cupCountry(code)}
-        onYear={(y) => {
-          // A season picked: its rounds again.
-          setWinners(false);
-          onYear(y);
-        }}
-      />
-      <div className="flex gap-2">
-        <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className={view(!winners)} data-testid="world-table-view">
-          <Icon name="calendar-days" size={16} className="shrink-0" />
-          {tc("fixtures")}
-        </button>
-        <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className={view(winners)} data-testid="world-past-winners">
-          <Icon name="trophy" size={16} className="shrink-0" />
-          {pw("title")}
-        </button>
+  // The toolbar card, as the league's: the season and the view (the rounds, or Past Winners), the buttons on the right.
+  const toolbar = (actions?: ReactNode) => (
+    <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-toolbar">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <SeasonPicker
+          world={world}
+          year={year}
+          country={cupCountry(code)}
+          onYear={(y) => {
+            // A season picked: its rounds again.
+            setWinners(false);
+            onYear(y);
+          }}
+        />
+        <div className="lp-seg" role="group">
+          <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-table-view">
+            {tc("fixtures")}
+          </button>
+          <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-past-winners">
+            {pw("title")}
+          </button>
+        </div>
       </div>
+      {actions}
     </div>
   );
   if (winners) {
     return (
-      <div className={grid}>
-        {picker}
-        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2" data-testid="world-winners" data-cup={code}>
+      <div className="space-y-3.5">
+        {toolbar()}
+        <div className="min-w-0" data-testid="world-winners" data-cup={code}>
           <PastWinners key={code} rows={worldCupWinners(world, code)} comingSoon />
         </div>
       </div>
@@ -140,49 +136,50 @@ export function WorldCup({
   }
   if (year !== world.year) {
     return (
-      <div className={grid}>
-        {picker}
+      <div className="space-y-3.5">
+        {toolbar()}
         <PastCup key={`${year}-${code}`} world={world} year={year} code={code} />
       </div>
     );
   }
   return (
-    <div className={grid}>
-      {picker}
-      <div className="flex flex-wrap gap-2 lg:col-start-2 lg:row-start-1 lg:justify-end" data-testid="world-actions">
-        <button
-          type="button"
-          className="grow rounded-lg bg-pitch-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-pitch-700 disabled:opacity-40 lg:grow-0"
-          onClick={() => {
-            onChange(simulateWorldCupRound(world, code, shown));
-            // Show the next round, which has just been drawn.
-            if (shown < rounds.length - 1) setRoundIndex(shown + 1);
-          }}
-          disabled={round.drawn === "pending" || roundDecided}
-          data-testid="world-simulate-round"
-        >
-          {tc("simulateRound")}
-        </button>
-        <button
-          type="button"
-          className={actionButton}
-          onClick={() => {
-            onChange(simulateWorldCupRest(world, code));
-            setRoundIndex(rounds.length - 1);
-          }}
-          disabled={state.done}
-          data-testid="world-simulate-rest"
-        >
-          {tc("simulateAll")}
-        </button>
-        <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
-          {sim("undo")}
-        </button>
-        <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-cup">
-          {sim("reset")}
-        </button>
-      </div>
-      <div className="min-w-0 space-y-4 lg:col-span-2 lg:col-start-1 lg:row-start-2" data-testid="world-cup" data-cup={code}>
+    <div className="space-y-3.5">
+      {toolbar(
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="world-actions">
+          <button
+            type="button"
+            className="rounded-xl bg-pitch-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9"
+            onClick={() => {
+              onChange(simulateWorldCupRound(world, code, shown));
+              // Show the next round, which has just been drawn.
+              if (shown < rounds.length - 1) setRoundIndex(shown + 1);
+            }}
+            disabled={round.drawn === "pending" || roundDecided}
+            data-testid="world-simulate-round"
+          >
+            {tc("simulateRound")}
+          </button>
+          <button
+            type="button"
+            className={actionButton}
+            onClick={() => {
+              onChange(simulateWorldCupRest(world, code));
+              setRoundIndex(rounds.length - 1);
+            }}
+            disabled={state.done}
+            data-testid="world-simulate-rest"
+          >
+            {tc("simulateAll")}
+          </button>
+          <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
+            {sim("undo")}
+          </button>
+          <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-cup">
+            {sim("reset")}
+          </button>
+        </div>,
+      )}
+      <div className="min-w-0 space-y-3.5" data-testid="world-cup" data-cup={code}>
         <CupRounds
           cup={cup}
           rounds={rounds}
@@ -195,6 +192,7 @@ export function WorldCup({
           onSelect={setRoundIndex}
           kickOff={false}
           ownDraw
+          page
         />
         <CupChampion cup={cup} rounds={rounds} winner={state.winner} predictions={picks} teams={state.teams} season={worldSeasonLabel(world, world.year, cupCountry(code))} />
       </div>
