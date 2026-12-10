@@ -26,6 +26,8 @@ interface Props {
   iconOnly?: boolean;
   /** Send the analytics event (off for My World's result card: card-share tracking isn't decided yet, issue #180). */
   analytics?: boolean;
+  /** The inline button's own classes, in place of its usual look (the league page's action bar, issue #257). */
+  buttonClassName?: string;
 }
 
 type Channel = "native" | "image" | "copy" | "x" | "whatsapp" | "reddit" | "facebook" | "download";
@@ -50,7 +52,7 @@ const hasNativeShare = () => typeof navigator !== "undefined" && typeof navigato
  * the native sheet is missing or fails, a menu: copy the link, X, WhatsApp,
  * Reddit, Facebook, download the card.
  */
-export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right", iconOnly = false, analytics = true }: Props) {
+export function ShareMenu({ path, imagePath, title, text, league, variant, imageName = "footsimu-prediction.png", content = "prediction", align = "right", iconOnly = false, analytics = true, buttonClassName }: Props) {
   const t = useTranslations("Simulator");
   const report = (channel: Channel, league: string, content: string) => {
     if (analytics) sendReport(channel, league, content);
@@ -245,11 +247,11 @@ export function ShareMenu({ path, imagePath, title, text, league, variant, image
         aria-haspopup="menu"
         aria-expanded={open}
         {...(iconOnly ? { "aria-label": t("share"), title: t("share") } : {})}
-        className={`flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 ${iconOnly ? "w-9 justify-center" : "px-3 py-1.5"}`}
+        className={buttonClassName ?? `flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 ${iconOnly ? "w-9 justify-center" : "px-3 py-1.5"}`}
         data-testid="share-button"
       >
         <ShareIcon />
-        {!iconOnly && t("share")}
+        {!iconOnly && (buttonClassName ? <span className="sim-act-label">{t("share")}</span> : t("share"))}
       </button>
       {menu}
     </div>

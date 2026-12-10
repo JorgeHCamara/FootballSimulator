@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
-import { decadeOf, decades, eras, filterRows, inEra, mostTitles, type Era, type TitleCount, type WinnerClub, type WinnerRow } from "../lib/winners.ts";
+import { useEffect, useMemo, useState } from "react";
+import { decadeOf, decades, eras, filterRows, fold, inEra, mostTitles, recentSeasons, type Era, type TitleCount, type WinnerClub, type WinnerRow } from "../lib/winners.ts";
+import { unpackWinners, type PackedWinners } from "../lib/winnersPack.ts";
 import { Link } from "../i18n/navigation.ts";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
@@ -145,13 +146,15 @@ function Row({ row }: { row: WinnerRow }) {
  * league's history file; in My World, the world's own seasons on top.
  */
 export function PastWinners({
-  rows,
+  rows: given,
   comingSoon = false,
   testId = "past-winners",
   titles,
   more,
+  card = false,
 }: {
-  rows: WinnerRow[];
+  /** As objects, or packed by the server (src/lib/winnersPack.ts: the league page's whole history). */
+  rows: WinnerRow[] | PackedWinners;
   /** No real history for this league yet: say so (My World shows its own seasons). */
   comingSoon?: boolean;
   testId?: string;
@@ -159,8 +162,17 @@ export function PastWinners({
   titles?: TitleCount[];
   /** A link to the whole history (its own page) under the rows. */
   more?: { href: string; label: string };
+  /**
+   * The league page (issue #257 mockup): the clubs with most titles as cards that filter the seasons, then one card
+   * with the era chips, the search and every season in a scroll box (the latest ten in the server's HTML, the rest
+   * once the page runs: the whole history is on its own page too).
+   */
+  card?: boolean;
 }) {
   const t = useTranslations("PastWinners");
+  const rows = useMemo(() => unpackWinners(given), [given]);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [era, setEra] = useState<Era | null>(null);
   const [decade, setDecade] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -169,7 +181,8 @@ export function PastWinners({
   // Chips: the competition's eras when it had more than one name, else the decades.
   const byEra = eraList.length > 1;
   const decadeList = useMemo(() => (byEra ? [] : decades(rows)), [byEra, rows]);
-  const shown = useMemo(() => filterRows(rows, { era, decade, query }), [rows, era, decade, query]);
+  const filtered = useMemo(() => filterRows(rows, { era, decade, query }), [rows, era, decade, query]);
+  const shown = card && !mounted ? recentSeasons(filtered, 10) : filtered;
   const eraLabel = (e: Era) =>
     e.to === null ? t("eraOpen", { name: e.name, from: String(e.from) }) : e.to === e.from ? t("eraYear", { name: e.name, year: String(e.from) }) : t("era", { name: e.name, from: String(e.from), to: String(e.to) });
   const eraOf = (row: WinnerRow) => eraList.find((e) => inEra(row, e));
@@ -199,6 +212,124 @@ export function PastWinners({
       : decadeList.map((d) => ({ key: String(d), label: t("decade", { decade: String(d) }), active: decade === d, pick: () => (setDecade(d), setEra(null)) }))),
   ];
   const header = "hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 sm:grid sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:gap-3";
+
+  if (card) {
+    const oldest = rows.at(-1);
+    const filteredOn = query !== "" || era !== null || decade !== null;
+    const clear = () => (setQuery(""), setEra(null), setDecade(null));
+    return (
+      <div className="space-y-3.5" data-testid={testId}>
+        {summary.length > 0 && (
+          <section aria-label={t("mostTitles")} className="lp-card p-4" data-testid="past-winners-titles">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
+                <Icon name="trophy" size={16} className="text-amber-500" />
+                {oldest ? t("mostTitlesSince", { season: oldest.season }) : t("mostTitles")}
+              </h2>
+              <span className="text-[11px] text-zinc-400">{t("titlesHint")}</span>
+            </div>
+            <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {summary.map((c, i) => {
+                const picked = fold(query) === fold(c.name);
+                return (
+                  <li key={c.key} className={i === 4 ? "max-sm:hidden" : undefined} data-testid="past-winners-title" data-titles={c.titles}>
+                    <button
+                      type="button"
+                      aria-pressed={picked}
+                      onClick={() => setQuery(picked ? "" : c.name)}
+                      className={`w-full rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-2.5 text-left dark:border-zinc-700/70 dark:bg-zinc-800/50 ${picked ? "ring-2 ring-pitch-500" : "hover:border-pitch-500/60"}`}
+                    >
+                      <span className="mb-1 flex items-center justify-between gap-1">
+                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${RANK[i] ?? RANK_OTHER}`}>#{i + 1}</span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-pitch-700 tabular-nums dark:text-pitch-100">{t("titlesCount", { count: c.titles })}</span>
+                      </span>
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-white">
+                        <Badge club={c} size={18} />
+                        <span className="truncate" title={c.name}>
+                          {c.name}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <div className="lp-card">
+          {rows.length > 0 && (
+            <div className="lp-card-head flex-col items-stretch lg:flex-row lg:items-center">
+              {chips.length > 1 ? (
+                <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl bg-zinc-100 p-0.5 text-[11px] font-semibold dark:bg-zinc-800" role="group" aria-label={t("filter")}>
+                  {chips.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      aria-pressed={c.active}
+                      className={`rounded-lg px-2.5 py-1 ${c.active ? "bg-pitch-600 text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"}`}
+                      onClick={c.pick}
+                      data-testid="past-winners-chip"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <label className="relative block flex-1 lg:w-52 lg:flex-none">
+                  <span className="sr-only">{t("search")}</span>
+                  <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="lp-input w-full pl-8" data-testid="past-winners-search" />
+                </label>
+                {filteredOn && (
+                  <button type="button" onClick={clear} className="text-[11px] font-semibold text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200" data-testid="past-winners-clear">
+                    {t("clear")}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {shown.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs text-zinc-400" data-testid="past-winners-empty">
+              {rows.length === 0 ? t("none") : t("noMatches")}
+            </p>
+          ) : (
+            <div className="pw-list max-h-[540px] overflow-y-auto" data-testid="past-winners-scroll">
+              <div className="sticky top-0 z-10 hidden border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 sm:grid sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:gap-3 dark:border-zinc-700 dark:bg-zinc-800" aria-hidden>
+                <span>{t("season")}</span>
+                <span className="px-2">{t("champion")}</span>
+                <span className="px-2">{t("runnerUp")}</span>
+                <span className="px-2">{t("third")}</span>
+              </div>
+              {groups.map((g, i) => (
+                <section key={`${g.label}-${i}`}>
+                  <h3 className="bg-zinc-100/80 px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 dark:bg-zinc-800/70 dark:text-zinc-400" data-testid="past-winners-era">
+                    {g.label}
+                  </h3>
+                  <ol className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    {g.rows.map((row) => (
+                      <Row key={row.id} row={row} />
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          )}
+          {more && (
+            <p className="border-t border-zinc-200 px-4 py-2.5 text-xs dark:border-zinc-800">
+              <Link href={more.href} className="inline-flex items-center gap-1 font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="past-winners-all">
+                {more.label}
+                <Icon name="arrow-right" size={14} />
+              </Link>
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4" data-testid={testId}>

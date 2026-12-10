@@ -43,9 +43,14 @@ interface Props {
   rows: StandingRow[];
   teams: Map<TeamId, Team>;
   links?: GridLinks;
+  /**
+   * The league page (issue #257 mockup): the chart and the table in cards, the table with each club's place now, the
+   * title and relegation chances as bars, sorted by average points first, and no final-position strip.
+   */
+  card?: boolean;
 }
 
-export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
+export function ProbabilityGrid({ league, input, rows, teams, links, card = false }: Props) {
   const t = useTranslations("Simulator");
   const tz = useTranslations("Zones");
   const passDown = input?.passDown ? new Set(input.passDown) : undefined;
@@ -84,7 +89,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const pct = (p: number) => (p === 0 ? "–" : p < 0.001 ? "<0.1%" : format.number(p, { style: "percent", maximumFractionDigits: p < 0.1 ? 1 : 0 }));
   // The chart's measure and the table's order (issue #257): picked by the visitor, from the numbers below.
   const [metric, setMetric] = useState<Metric>("first");
-  const [sort, setSort] = useState<Metric | "table">("table");
+  const [sort, setSort] = useState<Metric | "table">(card ? "points" : "table");
 
   const linked = (content: ReactNode, href: string | undefined, label: string) =>
     href ? (
@@ -96,7 +101,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
     );
   if (!result) {
     return (
-      <div className="chances-table flex h-64 items-center justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className={`chances-table flex h-64 items-center ${card ? "lp-card shadow-sm" : ""} justify-center rounded-xl border border-zinc-200 bg-white text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900`}>
         <span className="animate-pulse">{t("calculating")}</span>
       </div>
     );
@@ -134,6 +139,24 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   const top = [...rows].sort((a, b) => measure.value(b.teamId) - measure.value(a.teamId)).slice(0, CHART_TOP);
   const topMax = Math.max(...top.map((r) => measure.value(r.teamId)), measure.key === "points" ? 1 : 0.0001);
   const barColor = measure.key === "relegation" ? "bg-red-500" : measure.key === "first" ? "bg-amber-400" : "bg-pitch-600";
+  // The league page's chart (the mockup): the average points in the colour of the place each club holds in that order.
+  const pointsColor = (i: number) => {
+    const zone = zoneForPosition(league, i + 1);
+    return zone ? ZONE_STYLES[zone.kind].dot : "bg-zinc-400 dark:bg-zinc-500";
+  };
+  // A chance as a bar and its number (the league page's table), or the number alone.
+  const withBar = (p: number, color: string) =>
+    card ? (
+      <span className="flex items-center justify-end gap-2">
+        <span className="h-1.5 w-full min-w-12 max-w-32 overflow-hidden rounded-full bg-zinc-100 max-sm:hidden dark:bg-zinc-800">
+          <span className={`block h-full rounded-full ${color}`} style={{ width: `${Math.min(100, p * 100).toFixed(1)}%` }} />
+        </span>
+        <span className="w-11 shrink-0 text-right font-bold text-zinc-700 dark:text-zinc-200">{pct(p)}</span>
+      </span>
+    ) : (
+      pct(p)
+    );
+  const sortOptions: (Metric | "table")[] = card ? ["points", ...measures.map((m) => m.key).filter((k) => k !== "points"), "table"] : ["table", ...measures.map((m) => m.key)];
 
   const stripClass = crowded ? "hidden @min-[46rem]:table-cell" : wide ? "hidden @min-[43rem]:table-cell" : "hidden md:table-cell";
   const teamClass = crowded ? "@max-[46rem]:w-full @max-[46rem]:max-w-0 @max-[46rem]:min-w-20" : wide ? "@max-[43rem]:w-full @max-[43rem]:max-w-0 @max-[43rem]:min-w-24" : "";
@@ -141,24 +164,24 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
   return (
     <>
     {/* The highest eight by a measure the visitor picks (issue #257): bars drawn with CSS, no chart library. */}
-    <section className="chances-chart rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances-chart">
+    <section className={card ? "chances-chart lp-card p-4 sm:p-5" : "chances-chart rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"} data-testid="chances-chart">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-base font-bold">{t("chancesChart")}</h3>
-          <p className="text-xs text-zinc-500">{t("chancesChartNote", { count: CHART_TOP })}</p>
+          <h3 className={card ? "lp-h2" : "text-base font-bold"}>{t("chancesChart")}</h3>
+          <p className={card ? "lp-sub" : "text-xs text-zinc-500"}>{t("chancesChartNote", { count: CHART_TOP })}</p>
         </div>
         {measures.length > 1 && (
-          <div className="seg seg-sm" role="group" aria-label={t("chartMetric")}>
+          <div className={card ? "lp-seg" : "seg seg-sm"} role="group" aria-label={t("chartMetric")}>
             {measures.map((m) => (
-              <button key={m.key} type="button" aria-pressed={measure.key === m.key} onClick={() => setMetric(m.key)} data-testid="chances-metric">
+              <button key={m.key} type="button" aria-pressed={measure.key === m.key} onClick={() => setMetric(m.key)} className={card ? "lp-seg-btn" : undefined} data-testid="chances-metric">
                 {m.label}
               </button>
             ))}
           </div>
         )}
       </div>
-      <ol className="mt-3 space-y-1.5 text-sm">
-        {top.map((row) => {
+      <ol className={card ? "mt-4 space-y-2 text-sm" : "mt-3 space-y-1.5 text-sm"}>
+        {top.map((row, i) => {
           const v = measure.value(row.teamId);
           const team = teams.get(row.teamId)!;
           return (
@@ -167,8 +190,8 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                 <TeamBadge team={team} size={16} />
                 <span className="truncate text-xs font-medium">{team.shortName}</span>
               </span>
-              <span className="h-3.5 rounded-sm bg-zinc-100 dark:bg-zinc-800">
-                <span className={`block h-full rounded-sm ${barColor}`} style={{ width: `${Math.max(v > 0 ? 1 : 0, (v / topMax) * 100).toFixed(1)}%` }} />
+              <span className={card ? "h-5 rounded-md bg-zinc-100 dark:bg-zinc-800" : "h-3.5 rounded-sm bg-zinc-100 dark:bg-zinc-800"}>
+                <span className={`block h-full ${card ? "rounded-md" : "rounded-sm"} ${card && measure.key === "points" ? pointsColor(i) : barColor}`} style={{ width: `${Math.max(v > 0 ? 1 : 0, (v / topMax) * 100).toFixed(1)}%` }} />
               </span>
               <span className="text-right text-xs font-semibold tabular-nums">{measure.text(v)}</span>
             </li>
@@ -176,9 +199,10 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
         })}
       </ol>
     </section>
-    <section className="chances-table @container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" data-testid="chances" data-wide={wide || undefined} data-crowded={crowded || undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
-        <p className="min-w-0 text-xs text-zinc-500">
+    <section className={card ? "chances-table @container lp-card" : "chances-table @container rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"} data-testid="chances" data-wide={wide || undefined} data-crowded={crowded || undefined}>
+      <div className={card ? "lp-card-head" : "flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800"}>
+        <p className={card ? "lp-sub min-w-0 flex-1 basis-72" : "min-w-0 text-xs text-zinc-500"}>
+          {card && <span className="lp-h2 block pb-0.5">{t("chancesTableTitle", { count: rows.length })}</span>}
           {t("basedOn", { count: format.number(result.iterations) })}
           {/* Domestic leagues rate clubs from this season's form and last season's results. */}
           {!league.continental && (
@@ -188,24 +212,27 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
           )}
         </p>
         <label className="flex shrink-0 items-center gap-1.5 text-xs text-zinc-500">
-          {t("sortBy")}
-          <select value={sort} onChange={(e) => setSort(e.target.value as Metric | "table")} className="h-8 rounded-lg border border-zinc-300 bg-white px-2 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" data-testid="chances-sort">
-            <option value="table">{t("sortTable")}</option>
-            {measures.map((m) => (
-              <option key={m.key} value={m.key}>
-                {m.label}
-              </option>
-            ))}
+          <span className={card ? "sr-only" : undefined}>{t("sortBy")}</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Metric | "table")} className={card ? "lp-select py-1.5" : "h-8 rounded-lg border border-zinc-300 bg-white px-2 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"} data-testid="chances-sort">
+            {sortOptions.map((key) => {
+              const label = key === "table" ? t("sortTable") : measures.find((m) => m.key === key)!.label;
+              return (
+                <option key={key} value={key}>
+                  {card && key !== "table" ? t("sortByOption", { label }) : label}
+                </option>
+              );
+            })}
           </select>
         </label>
       </div>
       {/* No scroll box of its own (issue #175): the table fits its width, every row at full height (src/app/globals.css: .grid-wrap). */}
       <div className="grid-wrap">
-        <table className="w-full text-sm">
-          <thead className="text-xs text-zinc-500">
+        <table className={card ? "lp-table tabular-nums" : "w-full text-sm"}>
+          <thead className={card ? undefined : "text-xs text-zinc-500"}>
             <tr>
-              <th className="grid-team py-2 pl-3 text-left">{t("team")}</th>
-              <th className="px-2 text-right">{t("averagePoints")}</th>
+              <th className={card ? "grid-team py-2 pl-4 pr-2 text-left" : "grid-team py-2 pl-3 text-left"}>{card ? t("club") : t("team")}</th>
+              {card && <th className="px-3 py-2 text-center max-sm:hidden">{t("currentPlace")}</th>}
+              <th className={card ? "px-3 py-2 text-center" : "px-2 text-right"}>{t("averagePoints")}</th>
               {/* In a league of separate tables, or with a title play-off, 1st place isn't the title. */}
               {continental ? (
                 <>
@@ -238,7 +265,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               ) : (
                 !continental && result.playoffWins && <th className="px-2 text-right">{t("winChance")}</th>
               )}
-              <th className={`${stripClass} w-full pr-3 pl-4 text-left`}>{t("positionHeatmap")}</th>
+              {!card && <th className={`${stripClass} w-full pr-3 pl-4 text-left`}>{t("positionHeatmap")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -246,21 +273,33 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
               const team = teams.get(row.teamId)!;
               const counts = result.positionCounts[row.teamId] ?? [];
               return (
-                <tr key={row.teamId} className="border-t border-zinc-100 dark:border-zinc-800">
+                <tr key={row.teamId} className={card ? "hover:bg-zinc-50 dark:hover:bg-zinc-800/50" : "border-t border-zinc-100 dark:border-zinc-800"}>
                   {/* Phones: the club's name takes the room the numbers leave, cut short if it must (never under 6rem with its badge). */}
-                  <td className={`grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24 ${teamClass}`}>
+                  <td className={card ? "grid-team max-w-0 py-2 pl-4 pr-2 max-sm:min-w-28 sm:max-w-none" : `grid-team py-1.5 pl-3 max-md:w-full max-md:max-w-0 max-md:min-w-24 ${teamClass}`}>
                     <span className="flex min-w-0 items-center gap-2">
-                      <TeamBadge team={team} />
+                      <TeamBadge team={team} size={card ? 18 : undefined} />
                       {team.page ? (
-                        <IntentLink href={team.page} className="grid-club" title={team.name}>
-                          {team.shortName}
+                        <IntentLink href={team.page} className={card ? "grid-club font-semibold text-zinc-900 dark:text-white" : "grid-club"} title={team.name}>
+                          {card ? (
+                            <>
+                              <span className="sm:hidden">{team.shortName}</span>
+                              <span className="hidden sm:inline">{team.name}</span>
+                            </>
+                          ) : (
+                            team.shortName
+                          )}
                         </IntentLink>
                       ) : (
                         <span className="truncate font-medium">{team.shortName}</span>
                       )}
                     </span>
                   </td>
-                  <td className="px-2 text-right tabular-nums" data-testid="avg-points">
+                  {card && (
+                    <td className="whitespace-nowrap px-3 py-2 text-center text-zinc-500 max-sm:hidden dark:text-zinc-400" data-testid="current-place">
+                      {t("currentPlaceValue", { position: row.position, points: row.points })}
+                    </td>
+                  )}
+                  <td className={card ? "px-3 py-2 text-center font-extrabold text-zinc-900 dark:text-white" : "px-2 text-right tabular-nums"} data-testid="avg-points">
                     {linked(result.averagePoints[row.teamId]!.toFixed(1), links?.odds, t("gridOddsLink", { club: team.name, points: result.averagePoints[row.teamId]!.toFixed(1) }))}
                   </td>
                   {continental ? (
@@ -281,8 +320,8 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                       </td>
                     </>
                   ) : showFirst ? (
-                    <td className="px-2 text-right font-semibold tabular-nums" data-testid="title-chance">
-                      {pct(probabilityInRange(result, row.teamId, 1, 1))}
+                    <td className={card ? "px-3 py-2 text-right" : "px-2 text-right font-semibold tabular-nums"} data-testid="title-chance">
+                      {withBar(probabilityInRange(result, row.teamId, 1, 1), "bg-amber-400")}
                     </td>
                   ) : null}
                   {playoffs && (
@@ -316,8 +355,8 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                     </td>
                   )}
                   {relegation && (
-                    <td className="px-2 text-right tabular-nums text-red-600 dark:text-red-400" data-testid="relegation-chance">
-                      {pct(probabilityInRange(result, row.teamId, relegation.from, relegation.to))}
+                    <td className={card ? "py-2 pl-3 pr-4 text-right" : "px-2 text-right tabular-nums text-red-600 dark:text-red-400"} data-testid="relegation-chance">
+                      {withBar(probabilityInRange(result, row.teamId, relegation.from, relegation.to), "bg-rose-500")}
                     </td>
                   )}
                   {!continental && result.playoffWins && titleRound ? (
@@ -339,7 +378,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                       </td>
                     )
                   )}
-                  <td className={`${stripClass} py-1.5 pr-3 pl-4`}>
+                  {!card && <td className={`${stripClass} py-1.5 pr-3 pl-4`}>
                     {/* Each place's cell shrinks to fit the table's width (never past it), up to its own 16px (10px past 24 clubs). */}
                     <span className="flex gap-px">
                       {positions.map((p) => {
@@ -355,7 +394,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
                         );
                       })}
                     </span>
-                  </td>
+                  </td>}
                 </tr>
               );
             })}
@@ -364,7 +403,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links }: Props) {
       </div>
       {/* The one in-page link to the races below (#225): each club's own chance pages are noindex, so they aren't linked here. */}
       {links?.races && (
-        <p className="px-3 pb-3 pt-1 text-sm">
+        <p className={card ? "border-t border-zinc-200 px-4 py-2.5 text-xs dark:border-zinc-800" : "px-3 pb-3 pt-1 text-sm"}>
           <a href={links.races} className="font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="grid-races-link">
             {t("gridRacesLink")}
           </a>

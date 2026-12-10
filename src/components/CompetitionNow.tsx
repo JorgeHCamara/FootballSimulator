@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { COMPETITIONS, type CompetitionConfig } from "../config/competitions.ts";
 import type { CupConfig } from "../config/cups.ts";
@@ -37,12 +38,20 @@ export async function CompetitionNow({
   cup,
   teams,
   lang,
+  part,
+  children,
 }: {
   competition: CompetitionConfig;
   league?: LeagueNow;
   cup?: CupNow;
   teams: readonly Pick<Team, "id" | "name">[];
   lang: SiteLocale;
+  /**
+   * One part as a card of its own (the league page's Info & FAQ view, issue #257 mockup): the season so far (with
+   * `children` above its lines: the page's intro), how FootSimu models it, or the related competitions.
+   */
+  part?: "now" | "model" | "links";
+  children?: ReactNode;
 }) {
   const [t, tc, tCountry] = await Promise.all([getTranslations("Now"), getTranslations("Cup"), getTranslations("Countries")]);
   const tr = t as never as (key: string, values?: Record<string, string | number>) => string;
@@ -78,6 +87,46 @@ export async function CompetitionNow({
     { key: "continental", title: t("relatedContinental"), list: related.continental },
     { key: "feeders", title: t("relatedFeeders"), list: related.feeders },
   ].filter((g) => g.list.length);
+  if (part === "now")
+    return (
+      <section className="lp-card space-y-3 p-5" data-testid="competition-now">
+        <h2 className="lp-h2">{t("title", { competition: competition.name })}</h2>
+        {children}
+        {lines.length > 0 && (
+          <ul className="now-lines text-xs" data-testid="competition-now-lines">
+            {lines.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  if (part === "model")
+    return (
+      <section className="lp-card space-y-2 p-5">
+        <h2 className="lp-h2">{t("modelTitle", { competition: competition.name, g })}</h2>
+        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-testid="competition-model">
+          {model}
+        </p>
+      </section>
+    );
+  if (part === "links")
+    return groups.length ? (
+      <section className="lp-card divide-y divide-zinc-100 p-5 dark:divide-zinc-800">
+        {groups.map((g) => (
+          <div key={g.key} className="py-2.5 first:pt-0 last:pb-0" data-testid={`competition-related-${g.key}`}>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">{g.title}</h3>
+            <ul className={`lp-pills ${g.key === "country" ? "" : "lp-pills-blue"}`}>
+              {g.list.map((c) => (
+                <li key={c.code}>
+                  <IntentLink href={`/${c.slug}`}>{c.simulatorName[lang]}</IntentLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    ) : null;
   if (!lines.length && !groups.length) return null;
   return (
     <section className="space-y-3 pt-8" data-testid="competition-now">

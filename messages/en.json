@@ -151,11 +151,29 @@
     "viewInfo": "Info & FAQ",
     "viewInfoShort": "Info",
     "tableShort": "Table",
+    "club": "Club",
+    "headToHead": "H2H",
+    "tiebreakersTitle": "Clubs level on points are separated in this order",
+    "filterTable": "Show places",
+    "filterAll": "All ({count})",
+    "filterEurope": "Europe (1-{to})",
+    "filterContinental": "Continental (1-{to})",
+    "filterPromotion": "Promotion (1-{to})",
+    "filterTop": "Top {to}",
+    "filterBottom": "Bottom {count}",
+    "filterClub": "Filter clubs",
+    "filterClubPlaceholder": "Filter club...",
+    "noClubsMatch": "No clubs match your filter.",
+    "fixturesHint": "Chart: match odds · Dice: simulate",
     "chancesChart": "Chances at a glance",
     "chancesChartNote": "The highest {count}, from the same simulated seasons as the table below.",
     "chartMetric": "Show",
     "sortBy": "Sort",
     "sortTable": "Table order",
+    "chancesTableTitle": "All {count} clubs: average points and chances",
+    "currentPlace": "Now",
+    "currentPlaceValue": "#{position} ({points} pts)",
+    "sortByOption": "Sort by {label}",
     "simulateRestShort": "Rest of season",
     "introReadMore": "Read more",
     "introReadLess": "Read less",
@@ -401,7 +419,10 @@
     "cupSummaryRounds": "{count} rounds",
     "cupSummaryOneLeg": "Single-match ties",
     "cupSummaryTwoLegs": "Some ties over two legs",
-    "cupSummaryFinal": "Final at {venue}"
+    "cupSummaryFinal": "Final at {venue}",
+    "heroSummaryClear": "{leader} 1st ({points} pts), {gap} clear of {second}",
+    "heroSummaryLevel": "{leader} 1st ({points} pts), level with {second}",
+    "heroSummaryLeft": "{count, plural, one {# game left} other {# games left}}"
   },
   "Faq": {
     "league": [
@@ -849,6 +870,7 @@
   },
   "Facts": {
     "title": "{league} format",
+    "titleCard": "{league} format and qualification",
     "clubs": "{clubs} clubs take part.",
     "roundRobin": "Each club plays every other club {times, plural, =1 {once} =2 {twice, home and away} other {# times}}: {games} games.",
     "roundRobinTournament": "In each tournament, each club plays every other club {times, plural, =1 {once} =2 {twice, home and away} other {# times}}: {games} games.",
@@ -1424,7 +1446,9 @@
     "chartNote": "Average final points; the colour follows the places.",
     "climber": "Biggest climber",
     "faller": "Biggest faller",
-    "sinceBefore": "since the round before"
+    "sinceBefore": "since the round before",
+    "moversTitle": "Biggest projected movers",
+    "avgPoints": "{n} avg pts"
   },
   "Quiz": {
     "metaTitle": "Daily football quiz: past champions and chances",
@@ -1498,7 +1522,7 @@
       "relegation": "Relegation chance"
     },
     "chip": "{Topic} chances",
-    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these.", "top": "The three likeliest clubs in each race. Every club's chances are in the full table, each linked to its own page."},
+    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these.", "top": "The three likeliest clubs in each race. Every club's chances are in the full table, each linked to its own page.", "sims": "{count} sims"},
     "columns": {
       "club": "Club",
       "position": "Pos.",
@@ -1588,6 +1612,10 @@
     "notHeld": "Not held",
     "abandoned": "Abandoned",
     "mostTitles": "Most titles",
+    "mostTitlesSince": "Most titles (since {season})",
+    "titlesHint": "Tap a club to see its seasons",
+    "titlesCount": "{count, plural, one {# title} other {# titles}}",
+    "clear": "Clear",
     "titlesWord": "{count, plural, one {title} other {titles}}",
     "filter": "Filter the seasons",
     "all": "All",

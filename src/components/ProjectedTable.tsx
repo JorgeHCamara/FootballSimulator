@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ZoneKind } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { IntentLink } from "./IntentLink.tsx";
@@ -10,7 +10,7 @@ import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { unpackHistory, type PackedHistory } from "../lib/projectedPack.ts";
 import { biggestMoves } from "../lib/projectedMoves.ts";
-import { ZONE_STYLES } from "./zones.ts";
+import { ZONE_STYLES, zoneHex } from "./zones.ts";
 
 export interface ProjectedLabels {
   previous: string;
@@ -42,6 +42,9 @@ export interface ProjectedLabels {
   climber: string;
   faller: string;
   sinceBefore: string;
+  /** The league page's movers card (issue #257 mockup): its title, and a club's average points ("{n} avg pts"). */
+  moversTitle: string;
+  avgPoints: string;
   /** Each table's name (conferences), by table id. */
   tableNames: Record<string, string>;
   zones: Partial<Record<ZoneKind, string>>;
@@ -56,6 +59,11 @@ interface Props {
   entryNames: { full: string; short: string }[];
   labels: ProjectedLabels;
   locale: string;
+  /**
+   * The league page (issue #257 mockup): the table in a card, its heading (server HTML) and the round picker in the
+   * card's head, the points and the movers in cards beside it, and the round-by-round grid in a card of its own.
+   */
+  card?: { heading: ReactNode };
 }
 
 /**
@@ -72,7 +80,7 @@ const Observer =
       }
     : ResizeObserver;
 
-export function ProjectedTable({ history: given, teams, entryNames, labels, locale }: Props) {
+export function ProjectedTable({ history: given, teams, entryNames, labels, locale, card }: Props) {
   // The same objects whichever way they came (unpacked once).
   const history = useMemo(() => unpackHistory(given), [given]);
   const { entries, tables, zones } = history;
@@ -141,15 +149,24 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   };
   const order = (teamIds: readonly number[], e = entry) =>
     [...teamIds].sort((a, b) => (e.teams[a]?.place ?? Infinity) - (e.teams[b]?.place ?? Infinity) || a - b);
-  const name = (id: number, short = false) => {
+  const name = (id: number, short: boolean | "phone" = false) => {
     const team = byId.get(id);
-    const text = (short ? team?.shortName : team?.name) ?? "";
+    // "phone": the short name on phones, the full name from tablets up, in one link.
+    const text =
+      short === "phone" ? (
+        <>
+          <span className="sm:hidden">{team?.shortName}</span>
+          <span className="hidden sm:inline">{team?.name}</span>
+        </>
+      ) : (
+        ((short ? team?.shortName : team?.name) ?? "")
+      );
     return team?.page ? (
-      <IntentLink href={team.page} className="hover:underline">
+      <IntentLink href={team.page} className="min-w-0 truncate hover:underline">
         {text}
       </IntentLink>
     ) : (
-      text
+      <span className="min-w-0 truncate">{text}</span>
     );
   };
   const move = (id: number) => {
@@ -173,6 +190,240 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
       </span>
     );
   };
+
+  if (card) {
+    const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const stripe = (zone: ZoneKind | undefined) => (zone ? { borderLeftColor: zoneHex(zone) } : undefined);
+    const mover = (m: { id: number; d: number } | undefined, kind: "climber" | "faller") => {
+      const team = m && byId.get(m.id);
+      const club = m && entry.teams[m.id];
+      const then = m && before?.teams[m.id]?.place;
+      if (!m || !team || !club || then === undefined) return null;
+      const up = kind === "climber";
+      return (
+        <div className={`min-w-0 rounded-xl border p-2.5 ${up ? "border-emerald-200/70 bg-emerald-50 dark:border-emerald-800/50 dark:bg-emerald-950/30" : "border-rose-200/70 bg-rose-50 dark:border-rose-800/50 dark:bg-rose-950/30"}`} data-testid={`projected-${kind}`}>
+          <p className={`text-[10px] font-semibold ${up ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{labels[kind]}</p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
+            <TeamBadge team={team} size={16} />
+            <span className="truncate">{name(m.id, true)}</span>
+          </p>
+          <p className={`text-[11px] tabular-nums ${up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
+            <span className="sr-only">{(up ? labels.up : labels.down).replace("{n}", String(Math.abs(m.d)))}: </span>
+            {then} → {club.place} · {labels.avgPoints.replace("{n}", one.format(club.averagePoints))}
+          </p>
+        </div>
+      );
+    };
+    const picker = (
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} aria-label={labels.previous} className="lp-icon-btn" data-testid="projected-previous">
+          <Icon name="chevron-left" size={14} />
+        </button>
+        <select value={index} onChange={(e) => setIndex(Number(e.target.value))} aria-label={labels.pick} className="lp-select max-w-[12rem]" data-testid="projected-round">
+          {entries.map((_, i) => (
+            <option key={i} value={i}>
+              {entryNames[i]!.full}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={() => setIndex((i) => Math.min(entries.length - 1, i + 1))} disabled={index === entries.length - 1} aria-label={labels.next} className="lp-icon-btn" data-testid="projected-next">
+          <Icon name="chevron-right" size={14} />
+        </button>
+      </div>
+    );
+    const legendList = legend.length > 0 && (
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400" data-testid="projected-legend">
+        {legend.map((kind) => (
+          <li key={kind} className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded" style={{ backgroundColor: zoneHex(kind) }} />
+            {labels.zones[kind] ?? kind}
+          </li>
+        ))}
+      </ul>
+    );
+    return (
+      <div className="space-y-4">
+        <div className={single ? "grid items-start gap-4 lg:grid-cols-12" : ""} data-part="table">
+          <div className={`lp-card ${single ? "lg:col-span-7" : ""}`}>
+            <div className="lp-card-head">
+              <div className="min-w-0 flex-1 basis-60">{card.heading}</div>
+              {picker}
+            </div>
+            {entry.modelChange && before && (
+              <p className="flex items-start gap-2 border-b border-zinc-200 px-4 py-2 text-[11px] leading-relaxed text-zinc-600 dark:border-zinc-800 dark:text-zinc-400" data-testid="projected-model-change">
+                <Icon name="info" size={14} className="mt-px shrink-0 text-pitch-700 dark:text-pitch-100" />
+                {labels.modelChange}
+              </p>
+            )}
+            <div className={tables.length > 1 ? "grid lg:grid-cols-2 lg:divide-x lg:divide-zinc-200 dark:lg:divide-zinc-800" : ""}>
+              {tables.map((table) => (
+                <div key={table.id} className="min-w-0 overflow-x-auto">
+                  {labels.tableNames[table.id] && <h3 className="border-b border-zinc-200 px-4 py-2 text-xs font-bold dark:border-zinc-800">{labels.tableNames[table.id]}</h3>}
+                  <table className="lp-table tabular-nums" data-testid="projected-table">
+                    <thead>
+                      <tr>
+                        <th className="w-10 py-2 pl-3 pr-2">{labels.place}</th>
+                        <th className="px-2 py-2">{labels.club}</th>
+                        <th className="px-2 py-2 text-center" title={labels.tableTitle}>{labels.table}</th>
+                        <th className="px-2 py-2 text-center" title={labels.changeTitle}>{labels.change}</th>
+                        <th className="px-2 py-2 text-center font-bold text-zinc-700 dark:text-zinc-200" title={labels.pointsTitle}>{labels.points}</th>
+                        <th className="py-2 pl-2 pr-3 text-right max-sm:hidden" title={labels.chanceTitle}>{labels.chance}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {order(table.teamIds).map((id) => {
+                        const club = entry.teams[id];
+                        const team = byId.get(id);
+                        if (!club || !team) return null;
+                        const zone = zoneAt(index, id, club.place);
+                        return (
+                          <tr key={id} className="lp-row" style={stripe(zone)} data-zone={zone} data-testid="projected-row">
+                            <td className="py-1.5 pl-2.5 pr-2 font-bold text-zinc-600 dark:text-zinc-300">{club.place}</td>
+                            <td className="max-w-0 px-2 py-1.5 sm:max-w-none">
+                              <span className="flex min-w-0 items-center gap-2 font-semibold text-zinc-900 dark:text-white">
+                                <TeamBadge team={team} size={18} />
+                                {name(id, "phone")}
+                              </span>
+                            </td>
+                            <td className="px-2 py-1.5 text-center text-zinc-500 dark:text-zinc-400">#{club.position}</td>
+                            <td className="px-2 py-1.5 text-center">{move(id)}</td>
+                            <td className="px-2 py-1.5 text-center font-extrabold text-zinc-900 dark:text-white">{Math.round(club.averagePoints)}</td>
+                            <td className="py-1.5 pl-2 pr-3 text-right text-[11px] max-sm:hidden">
+                              {club.chance !== undefined ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-bold dark:bg-zinc-800">{pct.format(club.chance)}</span> : <span className="text-zinc-400">–</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+            {legendList && <div className="border-t border-zinc-200 bg-zinc-50/60 px-4 py-2 dark:border-zinc-800 dark:bg-zinc-800/30">{legendList}</div>}
+          </div>
+          {single && (
+            <div className="min-w-0 space-y-4 lg:col-span-5" data-testid="projected-side">
+              <div className="lp-card p-4 sm:p-5" data-testid="projected-chart">
+                <h3 className="lp-h2 mb-1">{labels.chartTitle}</h3>
+                <p className="lp-sub mb-3">{labels.chartNote}</p>
+                <ol className="space-y-1 text-[11px] tabular-nums">
+                  {ranked.map((id) => {
+                    const club = entry.teams[id]!;
+                    const zone = zoneAt(index, id, club.place);
+                    return (
+                      <li key={id} className="pj-bar-row">
+                        <span className="pj-bar-name">{`${club.place}. ${byId.get(id)?.shortName ?? ""}`}</span>
+                        <span className="pj-bar-track">
+                          <span className={`pj-bar ${zone ? ZONE_STYLES[zone].dot : "bg-zinc-400 dark:bg-zinc-500"}`} style={{ width: `${((club.averagePoints / maxPoints) * 100).toFixed(1)}%` }} />
+                        </span>
+                        <span className="text-right font-semibold">{Math.round(club.averagePoints)}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+              {(climber || faller) && (
+                <div className="lp-card p-4" data-testid="projected-movers">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">{labels.moversTitle}</h3>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    {mover(climber, "climber")}
+                    {mover(faller, "faller")}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {entries.length > 1 && (
+          <div className="space-y-4" data-part="history" data-testid="projected-history">
+            {tables.map((table, t) => (
+              <div key={table.id} className="lp-card">
+                <div className="lp-card-head">
+                  <div className="min-w-0">
+                    <h3 className="lp-h2">
+                      {labels.historyTitle}
+                      {tables.length > 1 && labels.tableNames[table.id] ? ` · ${labels.tableNames[table.id]}` : ""}
+                    </h3>
+                    <p className="lp-sub">
+                      {labels.historyNote}
+                      {entries.some((e) => e.modelChange) ? ` ${labels.modelChangeNote}` : ""}
+                    </p>
+                  </div>
+                  {legendList}
+                </div>
+                {!mounted ? (
+                  <div aria-hidden style={{ height: table.teamIds.length * 33 + 34 }} />
+                ) : (
+                  <div
+                    ref={(el) => {
+                      grids.current[t] = el;
+                    }}
+                    className="overflow-x-auto"
+                  >
+                    <table className="lp-table tabular-nums" data-testid="projected-grid">
+                      <thead>
+                        <tr>
+                          <th className="sticky left-0 z-10 bg-zinc-50 py-2 pl-4 pr-3 dark:bg-zinc-800">{labels.club}</th>
+                          {entries.map((e, i) => (
+                            <th key={i} className={`px-0.5 py-1.5 text-center ${e.modelChange ? "border-l-2 border-dashed border-l-amber-400 dark:border-l-amber-500" : ""}`}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIndex(i);
+                                  window.dispatchEvent(new CustomEvent("projected-round"));
+                                }}
+                                aria-pressed={i === index}
+                                aria-label={entryNames[i]!.full}
+                                className={`min-w-7 rounded px-1.5 py-0.5 font-bold tabular-nums ${i === index ? "bg-pitch-600 text-white" : "hover:bg-pitch-50 hover:text-pitch-700 dark:hover:bg-pitch-900/40 dark:hover:text-pitch-100"}`}
+                              >
+                                {entryNames[i]!.short}
+                              </button>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {order(table.teamIds).map((id) => {
+                          const team = byId.get(id);
+                          if (!team) return null;
+                          return (
+                            <tr key={id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                              <th scope="row" className="sticky left-0 z-10 max-w-40 bg-white py-1 pl-4 pr-3 text-left font-semibold text-zinc-900 dark:bg-zinc-900 dark:text-white">
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                  <TeamBadge team={team} size={16} />
+                                  <span className="truncate">{name(id, true)}</span>
+                                </span>
+                              </th>
+                              {entries.map((e, i) => {
+                                const place = e.teams[id]?.place;
+                                const zone = place === undefined ? undefined : zoneAt(i, id, place);
+                                const hex = zone ? zoneHex(zone) : undefined;
+                                return (
+                                  <td key={i} className={`px-0.5 py-1 text-center ${e.modelChange ? "border-l-2 border-dashed border-l-amber-400/70 dark:border-l-amber-500/60" : ""}`}>
+                                    <span
+                                      className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] ${hex ? "font-bold" : "text-zinc-500 dark:text-zinc-400"} ${i === index ? "outline outline-1 outline-pitch-600" : ""}`}
+                                      style={hex ? { backgroundColor: `${hex}26`, color: hex } : undefined}
+                                    >
+                                      {place ?? "–"}
+                                    </span>
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
