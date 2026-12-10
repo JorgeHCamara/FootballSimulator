@@ -93,8 +93,11 @@ function Placing({ club, place, stripped = null }: { club: WinnerClub | null; pl
   );
 }
 
-/** A season: on phones a card (the season, then the three placings); from tablets up one row of four columns. */
-function Row({ row }: { row: WinnerRow }) {
+/** The columns from tablets up: the season and three placings, or two for a cup (no third place). */
+const COLUMNS = { 3: "sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))]", 2: "sm:grid-cols-[6.5rem_repeat(2,minmax(0,1fr))]" } as const;
+
+/** A season: on phones a card (the season, then its placings); from tablets up one row of four columns (three for a cup). */
+function Row({ row, thirds }: { row: WinnerRow; thirds: boolean }) {
   const t = useTranslations("PastWinners");
   const notes = row.notes.join(" ");
   const season = (
@@ -126,7 +129,7 @@ function Row({ row }: { row: WinnerRow }) {
   }
   return (
     <li
-      className="pw-row"
+      className={thirds ? "pw-row" : `pw-row ${COLUMNS[2]}`}
       data-testid="past-winners-row"
       data-status="completed"
       {...(row.world ? { "data-world": "true" } : {})}
@@ -134,14 +137,14 @@ function Row({ row }: { row: WinnerRow }) {
       {season}
       <Placing club={row.champion} place="champion" stripped={row.stripped ?? null} />
       <Placing club={row.runnerUp} place="runnerUp" />
-      <Placing club={row.third} place="third" />
+      {thirds && <Placing club={row.third} place="third" />}
     </li>
   );
 }
 
 /**
  * A league's past winners, newest first: each season's champion, runner-up and
- * third place, in eras (the competition's names over time), with the clubs that
+ * third place (a cup's winner and runner-up: no third column when no season has one), in eras (the competition's names over time), with the clubs that
  * won it most, era or decade chips and a club search. Real seasons from the
  * league's history file; in My World, the world's own seasons on top.
  */
@@ -182,6 +185,9 @@ export function PastWinners({
   const byEra = eraList.length > 1;
   const decadeList = useMemo(() => (byEra ? [] : decades(rows)), [byEra, rows]);
   const filtered = useMemo(() => filterRows(rows, { era, decade, query }), [rows, era, decade, query]);
+  // A cup has no third place: its lists have no third column (issue #270).
+  const thirds = useMemo(() => rows.some((r) => r.third !== null), [rows]);
+  const columns = COLUMNS[thirds ? 3 : 2];
   const shown = card && !mounted ? recentSeasons(filtered, 10) : filtered;
   const eraLabel = (e: Era) =>
     e.to === null ? t("eraOpen", { name: e.name, from: String(e.from) }) : e.to === e.from ? t("eraYear", { name: e.name, year: String(e.from) }) : t("era", { name: e.name, from: String(e.from), to: String(e.to) });
@@ -211,7 +217,7 @@ export function PastWinners({
       ? [...eraList].reverse().map((e) => ({ key: `${e.name}-${e.from}`, label: eraLabel(e), active: era === e, pick: () => (setEra(e), setDecade(null)) }))
       : decadeList.map((d) => ({ key: String(d), label: t("decade", { decade: String(d) }), active: decade === d, pick: () => (setDecade(d), setEra(null)) }))),
   ];
-  const header = "hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 sm:grid sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:gap-3";
+  const header = `hidden px-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 sm:grid ${columns} sm:gap-3`;
 
   if (card) {
     const oldest = rows.at(-1);
@@ -298,11 +304,11 @@ export function PastWinners({
             </p>
           ) : (
             <div className="pw-list max-h-[540px] overflow-y-auto" data-testid="past-winners-scroll">
-              <div className="sticky top-0 z-10 hidden border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 sm:grid sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:gap-3 dark:border-zinc-700 dark:bg-zinc-800" aria-hidden>
+              <div className={`sticky top-0 z-10 hidden border-b border-zinc-200 bg-zinc-50 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 sm:grid ${columns} sm:gap-3 dark:border-zinc-700 dark:bg-zinc-800`} aria-hidden>
                 <span>{t("season")}</span>
                 <span className="px-2">{t("champion")}</span>
                 <span className="px-2">{t("runnerUp")}</span>
-                <span className="px-2">{t("third")}</span>
+                {thirds && <span className="px-2">{t("third")}</span>}
               </div>
               {groups.map((g, i) => (
                 <section key={`${g.label}-${i}`}>
@@ -311,7 +317,7 @@ export function PastWinners({
                   </h3>
                   <ol className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                     {g.rows.map((row) => (
-                      <Row key={row.id} row={row} />
+                      <Row key={row.id} row={row} thirds={thirds} />
                     ))}
                   </ol>
                 </section>
@@ -405,7 +411,7 @@ export function PastWinners({
             <span>{t("season")}</span>
             <span className="px-2">{t("champion")}</span>
             <span className="px-2">{t("runnerUp")}</span>
-            <span className="px-2">{t("third")}</span>
+            {thirds && <span className="px-2">{t("third")}</span>}
           </div>
           {groups.map((g, i) => (
             <section key={`${g.label}-${i}`} className="space-y-2">
@@ -414,7 +420,7 @@ export function PastWinners({
               </h3>
               <ol className="space-y-2 sm:space-y-0 sm:divide-y sm:divide-zinc-100 sm:overflow-hidden sm:rounded-xl sm:border sm:border-zinc-200 sm:bg-white sm:dark:divide-zinc-800 sm:dark:border-zinc-800 sm:dark:bg-zinc-900">
                 {g.rows.map((row) => (
-                  <Row key={row.id} row={row} />
+                  <Row key={row.id} row={row} thirds={thirds} />
                 ))}
               </ol>
             </section>

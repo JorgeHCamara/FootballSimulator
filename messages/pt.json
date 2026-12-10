@@ -1631,7 +1631,9 @@
     "heading": "Campeões anteriores {article, select, masc {do} other {da}} {league}",
     "metaTitle": "Campeões {article, select, masc {do} other {da}} {league} desde {year}",
     "metaDescription": "Campeões, vices e terceiros colocados {article, select, masc {do} other {da}} {league} desde {year}, temporada a temporada, e os clubes com mais títulos.",
+    "metaDescriptionCup": "Campeões e vices {article, select, masc {do} other {da}} {league} desde {year}, final a final, e os clubes com mais títulos.",
     "intro": "Todos os campeões, vices e terceiros colocados {article, select, masc {do} other {da}} {league} desde a temporada {season}, da mais recente à mais antiga, com os clubes que mais a venceram. Filtre por era ou procure um clube.",
+    "introCup": "Todos os campeões e vices {article, select, masc {do} other {da}} {league} desde {season}, do mais recente ao mais antigo, com os clubes que mais a venceram. Filtre por década ou procure um clube.",
     "season": "Temporada",
     "champion": "Campeão",
     "runnerUp": "Vice",
@@ -2142,7 +2144,8 @@
     "oddsTagline": "Quem subiu e quem caiu após cada rodada, em cada liga",
     "quizTitle": "Quiz diário de futebol",
     "quizTagline": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada",
-    "pastWinnersTagline": "Campeão, vice e terceiro colocado de cada temporada"
+    "pastWinnersTagline": "Campeão, vice e terceiro colocado de cada temporada",
+    "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
     "setupTitle": "Crie seu jogador",

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { getCupBySlug } from "../config/cups.ts";
 import { getLeagueBySlug } from "../config/leagues.ts";
+import cupHonours from "../data/honours/cups-continental.json" with { type: "json" };
 import { HISTORY, HISTORY_LEAGUES, type HistoryLeague } from "./history.ts";
 import { decades, eras, filterRows, mostTitles, parseLeagueHistory, recentSeasons, rowClubs, winnerRows, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { HISTORY_DIR, crestFor, historySlugs, leagueHistory, leagueWinners } from "./winnersData.ts";
@@ -13,7 +15,7 @@ const LOCAL = /^\/crests\/\d+\.png$/;
 describe("the Past Winners files", () => {
   const slugs = historySlugs();
 
-  it("has one file per league, named by the league's slug, with its code", () => {
+  it("has one file per league (or cup), named by its slug, with its code", () => {
     assert.ok(slugs.length >= 1, "at least the Premier League");
     const onDisk = readdirSync(HISTORY_DIR)
       .filter((f) => f.endsWith(".json"))
@@ -21,8 +23,8 @@ describe("the Past Winners files", () => {
       .sort();
     assert.deepEqual([...slugs].sort(), onDisk);
     for (const slug of slugs) {
-      const league = getLeagueBySlug(slug);
-      assert.ok(league, `${slug} is a league`);
+      const league = getLeagueBySlug(slug) ?? getCupBySlug(slug);
+      assert.ok(league, `${slug} is a league or a cup`);
       const history = leagueHistory(slug)!;
       assert.equal(history.footsimuSlug, slug);
       assert.equal(history.footsimuCode, league.code, `${slug}: its code`);
@@ -73,8 +75,8 @@ describe("the Past Winners files", () => {
 
   it("agrees with the quiz's history on the seasons both have (the top three, by club id)", () => {
     for (const slug of slugs) {
-      const league = getLeagueBySlug(slug)!;
-      if (!HISTORY_LEAGUES.includes(league.code as HistoryLeague)) continue;
+      const league = getLeagueBySlug(slug);
+      if (!league || !HISTORY_LEAGUES.includes(league.code as HistoryLeague)) continue;
       const rows = leagueWinners(slug)!;
       let compared = 0;
       for (const season of HISTORY.leagues[league.code as HistoryLeague] ?? []) {
@@ -403,6 +405,77 @@ describe("the Brasileirão Série C's past winners", () => {
     assert.equal(rows.filter((r) => r.status === "not_held").length, 10);
     assert.deepEqual(eras(rows), [{ name: "Campeonato Brasileiro Série C", from: 1981, to: null }]);
     assert.deepEqual(mostTitles(rows, 1).map((c) => [c.name, c.titles]), [["Vila Nova", 3]]);
+  });
+});
+
+describe("the Copa do Brasil's past winners (issue #270)", () => {
+  const rows = leagueWinners("copa-do-brasil")!;
+  const history = leagueHistory("copa-do-brasil")!;
+
+  it("parses as a cup's history: 38 finals from 1989 to 2026, newest first, a winner and a runner-up, never a third", () => {
+    assert.equal(history.footsimuCode, getCupBySlug("copa-do-brasil")!.code);
+    assert.equal(rows.length, 38);
+    assert.deepEqual(rows.map((r) => r.startYear), Array.from({ length: 38 }, (_, i) => 2026 - i));
+    for (const r of rows) {
+      assert.equal(r.status, "completed");
+      assert.equal(r.format, "final");
+      assert.equal(r.competition, "Copa do Brasil");
+      assert.ok(r.champion && r.runnerUp, r.season);
+      assert.equal(r.third, null, r.season);
+      assert.ok(r.notes.length > 0, `${r.season}: how the final went`);
+    }
+    assert.deepEqual([rows[0]!.season, rows[0]!.champion!.name, rows[0]!.runnerUp!.name], ["2026", "Palmeiras", "Grêmio"]);
+    assert.deepEqual([rows.at(-1)!.season, rows.at(-1)!.champion!.name, rows.at(-1)!.runnerUp!.name], ["1989", "Grêmio", "Sport"]);
+  });
+
+  it("spot checks: 2008 Sport on away goals, 2015 and 2022 on penalties, Atlético Paranaense in 2013 as Athletico today", () => {
+    const at = (year: number) => rows.find((r) => r.startYear === year)!;
+    assert.deepEqual([at(2008).champion!.name, at(2008).runnerUp!.name], ["Sport", "Corinthians"]);
+    assert.match(at(2008).notes.join(" "), /away goals/);
+    assert.deepEqual([at(2015).champion!.name, at(2015).runnerUp!.name], ["Palmeiras", "Santos"]);
+    assert.match(at(2015).notes.join(" "), /4-3 on penalties/);
+    assert.deepEqual([at(2022).champion!.name, at(2022).runnerUp!.name], ["Flamengo", "Corinthians"]);
+    assert.match(at(2022).notes.join(" "), /6-5 on penalties/);
+    assert.deepEqual([at(2013).runnerUp!.name, at(2013).runnerUp!.currentName, at(2013).runnerUp!.id], ["Atlético Paranaense", "Athletico Paranaense", 3458]);
+  });
+
+  it("counts each club's titles as the issue's table does, and as the club pages' honours (cdb) do, season by season", () => {
+    const titles = mostTitles(rows, 100).map((c) => [c.name, c.titles]);
+    assert.deepEqual(titles, [
+      ["Cruzeiro", 6],
+      ["Flamengo", 5],
+      ["Grêmio", 5],
+      ["Palmeiras", 5],
+      ["Corinthians", 4],
+      ["Atlético Mineiro", 2],
+      ["Athletico Paranaense", 1],
+      ["Criciúma", 1],
+      ["Esporte Clube Santo André", 1],
+      ["Fluminense", 1],
+      ["Internacional", 1],
+      ["Juventude", 1],
+      ["Paulista Futebol Clube", 1],
+      ["Santos", 1],
+      ["São Paulo", 1],
+      ["Sport", 1],
+      ["Vasco", 1],
+    ]);
+    // Every club in the honours file: the same seasons as its finals won here (the Honours block stays as it is).
+    const honours = Object.entries(cupHonours.clubs as Record<string, { cdb?: { titleSeasons: string[] } }>).filter(([, c]) => c.cdb);
+    assert.ok(honours.length >= 15);
+    for (const [id, c] of honours) {
+      const won = rows.filter((r) => r.champion!.id === Number(id)).map((r) => r.season).sort();
+      assert.deepEqual(won, [...c.cdb!.titleSeasons].sort(), `club ${id}`);
+    }
+  });
+
+  it("uses the Brazilian league files' ids, slugs and paths for every club they share", () => {
+    const known = new Map<string, string>();
+    for (const slug of ["brasileirao", "brasileirao-serie-b", "brasileirao-serie-c"])
+      for (const s of leagueHistory(slug)!.seasons)
+        for (const p of [s.champion, s.runnerUp, s.third]) if (p) known.set(p.currentName, JSON.stringify([p.footsimuId, p.footsimuSlug, p.footsimuPath]));
+    for (const s of history.seasons)
+      for (const p of [s.champion!, s.runnerUp!]) assert.equal(JSON.stringify([p.footsimuId, p.footsimuSlug, p.footsimuPath]), known.get(p.currentName), `${s.season} ${p.currentName}`);
   });
 });
 

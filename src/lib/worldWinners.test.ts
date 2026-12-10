@@ -6,6 +6,7 @@ import { isWorld, loadWorld, saveWorld, WORLD_KEY } from "./myWorldStorage.ts";
 import { mostTitles } from "./winners.ts";
 import { leagueWinners } from "./winnersData.ts";
 import { historySeason, worldCupWinners, worldWinners } from "./worldWinners.ts";
+import { realWorldWinners } from "./worldStatic.ts";
 
 let pack: StartPack;
 before(async () => {
@@ -133,6 +134,30 @@ describe("My World's cup Past Winners", () => {
       assert.ok(row.world && row.format === "final" && row.competition === "FA Cup");
     }
     assert.equal(worldCupWinners(world, "EFC").length, 2, "each cup its own");
+  });
+
+  it("puts the Copa do Brasil's real history under the world's own finals, newest first (issue #270)", () => {
+    const first = createWorld(pack, { league: "EL2", club: pack.leagues[3]!.teams[0]!.id, countries: ["ENG", "BRA"] }, 7, NOW);
+    const world = startNextSeason(playSeason(first));
+    const real = leagueWinners("copa-do-brasil")!;
+    const rows = worldCupWinners(world, "CDB", real);
+    assert.equal(rows.length, 1 + 38);
+    assert.deepEqual(rows.slice(0, 2).map((r) => [r.season, r.world]), [[String(first.year), true], ["2026", false]]);
+    assert.equal(rows[1]!.champion!.name, "Palmeiras");
+    assert.equal(rows.at(-1)!.season, "1989");
+    assert.ok(rows.every((r) => r.third === null && r.competition === "Copa do Brasil"));
+    // A real club's world title adds to its real ones (Palmeiras, Flamengo… under their ESPN ids).
+    const champion = rows[0]!.champion!;
+    if (champion.key.startsWith("espn:")) assert.ok(mostTitles(rows, 50).some((c) => c.key === champion.key && c.titles >= 1));
+    // Without the real history, the world's finals alone, as for the other cups.
+    assert.equal(worldCupWinners(world, "CDB").length, 1);
+  });
+
+  it("serves the real cup histories in My World's winners file under their own keys, apart from the divisions'", () => {
+    const winners = realWorldWinners();
+    assert.equal(winners["cup:CDB"]?.length, 38);
+    assert.ok(winners.BSA && winners.PL, "the leagues' as before");
+    assert.deepEqual(Object.keys(winners).filter((k) => k.startsWith("cup:")), ["cup:CDB"], "the other cups have no history yet");
   });
 });
 
