@@ -2254,7 +2254,7 @@
     "live": {
       "start": "Avaliação do olheiro: {stars} de 5 estrelas. Escolha sua base.",
       "resume": "Bem-vindo de volta. Sua carreira está onde você parou.",
-      "block": "Dos {from} aos {to} anos em {club}: {apps} jogos, {goals} gols, {assists} assistências, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
+      "block": "{ages} em {club}: {apps, plural, one {# jogo} other {# jogos}}, {goals, plural, one {# gol} other {# gols}}, {assists, plural, one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
       "retired": "Você se aposentou."
     },
     "timeline": {
@@ -2267,9 +2267,9 @@
       "fullTable": "Tabela completa"
     },
     "stats": {
-      "apps": "{count} jogos",
-      "goals": "{count} gols",
-      "assists": "{count} assistências"
+      "apps": "{count, plural, one {# jogo} other {# jogos}}",
+      "goals": "{count, plural, one {# gol} other {# gols}}",
+      "assists": "{count, plural, one {# assistência} other {# assistências}}"
     },
     "table": {
       "caption": "{league}, temporada aos {age} anos",
@@ -2296,7 +2296,7 @@
       "cleanSheets": "Jogos sem sofrer gol",
       "titles": "Títulos da liga",
       "clubs": "Clubes",
-      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps} jogos, {goals} gols",
+      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, one {# jogo} other {# jogos}}, {goals, plural, one {# gol} other {# gols}}",
       "trophies": "Troféus",
       "trophy": "{league} com {club}, aos {age} anos",
       "noTrophies": "Nenhum título da liga desta vez.",

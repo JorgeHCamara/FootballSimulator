@@ -104,7 +104,9 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
       const club = data.club.get(played[0]!.club)!.name;
       const sum = (k: "apps" | "goals" | "assists") => played.reduce((n, s) => n + s[k], 0);
       const titles = played.filter((s) => s.title).length;
-      line = t("live.block", { from: played[0]!.age, to: played.at(-1)!.age, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
+      const [from, to] = [played[0]!.age, played.at(-1)!.age];
+      const ages = t("timeline.ages", { ages: from === to ? String(from) : `${from}-${to}`, seasons: played.length });
+      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
     begin(next, line);

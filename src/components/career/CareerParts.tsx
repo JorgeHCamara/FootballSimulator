@@ -303,7 +303,7 @@ function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
           <TeamBadge team={teamOf(data, block.club)} size={24} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">{clubName(data, block.club)}</span>
-            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{t("timeline.ages", { ages })}</span>
+            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{t("timeline.ages", { ages, seasons: block.seasons.length })}</span>
           </span>
         </span>
         <span className="flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-zinc-700 dark:text-zinc-300">

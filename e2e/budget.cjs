@@ -83,6 +83,9 @@ const BUDGETS = {
   // Issue #258: its cups' views (CupRounds, CupChampion) share the cup page's messages, which gained the round filter, the
   // club search, the pill and the contenders' chart (about 0.7 KB in ES); 55,000 left no room.
   myWorld: { path: "/my-world", rsc: 56_000, html: 200_000 },
+  // FootSimu Career (issue #267): the page carries the game's words and its landing text; the clubs are a static file of
+  // their own (public/career), fetched when a game starts. 34.6-35.7 KB of RSC and 83.2-85.0 KB of HTML when set.
+  career: { path: "/career", rsc: 39_000, html: 94_000 },
 };
 
 const size = async (url, headers = {}) => {

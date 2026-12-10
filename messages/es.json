@@ -2255,7 +2255,7 @@
     "live": {
       "start": "Informe del ojeador: {stars} de 5 estrellas. Elige tu cantera.",
       "resume": "Bienvenido de nuevo. Tu carrera sigue donde la dejaste.",
-      "block": "De los {from} a los {to} años en {club}: {apps} partidos, {goals} goles, {assists} asistencias, terminó {place}.º. {titles, plural, =0 {} one {¡Campeón de liga!} other {¡# ligas!}}",
+      "block": "{ages} en {club}: {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}, {assists, plural, one {# asistencia} other {# asistencias}}, terminó {place}.º. {titles, plural, =0 {} one {¡Campeón de liga!} other {¡# ligas!}}",
       "retired": "Te has retirado."
     },
     "timeline": {
@@ -2268,9 +2268,9 @@
       "fullTable": "Clasificación completa"
     },
     "stats": {
-      "apps": "{count} partidos",
-      "goals": "{count} goles",
-      "assists": "{count} asistencias"
+      "apps": "{count, plural, one {# partido} other {# partidos}}",
+      "goals": "{count, plural, one {# gol} other {# goles}}",
+      "assists": "{count, plural, one {# asistencia} other {# asistencias}}"
     },
     "table": {
       "caption": "{league}, temporada con {age} años",
@@ -2297,7 +2297,7 @@
       "cleanSheets": "Porterías a cero",
       "titles": "Ligas ganadas",
       "clubs": "Clubes",
-      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps} partidos, {goals} goles",
+      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}",
       "trophies": "Trofeos",
       "trophy": "{league} con {club}, con {age} años",
       "noTrophies": "Esta vez no ha caído ninguna liga.",

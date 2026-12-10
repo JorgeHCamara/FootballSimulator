@@ -106,7 +106,7 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
       assert.match(await page.getByTestId("career-scout").innerText(), /Scouting note/);
       await page.getByTestId("career-offer").nth(2).click();
       await page.getByTestId("career-block").first().waitFor();
-      assert.match(await page.getByTestId("career-live").innerText(), /Ages 16 to 17 at /);
+      assert.match(await page.getByTestId("career-live").innerText(), /^Ages 16-17 at /);
       const toggle = page.getByTestId("career-full-table").first();
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
       await toggle.focus();

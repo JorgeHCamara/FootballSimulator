@@ -2253,12 +2253,12 @@
     "live": {
       "start": "Your scouting note: {stars} of 5 stars. Choose your academy.",
       "resume": "Welcome back. Your career is where you left it.",
-      "block": "Ages {from} to {to} at {club}: {apps} apps, {goals} goals, {assists} assists, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
+      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
       "retired": "You retired."
     },
     "timeline": {
       "title": "Your career",
-      "ages": "Ages {ages}",
+      "ages": "{seasons, plural, one {Age {ages}} other {Ages {ages}}}",
       "titles": "{count, plural, one {League title} other {# league titles}}",
       "promoted": "Promoted",
       "relegated": "Relegated",
@@ -2266,9 +2266,9 @@
       "fullTable": "Full table"
     },
     "stats": {
-      "apps": "{count} apps",
-      "goals": "{count} goals",
-      "assists": "{count} assists"
+      "apps": "{count, plural, one {# app} other {# apps}}",
+      "goals": "{count, plural, one {# goal} other {# goals}}",
+      "assists": "{count, plural, one {# assist} other {# assists}}"
     },
     "table": {
       "caption": "{league}, the season at age {age}",
@@ -2295,7 +2295,7 @@
       "cleanSheets": "Clean sheets",
       "titles": "League titles",
       "clubs": "Clubs",
-      "clubLine": "{seasons, plural, one {# season} other {# seasons}}, {apps} apps, {goals} goals",
+      "clubLine": "{seasons, plural, one {# season} other {# seasons}}, {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}",
       "trophies": "Trophies",
       "trophy": "{league} with {club}, at {age}",
       "noTrophies": "No league titles this time.",
