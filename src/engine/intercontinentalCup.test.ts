@@ -155,12 +155,26 @@ describe("FIFA Intercontinental Cup: ESPN's TBD final", () => {
 });
 
 describe("FIFA Intercontinental Cup: sample data", () => {
-  it("uses the fixed clubs' ids, with the play-off played and the rest to come", () => {
+  it("uses the fixed clubs' ids, as December has it: two rounds played, the Challenger Cup to come, PSG waiting", () => {
     const data = sampleCup(icc);
-    assert.deepEqual(data.real.map((t) => [t.round, t.homeId, t.awayId]), [["firstRound", AL_AHLI, AUCKLAND]]);
-    assert.deepEqual(data.entrants, { secondRound: [SUNDOWNS, PALMEIRAS, TOLUCA], thirdRound: [], final: [PSG] });
+    assert.deepEqual(
+      data.real.map((t) => [t.round, t.homeId, t.awayId, t.legs[0]!.result !== null]),
+      [
+        ["firstRound", AL_AHLI, AUCKLAND, true],
+        ["secondRound", SUNDOWNS, data.real[1]!.awayId, true],
+        ["secondRound", PALMEIRAS, TOLUCA, true],
+        ["thirdRound", PALMEIRAS, SUNDOWNS, false],
+      ],
+    );
+    assert.ok([AL_AHLI, AUCKLAND].includes(data.real[1]!.awayId), "the play-off's winner");
+    assert.ok(Date.parse(data.real[3]!.legs[0]!.utcDate) > Date.now(), "the Challenger Cup still to come");
+    assert.deepEqual(data.entrants, { secondRound: [], thirdRound: [], final: [PSG] });
     const rounds = buildCup(icc, data.real, {}, { entrants: data.entrants, drawSalt: 0, roundDates: data.roundDates });
-    assert.deepEqual(rounds.map((r) => r.drawn), ["real", "determined", "pending", "pending"]);
+    assert.deepEqual(rounds.map((r) => r.drawn), ["real", "real", "real", "pending"]);
+    // The clubs of leagues on the site are in them, under the same ids (#269): Palmeiras in the sample Brasileirão.
+    assert.equal(data.divisions[PALMEIRAS], "BSA");
+    assert.equal(data.divisions[PSG], "FL1");
+    assert.equal(data.divisions[SUNDOWNS], undefined);
     for (const id of [AL_AHLI, AUCKLAND, SUNDOWNS, PALMEIRAS, TOLUCA, PSG]) assert.ok(data.teams.some((t) => t.id === id), `team ${id}`);
   });
 });
