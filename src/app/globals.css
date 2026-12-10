@@ -615,6 +615,9 @@ body {
   .venue-away {
     @apply bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200;
   }
+  .venue-neutral {
+    @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-sky-100 text-[10px] font-bold text-sky-800 dark:bg-sky-900/50 dark:text-sky-100;
+  }
   .odds-track {
     @apply mt-1 flex h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700;
   }
@@ -2021,6 +2024,20 @@ html[data-world-playing] .world-hero .world-hero-extra {
   }
   .seg-sm {
     @apply rounded-lg p-0.5;
+  }
+  /* A club page's competition tabs (ClubFixtureRows, #269): one line that scrolls sideways on a phone. */
+  .comp-tabs {
+    @apply flex items-center gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1 text-xs font-semibold dark:bg-zinc-800;
+  }
+  .comp-tabs button {
+    @apply shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-zinc-500 focus-visible:outline-2 focus-visible:outline-pitch-600 dark:text-zinc-400;
+  }
+  .comp-tabs button[aria-selected="true"] {
+    @apply bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-white;
+  }
+  /* A fixture's competition and stage, over its card ("FIFA Intercontinental Cup · Challenger Cup"). */
+  .fx-comp {
+    @apply w-full truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400;
   }
   .seg-sm button {
     @apply rounded-md px-2.5;
