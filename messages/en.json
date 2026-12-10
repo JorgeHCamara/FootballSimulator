@@ -1861,7 +1861,14 @@
       "leagueLocked": "Pick a country first: its leagues show here, top division first.",
       "clubLocked": "Then pick your club from that league.",
       "startHint": "Pick a country to start",
-      "stepOf": "Step {n} of 3"
+      "stepOf": "Step {n} of 3",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "available": "{count} available",
+      "filterClubs": "Filter clubs",
+      "noClubs": "No clubs match \"{query}\".",
+      "draft": "Draft",
+      "multi": "<b>Multi-country world:</b> all <b>{leagues}</b> and <b>{cups}</b> across {count} countries are played each season before the next one starts."
     },
     "season": "Season {season}",
     "yourClub": "Your club",
@@ -1869,10 +1876,10 @@
     "left": {
       "title": "Games left to play",
       "countShort": "{count, plural, =0 {Done} other {# left}}",
-      "count": "{count, plural, =0 {All played} one {# game left} other {# games left}}",
-      "note": "Play each league's games by its fixtures below (the dice, Simulate matchday or Simulate rest of season, play-offs included) and each cup round by round. Then go to the next season here."
+      "allCountries": "All countries:",
+      "count": "{count, plural, =0 {All played} one {# game left} other {# games left}}"
     },
-    "endSeason": "End season",
+    "endSeason": "Finish season & review",
     "endSeasonNote": "Every game has been played: end the {season} season to see its review, with the champions, the cup winners and who goes up and down.",
     "country": "Country",
     "seasonHeading": "The {season} season",
@@ -1911,11 +1918,13 @@
       "in_": "Up from {league}",
       "final": "Play-off final: {winner} {score} {loser}",
       "penalties": "{score}, on penalties",
-      "cupFinal": "beat {loser} {score} in the final",
-      "cupFinalPens": "beat {loser} on penalties ({score}) in the final",
       "cupWon": "Cup winners! {club} won {cup}, beating {loser} {score} in the final.",
       "cupWonPens": "Cup winners! {club} won {cup}, beating {loser} on penalties ({score}) in the final.",
-      "next": "Start next season"
+      "next": "Start next season",
+      "open": "See the review",
+      "eyebrow": "End of season review",
+      "keep": "Keep viewing tables",
+      "close": "Close"
     },
     "card": {
       "shareTitle": "{club} in My World, {season}",
@@ -1932,6 +1941,7 @@
     "goneNotice": "{club} dropped out of the Football League in {season}, before My World had a National League: start a new world to play on.",
     "newClub": "New",
     "newClubHint": "A new club, up from outside the Football League",
+    "you": "You",
     "columns": {
       "position": "#",
       "club": "Club",
@@ -1967,13 +1977,18 @@
       "conferenceLeague": "Conference League",
       "neutral": "Neutral zone",
       "nationalLeague": "Promoted",
-      "cupWon": "{cup} winners"
+      "cupWon": "{cup} winners",
+      "note": "Every finished season in your world is kept here, year after year.",
+      "season": "Season",
+      "competition": "Competition",
+      "pos": "Pos"
     },
     "newWorld": {
       "button": "New world",
-      "confirm": "Start a new world? This one will be deleted from this browser.",
       "yes": "Delete and start again",
-      "no": "Keep this world"
+      "no": "Keep this world",
+      "title": "Start a new world?",
+      "message": "This world will be deleted from this browser, and you go back to the set-up to pick your countries and a club."
     },
     "homeTitle": "My World",
     "homeBody": "Pick a club and play season after season, every result your way: leagues, cups, play-offs, promotion and relegation.",

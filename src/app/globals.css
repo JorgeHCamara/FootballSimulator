@@ -1722,7 +1722,17 @@ html[data-world-playing] .world-hero .world-hero-extra {
  */
 @layer components {
   .world-panel {
-    @apply rounded-xl border border-zinc-200 bg-white p-4 lg:sticky lg:top-[84px] dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:sticky lg:top-[84px] dark:border-zinc-800 dark:bg-zinc-900;
+  }
+  /* A list scrolling within its card (the set-up's leagues and clubs): a slim scrollbar. */
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-zinc-300) transparent;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .thin-scroll {
+    scrollbar-color: var(--color-zinc-700) transparent;
   }
 }
 @media (max-width: 1023.98px) {
@@ -1738,6 +1748,7 @@ html[data-world-playing] .world-hero .world-hero-extra {
     border-width: 1px 0 0;
     border-radius: 0;
     border-color: var(--color-zinc-200);
+    box-shadow: none;
     background: var(--color-page);
     transition:
       transform 0.2s ease-out,
