@@ -42,8 +42,14 @@ export function useDivisionTag(divisions: Record<TeamId, CompetitionCode>, cup: 
   };
 }
 
+/** A cup club's tier for its tag's colour: its league's place among the cup's feeder leagues (0 the top flight), or the outsiders' tier. */
+export function divisionTier(cup: ClientCup, divisions: Record<TeamId, CompetitionCode>, id: TeamId): number {
+  const tier = cup.feederLeagues.indexOf(divisions[id] as never);
+  return tier >= 0 ? tier : cup.outsiderTier;
+}
+
 /** One tie as a card: its game (or both legs), the aggregate, the shoot-out when level, the winner in bold. */
-export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true, stacked = false }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean; stacked?: boolean }) {
+export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true, stacked = false, page = false }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean; stacked?: boolean; page?: boolean }) {
   const t = useTranslations("Cup");
   const tag = useDivisionTag(divisions, cup);
   const winner = tieWinner(tie, predictions);
@@ -54,15 +60,26 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
   const home = teams.get(tie.homeId);
   const away = teams.get(tie.awayId);
   if (!home || !away) return null;
+  // A cup's page colours each tag by the club's tier (Jorge's mockup).
+  const tierOf = (id: TeamId) => (page ? divisionTier(cup, divisions, id) : undefined);
   const tagsFor = (leg: Fixture) => {
     if (compact) return {};
     const homeTag = tag(leg.homeId);
     const awayTag = tag(leg.awayId);
-    return homeTag || awayTag ? { tags: { ...(homeTag ? { home: homeTag } : {}), ...(awayTag ? { away: awayTag } : {}) } } : {};
+    const homeTier = tierOf(leg.homeId);
+    const awayTier = tierOf(leg.awayId);
+    return homeTag || awayTag
+      ? {
+          tags: {
+            ...(homeTag ? { home: homeTag, ...(homeTier !== undefined ? { homeTier } : {}) } : {}),
+            ...(awayTag ? { away: awayTag, ...(awayTier !== undefined ? { awayTier } : {}) } : {}),
+          },
+        }
+      : {};
   };
   return (
     <ul
-      className={`flex h-full flex-col rounded-xl border bg-white dark:bg-zinc-900 ${winner !== null ? "border-pitch-300 dark:border-pitch-900" : "border-zinc-200 dark:border-zinc-800"} ${compact ? "text-sm" : ""}`}
+      className={`flex h-full flex-col rounded-xl border bg-white dark:bg-zinc-900 ${winner !== null ? (page ? "border-emerald-200 dark:border-emerald-900/70" : "border-pitch-300 dark:border-pitch-900") : "border-zinc-200 dark:border-zinc-800"} ${compact ? "text-sm" : ""} ${page ? "cup-tie shadow-sm hover:border-zinc-300 dark:hover:border-zinc-700" : ""}`}
       data-testid="cup-tie"
       data-round={tie.round}
       data-home={tie.homeId}
@@ -209,16 +226,14 @@ export function CupRounds(props: RoundsProps) {
   const shownTies = page
     ? round.ties.filter((tie) => (!undecidedOnly || tieWinner(tie, predictions) === null) && (!search || named(tie.homeId) || named(tie.awayId)))
     : round.ties;
-  const segment = (active: boolean) =>
-    `rounded-md px-2.5 py-1 text-xs font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`;
 
   return (
     <div className="space-y-3">
       {page ? (
-        // The rounds as a stepper: a card each (its date and how many ties are decided, a check once complete); one row
-        // that slides sideways on phones and tablets, the whole width on a desktop.
-        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-testid="round-bar">
-          <div className="flex min-w-max gap-2 lg:grid lg:min-w-0 lg:auto-cols-fr lg:grid-flow-col" role="tablist" aria-label={t("rounds")}>
+        // The rounds as a stepper (Jorge's mockup): a card each (its date and how many ties are decided, a check once
+        // complete); two a row on phones, four on tablets, all on one row on a desktop.
+        <div data-testid="round-bar">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none" role="tablist" aria-label={t("rounds")}>
             {rounds.map((r, i) => {
               const active = i === roundIndex;
               const complete = r.drawn !== "pending" && decided(r) === size(r);
@@ -229,19 +244,19 @@ export function CupRounds(props: RoundsProps) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelect(i)}
-                  className={`flex w-[7.5rem] flex-col items-start rounded-lg border px-2.5 py-1.5 text-left lg:w-auto ${
+                  className={`round-step ${
                     active
-                      ? "border-pitch-600 bg-white ring-1 ring-pitch-600 dark:bg-zinc-900"
+                      ? "border-pitch-500 bg-white text-zinc-900 shadow-sm ring-2 ring-pitch-500/20 dark:bg-zinc-900 dark:text-white"
                       : complete
-                        ? "border-pitch-300 bg-pitch-50 hover:border-pitch-500 dark:border-pitch-900 dark:bg-pitch-900/20"
-                        : "border-zinc-200 bg-white hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600"
+                        ? "border-pitch-200/80 bg-pitch-50/60 text-zinc-700 hover:border-pitch-400 dark:border-pitch-800/50 dark:bg-pitch-900/20 dark:text-zinc-200"
+                        : "border-zinc-200 bg-white/70 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:border-zinc-700"
                   }`}
                 >
-                  <span className="flex w-full items-start justify-between gap-1 text-sm font-semibold leading-snug">
-                    {t(`round.${r.config.key}`)}
-                    {complete && <Icon name="check" size={14} strokeWidth={3} className="mt-0.5 shrink-0 text-pitch-600 dark:text-pitch-100" />}
+                  <span className="flex w-full items-center justify-between gap-1 text-[11px] font-bold">
+                    <span className="truncate">{t(`round.${r.config.key}`)}</span>
+                    {complete && <Icon name="check" size={12} strokeWidth={3} className="shrink-0 text-pitch-600 dark:text-pitch-100" />}
                   </span>
-                  <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-0.5 w-full truncate text-[10px] tabular-nums text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
                 </button>
               );
             })}
@@ -276,27 +291,29 @@ export function CupRounds(props: RoundsProps) {
 
       {page && grid && round.ties.length > 1 && (
         // All or the undecided ties only, how many are decided, and a club search (on the round's ties, in the browser).
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900" data-testid="tie-filter">
-          <div className="flex rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800" role="group" aria-label={t("filterTies")}>
-            <button type="button" aria-pressed={!undecidedOnly} className={segment(!undecidedOnly)} onClick={() => setUndecidedOnly(false)}>
-              {t("filterAll")}
-            </button>
-            <button type="button" aria-pressed={undecidedOnly} className={segment(undecidedOnly)} onClick={() => setUndecidedOnly(true)}>
-              {t("filterUndecided")}
-            </button>
+        <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="tie-filter">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="lp-seg" role="group" aria-label={t("filterTies")}>
+              <button type="button" aria-pressed={!undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(false)}>
+                {t("filterAll")}
+              </button>
+              <button type="button" aria-pressed={undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(true)}>
+                {t("filterUndecided")}
+              </button>
+            </div>
+            <span className="hidden text-[11px] font-medium text-zinc-500 md:inline dark:text-zinc-400" data-testid="ties-decided">
+              {t(`round.${round.config.key}`)}: {t("tiesDecided", { done: decided(round), total: round.ties.length })}
+            </span>
           </div>
-          <span className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="ties-decided">
-            {t("tiesDecided", { done: decided(round), total: round.ties.length })}
-          </span>
-          <label className="relative w-full sm:ml-auto sm:w-60">
-            <Icon name="search" size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <label className="relative w-full sm:w-48">
+            <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("searchClub")}
               aria-label={t("searchClub")}
-              className="h-8 w-full rounded-lg border border-zinc-300 bg-white pl-8 pr-2 text-sm outline-none focus:border-pitch-500 focus:ring-2 focus:ring-pitch-500/30 dark:border-zinc-700 dark:bg-zinc-950"
+              className="lp-input w-full pl-8"
               data-testid="tie-search"
             />
           </label>
@@ -323,9 +340,9 @@ export function CupRounds(props: RoundsProps) {
         <div className="space-y-3">
           {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). My World: two a row at most;
               a cup's page: one a row on phones (each as tall as it needs), two on tablets, three on a desktop for a big round. */}
-          <div className={`grid gap-3 ${page ? `md:auto-rows-fr md:grid-cols-2 ${round.ties.length > 4 ? "lg:grid-cols-3" : ""}` : "auto-rows-fr lg:grid-cols-2"}`} data-testid="round-grid">
+          <div className={`grid ${page ? `gap-2.5 md:auto-rows-fr md:grid-cols-2 ${round.ties.length > 4 ? "xl:grid-cols-3" : ""} ${round.ties.length === 1 ? "mx-auto max-w-lg md:grid-cols-1" : ""}` : "auto-rows-fr gap-3 lg:grid-cols-2"}`} data-testid="round-grid">
             {shownTies.map((tie) => (
-              <TieCard key={tie.game.id} tie={tie} {...props} stacked={page} />
+              <TieCard key={tie.game.id} tie={tie} {...props} page={page} />
             ))}
           </div>
           {shownTies.length === 0 && round.ties.length > 0 && (

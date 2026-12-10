@@ -1225,7 +1225,97 @@ html[data-world-playing] .world-hero .world-hero-extra {
     @apply border-zinc-200 dark:border-zinc-800;
   }
   .cup-bar-row {
-    @apply grid grid-cols-[8.5rem_minmax(0,1fr)_3.25rem] items-center gap-2;
+    @apply grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3rem] items-center gap-2;
+  }
+  /* The cup's contenders chart: a bar's track (the axis's steps sit under it). */
+  .cup-chart-track {
+    @apply relative h-5 overflow-hidden rounded bg-zinc-100/70 dark:bg-zinc-800/60;
+  }
+  /* A round in the cup's stepper (Jorge's mockup): its name, then its date and how many ties are decided. */
+  .round-step {
+    @apply flex min-w-0 flex-col items-start rounded-xl border px-2.5 py-2 text-left transition;
+  }
+}
+/* A cup's tie cards (Jorge's mockup): small type, the time and the dice over the clubs and the score boxes, the
+   shoot-out under a line. Unlayered, so it wins over the rows' own sizes. */
+.cup-tie {
+  padding: 0.25rem 0;
+}
+/* A cup club's division tag, coloured by its tier (Jorge's mockup): the top flight purple, then blue, green, amber,
+   the rest grey. */
+.div-tag[data-tier] {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+.div-tag[data-tier="0"] {
+  background: var(--color-purple-100);
+  color: var(--color-purple-800);
+}
+.div-tag[data-tier="1"] {
+  background: var(--color-blue-100);
+  color: var(--color-blue-800);
+}
+.div-tag[data-tier="2"] {
+  background: var(--color-emerald-100);
+  color: var(--color-emerald-800);
+}
+.div-tag[data-tier="3"] {
+  background: var(--color-amber-100);
+  color: var(--color-amber-800);
+}
+@media (prefers-color-scheme: dark) {
+  .div-tag[data-tier="0"] {
+    background: color-mix(in oklab, var(--color-purple-950) 60%, transparent);
+    color: var(--color-purple-200);
+  }
+  .div-tag[data-tier="1"] {
+    background: color-mix(in oklab, var(--color-blue-950) 60%, transparent);
+    color: var(--color-blue-200);
+  }
+  .div-tag[data-tier="2"] {
+    background: color-mix(in oklab, var(--color-emerald-950) 60%, transparent);
+    color: var(--color-emerald-200);
+  }
+  .div-tag[data-tier="3"] {
+    background: color-mix(in oklab, var(--color-amber-950) 60%, transparent);
+    color: var(--color-amber-200);
+  }
+}
+.cup-tie [data-testid="match-row"] {
+  padding-block: 0.5rem;
+}
+.cup-tie [data-testid="match-row"] > .grid > span:not(:nth-child(2)) {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.cup-tie .score-box {
+  height: 1.75rem;
+  width: 1.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.cup-tie .score-shown {
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  font-size: 12px;
+  font-weight: 800;
+}
+.cup-tie [data-testid="shootout-line"] {
+  margin-inline: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-zinc-100);
+}
+.cup-tie [data-testid="shootout-line"] > span:first-child {
+  color: var(--color-amber-600);
+}
+@media (prefers-color-scheme: dark) {
+  .cup-tie [data-testid="shootout-line"] {
+    border-top-color: var(--color-zinc-800);
+  }
+  .cup-tie [data-testid="shootout-line"] > span:first-child {
+    color: var(--color-amber-400);
   }
 }
 /* The league page's Info & FAQ view (issue #257): its sections in cards, without the space they keep above them
