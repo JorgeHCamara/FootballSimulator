@@ -13,6 +13,9 @@ import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { allGames } from "./leagueRefresh.ts";
 import { lastResultAt } from "./sitemapDates.ts";
 import { isSettled, settleTime } from "./settledMatch.ts";
+import { readFor } from "./berthData.ts";
+import { getCupDraw } from "./cupData.ts";
+import { continentalGames, cupGames, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
 
 /** A domestic league's outlook: the shared one, as its league, club and chance pages read it. */
 export interface LoadedLeague {
@@ -57,6 +60,33 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
   const club = loaded?.outlook.clubs.get(team.id);
   if (!loaded || !club) return undefined;
   return { ...loaded, club, team };
+}
+
+/**
+ * The club's games still to play in the other competitions it's in (#269): its country's cups, its continent's
+ * competitions and FIFA's (otherCompetitions), each from the data the site already keeps for its own page, read as
+ * the Brasileirão's berths read it (readFor): cache-only while the site runs, so a club page never calls a feed for
+ * it, and untracked, so the page keeps its own clock and tags (its league's) instead of being rebuilt whenever one of
+ * those competitions changes. A competition that isn't cached, or fails, is left out. None for a league whose clubs
+ * aren't numbered as ESPN numbers them (sharesEspnIds); with the sample data, the fixed-ties cups' only.
+ */
+export async function clubOtherGames(league: LeagueConfig, data: LeagueData, team: Pick<Team, "id">, now = Date.now()): Promise<CompetitionGame[]> {
+  const ids = sharesEspnIds(data);
+  if (!ids) return [];
+  const build = process.env.NEXT_PHASE === "phase-production-build";
+  const { cups, continental } = otherCompetitions(league);
+  const sample = ids === "sample";
+  const games = await Promise.all([
+    ...cups
+      .filter((cup) => !sample || cup.rounds.some((r) => r.fixedTies))
+      .map((cup) => readFor(build, () => getCupDraw(cup)).then((draw) => cupGames(team.id, cup, draw, now), () => [])),
+    ...(sample
+      ? []
+      : continental.map((c) =>
+          readFor(build, () => getLeagueData(c)).then((d) => (sharesEspnIds(d) === "espn" ? continentalGames(team.id, c, d, now) : []), () => []),
+        )),
+  ]);
+  return games.flat();
 }
 
 /** Where a club stands: "Arsenal are 3rd in the Premier League table with 24 points from 9 games." (or before its first game, or once the season is over). */

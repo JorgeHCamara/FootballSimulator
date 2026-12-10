@@ -158,7 +158,8 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.goto(`${BASE_URL}/en/fifa-intercontinental-cup`);
       // Every round in one bracket, four columns on a desktop.
       assert.equal(await p.getByTestId("bracket-round").count(), 4);
-      assert.deepEqual(await p.getByTestId("tie-name").allTextContents(), ["AAP Cup play-off", "African-Asian-Pacific Cup", "Derby of the Americas"]);
+      // The sample as December has it (#269): the play-off and the second round played, the Challenger Cup a real tie to come.
+      assert.deepEqual(await p.getByTestId("tie-name").allTextContents(), ["AAP Cup play-off", "Derby of the Americas", "African-Asian-Pacific Cup", "Challenger Cup"]);
       assert.match(await p.getByTestId("fixed-pairing").last().innerText(), /v\s+Challenger Cup winner$/);
       // No division tags (clubs of different countries).
       assert.equal(await p.locator('[data-testid="cup-tie"] .div-tag').count(), 0);

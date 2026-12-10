@@ -29,9 +29,12 @@ export type CupTieName = "aapPlayoff" | "aapCup" | "derbyAmericas" | "challenger
 
 /**
  * One side of a fixed tie: a club entering there (`club`: its feed team id),
- * or the winner of the previous round's tie at that index (`winnerOf`).
+ * or the winner of the previous round's tie at that index (`winnerOf`). A
+ * club's `league`: the league on the site it plays in, when there is one (the
+ * sample data puts it there, so its club page lists the cup's games, #269;
+ * the real data finds it by its id).
  */
-export type FixedSide = { club: number } | { winnerOf: number };
+export type FixedSide = { club: number; league?: CompetitionCode } | { winnerOf: number };
 
 /** A tie set in advance, not drawn: its home and away sides (the home side first on neutral ground) and its name. */
 export interface FixedTie {
@@ -449,7 +452,7 @@ export const CUPS: readonly CupConfig[] = [
         ties: 1,
         neutral: true,
         noExtraTime: false,
-        fixedTies: [{ home: { club: 8346 }, away: { club: 22344 }, name: "aapPlayoff" }],
+        fixedTies: [{ home: { club: 8346, league: "SPL" }, away: { club: 22344 }, name: "aapPlayoff" }],
       },
       {
         key: "secondRound",
@@ -459,7 +462,7 @@ export const CUPS: readonly CupConfig[] = [
         noExtraTime: false,
         fixedTies: [
           { home: { club: 7084 }, away: { winnerOf: 0 }, name: "aapCup" },
-          { home: { club: 2029 }, away: { club: 223 }, name: "derbyAmericas" },
+          { home: { club: 2029, league: "BSA" }, away: { club: 223, league: "MX" }, name: "derbyAmericas" },
         ],
       },
       {
@@ -467,6 +470,7 @@ export const CUPS: readonly CupConfig[] = [
         espnSlug: "playoff",
         ties: 1,
         neutral: true,
+        venue: "Jassim bin Hamad Stadium",
         noExtraTime: false,
         fixedTies: [{ home: { winnerOf: 1 }, away: { winnerOf: 0 }, name: "challengerCup" }],
       },
@@ -477,7 +481,7 @@ export const CUPS: readonly CupConfig[] = [
         neutral: true,
         venue: "Ahmad bin Ali Stadium",
         noExtraTime: false,
-        fixedTies: [{ home: { club: 160 }, away: { winnerOf: 0 } }],
+        fixedTies: [{ home: { club: 160, league: "FL1" }, away: { winnerOf: 0 } }],
       },
     ],
     // PSG's, Palmeiras's, Toluca's and Al-Ahli's leagues, rated on the

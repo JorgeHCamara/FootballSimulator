@@ -1,9 +1,9 @@
-import { fixedClubs, type CupConfig, type CupRoundKey } from "../config/cups.ts";
+import { CUPS, type CupConfig, type CupRoundKey, type FixedSide } from "../config/cups.ts";
 import { LEAGUES, gamesPerTeam, type CompetitionCode, type LeagueConfig } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import { cupModelFor, tierStrength } from "../engine/cupModel.ts";
 import { expectedGoals, simulateFixtures, simulateScore } from "../engine/match.ts";
-import { simulatePenalties } from "../engine/playoffs.ts";
+import { realChampion, simulatePenalties } from "../engine/playoffs.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
 import { createRng } from "../engine/rng.ts";
 import { doubleRoundRobin } from "../engine/schedule.ts";
@@ -23,7 +23,7 @@ export interface SampleLeague {
 
 export function sampleLeague(league: LeagueConfig, playedShare = 0.4): SampleLeague {
   const rng = createRng(hash(league.code));
-  const teams = sampleTeams(league);
+  const teams = withCupClubs(league, sampleTeams(league));
 
   // Hidden "true" strengths so the generated first part of the season has a
   // believable spread between strong and weak sides.
@@ -64,6 +64,22 @@ export function sampleLeague(league: LeagueConfig, playedShare = 0.4): SampleLea
 }
 
 /**
+ * The clubs a fixed-ties cup names (the Intercontinental Cup) that play in this league (`FixedSide.league`), as the
+ * sample league's first clubs: each keeps its sample name but takes the club's real id, so the sample cup (which uses
+ * that id too) and the league agree on who it is, and its club page lists the cup's games (#269).
+ */
+export function cupClubsOf(code: CompetitionCode): TeamId[] {
+  return CUPS.flatMap((cup) =>
+    cup.rounds.flatMap((round) => (round.fixedTies ?? []).flatMap((tie) => [tie.home, tie.away]).flatMap((side) => ("club" in side && side.league === code ? [side.club] : []))),
+  );
+}
+
+function withCupClubs(league: Pick<LeagueConfig, "code">, teams: Team[]): Team[] {
+  const ids = cupClubsOf(league.code);
+  return teams.map((team, i) => (ids[i] === undefined ? team : { ...team, id: ids[i] }));
+}
+
+/**
  * A fictional cup for local development and tests, for any round structure:
  * the first round's clubs come from the lower feeder leagues and outsiders,
  * every later round gets the entrants it needs (feeder-league clubs for rounds
@@ -93,13 +109,18 @@ export function sampleCup(cup: CupConfig): CupData {
   const entrants: Partial<Record<CupRoundKey, TeamId[]>> = {};
   const first: TeamId[] = [];
   const fixed = cup.rounds.some((round) => round.fixedTies);
-  // Fixed ties (the Intercontinental Cup): the clubs they name, by their ids, each from a feeder league in turn.
+  // Fixed ties (the Intercontinental Cup): the clubs they name, by their ids, each in its league (as the sample league
+  // names it, withCupClubs) or an outsider.
   if (fixed) {
-    let n = 0;
     cup.rounds.forEach((round, r) => {
-      const ids = fixedClubs(round).map((id) => {
-        const code = cup.feederLeagues[n++ % (cup.feederLeagues.length + 1)];
-        return club(code, code ? (cup.feederTiers?.[cup.feederLeagues.indexOf(code)] ?? cup.feederLeagues.indexOf(code)) : cup.outsiderTier, id);
+      const sides = (round.fixedTies ?? []).flatMap((tie) => [tie.home, tie.away]).filter((side): side is Extract<FixedSide, { club: number }> => "club" in side);
+      const ids = sides.map(({ club: id, league: code }) => {
+        const tier = code ? (cup.feederTiers?.[cup.feederLeagues.indexOf(code)] ?? Math.max(0, cup.feederLeagues.indexOf(code))) : cup.outsiderTier;
+        club(code, tier, id);
+        const config = code && LEAGUES.find((l) => l.code === code);
+        const named = config ? withCupClubs(config, sampleTeams(config)).find((t) => t.id === id) : undefined;
+        if (named) teams[teams.length - 1] = { ...named };
+        return id;
       });
       if (r === 0) first.push(...ids);
       else entrants[round.key] = ids;
@@ -146,6 +167,28 @@ export function sampleCup(cup: CupConfig): CupData {
       if (score.home === score.away) fixture.penalties = simulatePenalties(rng);
     }
     real.push({ round: firstRound.key, homeId, awayId, legs: [fixture] });
+  }
+  // Fixed ties (the Intercontinental Cup as it stands in December): every round before the last two played (the home
+  // side through, 2-1), the one before the final still to come with both its clubs known, the final not yet drawn.
+  if (fixed) {
+    let winners = real.map((tie) => realChampion(tie.legs));
+    for (let r = 1; r < cup.rounds.length - 1; r++) {
+      const round = cup.rounds[r]!;
+      const toCome = r === cup.rounds.length - 2;
+      const side = (s: FixedSide) => ("club" in s ? s.club : (winners[s.winnerOf] ?? null));
+      winners = (round.fixedTies ?? []).map((tie, t) => {
+        const homeId = side(tie.home);
+        const awayId = side(tie.away);
+        if (homeId === null || awayId === null) return null;
+        const utcDate = (toCome ? upcoming : new Date(played.getTime() + r * day)).toISOString();
+        const fixture: Fixture = { id: 900_000 + r * 100 + t, matchday: r + 1, utcDate, homeId, awayId, result: toCome ? null : { home: 2, away: 1 } };
+        real.push({ round: round.key, homeId, awayId, legs: [fixture] });
+        return toCome ? null : homeId;
+      });
+    }
+    // As the real data has it (loadEspnCup): a club already in the draw doesn't enter again.
+    const inCup = new Set(real.flatMap((tie) => [tie.homeId, tie.awayId]));
+    for (const key of Object.keys(entrants) as CupRoundKey[]) entrants[key] = entrants[key]!.filter((id) => !inCup.has(id));
   }
   const roundDates: Partial<Record<CupRoundKey, string>> = {};
   cup.rounds.forEach((round, r) => {
