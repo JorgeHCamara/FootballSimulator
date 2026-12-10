@@ -742,6 +742,15 @@
     "Greece": "Greece",
     "Austria": "Austria"
   },
+  "CupPage": {
+    "pillPending": "{title} {year} winner: decide every round",
+    "pastWinnersTab": "Past Winners",
+    "backToSimulator": "Back to the {season} simulator",
+    "chancesTitle": "Round-by-round chances",
+    "sortHint": "Click any column header to sort",
+    "sortBy": "Sort by {column}",
+    "sortLabel": "Sort the chances"
+  },
   "Cup": {
     "fixtures": "Fixtures",
     "simulateRound": "Simulate round",

@@ -418,7 +418,8 @@ interface RowProps {
   /** The next row is attached to this one: no divider below. */
   joinsNext?: boolean;
   /** Small pills after the club names (e.g. a cup club's division). */
-  tags?: { home?: string; away?: string };
+  /** Each club's division tag; a cup's page also gives each its tier (0 the top flight), which colours it. */
+  tags?: { home?: string; away?: string; homeTier?: number; awayTier?: number };
   /** Decided knockout game: the winner's name is bold, the loser's dimmed. */
   winner?: TeamId | null;
   /** The dice sits in the date line instead of its own line below (cup cards). */
@@ -547,7 +548,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
               <span key={team.id} className={`flex h-7 min-w-0 items-center gap-2 ${side(team.id)}`}>
                 <TeamBadge team={team} size={20} />
                 <TeamName team={team} />
-                {(i === 0 ? tags?.home : tags?.away) && <Tag label={(i === 0 ? tags?.home : tags?.away)!} />}
+                {(i === 0 ? tags?.home : tags?.away) && <Tag label={(i === 0 ? tags?.home : tags?.away)!} tier={i === 0 ? tags?.homeTier : tags?.awayTier} />}
               </span>
             ))}
           </span>
@@ -584,7 +585,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <span className={`flex min-w-0 items-center justify-end gap-2 text-right text-sm font-medium ${side(home.id)}`}>
           <TeamName team={home} />
-          {tags?.home && <Tag label={tags.home} />}
+          {tags?.home && <Tag label={tags.home} tier={tags.homeTier} />}
           <TeamBadge team={home} size={22} />
         </span>
         <span className="flex items-center gap-1">
@@ -616,7 +617,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
             </>
           ) : disabled ? (
             // A result to look at only: not a button.
-            <span className="flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800" data-testid="match-score">
+            <span className="score-shown flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800" data-testid="match-score">
               {shown!.home} <span className="text-zinc-400">–</span> {shown!.away}
             </span>
           ) : (
@@ -624,7 +625,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
               type="button"
               title={t("editResult")}
               onClick={() => setEditing(true)}
-              className="flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800"
+              className="score-shown flex h-9 items-center gap-1 rounded-md bg-zinc-100 px-3 text-base font-bold tabular-nums dark:bg-zinc-800"
             >
               {shown!.home} <span className="text-zinc-400">–</span> {shown!.away}
             </button>
@@ -633,7 +634,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
         <span className={`flex min-w-0 items-center gap-2 text-sm font-medium ${side(away.id)}`}>
           <TeamBadge team={away} size={22} />
           <TeamName team={away} />
-          {tags?.away && <Tag label={tags.away} />}
+          {tags?.away && <Tag label={tags.away} tier={tags.awayTier} />}
         </span>
       </div>
       )}
@@ -752,8 +753,12 @@ function CompactGame({
 }
 
 /** A small pill, e.g. a cup club's division. */
-function Tag({ label }: { label: string }) {
-  return <span className="shrink-0 rounded bg-zinc-200 px-1 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">{label}</span>;
+export function Tag({ label, tier }: { label: string; tier?: number | undefined }) {
+  return (
+    <span className="div-tag shrink-0 rounded bg-zinc-200 px-1 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" {...(tier !== undefined ? { "data-tier": Math.min(tier, 4) } : {})}>
+      {label}
+    </span>
+  );
 }
 
 /** A play-off leg whose clubs aren't decided yet, e.g. "6th place × 3rd place". */

@@ -355,12 +355,12 @@ async function step(name, fn) {
       await p.getByRole("button", { name: "Simulate round" }).click();
       await p.getByRole("button", { name: "Simulate to the final" }).click();
       await p.locator('[data-testid="champion-team"]').waitFor();
-      // Every round's games (shown round by round): none a long shot.
-      const select = p.locator("select").first();
-      const rounds = await select.locator("option").count().catch(() => 0);
+      // Every round's games (shown round by round, from the round stepper): none a long shot.
+      const steps = p.locator('[data-testid="round-bar"] button');
+      const rounds = await steps.count();
       let checked = 0;
       for (let r = 0; r < Math.max(1, rounds); r++) {
-        if (rounds) await select.selectOption({ index: r });
+        if (rounds) await steps.nth(r).click();
         for (const [home, away] of await goals()) {
           assert.ok(home + away <= 5, `${home}-${away}`);
           checked++;
@@ -739,14 +739,18 @@ async function step(name, fn) {
       await p.close();
     });
 
-    await step("Past Winners for the cups: a third tab beside Fixtures and Chances, a page saying the history is coming (out of search results), its Fixtures and Chances tabs back", async () => {
+    await step("Past Winners for the cups: a third tab beside Fixtures and Chances (in the page), a page saying the history is coming (out of search results), its Fixtures and Chances tabs back", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       for (const slug of ["fa-cup", "efl-cup", "copa-del-rey", "dfb-pokal", "coppa-italia", "copa-do-brasil"]) {
         await p.goto(`${BASE_URL}/en/${slug}`);
         assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Past Winners", "Info & FAQ"], slug);
       }
       await p.goto(`${BASE_URL}/en/fa-cup`);
+      // The tab is in the page (Jorge's mockup): the history to come, and a link to its page.
       await p.getByTestId("past-winners-tab").click();
+      await p.waitForURL(/\/en\/fa-cup#winners$/);
+      await p.getByTestId("cup-past-winners").waitFor({ state: "visible" });
+      await p.getByTestId("past-winners-all").click();
       await p.waitForURL(/\/en\/fa-cup\/past-winners$/);
       assert.equal((await p.locator("h1").innerText()).trim(), "FA Cup past winners");
       await p.getByTestId("past-winners-coming-soon").waitFor();

@@ -3,10 +3,12 @@
 //   Copa do Brasil): the round stepper and the ties, the chances table (its clubs, waiting for the runs) and the
 //   contenders' chart, and the Info & FAQ pane (the whole intro, "right now", how it works and the FAQ); the FAQ's
 //   JSON-LD is unchanged and nothing of it is left below the simulator.
-// - The command bar: the title, the cup's summary line and the pill (the first open round's progress, or the winner,
-//   which leads to the winner and the road to the final); the tabs (Fixtures, Chances, Past Winners unless the cup
-//   has no such page, Info & FAQ) and the actions; stuck under the site header on a desktop.
-// - In the browser one pane shows at a time: each tab shows its own, its hash opens it on load (#chances, #info),
+// - The command bar (Jorge's mockup): the title, the cup's summary line (desktop) and the pill (the call to decide
+//   every round, or the winner, which leads to the winner and the road to the final); the tabs (Fixtures, Chances,
+//   Past Winners unless the cup has no such page, Info & FAQ) and the labelled actions (New draw always there, off
+//   until a draw is simulated); stuck under the site header on a desktop.
+// - In the browser one pane shows at a time: each tab shows its own, its hash opens it on load (#chances, #winners,
+//   #info),
 //   the arrow keys move between the tabs, the chances fill in with the chart's switch, and the ties' filter and
 //   club search work.
 //
@@ -22,7 +24,6 @@ const CUPS = ["fa-cup", "copa-do-brasil"];
 const FAQ = { en: "Frequently asked questions", pt: "Perguntas frequentes", es: "Preguntas frecuentes" };
 const HOW = { en: "How the", pt: "Como funciona", es: "Cómo funciona" };
 const TABS = { en: ["Fixtures", "Chances", "Past Winners", "Info & FAQ"], pt: ["Jogos", "Chances", "Campeões", "Info e FAQ"], es: ["Partidos", "Probabilidades", "Campeones", "Info y FAQ"] };
-// (Past Winners shows its short label, named in full.)
 
 const ONLY = process.env.E2E_ONLY;
 async function step(name, fn) {
@@ -62,6 +63,7 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
           assert.ok(count(chances, /<tr/g) > 10, `${where}: the clubs still in, in the chances table`);
           assert.ok(chances.includes('data-testid="cup-contenders"'), `${where}: the contenders' chart`);
           const info = pane(html, "info");
+          if (slug === "fa-cup") assert.ok(pane(html, "winners").includes('data-testid="cup-past-winners"'), `${where}: the Past Winners pane`);
           for (const id of ["page-intro", "competition-now", "cup-info"]) assert.ok(info.includes(`data-testid="${id}"`), `${where}: ${id} in Info & FAQ`);
           assert.ok(info.includes(FAQ[lang]), `${where}: the FAQ in Info & FAQ`);
           assert.ok(info.includes(HOW[lang]), `${where}: how it works in Info & FAQ`);
@@ -114,13 +116,14 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
           }
         }
       }
-      // Named in full, the icons on a desktop (the last page is Spanish, drawn): New draw, and Past Winners' short label.
+      // Named in full where only the icon shows (the last page is Spanish, drawn): New draw, on once a draw is simulated.
       assert.equal(await p.getByTestId("new-draw").getAttribute("aria-label"), "Nuevo sorteo");
-      assert.equal(await p.getByTestId("past-winners-tab").getAttribute("aria-label"), "Campeones anteriores");
+      assert.equal(await p.getByTestId("new-draw").isEnabled(), true);
       await p.setViewportSize({ width: 1440, height: 900 });
       await p.goto(`${BASE_URL}/en/fa-cup`);
-      assert.match(await p.getByTestId("cup-summary").innerText(), /^8 rounds · Single-match ties · Final at Wembley/);
-      assert.match(await p.getByTestId("cup-pill").innerText(), /: (\d+ of \d+ ties decided|Draw pending)$/);
+      assert.equal(await p.getByTestId("new-draw").isDisabled(), true, "New draw: off until a draw is simulated");
+      assert.match(await p.getByTestId("cup-summary").innerText(), /^· 8 rounds · Single-match ties · Final at Wembley/);
+      assert.match(await p.getByTestId("cup-pill").innerText(), /^FA Cup \d{4}\/\d{2} winner: decide every round$/);
       // Desktop: the bar sticks under the site header, its tabs and actions on one row.
       assert.equal(await p.locator(".cup-bar").evaluate((e) => getComputedStyle(e).position), "sticky");
       await p.mouse.wheel(0, 1500);
@@ -153,9 +156,15 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       assert.equal(await p.getByRole("tab", { name: "Info & FAQ" }).getAttribute("aria-selected"), "true");
       await p.keyboard.press("Home");
       assert.equal(await p.getByRole("tab", { name: "Fixtures" }).getAttribute("aria-selected"), "true");
-      // On load: #info, #chances (and the chances fill in).
+      // On load: #info, #winners, #chances (and the chances fill in).
       await p.goto(`${BASE_URL}/en/fa-cup#info`);
       await p.waitForFunction(() => document.querySelector(".sim").dataset.view === "info");
+      await p.goto(`${BASE_URL}/en/fa-cup#winners`);
+      await p.waitForFunction(() => document.querySelector(".sim").dataset.view === "winners");
+      assert.deepEqual(await visiblePanes(p), ["winners"]);
+      // Its way back to the simulator.
+      await p.getByTestId("cup-back-to-simulator").click();
+      await p.waitForFunction(() => document.querySelector(".sim").dataset.view === "fixtures");
       await p.goto(`${BASE_URL}/en/copa-do-brasil#chances`);
       await p.getByTestId("cup-chances").waitFor({ timeout: 90000 });
       assert.deepEqual(await visiblePanes(p), ["chances"]);
@@ -192,7 +201,7 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       if (await open.count()) await open.click();
       const inRound = await ties.count();
       const decided = await ties.evaluateAll((els) => els.filter((e) => e.dataset.winner !== "").length);
-      assert.match(await p.getByTestId("ties-decided").innerText(), new RegExp(`^${decided} of ${inRound} ties decided$`));
+      assert.match(await p.getByTestId("ties-decided").innerText(), new RegExp(`: ${decided} of ${inRound} ties decided$`));
       await p.getByRole("button", { name: "Undecided" }).click();
       assert.equal(await ties.count(), inRound - decided);
       await p.getByRole("button", { name: "All", exact: true }).click();
@@ -228,7 +237,7 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
     await step("phones: no sideways scroll in any tab", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
       for (const slug of CUPS) {
-        for (const hash of ["", "#chances", "#info"]) {
+        for (const hash of ["", "#chances", "#winners", "#info"]) {
           await p.goto(`${BASE_URL}/es/${slug}${hash}`);
           await p.waitForLoadState("networkidle");
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, `${slug}${hash}`);

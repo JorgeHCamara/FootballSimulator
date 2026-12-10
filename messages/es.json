@@ -744,6 +744,15 @@
     "Greece": "Grecia",
     "Austria": "Austria"
   },
+  "CupPage": {
+    "pillPending": "Campeón de la {title} {year}: decide cada ronda",
+    "pastWinnersTab": "Campeones",
+    "backToSimulator": "Volver al simulador {season}",
+    "chancesTitle": "Probabilidades ronda a ronda",
+    "sortHint": "Haz clic en el encabezado de una columna para ordenar",
+    "sortBy": "Ordenar por {column}",
+    "sortLabel": "Ordenar las probabilidades"
+  },
   "Cup": {
     "fixtures": "Partidos",
     "simulateRound": "Simular ronda",

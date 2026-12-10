@@ -17,7 +17,7 @@ import {
 } from "../lib/worldCups.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { CupRounds } from "./CupRounds.tsx";
-import { CupChampion } from "./CupSimulator.tsx";
+import { CupChampion } from "./CupChampion.tsx";
 import { worldCupWinners } from "../lib/worldWinners.ts";
 import { Icon } from "./Icon.tsx";
 import { PastWinners } from "./PastWinners.tsx";

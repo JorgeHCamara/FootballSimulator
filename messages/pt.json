@@ -742,6 +742,15 @@
     "Greece": "Grécia",
     "Austria": "Áustria"
   },
+  "CupPage": {
+    "pillPending": "Campeão da {title} {year}: decida cada fase",
+    "pastWinnersTab": "Campeões",
+    "backToSimulator": "Voltar ao simulador {season}",
+    "chancesTitle": "Chances fase a fase",
+    "sortHint": "Clique no cabeçalho de uma coluna para ordenar",
+    "sortBy": "Ordenar por {column}",
+    "sortLabel": "Ordenar as chances"
+  },
   "Cup": {
     "fixtures": "Jogos",
     "simulateRound": "Simular fase",
