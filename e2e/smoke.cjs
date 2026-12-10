@@ -707,7 +707,7 @@ async function step(name, fn) {
       assert.ok(info.filter((r) => r.reserve).every((r) => r.zone === ""), "reserve sides have no zone");
       const firstTeams = info.filter((r) => !r.reserve).map((r) => r.zone);
       assert.deepEqual(firstTeams.slice(0, 9), ["promotion", "promotion", ...Array(6).fill("promotionPlayoff"), ""]);
-      assert.match(await p.locator("main").innerText(), /Reserve teams can't be promoted/);
+      assert.match(await p.locator("main").textContent(), /Reserve teams can't be promoted/); // every tab's text (issue #257)
       await p.getByRole("button", { name: "Simulate rest of season" }).click();
       await p.locator('[data-testid="promoted-contender"]').waitFor();
       const promoted = await p.locator('[data-testid="promoted-team"]').allInnerTexts();
@@ -1243,7 +1243,7 @@ async function step(name, fn) {
       const zones = await rows.evaluateAll((r) => r.map((x) => x.dataset.zone));
       assert.deepEqual([zones[0], zones[1], zones[7], zones[8], zones[16], zones[17]], ["promotionFinal", "promotionPlayoff", "promotionPlayoff", "", "relegation", "relegation"]);
       assert.deepEqual(await p.locator('[data-testid="group-switch"] button').allInnerTexts(), ["Zone A", "Zone B"]);
-      assert.match(await p.locator('[data-testid="league-facts"]').innerText(), /one-off final[\s\S]*Reducido/);
+      assert.match(await p.locator('[data-testid="league-facts"]').textContent(), /one-off final[\s\S]*Reducido/); // in the Info & FAQ tab (issue #257)
       const options = await p.locator('[data-testid="matchday-select"] option').allInnerTexts();
       assert.equal(options.length, 37, "36 rounds and the play-offs");
       // Before the zones are complete: slots by zone place, the final's loser joining the Reducido's second round.
@@ -1522,7 +1522,7 @@ async function step(name, fn) {
       const zones = await p.locator('[data-testid="standings-row"]').evaluateAll((r) => r.map((x) => x.dataset.zone));
       assert.equal(zones.length, 16);
       assert.deepEqual([zones[0], zones[2], zones[3], zones[5], zones[6], zones[14], zones[15]], ["libertadores", "libertadoresQualifying", "sudamericana", "sudamericana", "", "relegation", "relegation"]);
-      assert.match(await p.locator("main").innerText(), /Copa Libertadores and relegation/);
+      assert.match(await p.locator("main").textContent(), /Copa Libertadores and relegation/); // every tab's text (issue #257)
       await p.close();
     });
 
@@ -1543,8 +1543,8 @@ async function step(name, fn) {
       await p.getByRole("tab", { name: "Chances" }).click();
       await p.locator('[data-testid="playoff-chance"]').first().waitFor({ timeout: 30000 });
       assert.equal(await p.locator('[data-testid="playoff-chance"]').count(), 15);
-      assert.match(await p.locator("main").innerText(), /playoff and wild-card places/);
-      assert.doesNotMatch(await p.locator("main").innerText(), /relegation/i);
+      assert.match(await p.locator("main").textContent(), /playoff and wild-card places/); // every tab's text (issue #257)
+      assert.doesNotMatch(await p.locator("main").textContent(), /relegation/i); // every tab's text (issue #257)
       await p.close();
     });
 
@@ -1781,8 +1781,8 @@ async function step(name, fn) {
       await phone.getByRole("tab", { name: "Table" }).tap();
       assert.ok(await phone.getByTestId("standings").isVisible());
       assert.equal(await totalPoints(phone), before + 3, "a typed score counts");
-      // Past the simulator (the facts): the action bar is out of the way.
-      await phone.getByTestId("league-facts").scrollIntoViewIfNeeded();
+      // Past the simulator (the footer: the facts are in the Info & FAQ tab since issue #257): the action bar is out of the way.
+      await phone.locator("footer").last().scrollIntoViewIfNeeded();
       await phone.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="actions"]')).visibility === "hidden");
       assert.equal(await phone.getByTestId("actions").isVisible(), false, "no action bar over the facts");
       // A view's own address opens it.
@@ -1889,8 +1889,9 @@ async function step(name, fn) {
 
     await step("league pages explain their format and places", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await p.goto(`${BASE_URL}/en/premier-league`);
+      await p.goto(`${BASE_URL}/en/premier-league#info`);
       const facts = p.locator('[data-testid="league-facts"]');
+      await facts.waitFor({ state: "visible" });
       assert.match(await facts.locator("h2").innerText(), /Premier League format/);
       assert.match(await facts.innerText(), /20 clubs take part\. Each club plays every other club twice, home and away: 38 games\./);
       assert.deepEqual((await facts.locator('[data-testid="league-places"] li').allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()), [
@@ -1924,9 +1925,20 @@ async function step(name, fn) {
         after = await totalPoints(p);
       }
       assert.notEqual(after, before, "a matchday simulated");
+      // The Past Winners tab is in the page (issue #257): the ten latest seasons and the most titles, the prediction kept.
       const tab = p.getByTestId("past-winners-tab");
-      assert.equal(await tab.getAttribute("href"), "/en/premier-league/past-winners");
       await tab.click();
+      await p.waitForURL(/\/en\/premier-league#winners$/);
+      const recent = p.getByTestId("league-past-winners");
+      await recent.waitFor({ state: "visible" });
+      assert.equal(await recent.getByTestId("past-winners-row").count(), 10);
+      assert.match(await recent.getByTestId("past-winners-row").first().innerText(), /2025-26[\s\S]*Arsenal/);
+      assert.equal(await recent.getByTestId("past-winners-title").count(), 5);
+      assert.equal(await totalPoints(p), after, "the prediction stays");
+      // Its link opens the full list, the canonical page.
+      const all = recent.getByTestId("past-winners-all");
+      assert.equal(await all.getAttribute("href"), "/en/premier-league/past-winners");
+      await all.click();
       await p.waitForURL(/\/en\/premier-league\/past-winners$/);
       await p.getByTestId("past-winners").waitFor();
       // The simulator is put away: no table, fixtures or buttons; its own title and metadata.
@@ -3001,9 +3013,9 @@ async function step(name, fn) {
             assert.ok(fit.wider <= 1, `${label}: with text 8% wider, the table is ${fit.wider}px wider than its card`);
             assert.equal(fit.outside, 0, `${label}: rows past the card's edge`);
             assert.deepEqual(fit.scrolling.filter((c) => !/sim-rail/.test(c)), [], `${label}: no scroll box around the table`);
-            // The Championship's table keeps its strip; the Brasileirão's (six number columns) shows it only in a card of
-            // 46rem, so not beside the fixtures rail on a desktop.
-            assert.equal(fit.strip, slug === "championship" ? "table-cell" : "none", `${label}: the final-position strip`);
+            // The Brasileirão's table (six number columns) shows its strip only in a card of 46rem: since issue #257 the
+            // Chances view has no fixtures rail beside it, so every desktop width has room for it, as the Championship's.
+            assert.equal(fit.strip, "table-cell", `${label}: the final-position strip`);
           }
         }
         await d.close();

@@ -148,6 +148,14 @@
     "viewRounds": "Round by round",
     "viewRoundsShort": "Rounds",
     "viewMatches": "Matches",
+    "viewInfo": "Info & FAQ",
+    "viewInfoShort": "Info",
+    "tableShort": "Table",
+    "chancesChart": "Chances at a glance",
+    "chancesChartNote": "The highest {count}, from the same simulated seasons as the table below.",
+    "chartMetric": "Show",
+    "sortBy": "Sort",
+    "sortTable": "Table order",
     "simulateRestShort": "Rest of season",
     "introReadMore": "Read more",
     "introReadLess": "Read less",
@@ -1392,7 +1400,12 @@
     "historyTitle": "Round by round",
     "historyNote": "Each club's place in the projected final table after every round. Tap a round to see its table.",
     "modelChange": "The model changed before this round (it now allows for each club's rating being an estimate): the places moved with it as well as with the results, so no change is shown.",
-    "modelChangeNote": "A line before a round marks a model update."
+    "modelChangeNote": "A line before a round marks a model update.",
+    "chartTitle": "Projected points",
+    "chartNote": "Average final points; the colour follows the places.",
+    "climber": "Biggest climber",
+    "faller": "Biggest faller",
+    "sinceBefore": "since the round before"
   },
   "Quiz": {
     "metaTitle": "Daily football quiz: past champions and chances",
@@ -1466,7 +1479,7 @@
       "relegation": "Relegation chance"
     },
     "chip": "{Topic} chances",
-    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these.", "top": "The three likeliest clubs in each race. Every club's chances are in the table above, each linked to its own page."},
+    "hub": {"title": "{league}: every club's chances", "intro": "From the real results only, before your own predictions: what you type in above doesn't change these.", "top": "The three likeliest clubs in each race. Every club's chances are in the full table, each linked to its own page."},
     "columns": {
       "club": "Club",
       "position": "Pos.",
@@ -1542,6 +1555,8 @@
   "PastWinners": {
     "title": "Past Winners",
     "tab": "Past Winners",
+    "tabShort": "Past Winners",
+    "seeAll": "See all past winners",
     "breadcrumb": "Past winners",
     "heading": "{league} past winners",
     "metaTitle": "{league} past winners: every champion since {year}",

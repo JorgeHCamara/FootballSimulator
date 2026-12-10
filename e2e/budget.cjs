@@ -57,10 +57,16 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * 55.1-56.9 KB, and its HTML 142.0-145.0 KB became 154.7-158.6 KB (+9%: the planner, the filters, a card and three
  * picks per game, the top-eight chart and round-by-round chart on the overview as well as in Projections). The club
  * HTML budget was raised to 162 KB for it, the only budget changed.
+ * Issue #257 (2026-12-10) made the league page tabbed (Table, Projected, Rounds, Chances, Past Winners, Info & FAQ)
+ * with every tab's content in the server HTML: the Past Winners tab (the ten latest seasons and the most titles, its
+ * rows on short classes: .pw-*), the projected table's points chart and its climber and faller (.pj-bar*), and the
+ * hero's first sentence. The intro, facts, steps and FAQ moved into the Info & FAQ tab. League RSC 71.1-72.9 KB became
+ * 81.7-83.8 KB and its HTML 205.2-208.1 KB became 243.1-246.3 KB (34.8-35.7 KB to 39.9-41.1 KB gzipped; sample build,
+ * uat -> branch). The league budgets were raised to 86 KB and 250 KB for it, the only budgets changed.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 43_500, html: 120_000 },
-  league: { path: "/premier-league", rsc: 76_000, html: 213_000 },
+  league: { path: "/premier-league", rsc: 86_000, html: 250_000 },
   club: { path: "club", rsc: 59_500, html: 162_000 },
   match: { path: "match", rsc: 38_000, html: 90_000 },
   clubChance: { path: "clubChance", rsc: 28_500, html: 73_500 },

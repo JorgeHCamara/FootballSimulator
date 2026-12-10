@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { getLeagueBySlug } from "../config/leagues.ts";
 import { HISTORY, HISTORY_LEAGUES, type HistoryLeague } from "./history.ts";
-import { decades, eras, filterRows, mostTitles, parseLeagueHistory, rowClubs, winnerRows, type HistorySeason, type LeagueHistory } from "./winners.ts";
+import { decades, eras, filterRows, mostTitles, parseLeagueHistory, recentSeasons, rowClubs, winnerRows, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { HISTORY_DIR, crestFor, historySlugs, leagueHistory, leagueWinners } from "./winnersData.ts";
 
 const ESPN = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/\d+\.png$/;
@@ -118,6 +118,19 @@ describe("the Premier League's past winners", () => {
     const wednesday = mostTitles(rows, 100).find((c) => c.key === "espn:399")!;
     assert.equal(wednesday.name, "Sheffield Wednesday");
     assert.equal(wednesday.titles, 4, "The Wednesday's two titles count as Sheffield Wednesday's");
+  });
+
+  it("gives the league page's Past Winners tab the ten latest seasons, newest first (issue #257)", () => {
+    const recent = recentSeasons(rows, 10);
+    assert.deepEqual(
+      recent.map((r) => r.season),
+      ["2025-26", "2024-25", "2023-24", "2022-23", "2021-22", "2020-21", "2019-20", "2018-19", "2017-18", "2016-17"],
+    );
+    assert.equal(recent[0], rows[0], "the rows themselves");
+    // A season of two tournaments keeps both of its rows.
+    const split = [{ ...rows[0]!, tournament: "Clausura" }, { ...rows[0]!, tournament: "Apertura" }, ...rows.slice(1)];
+    assert.deepEqual(recentSeasons(split, 2).map((r) => [r.season, r.tournament]), [["2025-26", "Clausura"], ["2025-26", "Apertura"], ["2024-25", null]]);
+    assert.deepEqual(recentSeasons(rows, 1000), rows, "a short history whole");
   });
 
   it("has three eras, the current one open-ended", () => {

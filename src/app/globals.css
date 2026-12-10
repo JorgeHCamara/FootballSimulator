@@ -1163,6 +1163,8 @@ html[data-world-playing] .world-hero .world-hero-extra {
 .sim[data-view="projected"] [data-pane]:not([data-pane~="projected"]),
 .sim[data-view="rounds"] [data-pane]:not([data-pane~="rounds"]),
 .sim[data-view="chances"] [data-pane]:not([data-pane~="chances"]),
+.sim[data-view="winners"] [data-pane]:not([data-pane~="winners"]),
+.sim[data-view="info"] [data-pane]:not([data-pane~="info"]),
 .sim[data-view="projected"] [data-part="history"],
 .sim[data-view="rounds"] [data-part="intro"],
 .sim[data-view="rounds"] [data-part="table"] {
@@ -1211,6 +1213,117 @@ html[data-world-playing] .world-hero .world-hero-extra {
 }
 .sim {
   --rail-top: 136px;
+}
+/* The league page's Info & FAQ view (issue #257): its sections in cards, without the space they keep above them
+   elsewhere (unlayered, so it wins over their pt-8); a card with nothing in it (no "right now") isn't drawn. */
+@layer components {
+  .info-card {
+    @apply rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900;
+  }
+}
+.info-card > section {
+  padding-top: 0;
+}
+.info-card:empty {
+  display: none;
+}
+/* Past Winners' seasons (src/components/PastWinners.tsx), drawn ten times in a league page's tab and over a hundred
+   times on the full page: a card each on phones, a row of four columns from tablets up. One short class each instead
+   of the same utilities on every season (issue #257). */
+@layer components {
+  .pw-row {
+    @apply grid gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 sm:grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] sm:items-center sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent dark:border-zinc-800 dark:bg-zinc-900 sm:dark:bg-transparent;
+  }
+  .pw-row-note {
+    @apply text-sm text-zinc-500 sm:grid-cols-[6.5rem_1fr];
+  }
+  .pw-season {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold tabular-nums;
+  }
+  .pw-place {
+    @apply flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 sm:min-h-9;
+  }
+  .pw-label {
+    @apply w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:hidden;
+  }
+  .pw-club {
+    @apply flex min-w-0 flex-1 items-center gap-2;
+  }
+  .pw-name {
+    @apply min-w-0 truncate text-sm;
+  }
+  .pw-pts {
+    @apply ml-auto shrink-0 text-xs tabular-nums text-zinc-500;
+  }
+  /* The projected table's points chart (src/components/ProjectedTable.tsx): a bar a club. */
+  .pj-bar-row {
+    @apply grid grid-cols-[7rem_minmax(0,1fr)_2rem] items-center gap-2;
+  }
+  .pj-bar-name {
+    @apply truncate text-right text-zinc-600 dark:text-zinc-400;
+  }
+  .pj-bar-track {
+    @apply h-3 rounded-sm bg-zinc-100 dark:bg-zinc-800;
+  }
+  .pj-bar {
+    @apply block h-full rounded-sm;
+  }
+}
+
+/* The league simulator's Chances view (issue #257): the races (server HTML), then the chart and the table; on a
+   desktop the races and the chart side by side, the table under both. */
+.chances-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.chances-layout > [data-testid="hub-chances"] {
+  order: 1;
+  padding-top: 0;
+}
+.chances-layout > .chances-chart {
+  order: 2;
+}
+.chances-layout > .chances-table {
+  order: 3;
+}
+@media (min-width: 1024px) {
+  /* The races' heading across both columns, each race on the left, the chart on the right beside them (the races'
+     own box steps aside: display contents), the table under both. */
+  .chances-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.5rem;
+    row-gap: 1rem;
+    align-items: start;
+  }
+  .chances-layout > [data-testid="hub-chances"] {
+    display: contents;
+  }
+  .chances-layout > [data-testid="hub-chances"] > * {
+    grid-column: 1;
+    margin: 0;
+  }
+  .chances-layout > [data-testid="hub-chances"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  .chances-layout > .chances-chart {
+    grid-column: 2;
+    grid-row: 2 / span 4;
+  }
+  .chances-layout > .chances-table {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Desktop: the fixtures beside the table only; the other views take the whole width (issue #257). */
+@media (min-width: 1024px) {
+  .sim:not([data-view="table"]) .sim-rail {
+    display: none;
+  }
+  .sim:not([data-view="table"]) .sim-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 1023.98px) {
   .sim:not([data-view="matches"]) .sim-rail {

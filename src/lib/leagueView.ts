@@ -1,5 +1,5 @@
 /** The league simulator's views (src/components/LeagueSimulator.tsx), each with its own address hash. */
-export const LEAGUE_VIEWS = ["table", "matches", "projected", "rounds", "chances"] as const;
+export const LEAGUE_VIEWS = ["table", "matches", "projected", "rounds", "chances", "winners", "info"] as const;
 export type LeagueView = (typeof LEAGUE_VIEWS)[number];
 
 export interface ViewOptions {
@@ -9,13 +9,19 @@ export interface ViewOptions {
   rounds: boolean;
   /** Desktop (the fixtures rail beside the table): no Matches view of its own. */
   wide: boolean;
+  /** The league's recent past winners in the page (a league with a history file, issue #257). */
+  winners?: boolean;
+  /** The page's intro, "right now", facts, steps and FAQ in the Info & FAQ view (issue #257). */
+  info?: boolean;
 }
 
 /** Whether a view is there to show: anything else falls back to the table. */
-export function viewAvailable(view: LeagueView, { projected, rounds, wide }: ViewOptions): boolean {
+export function viewAvailable(view: LeagueView, { projected, rounds, wide, winners = false, info = false }: ViewOptions): boolean {
   if (view === "projected") return projected;
   if (view === "rounds") return projected && rounds;
   if (view === "matches") return !wide;
+  if (view === "winners") return winners;
+  if (view === "info") return info;
   return true;
 }
 

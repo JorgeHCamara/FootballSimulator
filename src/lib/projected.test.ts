@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildProjectedHistory, type ProjectedClub } from "./projected.ts";
+import { buildProjectedHistory, type ProjectedClub, type ProjectedEntry } from "./projected.ts";
+import { biggestMoves } from "./projectedMoves.ts";
 import { SIM_VERSION } from "./simVersion.ts";
 import type { OddsSnapshot, TeamSnapshot } from "./snapshots.ts";
 
@@ -71,5 +72,33 @@ describe("the projected table's history", () => {
       { id: "empty", teamIds: [42] },
     ], zones)!;
     assert.deepEqual(h.tables.map((t) => [t.id, t.teamIds]), [["east", [1, 3]], ["west", [2]]]);
+  });
+});
+
+describe("the projected table's biggest climber and faller (issue #257)", () => {
+  const entry = (places: Record<number, number>, modelChange?: true): ProjectedEntry => ({
+    played: 10,
+    teams: Object.fromEntries(Object.entries(places).map(([id, place]) => [id, { place, position: place, points: 0, averagePoints: 50 - place }])),
+    ...(modelChange ? { modelChange } : {}),
+  });
+  const ids = [1, 2, 3, 4, 5];
+
+  it("the club up most places and the club down most since the round before", () => {
+    const before = entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 });
+    const now = entry({ 1: 3, 2: 1, 3: 5, 4: 2, 5: 4 });
+    assert.deepEqual(biggestMoves(now, before, ids), { climber: { id: 4, d: 2 }, faller: { id: 1, d: -2 } });
+  });
+
+  it("a tie goes to the first club in the order given; no climber when nobody went up", () => {
+    const before = entry({ 1: 2, 2: 1, 3: 4, 4: 3, 5: 5 });
+    assert.deepEqual(biggestMoves(entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }), before, ids), { climber: { id: 1, d: 1 }, faller: { id: 2, d: -1 } });
+    assert.deepEqual(biggestMoves(entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }), entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }), ids), {});
+  });
+
+  it("none without an entry before or after a new model; a club missing from either is left out", () => {
+    const before = entry({ 1: 5, 2: 2, 3: 3, 4: 4, 5: 1 });
+    assert.deepEqual(biggestMoves(entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }), undefined, ids), {});
+    assert.deepEqual(biggestMoves(entry({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }, true), before, ids), {});
+    assert.deepEqual(biggestMoves(entry({ 1: 1, 2: 2, 3: 3, 4: 4 }), entry({ 1: 4, 2: 2, 3: 3, 5: 1 }), ids), { climber: { id: 1, d: 3 } });
   });
 });

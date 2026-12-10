@@ -150,6 +150,14 @@
     "viewRounds": "Por jornada",
     "viewRoundsShort": "Jornadas",
     "viewMatches": "Partidos",
+    "viewInfo": "Info y FAQ",
+    "viewInfoShort": "Info",
+    "tableShort": "Tabla",
+    "chancesChart": "Probabilidades de un vistazo",
+    "chancesChartNote": "Los {count} más altos, de las mismas temporadas simuladas que la tabla de abajo.",
+    "chartMetric": "Mostrar",
+    "sortBy": "Ordenar",
+    "sortTable": "Orden de la tabla",
     "simulateRestShort": "Simular resto",
     "introReadMore": "Leer más",
     "introReadLess": "Leer menos",
@@ -1394,7 +1402,12 @@
     "historyTitle": "Jornada a jornada",
     "historyNote": "El puesto de cada club en la clasificación final proyectada tras cada jornada. Toca una jornada para ver su tabla.",
     "modelChange": "El modelo cambió antes de esta jornada (ahora tiene en cuenta que la fuerza de cada club es una estimación): los puestos cambiaron con él y con los resultados, por eso no se muestra ningún cambio.",
-    "modelChangeNote": "Una línea antes de una jornada marca una actualización del modelo."
+    "modelChangeNote": "Una línea antes de una jornada marca una actualización del modelo.",
+    "chartTitle": "Puntos proyectados",
+    "chartNote": "Media de puntos finales; el color sigue las plazas.",
+    "climber": "El que más sube",
+    "faller": "El que más baja",
+    "sinceBefore": "desde la jornada anterior"
   },
   "Quiz": {
     "metaTitle": "Quiz diario de fútbol: campeones y probabilidades",
@@ -1468,7 +1481,7 @@
       "relegation": "Probabilidad de descenso"
     },
     "chip": "Probabilidades de {topic}",
-    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras.", "top": "Los tres clubes más probables en cada carrera. Las probabilidades de todos los clubes están en la tabla de arriba, cada una con enlace a su página."},
+    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras.", "top": "Los tres clubes más probables en cada carrera. Las probabilidades de todos los clubes están en la tabla completa, cada una con enlace a su página."},
     "columns": {
       "club": "Club",
       "position": "Pos.",
@@ -1544,6 +1557,8 @@
   "PastWinners": {
     "title": "Campeones anteriores",
     "tab": "Campeones",
+    "tabShort": "Campeones",
+    "seeAll": "Ver todos los campeones",
     "breadcrumb": "Campeones anteriores",
     "heading": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}",
     "metaTitle": "Campeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}",

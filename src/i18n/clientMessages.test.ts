@@ -100,7 +100,8 @@ const APP = "src/app/[locale]";
 const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[] }[]> = {
   [`${APP}/[league]/page.tsx`]: [
     { scope: CUP_SCOPE, name: "CUP_SCOPE", roots: [C("CupSimulator.tsx")] },
-    { scope: LEAGUE_SCOPE, name: "LEAGUE_SCOPE", roots: [C("LeagueSimulator.tsx"), C("TournamentSwitch.tsx")] },
+    // The recent past winners (issue #257) are rendered inside the league simulator's provider (its Past Winners view).
+    { scope: LEAGUE_SCOPE, name: "LEAGUE_SCOPE", roots: [C("LeagueSimulator.tsx"), C("TournamentSwitch.tsx"), C("PastWinners.tsx")] },
   ],
   [`${APP}/[league]/team/[teamSlug]/page.tsx`]: [{ scope: CLUB_PAGE_SCOPE, name: "CLUB_PAGE_SCOPE", roots: [`${APP}/[league]/team/[teamSlug]/page.tsx`] }],
   [`${APP}/[league]/odds/page.tsx`]: [{ scope: SHARE_MENU_SCOPE, name: "SHARE_MENU_SCOPE", roots: [C("OddsReportView.tsx")] }],
