@@ -5,7 +5,7 @@ import { realChampion } from "../engine/playoffs.ts";
 // Knockout cups. Unlike a league, a cup has no table: each round's pairings are
 // drawn, and clubs from several divisions (and outside the league system) meet.
 
-export type CupCode = "FAC" | "CDB" | "CDR" | "CIT" | "DFB" | "EFC" | "CDF" | "CAR";
+export type CupCode = "FAC" | "CDB" | "CDR" | "CIT" | "DFB" | "EFC" | "CDF" | "CAR" | "ICC";
 
 export type CupRoundKey =
   | "preliminaryRound"
@@ -23,6 +23,22 @@ export type CupRoundKey =
   | "quarterFinals"
   | "semiFinals"
   | "final";
+
+/** Names of fixed ties (FIFA's: the Intercontinental Cup's stages), each with its `Cup.tieName` message. */
+export type CupTieName = "aapPlayoff" | "aapCup" | "derbyAmericas" | "challengerCup";
+
+/**
+ * One side of a fixed tie: a club entering there (`club`: its feed team id),
+ * or the winner of the previous round's tie at that index (`winnerOf`).
+ */
+export type FixedSide = { club: number } | { winnerOf: number };
+
+/** A tie set in advance, not drawn: its home and away sides (the home side first on neutral ground) and its name. */
+export interface FixedTie {
+  home: FixedSide;
+  away: FixedSide;
+  name?: CupTieName;
+}
 
 export interface CupRoundConfig {
   key: CupRoundKey;
@@ -57,6 +73,13 @@ export interface CupRoundConfig {
    * plays no extra time); unset, no rule is shown (the cups so far).
    */
   noExtraTime?: boolean;
+  /**
+   * Every tie of the round set in advance (the FIFA Intercontinental Cup): no
+   * draw, each tie's sides are named clubs or the winners of the previous
+   * round's ties, and a club can enter in any round. Its length is `ties`,
+   * and tie i of the round is always fixedTies[i].
+   */
+  fixedTies?: readonly FixedTie[];
 }
 
 export interface CupConfig {
@@ -118,6 +141,15 @@ export interface CupConfig {
    * or when the clubs don't match (another season), the slot order is used.
    */
   bracketOrder?: readonly number[];
+  /**
+   * Rating tier of each feeder league, in `feederLeagues` order, when the
+   * leagues aren't one country's divisions (the Intercontinental Cup: Ligue 1,
+   * the Brasileirão, Liga MX, the Saudi Pro League). Without it, a league's
+   * tier is its place in `feederLeagues` (0, 1, 2…).
+   */
+  feederTiers?: readonly number[];
+  /** No division tags on the clubs (a cup of clubs from different countries). */
+  noDivisionTags?: true;
 }
 
 /**
@@ -393,7 +425,81 @@ export const CUPS: readonly CupConfig[] = [
     // River Plate v Ciudad de Bolívar … Huracán v Olimpo.
     bracketOrder: [18, 17702, 14, 9, 235, 19685, 6756, 3, 15, 8950, 11989, 4, 21, 11972, 10158, 5, 16, 9739, 9744, 7767, 19, 9785, 20, 11, 7764, 7845, 2975, 12, 8, 17, 10060, 10],
   },
+  {
+    kind: "cup",
+    code: "ICC",
+    slug: "fifa-intercontinental-cup",
+    name: "FIFA Intercontinental Cup",
+    country: "FIFA",
+    flag: "fifa",
+    simulatorName: { en: "FIFA Intercontinental Cup Simulator", pt: "Simulador da Copa Intercontinental da FIFA", es: "Simulador de la Copa Intercontinental de la FIFA" },
+    aka: { en: "Intercontinental Cup", pt: "Copa Intercontinental", es: "Copa Intercontinental" },
+    espn: { slug: "fifa.intercontinental_cup", seasons: "calendar" },
+    // 2026 (FIFA): the six confederation champions on a fixed, uneven bracket,
+    // single games at neutral grounds (level after 90 minutes: extra time,
+    // then penalties). Al-Ahli (AFC) and Auckland FC (OFC) meet in the AAP Cup
+    // play-off, its winner plays Mamelodi Sundowns (CAF) in the
+    // African-Asian-Pacific Cup, Palmeiras (CONMEBOL) and Toluca (Concacaf)
+    // in the Derby of the Americas; the two winners meet in the Challenger
+    // Cup, whose winner plays Paris Saint-Germain (UEFA) in the final.
+    rounds: [
+      {
+        key: "firstRound",
+        espnSlug: "first-round",
+        ties: 1,
+        neutral: true,
+        noExtraTime: false,
+        fixedTies: [{ home: { club: 8346 }, away: { club: 22344 }, name: "aapPlayoff" }],
+      },
+      {
+        key: "secondRound",
+        espnSlug: "second-round",
+        ties: 2,
+        neutral: true,
+        noExtraTime: false,
+        fixedTies: [
+          { home: { club: 7084 }, away: { winnerOf: 0 }, name: "aapCup" },
+          { home: { club: 2029 }, away: { club: 223 }, name: "derbyAmericas" },
+        ],
+      },
+      {
+        key: "thirdRound",
+        espnSlug: "playoff",
+        ties: 1,
+        neutral: true,
+        noExtraTime: false,
+        fixedTies: [{ home: { winnerOf: 1 }, away: { winnerOf: 0 }, name: "challengerCup" }],
+      },
+      {
+        key: "final",
+        espnSlug: "final",
+        ties: 1,
+        neutral: true,
+        venue: "Ahmad bin Ali Stadium",
+        noExtraTime: false,
+        fixedTies: [{ home: { club: 160 }, away: { winnerOf: 0 } }],
+      },
+    ],
+    // PSG's, Palmeiras's, Toluca's and Al-Ahli's leagues, rated on the
+    // continental scale (src/lib/continental.ts: Ligue 1 0.6, the
+    // Brasileirão 0.9) with Liga MX and the Saudi Pro League below them.
+    feederLeagues: ["FL1", "BSA", "MX", "SPL"],
+    feederTiers: [0.6, 0.9, 1.4, 1.6],
+    // Mamelodi Sundowns and Auckland FC: leagues the site doesn't cover.
+    outsiderTier: 2,
+    tagOutsiders: false,
+    noDivisionTags: true,
+    title: "FIFA Intercontinental Cup",
+    noPastWinnersPage: true,
+  },
 ];
+
+/** A round with no draw: a fixed bracket (Coppa Italia) or fixed ties (the Intercontinental Cup). */
+export const undrawnRound = (round: Pick<CupRoundConfig, "bracket" | "fixedTies">): boolean => Boolean(round.bracket || round.fixedTies);
+
+/** The clubs a fixed round names (its `club` sides), in tie order. */
+export const fixedClubs = (round: Pick<CupRoundConfig, "fixedTies">): number[] =>
+  (round.fixedTies ?? []).flatMap((tie) => [tie.home, tie.away]).flatMap((side) => ("club" in side ? [side.club] : []));
 
 export function getCupBySlug(slug: string): CupConfig | undefined {
   return CUPS.find((c) => c.slug === slug);

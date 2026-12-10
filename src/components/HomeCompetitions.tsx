@@ -8,7 +8,7 @@ import { competitionRegions } from "../lib/homeHub.ts";
 import { CompetitionBrowser, type RegionData } from "./CompetitionBrowser.tsx";
 
 /**
- * "All 49 competitions": every competition with a simulator page, by region
+ * "All 50 competitions": every competition with a simulator page, by region
  * (the continents' leagues, then the cups and continental competitions), each
  * a card with its flag, name and number of clubs (a cup: its country), linking
  * to its simulator. The cards go to CompetitionBrowser as a compact list,

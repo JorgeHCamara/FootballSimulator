@@ -742,7 +742,8 @@
     "Turkey": "Turquía",
     "Belgium": "Bélgica",
     "Greece": "Grecia",
-    "Austria": "Austria"
+    "Austria": "Austria",
+    "FIFA": "FIFA"
   },
   "CupPage": {
     "pillPending": "Campeón de la {title} {year}: decide cada ronda",
@@ -846,7 +847,8 @@
       "DFB": "La fuerza de cada club sale de su propia liga esta temporada (Bundesliga o 2. Bundesliga), ajustada por la división; los clubes de la 3. Liga y los aficionados quedan por debajo de la 2. Bundesliga. Un club aficionado emparejado con uno profesional juega en casa.",
       "EFC": "La fuerza de cada club sale de su propia liga esta temporada (Premier League, Championship, League One o League Two), ajustada por la división. No hay prórroga antes de la final: un partido empatado a los 90 minutos va directo a los penaltis, y las semifinales a doble partido se deciden por el global y, si sigue igualado, en los penaltis.",
       "CDF": "La fuerza de cada club sale de su propia liga esta temporada (Ligue 1 o Ligue 2), ajustada por la división; los clubes del National y los amateurs quedan por debajo de la Ligue 2. Un club emparejado con otro al menos dos divisiones por encima juega en casa, y antes de la final un partido empatado tras 90 minutos va directo a los penaltis.",
-      "CAR": "La fuerza de cada club sale de su propia liga esta temporada (Liga Profesional o Primera Nacional), ajustada por la división; los clubes de la Primera B, el Federal A y la Primera C quedan por debajo de la Primera Nacional. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va directo a los penales. No hay sorteo: la Copa Argentina sigue un cuadro fijo."
+      "CAR": "La fuerza de cada club sale de su propia liga esta temporada (Liga Profesional o Primera Nacional), ajustada por la división; los clubes de la Primera B, el Federal A y la Primera C quedan por debajo de la Primera Nacional. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va directo a los penales. No hay sorteo: la Copa Argentina sigue un cuadro fijo.",
+      "ICC": "La fuerza de Paris Saint-Germain, Palmeiras, Toluca y Al-Ahli sale de sus propias ligas esta temporada (Ligue 1, Brasileirão, Liga MX y Saudi Pro League), cada liga ajustada por su nivel; Mamelodi Sundowns y Auckland FC, de ligas que FootSimu no cubre, quedan por debajo. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va a la prórroga y luego a los penales. No hay sorteo: los cruces están definidos, y el PSG entra en la final."
     },
     "finalAfter": "Aquí se enfrentan los ganadores de las {round}.",
     "bracketAfter": "Cuadro fijo, sin sorteo: los ganadores se cruzan así.",
@@ -871,13 +873,22 @@
       "win": "Probabilidad de ganar la copa",
       "final": "Probabilidad de llegar a la final",
       "quarterFinals": "Probabilidad de llegar a cuartos de final"
-    }
+    },
+    "tieName": {
+      "aapPlayoff": "Play-off de la Copa AAP",
+      "aapCup": "Copa África-Asia-Pacífico",
+      "derbyAmericas": "Derbi de las Américas",
+      "challengerCup": "Copa Challenger"
+    },
+    "fixedWinnerOf": "Ganador: {tie}",
+    "fixedTiesAfter": "Cruces definidos, sin sorteo: los ganadores se enfrentan así."
   },
   "Continents": {
     "Europe": "Europa",
     "South America": "Sudamérica",
     "North America": "Norteamérica",
-    "Asia": "Asia"
+    "Asia": "Asia",
+    "World": "Mundo"
   },
   "Facts": {
     "title": "Formato: {league}",

@@ -740,7 +740,8 @@
     "Turkey": "Turkey",
     "Belgium": "Belgium",
     "Greece": "Greece",
-    "Austria": "Austria"
+    "Austria": "Austria",
+    "FIFA": "FIFA"
   },
   "CupPage": {
     "pillPending": "{title} {year} winner: decide every round",
@@ -844,7 +845,8 @@
       "DFB": "Each club's strength comes from its own league this season (Bundesliga or 2. Bundesliga), scaled by the division; 3. Liga and amateur clubs are rated below the 2. Bundesliga. An amateur club drawn against a professional one plays at home.",
       "EFC": "Each club's strength comes from its own league this season (Premier League, Championship, League One or League Two), scaled by the division. There is no extra time before the final: a tie level after 90 minutes goes straight to penalties, and the two-legged semi-finals are decided on aggregate, then penalties.",
       "CDF": "Each club's strength comes from its own league this season (Ligue 1 or Ligue 2), scaled by the division; National and amateur clubs are rated below Ligue 2. A club drawn against one at least two divisions above it plays at home, and before the final a game level after 90 minutes goes straight to penalties.",
-      "CAR": "Each club's strength comes from its own league this season (Liga Profesional or Primera Nacional), scaled by the division; Primera B, Federal A and Primera C clubs are rated below the Primera Nacional. Every game is a single match at a neutral ground, and a game level after 90 minutes goes straight to penalties. There is no draw: the Copa Argentina follows a fixed bracket."
+      "CAR": "Each club's strength comes from its own league this season (Liga Profesional or Primera Nacional), scaled by the division; Primera B, Federal A and Primera C clubs are rated below the Primera Nacional. Every game is a single match at a neutral ground, and a game level after 90 minutes goes straight to penalties. There is no draw: the Copa Argentina follows a fixed bracket.",
+      "ICC": "Paris Saint-Germain, Palmeiras, Toluca and Al-Ahli are rated from their own leagues this season (Ligue 1, Brasileirão, Liga MX and Saudi Pro League), each league scaled by its strength; Mamelodi Sundowns and Auckland FC, whose leagues FootSimu doesn't cover, are rated below them. Every game is a single match at a neutral ground, and a game level after 90 minutes goes to extra time, then penalties. There is no draw: the ties are set, and PSG enter in the final."
     },
     "finalAfter": "The winners of the {round} meet here.",
     "bracketAfter": "Fixed bracket, no draw: the winners meet like this.",
@@ -869,13 +871,22 @@
       "win": "Chance of winning the cup",
       "final": "Chance of reaching the final",
       "quarterFinals": "Chance of reaching the quarter-finals"
-    }
+    },
+    "tieName": {
+      "aapPlayoff": "AAP Cup play-off",
+      "aapCup": "African-Asian-Pacific Cup",
+      "derbyAmericas": "Derby of the Americas",
+      "challengerCup": "Challenger Cup"
+    },
+    "fixedWinnerOf": "{tie} winner",
+    "fixedTiesAfter": "Fixed ties, no draw: the winners meet like this."
   },
   "Continents": {
     "Europe": "Europe",
     "South America": "South America",
     "North America": "North America",
-    "Asia": "Asia"
+    "Asia": "Asia",
+    "World": "World"
   },
   "Facts": {
     "title": "{league} format",

@@ -397,7 +397,7 @@ describe("continental competitions (UEFA, CONMEBOL)", async () => {
   const { buildLeagueModel } = await import("../engine/ratings.ts");
   const { realResults } = await import("../engine/results.ts");
   const { sampleLeague } = await import("./sampleLeague.ts");
-  const { continents } = await import("../config/competitions.ts");
+  const { continents, isFederation } = await import("../config/competitions.ts");
 
   it("rates clubs from their domestic league, scaled by its strength, averaging 1", () => {
     const pl = new Map([[1, { attack: 1.5, defence: 0.7 }]]);
@@ -489,7 +489,7 @@ describe("continental competitions (UEFA, CONMEBOL)", async () => {
 
   it("groups the menu by continent, UEFA under Europe and CONMEBOL under South America", () => {
     const groups = continents();
-    assert.deepEqual(groups.map((g) => g.continent), ["Europe", "South America", "North America", "Asia"]);
+    assert.deepEqual(groups.map((g) => g.continent), ["Europe", "South America", "North America", "Asia", "World"]);
     assert.deepEqual(groups[3]!.countries.map((c) => [c.country, c.leagues.map((l) => l.name)]), [["Japan", ["J1 League"]], ["Saudi Arabia", ["Saudi Pro League"]]]);
     const uefa = groups[0]!.countries.find((c) => c.country === "UEFA")!;
     assert.ok(groups[0]!.countries.some((c) => c.country === "Turkey" && c.leagues.some((l) => l.name === "Süper Lig")));
@@ -500,6 +500,9 @@ describe("continental competitions (UEFA, CONMEBOL)", async () => {
     assert.deepEqual(groups[1]!.countries.map((c) => c.country), ["Brazil", "Argentina", "Chile", "Colombia", "Uruguay", "Paraguay", "Ecuador", "Peru", "CONMEBOL"]);
     const conmebol = groups[1]!.countries.find((c) => c.country === "CONMEBOL")!;
     assert.deepEqual(conmebol.leagues.map((l) => l.name), ["Copa Libertadores", "Copa Sudamericana"]);
+    // FIFA's competitions belong to no continent: a "World" group of their own, a federation like UEFA.
+    assert.deepEqual(groups[4]!.countries.map((c) => [c.country, c.flag, c.leagues.map((l) => l.name)]), [["FIFA", "fifa", ["FIFA Intercontinental Cup"]]]);
+    assert.ok(isFederation(groups[4]!.countries[0]!));
   });
 });
 

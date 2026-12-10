@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import type { ClientCup } from "../config/cups.ts";
+import { undrawnRound, type ClientCup, type FixedSide } from "../config/cups.ts";
 import type { CompetitionCode } from "../config/leagues.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { bracketSides, levelTieRule, needsShootout, tieAggregate, tieWinner, type CupRound, type CupTie } from "../engine/cup.ts";
@@ -36,6 +36,7 @@ export interface CupViewProps {
 export function useDivisionTag(divisions: Record<TeamId, CompetitionCode>, cup: ClientCup) {
   const t = useTranslations("Cup");
   return (id: TeamId): string | undefined => {
+    if (cup.noDivisionTags) return undefined;
     const code = divisions[id];
     if (code) return t(`division.${code}`);
     return cup.tagOutsiders ? t("division.nonLeague") : undefined;
@@ -77,6 +78,8 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
         }
       : {};
   };
+  // A fixed tie's name (the Intercontinental Cup's "Derby of the Americas").
+  const tieName = cup.rounds[tie.round]?.fixedTies?.[tie.index]?.name;
   return (
     <ul
       className={`flex h-full flex-col rounded-xl border bg-white dark:bg-zinc-900 ${winner !== null ? (page ? "border-emerald-200 dark:border-emerald-900/70" : "border-pitch-300 dark:border-pitch-900") : "border-zinc-200 dark:border-zinc-800"} ${compact ? "text-sm" : ""} ${page ? "cup-tie shadow-sm hover:border-zinc-300 dark:hover:border-zinc-700" : ""}`}
@@ -87,6 +90,11 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
       data-winner={winner ?? ""}
       data-legs={tie.legs.length}
     >
+      {tieName && (
+        <li className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-300" data-testid="tie-name">
+          {t(`tieName.${tieName}`)}
+        </li>
+      )}
       {tie.legs.map((leg, n) => (
         <MatchRow
           key={leg.id}
@@ -206,7 +214,7 @@ export function CupRounds(props: RoundsProps) {
   const size = (r: CupRound) => (r.drawn === "pending" ? r.config.ties : r.ties.length);
 
   const status = (r: CupRound) => {
-    if (r.drawn === "pending") return t(r.config.bracket ? "bracketStatus" : "drawPending");
+    if (r.drawn === "pending") return t(undrawnRound(r.config) ? "bracketStatus" : "drawPending");
     const done = decided(r);
     if (done === size(r)) return t("roundComplete");
     return r.drawn === "simulated" && !ownDraw ? t("simulatedDraw") : `${done}/${size(r)}`;
@@ -367,6 +375,37 @@ export function CupRounds(props: RoundsProps) {
 export function PendingRound({ cup, round, rounds, predictions, teams }: { cup: ClientCup; round: CupRound; rounds: CupRound[]; predictions: ResultMap; teams: Map<TeamId, Team> }) {
   const t = useTranslations("Cup");
   const previous = rounds[round.index - 1];
+  const fixed = round.config.fixedTies;
+  if (fixed) {
+    // Fixed ties (the Intercontinental Cup): each tie still to be made, its sides a club or a winner still to come.
+    const name = (id: TeamId) => teams.get(id)?.shortName ?? teams.get(id)?.name ?? "?";
+    const winners = new Map((previous?.ties ?? []).map((tie) => [tie.index, tieWinner(tie, predictions)] as const));
+    const side = (s: FixedSide): string => {
+      if ("club" in s) return name(s.club);
+      const winner = winners.get(s.winnerOf);
+      if (winner !== undefined && winner !== null) return name(winner);
+      const named = previous?.config.fixedTies?.[s.winnerOf]?.name;
+      return named
+        ? t("fixedWinnerOf", { tie: t(`tieName.${named}`) })
+        : t("bracketWinnerOf", { round: t(`roundShort.${previous!.config.key}`), n: s.winnerOf + 1 });
+    };
+    const made = new Set(round.ties.map((tie) => tie.index));
+    return (
+      <div className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-sm text-zinc-500 dark:border-zinc-700" data-testid="pending-round">
+        <p className="text-center font-semibold text-zinc-700 dark:text-zinc-300">{t("fixedTiesAfter")}</p>
+        <ul className="mt-3 space-y-2" data-testid="bracket-pairings">
+          {fixed.map((tie, i) =>
+            made.has(i) ? null : (
+              <li key={i} className="rounded-lg bg-zinc-100 px-3 py-2 text-center text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" data-testid="fixed-pairing">
+                {tie.name && <span className="block text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-300">{t(`tieName.${tie.name}`)}</span>}
+                {side(tie.home)} <span className="text-zinc-500 dark:text-zinc-400">{t("versus")}</span> {side(tie.away)}
+              </li>
+            ),
+          )}
+        </ul>
+      </div>
+    );
+  }
   // Fixed bracket (Coppa Italia): the pairings are already known, only the clubs aren't.
   const sides = previous ? bracketSides(cup, rounds, round.index, predictions) : null;
   if (sides && previous) {

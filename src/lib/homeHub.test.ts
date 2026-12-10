@@ -239,7 +239,7 @@ describe("home hub: every competition", () => {
         ["South America", 12],
         ["North America", 2],
         ["Asia", 2],
-        ["cups", 13],
+        ["cups", 14],
       ],
     );
     assert.equal(regions.reduce((n, r) => n + r.competitions.length, 0), COMPETITIONS.length);

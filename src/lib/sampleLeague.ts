@@ -1,4 +1,4 @@
-import type { CupConfig, CupRoundKey } from "../config/cups.ts";
+import { fixedClubs, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 import { LEAGUES, gamesPerTeam, type CompetitionCode, type LeagueConfig } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import { cupModelFor, tierStrength } from "../engine/cupModel.ts";
@@ -76,8 +76,8 @@ export function sampleCup(cup: CupConfig): CupData {
   const divisions: Record<TeamId, CompetitionCode> = {};
   const strengths: Record<TeamId, TeamStrength> = {};
   let nextId = 1;
-  const club = (division: CompetitionCode | undefined, tier: number): TeamId => {
-    const id = nextId++;
+  const club = (division: CompetitionCode | undefined, tier: number, fixedId?: TeamId): TeamId => {
+    const id = fixedId ?? nextId++;
     const town = TOWNS[(id * 7) % TOWNS.length]!;
     const name = division === cup.feederLeagues[0] ? `FC ${town}` : division === cup.feederLeagues[1] ? `${town} County` : `${town} ${SUFFIXES[id % SUFFIXES.length]!}`;
     teams.push({ id, name, shortName: town, tla: town.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() });
@@ -92,7 +92,21 @@ export function sampleCup(cup: CupConfig): CupData {
 
   const entrants: Partial<Record<CupRoundKey, TeamId[]>> = {};
   const first: TeamId[] = [];
+  const fixed = cup.rounds.some((round) => round.fixedTies);
+  // Fixed ties (the Intercontinental Cup): the clubs they name, by their ids, each from a feeder league in turn.
+  if (fixed) {
+    let n = 0;
+    cup.rounds.forEach((round, r) => {
+      const ids = fixedClubs(round).map((id) => {
+        const code = cup.feederLeagues[n++ % (cup.feederLeagues.length + 1)];
+        return club(code, code ? (cup.feederTiers?.[cup.feederLeagues.indexOf(code)] ?? cup.feederLeagues.indexOf(code)) : cup.outsiderTier, id);
+      });
+      if (r === 0) first.push(...ids);
+      else entrants[round.key] = ids;
+    });
+  }
   cup.rounds.forEach((round, r) => {
+    if (fixed) return;
     const needed = round.ties * 2 - (r === 0 ? 0 : cup.rounds[r - 1]!.ties);
     if (needed <= 0) return;
     const ids: TeamId[] = [];
@@ -121,8 +135,8 @@ export function sampleCup(cup: CupConfig): CupData {
   const firstRound = cup.rounds[0]!;
   const real: RealCupTie[] = [];
   for (let t = 0; t < firstRound.ties; t++) {
-    const homeId = first[(t * 2 + 3) % first.length]!;
-    const awayId = first[(t * 2 + 4) % first.length]!;
+    const homeId = fixed ? first[t * 2]! : first[(t * 2 + 3) % first.length]!;
+    const awayId = fixed ? first[t * 2 + 1]! : first[(t * 2 + 4) % first.length]!;
     const done = t < firstRound.ties / 2;
     const fixture: Fixture = { id: 900_000 + t, matchday: 1, utcDate: (done ? played : upcoming).toISOString(), homeId, awayId, result: null };
     if (done) {
