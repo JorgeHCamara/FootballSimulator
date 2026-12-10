@@ -151,7 +151,7 @@ export function FixtureList(props: Props) {
           ))}
         </ul>
       )}
-      {compact && !readOnly && matchday !== PLAYOFF_MATCHDAY && matchday !== PLAYOUT_MATCHDAY && (
+      {compact && !readOnly && matchPage && matchday !== PLAYOFF_MATCHDAY && matchday !== PLAYOUT_MATCHDAY && (
         <p className="border-t border-zinc-100 bg-zinc-50/70 px-4 py-2 text-right text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/30 dark:text-zinc-400" data-testid="fixtures-hint">
           {t("fixturesHint")}
         </p>
@@ -721,7 +721,8 @@ function CompactGame({
           {label && <span className="font-semibold">{kickOff ? `· ${label}` : label}</span>}
         </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-xs max-sm:order-3 max-sm:basis-full font-bold text-zinc-800 dark:text-zinc-100">
+      {/* Phones: under the kick-off line, or (with none, as in My World) on the actions' line. */}
+      <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-xs ${kickOff || label ? "max-sm:order-3 max-sm:basis-full" : "max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"} font-bold text-zinc-800 dark:text-zinc-100`}>
         <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
           <TeamName team={home} />
           <TeamBadge team={home} size={18} />

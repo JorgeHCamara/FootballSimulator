@@ -42,12 +42,11 @@ import { WorldTable } from "./WorldTable.tsx";
 import { ZoneColumns, zoneStageShown } from "./WorldZones.tsx";
 
 /** A country's competitions as tabs: one button per league, then its cups. */
-export function DivisionTabs({ country, value, onChange, label, testId }: { country: WorldCountry; value: DivisionCode | WorldCupCode; onChange: (code: DivisionCode | WorldCupCode) => void; label: string; testId: string }) {
+export function DivisionTabs({ country, value, onChange, label, testId }: { country: WorldCountry; value: DivisionCode | WorldCupCode | null; onChange: (code: DivisionCode | WorldCupCode) => void; label: string; testId: string }) {
   const t = useTranslations("World");
   const codes = [...COUNTRY_LEAGUES[country], ...COUNTRY_CUPS[country]];
-  const columns = codes.length >= 6 ? "sm:grid-cols-3 lg:grid-cols-6" : codes.length >= 4 ? "sm:grid-cols-4" : "sm:grid-cols-3";
   return (
-    <div role="tablist" aria-label={label} className={`grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800 ${columns}`} data-testid={testId} data-country={country}>
+    <div role="tablist" aria-label={label} className="flex flex-wrap items-center gap-1" data-testid={testId} data-country={country}>
       {codes.map((code) => (
         <button
           key={code}
@@ -55,7 +54,7 @@ export function DivisionTabs({ country, value, onChange, label, testId }: { coun
           role="tab"
           aria-selected={value === code}
           onClick={() => onChange(code)}
-          className={`min-h-9 rounded-md px-2 text-sm font-semibold ${value === code ? "bg-white shadow-sm dark:bg-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"}`}
+          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${value === code ? "bg-pitch-600 text-white shadow-sm" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"}`}
           data-league={code}
         >
           {t(isWorldCup(code) ? `cups.${code}.name` : `leagues.${code}.name`)}
@@ -135,13 +134,13 @@ export function Picker({
   testId: string;
 }) {
   return (
-    <label className="flex w-full items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold sm:w-auto dark:border-zinc-700 dark:bg-zinc-900">
+    <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 pl-2.5 pr-1 text-xs font-bold focus-within:ring-2 focus-within:ring-pitch-500/40 dark:border-zinc-700 dark:bg-zinc-800">
       {icon}
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 min-w-0 flex-1 cursor-pointer bg-transparent pr-1 font-semibold text-zinc-900 focus:outline-none dark:text-zinc-100 dark:[color-scheme:dark]"
+        className="h-9 min-w-0 flex-1 cursor-pointer bg-transparent pr-1 font-bold text-zinc-900 focus:outline-none sm:h-8 dark:text-zinc-100 dark:[color-scheme:dark]"
         data-testid={testId}
       >
         {options.map((o) => (
@@ -159,11 +158,12 @@ export function SeasonPicker({ world, year, onYear, country }: { world: World; y
   const t = useTranslations("World");
   return (
     <Picker
-      icon={<Icon name="calendar-days" size={16} className="shrink-0 text-zinc-500" />}
+      icon={<Icon name="calendar-days" size={14} className="shrink-0 text-zinc-500" />}
       label={t("seasonSelect")}
       value={String(year)}
       options={[
-        { value: String(world.year), label: t("seasonCurrent", { season: worldSeasonLabel(world, world.year, country) }) },
+        // While a season's review is out, the next season hasn't started: only the finished ones.
+        ...(world.review ? [] : [{ value: String(world.year), label: t("seasonCurrent", { season: worldSeasonLabel(world, world.year, country) }) }]),
         ...[...world.history].reverse().map((s) => ({ value: String(s.year), label: worldSeasonLabel(world, s.year, country) })),
       ]}
       onChange={(y) => onYear(Number(y))}
@@ -209,7 +209,7 @@ function PastSeason({ world, year, code }: { world: World; year: number; code: D
   const final = past.final;
   return (
     <>
-      <div className="min-w-0 space-y-2 lg:col-span-2 lg:col-start-1 lg:row-start-2">
+      <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-1">
         <WorldTable
           rows={past.rows}
           code={code}
@@ -230,9 +230,10 @@ function PastSeason({ world, year, code }: { world: World; year: number; code: D
           </p>
         )}
       </div>
-      <div className="min-w-0 lg:col-start-3 lg:row-start-2" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
         {past.fixtures ? (
           <FixtureList
+            compact
             matchday={matchday}
             matchdays={matchdays}
             onMatchdayChange={setMatchday}
@@ -250,7 +251,7 @@ function PastSeason({ world, year, code }: { world: World; year: number; code: D
             {...(past.playout.length ? { playout: { bracket: past.playout, seasonComplete: true } } : {})}
           />
         ) : (
-          <p className="rounded-xl border border-zinc-200 bg-white p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300" data-testid="world-past-no-fixtures">
+          <p className="lp-card p-4 text-xs text-zinc-600 dark:text-zinc-300" data-testid="world-past-no-fixtures">
             {t("pastNoFixtures")}
           </p>
         )}
@@ -342,44 +343,42 @@ export function WorldSeason({
   const picked = Object.keys(picks).length > 0;
 
   const onScore = (fixture: Fixture, score: Score | null) => onChange(setScore(world, code, fixture, score));
-  const actionButton =
-    "grow rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 lg:grow-0 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800";
+  const actionButton = "rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700";
 
-  // Phones: the season picker, table, buttons, fixtures. Desktop, as on the league pages: the picker
-  // and the buttons on one row above the table and fixtures columns.
-  const grid = "grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[auto_minmax(0,1fr)_400px] lg:items-start";
-  // The view, beside the season picker: the table and fixtures, or Past Winners (the one shown is pressed).
-  const view = (active: boolean) =>
-    `flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold sm:flex-initial ${active ? "border-pitch-600 bg-pitch-600 text-white hover:bg-pitch-700" : "border-zinc-300 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"}`;
-  const picker = (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:col-start-1 lg:row-start-1 lg:self-center">
-      <SeasonPicker
-        world={world}
-        year={year}
-        country={divisionCountry(code)}
-        onYear={(y) => {
-          // A season picked: its table again.
-          setWinners(false);
-          onYear(y);
-        }}
-      />
-      <div className="flex gap-2">
-        <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className={view(!winners)} data-testid="world-table-view">
-          <Icon name="table" size={16} className="shrink-0" />
-          {sim("table")}
-        </button>
-        <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className={view(winners)} data-testid="world-past-winners">
-          <Icon name="trophy" size={16} className="shrink-0" />
-          {pw("title")}
-        </button>
+  // The toolbar card: the season and the view (the table and fixtures, or Past Winners) on the left, the buttons on the
+  // right (this season's table only). Below it, the table and the fixtures side by side (7:5), the fixtures under the
+  // table on phones.
+  const grid = "grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]";
+  const toolbar = (actions?: ReactNode) => (
+    <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-toolbar">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <SeasonPicker
+          world={world}
+          year={year}
+          country={divisionCountry(code)}
+          onYear={(y) => {
+            // A season picked: its table again.
+            setWinners(false);
+            onYear(y);
+          }}
+        />
+        <div className="lp-seg" role="group">
+          <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-table-view">
+            {sim("table")}
+          </button>
+          <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-past-winners">
+            {pw("title")}
+          </button>
+        </div>
       </div>
+      {actions}
     </div>
   );
   if (winners && !real) {
     return (
-      <div className={grid}>
-        {picker}
-        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500 lg:col-span-3 lg:col-start-1 lg:row-start-2" data-testid="world-winners-loading">
+      <div className="space-y-3.5">
+        {toolbar()}
+        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500" data-testid="world-winners-loading">
           <Icon name="loader-circle" size={18} className="animate-spin" />
           {t("winnersLoading")}
         </div>
@@ -389,9 +388,9 @@ export function WorldSeason({
   if (winners && real) {
     const rows = worldWinners(world, code, real[code] ?? null);
     return (
-      <div className={grid}>
-        {picker}
-        <div className="min-w-0 lg:col-span-3 lg:col-start-1 lg:row-start-2" data-testid="world-winners">
+      <div className="space-y-3.5">
+        {toolbar()}
+        <div className="min-w-0" data-testid="world-winners">
           <PastWinners key={code} rows={rows} comingSoon={!real[code]} />
         </div>
       </div>
@@ -399,9 +398,11 @@ export function WorldSeason({
   }
   if (year !== world.year) {
     return (
-      <div className={grid}>
-        {picker}
-        <PastSeason key={`${year}-${code}`} world={world} year={year} code={code} />
+      <div className="space-y-3.5">
+        {toolbar()}
+        <div className={grid}>
+          <PastSeason key={`${year}-${code}`} world={world} year={year} code={code} />
+        </div>
       </div>
     );
   }
@@ -425,12 +426,35 @@ export function WorldSeason({
       onPlayoffStage={setPlayoffStage}
     />
   ) : null;
+  const actions = (
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="world-actions">
+      <button
+        type="button"
+        className="rounded-xl bg-pitch-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9"
+        onClick={() => onChange(onPlayoff || onPlayout ? simulatePlayoffs(world, code, undefined, zoneStage?.index) : simulateMatchday(world, code, matchday))}
+        disabled={(onPlayoff && (zoneStage ? !zoneStage.complete || zoneStage.decided : !state.playoffKnown)) || (onPlayout && !state.leagueComplete) || state.done}
+        data-testid="world-simulate-matchday"
+      >
+        {sim("simulateMatchday")}
+      </button>
+      <button type="button" className={actionButton} onClick={() => onChange(simulateRest(world, code))} disabled={state.done} data-testid="world-simulate-rest">
+        {sim("simulateRest")}
+      </button>
+      <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
+        {sim("undo")}
+      </button>
+      <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-league">
+        {sim("reset")}
+      </button>
+    </div>
+  );
   return (
+    <div className="space-y-3.5">
+    {toolbar(actions)}
     <div className={grid}>
-      {picker}
       {zoneColumns}
       {!zoneColumns && (
-      <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2">
+      <div className="min-w-0 space-y-3.5 lg:col-start-1 lg:row-start-1">
         {state.split ? (
           <SerieCTables split={state.split} code={code} world={world} />
         ) : (
@@ -452,29 +476,10 @@ export function WorldSeason({
         )}
       </div>
       )}
-      <div className="flex flex-wrap gap-2 lg:col-span-2 lg:col-start-2 lg:row-start-1 lg:justify-end" data-testid="world-actions">
-        <button
-          type="button"
-          className="grow rounded-lg bg-pitch-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-pitch-700 disabled:opacity-40 lg:grow-0"
-          onClick={() => onChange(onPlayoff || onPlayout ? simulatePlayoffs(world, code, undefined, zoneStage?.index) : simulateMatchday(world, code, matchday))}
-          disabled={(onPlayoff && (zoneStage ? !zoneStage.complete || zoneStage.decided : !state.playoffKnown)) || (onPlayout && !state.leagueComplete) || state.done}
-          data-testid="world-simulate-matchday"
-        >
-          {sim("simulateMatchday")}
-        </button>
-        <button type="button" className={actionButton} onClick={() => onChange(simulateRest(world, code))} disabled={state.done} data-testid="world-simulate-rest">
-          {sim("simulateRest")}
-        </button>
-        <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
-          {sim("undo")}
-        </button>
-        <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-league">
-          {sim("reset")}
-        </button>
-      </div>
       {!zoneColumns && (
-      <div className="min-w-0 lg:col-start-3 lg:row-start-2" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
         <FixtureList
+          compact
           matchday={matchday}
           matchdays={matchdays}
           onMatchdayChange={onMatchday}
@@ -515,6 +520,7 @@ export function WorldSeason({
           setConfirmReset(false);
         }}
       />
+    </div>
     </div>
   );
 }
