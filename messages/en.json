@@ -2143,8 +2143,33 @@
     "continue": "Continue",
     "newCareer": "Start a new career",
     "start": "Start career",
-    "name": "Name",
+    "name": "Last name",
     "namePlaceholder": "Your player",
+    "number": "Shirt number",
+    "foot": "Preferred foot",
+    "feet": {
+      "right": "Right",
+      "left": "Left"
+    },
+    "shirt": "No. {number}",
+    "footed": {
+      "right": "Right-footed",
+      "left": "Left-footed"
+    },
+    "posShort": {
+      "GK": "GK",
+      "CB": "CB",
+      "LB": "LB",
+      "RB": "RB",
+      "CDM": "CDM",
+      "CM": "CM",
+      "CAM": "CAM",
+      "LM": "LM",
+      "RM": "RM",
+      "LW": "LW",
+      "RW": "RW",
+      "ST": "ST"
+    },
     "country": "Country",
     "position": "Position",
     "seed": "Seed (optional)",

@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
-import { choose, expectedOvr, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { START_OVR } from "../../lib/career/constants.ts";
+import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { BTN, CareerHeader, DecisionCard, EndSummary, Timeline } from "./CareerParts.tsx";
@@ -112,7 +113,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
   return (
     <div className="space-y-3" data-testid="career-game">
-      <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? expectedOvr(state)} />
+      <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
       <div ref={resultRef} tabIndex={-1} aria-live="polite" className="px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100" data-testid="career-live">
         {live}
       </div>

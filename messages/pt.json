@@ -2144,8 +2144,33 @@
     "continue": "Continuar",
     "newCareer": "Começar nova carreira",
     "start": "Começar carreira",
-    "name": "Nome",
+    "name": "Sobrenome",
     "namePlaceholder": "Seu jogador",
+    "number": "Número da camisa",
+    "foot": "Pé preferido",
+    "feet": {
+      "right": "Direito",
+      "left": "Esquerdo"
+    },
+    "shirt": "Nº {number}",
+    "footed": {
+      "right": "Destro",
+      "left": "Canhoto"
+    },
+    "posShort": {
+      "GK": "GOL",
+      "CB": "ZAG",
+      "LB": "LE",
+      "RB": "LD",
+      "CDM": "VOL",
+      "CM": "MC",
+      "CAM": "MEI",
+      "LM": "ME",
+      "RM": "MD",
+      "LW": "PE",
+      "RW": "PD",
+      "ST": "CA"
+    },
     "country": "País",
     "position": "Posição",
     "seed": "Semente (opcional)",

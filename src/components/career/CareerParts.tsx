@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { PROFILE, PROFILES } from "../../lib/career/constants.ts";
+import * as K from "../../lib/career/constants.ts";
 import { levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type TableRow } from "../../lib/career/engine.ts";
 import { expectedMinutes, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
@@ -83,10 +83,14 @@ export function CareerHeader({ view, ovr }: { view: CareerView; ovr: number }) {
   return (
     <section className="lp-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" aria-label={t("player")} data-testid="career-header">
       <div className="min-w-0">
-        <p className="text-base font-extrabold text-zinc-900 dark:text-white">{state.setup.name || t("namePlaceholder")}</p>
+        <p className="text-base font-extrabold text-zinc-900 dark:text-white">
+          {state.setup.name || t("namePlaceholder")}
+          {state.setup.number ? <span className="ml-1.5 font-semibold text-zinc-500 dark:text-zinc-400">{t("shirt", { number: state.setup.number })}</span> : null}
+        </p>
         <p className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
           <SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />
-          {tc(state.setup.country)} · {t(`pos.${state.setup.position}`)} · {t("age", { age: state.retired ? (last?.age ?? state.age) : state.age })}
+          {tc(state.setup.country)} · {t(`pos.${state.setup.position}`)}
+          {state.setup.foot ? ` · ${t(`footed.${state.setup.foot}`)}` : ""} · {t("age", { age: state.retired ? (last?.age ?? state.age) : state.age })}
         </p>
       </div>
       <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -96,12 +100,12 @@ export function CareerHeader({ view, ovr }: { view: CareerView; ovr: number }) {
             {ovr}
           </dd>
         </div>
-        {last && (
-          <div>
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("value")}</dt>
-            <dd className="text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white">{money(last.value, view.locale)}</dd>
-          </div>
-        )}
+        <div>
+          <dt className="text-zinc-500 dark:text-zinc-400">{t("value")}</dt>
+          <dd className="text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white" data-testid="career-value">
+            {money(last?.value ?? K.VALUE_BASE, view.locale)}
+          </dd>
+        </div>
         {state.club !== null && (
           <div>
             <dt className="text-zinc-500 dark:text-zinc-400">{t("club")}</dt>
@@ -407,7 +411,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
   const t = useTranslations("Career");
   const { state, data } = view;
   const s = summary(state);
-  const keeper = PROFILES[PROFILE[state.setup.position]].cleanSheets;
+  const keeper = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
   const stats: [string, string][] = [
     [t("end.peakOvr"), String(s.peakOvr)],
     [t("end.peakValue"), money(s.peakValue, view.locale)],

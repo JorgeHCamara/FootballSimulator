@@ -11,7 +11,11 @@ import { baseOvr, clamp, develop, drawPotential, hashSeed, marketValue, minutesS
  */
 
 export interface CareerSetup {
+  /** His last name (shown as typed; empty for "Your player"). */
   name: string;
+  /** Shirt number, 1-99, and preferred foot: cosmetic. */
+  number: number;
+  foot: K.Foot;
   /** The player's country: one of the data's. */
   country: string;
   position: K.Position;

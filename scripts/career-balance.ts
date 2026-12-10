@@ -28,7 +28,7 @@ if (process.argv.includes("--clubs"))
 
 /** A career played with a policy: which option of each decision. */
 function play(seed: number, position: Position, policy: (state: CareerState) => number): CareerState {
-  let state = newCareer(data, { name: "", country: "England", position, speed: "normal", seed });
+  let state = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position, speed: "normal", seed });
   while (state.decision) state = choose(data, state, policy(state));
   return state;
 }

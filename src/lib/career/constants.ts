@@ -98,6 +98,8 @@ export const VALUE_AGE: readonly (readonly [number, number])[] = [
 
 /** The game's ages: starts at 16, a loan from 18 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
 export const START_AGE = 16;
+/** What the header shows before his first season: OVR 50, worth VALUE_BASE. */
+export const START_OVR = 50;
 export const LOAN_AGE = 18;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
@@ -133,6 +135,23 @@ export const CAPTAIN_CLUB = 0.03;
 /** The positions, and each one's profile. */
 export const POSITIONS = ["GK", "CB", "LB", "RB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "ST"] as const;
 export type Position = (typeof POSITIONS)[number];
+export const FEET = ["right", "left"] as const;
+export type Foot = (typeof FEET)[number];
+/** Where each position stands on the set-up's pitch map (left and top, % of the pitch, attacking upwards). */
+export const PITCH: Readonly<Record<Position, readonly [number, number]>> = {
+  ST: [50, 11],
+  LW: [17, 19],
+  RW: [83, 19],
+  CAM: [50, 31],
+  LM: [15, 45],
+  CM: [50, 48],
+  RM: [85, 45],
+  CDM: [50, 64],
+  LB: [16, 75],
+  CB: [50, 79],
+  RB: [84, 75],
+  GK: [50, 93],
+};
 export type Profile = "GK" | "CB" | "FB" | "CDM" | "CM" | "CAM" | "W" | "ST";
 export const PROFILE: Readonly<Record<Position, Profile>> = {
   GK: "GK",

@@ -28,7 +28,7 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByTestId("career-seed").fill(String(seed));
-  await page.getByTestId("career-position").selectOption(position);
+  await page.getByTestId(`career-pos-${position}`).check();
   await page.getByTestId("career-country").selectOption(country);
   await page.getByTestId(`career-speed-${speed}`).check();
   await page.getByTestId("career-start").click();
@@ -97,11 +97,26 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await context.newPage();
       await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-name").fill("Silva");
+      await page.getByTestId("career-number").fill("10");
+      await page.getByTestId("career-foot-left").check();
+      // The pitch map: 12 spots, a radio group, each named in full.
+      assert.equal(await page.getByTestId("career-pitch").getByRole("radio").count(), 12);
+      await page.getByRole("radio", { name: "Attacking midfielder" }).check();
+      assert.equal(await page.getByTestId("career-position").innerText(), "Attacking midfielder");
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await page.getByTestId("career-pos-CAM").isChecked(), false, "arrow keys move along the pitch's spots");
+      await page.getByTestId("career-pos-CAM").check();
       await page.getByTestId("career-seed").fill("77");
       await page.getByTestId("career-start").click();
       const decision = page.getByTestId("career-decision");
       await decision.waitFor();
       assert.equal(await decision.getAttribute("data-kind"), "academy");
+      const header = await page.getByTestId("career-header").innerText();
+      assert.match(header, /Silva\s*No\. 10/);
+      assert.match(header, /Attacking midfielder · Left-footed · Age 16/);
+      assert.equal(await page.getByTestId("career-ovr").innerText(), "50");
+      assert.equal(await page.getByTestId("career-value").innerText(), "€100K");
       assert.equal(await page.getByTestId("career-offer").count(), 3);
       assert.match(await page.getByTestId("career-scout").innerText(), /Scouting note/);
       await page.getByTestId("career-offer").nth(2).click();

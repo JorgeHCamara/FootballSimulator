@@ -22,7 +22,7 @@ const root = join(import.meta.dirname, "../../..");
 
 /** A career played to its end, choosing with a policy. */
 function play(seed: number, position: K.Position, policy: (s: CareerState) => number, speed: K.Speed = "normal", d: CareerData = data): CareerState {
-  let state = newCareer(d, { name: "", country: "England", position, speed, seed });
+  let state = newCareer(d, { name: "", number: 9, foot: "right", country: "England", position, speed, seed });
   while (state.decision) state = choose(d, state, policy(state));
   return state;
 }
@@ -124,6 +124,18 @@ describe("FootSimu Career's model", () => {
 });
 
 describe("FootSimu Career's game", () => {
+  it("sets up a player as the issue asks: 12 positions with a spot each on the pitch, shirt and foot kept, OVR 50 and 100K to start", () => {
+    assert.equal(K.POSITIONS.length, 12);
+    const spots = K.POSITIONS.map((p) => K.PITCH[p].join(","));
+    assert.equal(new Set(spots).size, 12);
+    for (const p of K.POSITIONS) for (const v of K.PITCH[p]) assert.ok(v > 0 && v < 100, p);
+    assert.ok(K.PITCH.ST[1] < K.PITCH.CM[1] && K.PITCH.CM[1] < K.PITCH.GK[1], "attacking upwards");
+    assert.ok(K.PITCH.LB[0] < K.PITCH.CB[0] && K.PITCH.CB[0] < K.PITCH.RB[0], "left on the left");
+    const state = newCareer(data, { name: "Silva", number: 10, foot: "left", country: "Portugal", position: "CAM", speed: "normal", seed: 1 });
+    assert.deepEqual([state.setup.number, state.setup.foot, state.age], [10, "left", 16]);
+    assert.deepEqual([K.START_OVR, K.VALUE_BASE], [50, 100_000]);
+  });
+
   it("replays the same career and the same tables from the same seed and choices", () => {
     for (const speed of ["intense", "normal", "express"] as const) {
       const a = play(1234, "CM", ambitious, speed);
@@ -150,7 +162,7 @@ describe("FootSimu Career's game", () => {
   });
 
   it("starts at 16 with three academies from the player's country, and ends by 40", () => {
-    const state = newCareer(data, { name: "", country: "Brazil", position: "ST", speed: "normal", seed: 9 });
+    const state = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "normal", seed: 9 });
     assert.equal(state.age, K.START_AGE);
     assert.ok(state.potential >= K.POTENTIAL_MIN && state.potential <= K.POTENTIAL_MAX);
     assert.ok(state.scout >= 1 && state.scout <= 5);
@@ -163,7 +175,7 @@ describe("FootSimu Career's game", () => {
   });
 
   it("offers clubs near the player's level, from his country while he is young", () => {
-    const state = newCareer(data, { name: "", country: "Spain", position: "CM", speed: "normal", seed: 3 });
+    const state = newCareer(data, { name: "", number: 9, foot: "right", country: "Spain", position: "CM", speed: "normal", seed: 3 });
     const young = { ...state, age: 18 };
     for (const id of offerPool(data, young, 60)) {
       const c = data.club.get(id)!;
@@ -188,7 +200,7 @@ describe("FootSimu Career's game", () => {
   });
 
   it("carries a save over to a new data file, a vanished club replaced by one of a similar level", () => {
-    let state = newCareer(data, { name: "", country: "England", position: "ST", speed: "normal", seed: 5 });
+    let state = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "normal", seed: 5 });
     state = choose(data, state, 0);
     const club = state.club!;
     const gone = data.club.get(club)!;
