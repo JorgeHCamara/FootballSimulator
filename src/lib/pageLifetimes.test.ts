@@ -127,6 +127,9 @@ const CLOCKS: Record<string, string[]> = {
   // The cup's draw: a day with the job on (it expires the cup's tag when the draw or a result changes, refreshCups, #241),
   // an hour without (cupKeepSeconds); the Brasileirão's berths read it untracked (the test above).
   "lib/cupData.ts": ["cupKeepSeconds()", "cupKeepSeconds()"],
+  // A club page that missed another competition's game (its kept data not cached yet, a decided fixed tie not in the
+  // kept draw): an hour instead of a day, the deliberate retry (#273, CLUB_RETRY_SECONDS).
+  "lib/clubPage.ts": ["CLUB_RETRY_SECONDS"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
   // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).

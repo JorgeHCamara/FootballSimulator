@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
-import type { ClientCup } from "../config/cups.ts";
+import { undrawnRound, type ClientCup } from "../config/cups.ts";
 import type { CompetitionCode } from "../config/leagues.ts";
 import type { CupMonteCarloInput, CupMonteCarloResult } from "../engine/cupMontecarlo.ts";
 import type { Team, TeamId } from "../engine/types.ts";
@@ -217,10 +217,10 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
         <p className="mt-3 text-[11px] leading-relaxed text-zinc-400" data-testid="cup-chances-note">
           {result ? (
             <>
-              {t("basedOn", { count: format.number(result.iterations) })} {t(cup.rounds.slice(fromRound + 1).every((r) => r.bracket) ? "chancesNoteBracket" : "chancesNote")}
+              {t("basedOn", { count: format.number(result.iterations) })} {t(cup.rounds.slice(fromRound + 1).every(undrawnRound) ? "chancesNoteBracket" : "chancesNote")}
             </>
           ) : (
-            t(cup.rounds.slice(fromRound + 1).every((r) => r.bracket) ? "chancesNoteBracket" : "chancesNote")
+            t(cup.rounds.slice(fromRound + 1).every(undrawnRound) ? "chancesNoteBracket" : "chancesNote")
           )}
         </p>
       </section>

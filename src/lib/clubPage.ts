@@ -1,18 +1,26 @@
 import { getLeagueBySlug, LEAGUES, type LeagueConfig, type SiteLocale, type ZoneKind } from "../config/leagues.ts";
+import type { CupConfig } from "../config/cups.ts";
 import type { Team } from "../engine/types.ts";
 import { clubChancePath, snapshotOpen, snapshotOutcomes } from "./chancePages.ts";
 import { featuredChances, type ClubOutlook, type HeadlineChance, type LeagueOutlook } from "./clubOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
 import { CLUB_CHANCE_PAGES_INDEXED, clubPageIndexed, matchPageIndexed, seasonSettled } from "./indexPolicy.ts";
 import { listOf, ordinal, percent } from "./clubText.ts";
-import { getLeagueData, type LeagueData } from "./leagueData.ts";
+import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
-import { memoPerRequest } from "./requestScope.ts";
+import { countRead, memoPerRequest, noteReads } from "./requestScope.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { allGames } from "./leagueRefresh.ts";
 import { lastResultAt } from "./sitemapDates.ts";
 import { isSettled, settleTime } from "./settledMatch.ts";
+import { readFor } from "./berthData.ts";
+import { getCupDraw } from "./cupData.ts";
+import { awaitsFixedTie, continentalGames, cupGames, otherCompetitions, sharesEspnIds, type CompetitionGame } from "./clubCompetitions.ts";
+import { isNotCached } from "./cacheOnly.ts";
+import { CLUB_RETRY_SECONDS } from "./costChoices.ts";
+import { keyedByParts } from "./dataCacheKey.ts";
+import { unstable_cache } from "next/cache.js";
 
 /** A domestic league's outlook: the shared one, as its league, club and chance pages read it. */
 export interface LoadedLeague {
@@ -57,6 +65,124 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
   const club = loaded?.outlook.clubs.get(team.id);
   if (!loaded || !club) return undefined;
   return { ...loaded, club, team };
+}
+
+/**
+ * The club's games still to play in the other competitions it's in (#269): its country's cups, its continent's
+ * competitions and FIFA's (otherCompetitions), each from the data the site already keeps for its own page, read as
+ * the Brasileirão's berths read it (readFor): cache-only while the site runs, so a club page never calls a feed for
+ * it, and untracked, so the page keeps its own clock and tags (its league's) instead of being rebuilt whenever one of
+ * those competitions changes. A competition that isn't cached, or fails, is left out. None for a league whose clubs
+ * aren't numbered as ESPN numbers them (sharesEspnIds); with the sample data, the fixed-ties cups' only.
+ *
+ * A competition not cached yet, or a fixed tie decided but not in the kept draw yet (awaitsFixedTie), would have left
+ * the page without that game for a day (#273): the page is then kept an hour instead (retrySoon). A fixed-tie cup's
+ * draw that isn't cached is read and kept once instead (readCupDraw, #275). What each competition gave is noted in
+ * the page's cache-reads line ("other").
+ */
+export async function clubOtherGames(league: LeagueConfig, data: LeagueData, team: Pick<Team, "id">, now = Date.now()): Promise<CompetitionGame[]> {
+  const ids = sharesEspnIds(data);
+  if (!ids) {
+    // Not "no games": the other competitions weren't read at all (#275).
+    noteReads("other", `skipped:${data.provider ?? "no-provider"}:${data.source}`);
+    return [];
+  }
+  const build = process.env.NEXT_PHASE === "phase-production-build";
+  const { cups, continental } = otherCompetitions(league);
+  const sample = ids === "sample";
+  let retry = false;
+  // Each competition's outcome, for the cache-reads line (#275): read (with its games), not cached, waiting for a
+  // decided fixed tie, failed, or not numbered as ESPN numbers clubs.
+  const outcome = new Map<string, string[]>();
+  const note = (what: string, code: string) => outcome.set(what, [...(outcome.get(what) ?? []), code]);
+  // A read that failed: not cached (cache-only), or failing (a fixed-tie cup's fill included: the page then comes back
+  // sooner too, so a feed that was down doesn't keep its game off for a day).
+  const missed =
+    (code: string, retryOnFail = false) =>
+    (error: unknown): CompetitionGame[] => {
+      const cold = isNotCached(error);
+      if (cold || retryOnFail) retry = true;
+      note(cold ? "miss" : "fail", code);
+      return [];
+    };
+  const games = await Promise.all([
+    ...cups
+      .filter((cup) => !sample || hasFixedTies(cup))
+      .map((cup) =>
+        readCupDraw(cup, build).then(({ draw, filled }) => {
+          const found = cupGames(team.id, cup, draw, now);
+          note(filled ? "fill" : "hit", found.length ? `${cup.code}(${found.length})` : cup.code);
+          if (awaitsFixedTie(team.id, cup, draw)) {
+            retry = true;
+            note("wait", cup.code);
+          }
+          return found;
+        }, missed(cup.code, hasFixedTies(cup))),
+      ),
+    ...(sample
+      ? []
+      : continental.map((c) =>
+          readFor(build, () => getLeagueData(c)).then((d) => {
+            if (sharesEspnIds(d) !== "espn") {
+              note("ids", c.code);
+              return [];
+            }
+            const found = continentalGames(team.id, c, d, now);
+            note("hit", found.length ? `${c.code}(${found.length})` : c.code);
+            return found;
+          }, missed(c.code)),
+        )),
+  ]);
+  // In a fixed order (reads finish in any order): what was read, filled, waiting, missed, failed or not ESPN's.
+  const order = ["hit", "fill", "wait", "miss", "fail", "ids"];
+  const parts = order.flatMap((what) => (outcome.has(what) ? [`${what}=${[...outcome.get(what)!].sort().join("+")}`] : []));
+  noteReads("other", parts.join(";") || "none");
+  if (retry && !build) await retrySoon();
+  return games.flat();
+}
+
+const hasFixedTies = (cup: CupConfig) => cup.rounds.some((r) => r.fixedTies);
+
+/** Fills of a fixed-tie cup's draw under way in this instance, by cup: club pages rendering at once share one. */
+const filling = new Map<string, Promise<Awaited<ReturnType<typeof getCupDraw>>>>();
+
+/**
+ * A cup's draw as a club page reads it (#275): cache-only, like every other competition. Only a cup with fixed ties
+ * (the FIFA Intercontinental Cup: a handful of games on a small board) is read and kept when it isn't cached, once,
+ * the rule keptBerths follows for a cold cup draw (#216). On Vercel the draw the build reads isn't in the runtime's
+ * data cache, and the cup's own page, served as built, doesn't read it again until its lifetime is over (an hour, a
+ * day with the refresh job), so every club page of every league went without the Challenger Cup until then. A
+ * stale draw is still read as kept (no refresh from a club page), and every other cup stays cache-only.
+ */
+async function readCupDraw(cup: CupConfig, build: boolean): Promise<{ draw: Awaited<ReturnType<typeof getCupDraw>>; filled: boolean }> {
+  const read = () => getCupDraw(cup);
+  try {
+    return { draw: await readFor(build, read), filled: false };
+  } catch (error) {
+    if (!isNotCached(error) || !hasFixedTies(cup)) throw error;
+  }
+  let fill = filling.get(cup.code);
+  if (!fill) {
+    fill = readFor(build, read, true);
+    filling.set(cup.code, fill);
+    const done = () => filling.delete(cup.code);
+    fill.then(done, done);
+  }
+  return { draw: await fill, filled: true };
+}
+
+/**
+ * Keeps the page CLUB_RETRY_SECONDS at most (clubOtherGames): a tiny entry, tracked (a page follows the shortest-lived
+ * entry it reads), with no tag and nothing fetched; read only by a page that missed a game. Its read is counted as
+ * "club-retry" in the page's cache-reads line.
+ */
+async function retrySoon(): Promise<void> {
+  try {
+    countRead("club-retry");
+    await unstable_cache(keyedByParts(async () => true), ["club-retry"], { revalidate: CLUB_RETRY_SECONDS })();
+  } catch (error) {
+    if (!noDataCache(error)) throw error;
+  }
 }
 
 /** Where a club stands: "Arsenal are 3rd in the Premier League table with 24 points from 9 games." (or before its first game, or once the season is over). */

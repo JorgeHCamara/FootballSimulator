@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
+import { CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
 
 /*
  * Every route sends the browser only the messages its client components use
@@ -110,6 +110,7 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
   [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("NextUpHub.tsx")] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
+  [`${APP}/career/page.tsx`]: [{ scope: CAREER_SCOPE, name: "CAREER_SCOPE", roots: [C("career/CareerGame.tsx")] }],
 };
 
 const locales = ["en", "pt", "es"] as const;

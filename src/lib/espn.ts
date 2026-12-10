@@ -239,6 +239,27 @@ export async function fetchEspnSeason(
 /** Placeholder sides for knockout games whose teams aren't decided yet. */
 const isPlaceholder = (c: EspnCompetitor) => /^TBD\b/i.test(c.team.displayName) || !/^\d+$/.test(c.team.id);
 
+/** A scheduled game whose clubs aren't all named yet ("TBD"): when it kicks off and the clubs it does name. */
+export interface EspnOpenGame {
+  id: number;
+  utcDate: string;
+  clubs: number[];
+}
+
+/**
+ * The games still to play with a side still "TBD", which espnFixtures skips: a fixed cup tie (the FIFA
+ * Intercontinental Cup's Challenger Cup, its final) is listed with its date and ground before the feed names both
+ * clubs, sometimes still after the games that decide them are over (#273).
+ */
+export function espnOpenGames(events: readonly EspnEvent[]): EspnOpenGame[] {
+  return events.flatMap((event) => {
+    const competitors = event.competitions[0]?.competitors ?? [];
+    if (competitors.length !== 2 || !competitors.some(isPlaceholder) || event.status.type.state !== "pre") return [];
+    if (Number.isNaN(Date.parse(event.date))) return [];
+    return [{ id: Number(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => Number(c.team.id)) }];
+  });
+}
+
 /** Games that may be listed again under a new date. */
 export const REPLACEABLE_STATUSES = new Set(["STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_ABANDONED", "STATUS_SUSPENDED"]);
 
@@ -261,22 +282,28 @@ function leagueMatches(events: readonly EspnEvent[]): LeagueMatch[] {
   return out;
 }
 
-export function espnTeams(events: readonly EspnEvent[]): Team[] {
+/**
+ * The clubs of the games listed. With `knownSides`, also the named club of a
+ * game whose other side is still "TBD" (the FIFA Intercontinental Cup's
+ * final, PSG v the Challenger Cup winner), which the games themselves skip.
+ */
+export function espnTeams(events: readonly EspnEvent[], { knownSides = false }: { knownSides?: boolean } = {}): Team[] {
   const teams = new Map<number, Team>();
-  for (const { home, away } of leagueMatches(events)) {
-    for (const { team } of [home, away]) {
-      const id = Number(team.id);
-      if (teams.has(id)) continue;
-      // Some names come with a trailing space ("Boca ").
-      const name = team.displayName.trim();
-      teams.set(id, {
-        id,
-        name,
-        shortName: team.shortDisplayName?.trim() || name,
-        tla: team.abbreviation?.trim() || name.slice(0, 3).toUpperCase(),
-        ...(team.logo ? { crest: team.logo } : {}),
-      });
-    }
+  const sides = knownSides
+    ? events.flatMap((event) => (event.competitions[0]?.competitors ?? []).filter((c) => !isPlaceholder(c)))
+    : leagueMatches(events).flatMap(({ home, away }) => [home, away]);
+  for (const { team } of sides) {
+    const id = Number(team.id);
+    if (teams.has(id)) continue;
+    // Some names come with a trailing space ("Boca ").
+    const name = team.displayName.trim();
+    teams.set(id, {
+      id,
+      name,
+      shortName: team.shortDisplayName?.trim() || name,
+      tla: team.abbreviation?.trim() || name.slice(0, 3).toUpperCase(),
+      ...(team.logo ? { crest: team.logo } : {}),
+    });
   }
   return [...teams.values()];
 }

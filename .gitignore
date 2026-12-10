@@ -22,3 +22,5 @@ redesign-screens/
 
 # The header search's club index, written before every build (scripts/build-search-index.ts)
 /public/search/
+# FootSimu Career's data file, written before every build (scripts/build-career-data.ts)
+/public/career/

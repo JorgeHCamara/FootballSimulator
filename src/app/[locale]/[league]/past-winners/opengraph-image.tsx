@@ -5,7 +5,7 @@ import { routing } from "../../../../i18n/routing.ts";
 import { timedCard } from "../../../../lib/cardPerf.ts";
 import { OG_SIZE, renderOgImage } from "../../../../lib/ogImage.tsx";
 import { pastWinnersArticle } from "../../../../lib/winners.ts";
-import { historySlugs } from "../../../../lib/winnersData.ts";
+import { hasPastWinners, historySlugs } from "../../../../lib/winnersData.ts";
 
 export const alt = "FootSimu – Past Winners";
 export const size = OG_SIZE;
@@ -27,8 +27,9 @@ async function drawImage({ params }: { params: Promise<{ locale: string; league:
   const { locale, league: slug } = await params;
   const found = getCompetitionBySlug(slug)!;
   const competition = found.kind === "cup" ? found.cup : found.league;
+  // A cup's history (the Copa do Brasil, issue #270) has no third place: its card says winner and runner-up.
   const [t, cards] = await Promise.all([getTranslations({ locale, namespace: "PastWinners" }), getTranslations({ locale, namespace: "OgCards" })]);
-  return renderOgImage({ title: t("heading", { league: competition.name, article: pastWinnersArticle(competition.name, locale) }), subtitle: cards("pastWinnersTagline"), flag: competition.flag });
+  return renderOgImage({ title: t("heading", { league: competition.name, article: pastWinnersArticle(competition.name, locale) }), subtitle: cards(found.kind === "cup" && hasPastWinners(slug) ? "pastWinnersTaglineCup" : "pastWinnersTagline"), flag: competition.flag });
 }
 
 /** The card, with its [perf] line (src/lib/cardPerf.ts). */

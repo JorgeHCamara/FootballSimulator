@@ -1,5 +1,5 @@
 import type { ClientCup } from "../config/cups.ts";
-import { bracketBase, bracketLines, bracketPairs, cupGameId, cupSecondLegId, cupShootoutId, drawRoundRandom, hostFirst, iterationRng, FIRST_ROUND_SLACK, roundTies, type CupBuildOptions, type RealCupTie } from "./cup.ts";
+import { bracketBase, bracketLines, bracketPairs, cupGameId, fixedRoundTies, cupSecondLegId, cupShootoutId, drawRoundRandom, hostFirst, iterationRng, FIRST_ROUND_SLACK, roundTies, type CupBuildOptions, type RealCupTie } from "./cup.ts";
 import { cupModelFor } from "./cupModel.ts";
 import { expectedGoals, expectedGoalsNeutral, simulateScore } from "./match.ts";
 import { simulatePenalties } from "./playoffs.ts";
@@ -93,6 +93,28 @@ export function runCupMonteCarlo(input: CupMonteCarloInput): CupMonteCarloResult
       const twoLegs = round.legs === 2;
       const neutral = Boolean(round.neutral ?? round.venue);
       const reals = realByRound[r]!;
+      const realSpec = (t: RealCupTie, slot: number): TieSpec => {
+        const ids = twoLegs ? [cupGameId(r, slot), cupSecondLegId(r, slot)] : [cupGameId(r, slot)];
+        const hosts = ids.map((_, n) => t.legs[n]?.homeId ?? (n === 0 ? t.homeId : t.awayId));
+        return {
+          first: t.homeId,
+          second: t.awayId,
+          legs: ids.map((id, n) => fixed[id] ?? t.legs[n]?.result ?? null),
+          hosts,
+          pens: fixed[cupShootoutId(r, slot)] ?? t.legs[ids.length - 1]?.penalties ?? null,
+        };
+      };
+      const freshSpec = (home: TeamId, away: TeamId): TieSpec => ({ first: home, second: away, legs: twoLegs ? [null, null] : [null], hosts: twoLegs ? [home, away] : [home], pens: null });
+      if (round.fixedTies) {
+        // Fixed ties (see buildCup): the previous round's winners come in its tie order.
+        const slots = fixedRoundTies(round, reals, previous);
+        if (slots.some((slot) => !slot.real && (slot.home === null || slot.away === null))) break;
+        const specs = slots.map((slot, i) => (slot.real ? realSpec(slot.real, i) : freshSpec(slot.home!, slot.away!)));
+        for (const spec of specs) for (const id of [spec.first, spec.second]) count(id, r);
+        previous = specs.map((spec) => playTie(spec, model, neutral, rng));
+        if (r === roundCount - 1) won[previous[0]!] = (won[previous[0]!] ?? 0) + 1;
+        continue;
+      }
       const placed = new Set(reals.flatMap((t) => [t.homeId, t.awayId]));
       const participants = [...new Set([...previous, ...entrants[r]!, ...placed])];
       const ties = roundTies(round, r, reals.length, entrants[r]!.length);
@@ -103,17 +125,7 @@ export function runCupMonteCarlo(input: CupMonteCarloInput): CupMonteCarloResult
       if (reals.length < ties && participants.length < ties * 2 && !short) break;
       for (const id of participants) count(id, r);
 
-      const specs: TieSpec[] = reals.map((t, slot) => {
-        const ids = twoLegs ? [cupGameId(r, slot), cupSecondLegId(r, slot)] : [cupGameId(r, slot)];
-        const hosts = ids.map((_, n) => t.legs[n]?.homeId ?? (n === 0 ? t.homeId : t.awayId));
-        return {
-          first: t.homeId,
-          second: t.awayId,
-          legs: ids.map((id, n) => fixed[id] ?? t.legs[n]?.result ?? null),
-          hosts,
-          pens: fixed[cupShootoutId(r, slot)] ?? t.legs[ids.length - 1]?.penalties ?? null,
-        };
-      });
+      const specs: TieSpec[] = reals.map(realSpec);
       const remaining = participants.filter((id) => !placed.has(id));
       let pairs: [TeamId, TeamId][];
       if (round.bracket && lines) {
@@ -125,7 +137,7 @@ export function runCupMonteCarlo(input: CupMonteCarloInput): CupMonteCarloResult
       for (const pair of pairs) {
         if (specs.length >= playing) break;
         const [home, away] = hostFirst(round, pair[0], pair[1], options.tiers, config);
-        specs.push({ first: home, second: away, legs: twoLegs ? [null, null] : [null], hosts: twoLegs ? [home, away] : [home], pens: null });
+        specs.push(freshSpec(home, away));
       }
       if (specs.length < playing) break;
       const inTies = new Set(specs.flatMap((spec) => [spec.first, spec.second]));

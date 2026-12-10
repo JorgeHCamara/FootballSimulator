@@ -23,7 +23,7 @@ export function CupBracket(props: Props) {
   const t = useTranslations("Cup");
   const columns = bracketColumns(rounds, predictions);
   return (
-    <div className="grid gap-4 lg:grid-cols-3" data-testid="cup-bracket">
+    <div className={`grid gap-4 ${rounds.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`} data-testid="cup-bracket">
       {rounds.map((round, column) => {
         return (
           <section key={round.config.key} className={`flex flex-col ${highlight === column ? "" : "lg:opacity-90"}`} data-testid="bracket-round">
@@ -40,6 +40,10 @@ export function CupBracket(props: Props) {
                     <TieCard tie={tie} {...props} compact />
                   </div>
                 ))
+              )}
+              {/* Fixed ties still waiting for a winner, under the ones the feed lists. */}
+              {round.ties.length > 0 && round.drawn === "pending" && round.config.fixedTies && (
+                <PendingRound cup={cup} round={round} rounds={fullRounds} predictions={predictions} teams={props.teams} />
               )}
             </div>
           </section>

@@ -547,29 +547,36 @@ export default async function LeaguePage({ params }: { params: Params }) {
       </div>
     </div>
   ) : null;
-  // The Past Winners view (Jorge's mockup): what the cup's own Past Winners page says (its history is still to come),
-  // a way back to the simulator and the page itself. Not for a cup whose Past Winners are My World's only.
+  // The Past Winners view (Jorge's mockup). A cup with a history file (the Copa do Brasil, issue #270): the league
+  // pages' card, its seasons and the clubs that won it most, to its own page. Any other: what the cup's own Past Winners
+  // page says (its history is still to come), a way back to the simulator and the page itself. Not for a cup whose
+  // Past Winners are My World's only.
   const pwT = await getTranslations("PastWinners");
+  const cupHistory = loaded.kind === "cup" && !loaded.config.noPastWinnersPage ? leagueWinners(config.slug) : undefined;
   const cupWinners =
     loaded.kind === "cup" && !loaded.config.noPastWinnersPage ? (
-      <section className="lp-card mx-auto max-w-2xl space-y-3 p-6 text-center sm:p-8" data-testid="cup-past-winners">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-          <Icon name="trophy" size={24} />
-        </span>
-        <h2 className="text-base font-bold">{pwT("heading", { league: config.name, article: pastWinnersArticle(config.name, locale) })}</h2>
-        <div className="rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/60 px-4 py-8 dark:border-zinc-700 dark:bg-zinc-800/30">
-          <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">{pwT("comingSoon")}</p>
-          <p className="mt-1 text-xs text-zinc-400">{pwT("none")}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <a href="#fixtures" className="rounded-xl bg-pitch-600 px-4 py-2 text-xs font-semibold text-white hover:bg-pitch-700" data-testid="cup-back-to-simulator">
-            {cupPageT("backToSimulator", { season: values.season })}
-          </a>
-          <Link href={pastWinnersPath(config)} className="text-xs font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="past-winners-all">
-            {pwT("seeAll")}
-          </Link>
-        </div>
-      </section>
+      cupHistory?.length ? (
+        <PastWinners rows={packWinners(cupHistory)} card more={{ href: pastWinnersPath(config), label: pwT("seeAll") }} testId="cup-past-winners" />
+      ) : (
+        <section className="lp-card mx-auto max-w-2xl space-y-3 p-6 text-center sm:p-8" data-testid="cup-past-winners">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+            <Icon name="trophy" size={24} />
+          </span>
+          <h2 className="text-base font-bold">{pwT("heading", { league: config.name, article: pastWinnersArticle(config.name, locale) })}</h2>
+          <div className="rounded-xl border-2 border-dashed border-zinc-200 bg-zinc-50/60 px-4 py-8 dark:border-zinc-700 dark:bg-zinc-800/30">
+            <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">{pwT("comingSoon")}</p>
+            <p className="mt-1 text-xs text-zinc-400">{pwT("none")}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <a href="#fixtures" className="rounded-xl bg-pitch-600 px-4 py-2 text-xs font-semibold text-white hover:bg-pitch-700" data-testid="cup-back-to-simulator">
+              {cupPageT("backToSimulator", { season: values.season })}
+            </a>
+            <Link href={pastWinnersPath(config)} className="text-xs font-semibold text-pitch-700 underline-offset-2 hover:underline dark:text-pitch-100" data-testid="past-winners-all">
+              {pwT("seeAll")}
+            </Link>
+          </div>
+        </section>
+      )
     ) : null;
 
   return (

@@ -79,6 +79,14 @@ export const CUP_DRAW_SECONDS = 3600;
 /** …and with both: a day. */
 export const LONG_CUP_DRAW_SECONDS = 86400;
 
+/**
+ * A club page that couldn't show every game it may have in another competition (#273): one of those competitions'
+ * kept data isn't in the data cache yet (a page read it cache-only, clubOtherGames), or a fixed tie its results have
+ * decided isn't in the kept draw yet. Such a page is kept this long instead of a day, so it shows the game soon after
+ * the competition's own page keeps its data. Only those pages, and only while that lasts: nothing is fetched for it.
+ */
+export const CLUB_RETRY_SECONDS = 3600;
+
 /** How long a cup's draw (and every entry tagged with its `cup:{code}`) is kept (seconds). */
 export function cupKeepSeconds(env: Record<string, string | undefined> = process.env, daily: boolean = DAILY_CUPS): number {
   return daily && env.REVALIDATE_TOKEN ? LONG_CUP_DRAW_SECONDS : CUP_DRAW_SECONDS;

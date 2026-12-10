@@ -740,7 +740,8 @@
     "Turkey": "Turquia",
     "Belgium": "Bélgica",
     "Greece": "Grécia",
-    "Austria": "Áustria"
+    "Austria": "Áustria",
+    "FIFA": "FIFA"
   },
   "CupPage": {
     "pillPending": "Campeão da {title} {year}: decida cada fase",
@@ -844,7 +845,8 @@
       "DFB": "A força de cada clube vem do seu próprio campeonato nesta temporada (Bundesliga ou 2. Bundesliga), ajustada pela divisão; clubes da 3. Liga e amadores ficam abaixo da 2. Bundesliga. Um clube amador sorteado contra um profissional joga em casa.",
       "EFC": "A força de cada clube vem do seu próprio campeonato nesta temporada (Premier League, Championship, League One ou League Two), ajustada pela divisão. Não há prorrogação antes da final: um jogo empatado aos 90 minutos vai direto para os pênaltis, e as semifinais em dois jogos são decididas no placar agregado e, se empatadas, nos pênaltis.",
       "CDF": "A força de cada clube vem da sua própria liga nesta temporada (Ligue 1 ou Ligue 2), ajustada pela divisão; os clubes do National e amadores ficam abaixo da Ligue 2. Um clube sorteado contra outro pelo menos duas divisões acima joga em casa, e antes da final um jogo empatado após 90 minutos vai direto para os pênaltis.",
-      "CAR": "A força de cada clube vem do seu próprio campeonato nesta temporada (Liga Profesional ou Primera Nacional), ajustada pela divisão; clubes da Primera B, do Federal A e da Primera C ficam abaixo da Primera Nacional. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai direto para os pênaltis. Não há sorteio: a Copa Argentina segue uma chave fixa."
+      "CAR": "A força de cada clube vem do seu próprio campeonato nesta temporada (Liga Profesional ou Primera Nacional), ajustada pela divisão; clubes da Primera B, do Federal A e da Primera C ficam abaixo da Primera Nacional. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai direto para os pênaltis. Não há sorteio: a Copa Argentina segue uma chave fixa.",
+      "ICC": "Paris Saint-Germain, Palmeiras, Toluca e Al-Ahli têm a força calculada pelos seus campeonatos nesta temporada (Ligue 1, Brasileirão, Liga MX e Saudi Pro League), cada um ajustado pelo seu nível; Mamelodi Sundowns e Auckland FC, de ligas que o FootSimu não cobre, ficam abaixo deles. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai para a prorrogação e depois para os pênaltis. Não há sorteio: os confrontos são definidos, e o PSG entra na final."
     },
     "finalAfter": "Os vencedores das {round} se enfrentam aqui.",
     "bracketAfter": "Chave fixa, sem sorteio: os vencedores se enfrentam assim.",
@@ -869,13 +871,22 @@
       "win": "Chance de ganhar a copa",
       "final": "Chance de chegar à final",
       "quarterFinals": "Chance de chegar às quartas de final"
-    }
+    },
+    "tieName": {
+      "aapPlayoff": "Play-off da Copa AAP",
+      "aapCup": "Copa África-Ásia-Pacífico",
+      "derbyAmericas": "Dérbi das Américas",
+      "challengerCup": "Copa Challenger"
+    },
+    "fixedWinnerOf": "Vencedor: {tie}",
+    "fixedTiesAfter": "Confrontos definidos, sem sorteio: os vencedores se enfrentam assim."
   },
   "Continents": {
     "Europe": "Europa",
     "South America": "América do Sul",
     "North America": "América do Norte",
-    "Asia": "Ásia"
+    "Asia": "Ásia",
+    "World": "Mundo"
   },
   "Facts": {
     "title": "Formato: {league}",
@@ -1097,6 +1108,10 @@
     "away": "Fora",
     "homeShort": "C",
     "awayShort": "F",
+    "neutral": "Campo neutro",
+    "neutralShort": "N",
+    "versus": "x",
+    "competitions": "Competições",
     "short": {
       "W": "V",
       "D": "E",
@@ -1231,6 +1246,8 @@
     "distributionNote": "Em quantas das temporadas simuladas {club} termina em cada posição.",
     "fixturesTitle": "Próximos jogos",
     "fixturesEmpty": "Não há mais jogos.",
+    "stageMatchday": "Rodada {n}",
+    "kickoffUtc": "{time} UTC",
     "home": "Casa",
     "away": "Fora",
     "homeShort": "C",
@@ -1614,7 +1631,9 @@
     "heading": "Campeões anteriores {article, select, masc {do} other {da}} {league}",
     "metaTitle": "Campeões {article, select, masc {do} other {da}} {league} desde {year}",
     "metaDescription": "Campeões, vices e terceiros colocados {article, select, masc {do} other {da}} {league} desde {year}, temporada a temporada, e os clubes com mais títulos.",
+    "metaDescriptionCup": "Campeões e vices {article, select, masc {do} other {da}} {league} desde {year}, final a final, e os clubes com mais títulos.",
     "intro": "Todos os campeões, vices e terceiros colocados {article, select, masc {do} other {da}} {league} desde a temporada {season}, da mais recente à mais antiga, com os clubes que mais a venceram. Filtre por era ou procure um clube.",
+    "introCup": "Todos os campeões e vices {article, select, masc {do} other {da}} {league} desde {season}, do mais recente ao mais antigo, com os clubes que mais a venceram. Filtre por década ou procure um clube.",
     "season": "Temporada",
     "champion": "Campeão",
     "runnerUp": "Vice",
@@ -2125,6 +2144,298 @@
     "oddsTagline": "Quem subiu e quem caiu após cada rodada, em cada liga",
     "quizTitle": "Quiz diário de futebol",
     "quizTagline": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada",
-    "pastWinnersTagline": "Campeão, vice e terceiro colocado de cada temporada"
+    "pastWinnersTagline": "Campeão, vice e terceiro colocado de cada temporada",
+    "pastWinnersTaglineCup": "Campeão e vice de cada final"
+  },
+  "Career": {
+    "setupTitle": "Crie seu jogador",
+    "savedCareer": "Você tem uma carreira em andamento, aos {age} anos.",
+    "continue": "Continuar",
+    "newCareer": "Começar nova carreira",
+    "start": "Começar carreira",
+    "name": "Sobrenome",
+    "namePlaceholder": "Seu jogador",
+    "number": "Número da camisa",
+    "foot": "Pé preferido",
+    "feet": {
+      "right": "Direito",
+      "left": "Esquerdo"
+    },
+    "shirt": "Nº {number}",
+    "footed": {
+      "right": "Destro",
+      "left": "Canhoto"
+    },
+    "posShort": {
+      "GK": "GOL",
+      "CB": "ZAG",
+      "LB": "LE",
+      "RB": "LD",
+      "CDM": "VOL",
+      "CM": "MC",
+      "CAM": "MEI",
+      "LM": "ME",
+      "RM": "MD",
+      "LW": "PE",
+      "RW": "PD",
+      "ST": "CA"
+    },
+    "country": "País",
+    "position": "Posição",
+    "seed": "Semente (opcional)",
+    "seedPlaceholder": "Aleatória",
+    "speed": "Velocidade",
+    "speeds": {
+      "intense": "Intensa",
+      "normal": "Normal",
+      "express": "Expressa"
+    },
+    "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisão",
+    "loading": "Carregando os clubes",
+    "back": "Voltar",
+    "loadError": "Os clubes não carregaram. Verifique sua conexão e tente de novo.",
+    "player": "Seu jogador",
+    "age": "{age} anos",
+    "ovr": "GER",
+    "value": "Valor",
+    "club": "Clube",
+    "onLoan": "emprestado",
+    "loan": "Empréstimo",
+    "pos": {
+      "GK": "Goleiro",
+      "CB": "Zagueiro",
+      "LB": "Lateral-esquerdo",
+      "RB": "Lateral-direito",
+      "CDM": "Volante",
+      "CM": "Meio-campista",
+      "CAM": "Meia-atacante",
+      "LM": "Meia-esquerda",
+      "RM": "Meia-direita",
+      "LW": "Ponta-esquerda",
+      "RW": "Ponta-direita",
+      "ST": "Centroavante"
+    },
+    "role": {
+      "starter": "Titular",
+      "rotation": "Rodízio",
+      "bench": "Banco"
+    },
+    "offer": {
+      "level": "Nível {bars} de 5",
+      "rank": "{rank}º de {count} na liga",
+      "odds": "Chance de título {odds}%"
+    },
+    "scoutStars": "{stars} de 5 estrelas",
+    "scoutNote": "Avaliação do olheiro. Olheiros também erram.",
+    "decision": {
+      "academy": "Escolha sua base",
+      "loan": "Propostas de empréstimo",
+      "return": "Fim do empréstimo",
+      "transfer": "Janela de transferências",
+      "relegation": "Seu clube caiu",
+      "continue": "Próxima temporada"
+    },
+    "intro": {
+      "academy": "Três clubes de {country} querem você aos 16 anos. Clube grande tem mais nível e menos minutos.",
+      "loan": "Clubes um ou dois níveis abaixo de {club} querem você emprestado. Jogar agora ajuda a evoluir.",
+      "return": "O empréstimo acabou. Assine com um novo clube ou volte para {club}.",
+      "transfer": "Dois clubes fizeram proposta. Fique em {club} ou siga em frente.",
+      "relegation": "{club} caiu para a {league}. Saia ou fique uma divisão abaixo.",
+      "continue": "Mais uma temporada em {club}, na {league}."
+    },
+    "option": {
+      "stay": "Ficar em {club}",
+      "stayDown": "Ficar em {club}, na {league}",
+      "return": "Voltar para {club}",
+      "noLoan": "Ficar em {club}",
+      "next": "Jogar a próxima temporada",
+      "retire": "Aposentar-se"
+    },
+    "events": {
+      "nutrition": {
+        "title": "Um plano de nutrição",
+        "text": "Um especialista oferece um plano rígido. 60% de chance: +3 de GER para sempre. 40% de chance: -2 de GER.",
+        "accept": "Seguir o plano",
+        "decline": "Recusar",
+        "good": "O plano deu certo: +3 de GER.",
+        "bad": "O plano deu errado: -2 de GER.",
+        "declined": "Você manteve sua rotina."
+      },
+      "mentor": {
+        "title": "Ser mentor de uma promessa",
+        "text": "O técnico pede que você cuide de um garoto da base. Seu clube fica mais forte e você joga um pouco menos.",
+        "accept": "Ser o mentor",
+        "decline": "Focar no seu jogo",
+        "accepted": "Você é mentor de uma promessa nesta fase.",
+        "declined": "Você manteve o foco no seu jogo."
+      },
+      "pain": {
+        "title": "Jogar no sacrifício",
+        "text": "Uma pancada antes de uma sequência importante. Jogar: 30% de chance de perder 2 de GER para sempre. Descansar: metade dos minutos na próxima temporada.",
+        "accept": "Jogar no sacrifício",
+        "decline": "Descansar",
+        "good": "Você jogou no sacrifício e não houve dano.",
+        "bad": "Jogar machucado custou caro: -2 de GER para sempre.",
+        "declined": "Você descansou. Menos minutos na próxima temporada."
+      },
+      "captain": {
+        "title": "A braçadeira de capitão",
+        "text": "O técnico quer você como capitão. O time rende mais e você segue titular.",
+        "accept": "Aceitar a braçadeira",
+        "decline": "Agora não",
+        "accepted": "Agora você é o capitão.",
+        "declined": "Você recusou a braçadeira."
+      }
+    },
+    "live": {
+      "start": "Avaliação do olheiro: {stars} de 5 estrelas. Escolha sua base.",
+      "resume": "Bem-vindo de volta. Sua carreira está onde você parou.",
+      "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
+      "retired": "Você se aposentou."
+    },
+    "timeline": {
+      "title": "Sua carreira",
+      "ages": "{ages} anos",
+      "titles": "{count, plural, one {Título da liga} other {# títulos da liga}}",
+      "promoted": "Acesso",
+      "relegated": "Rebaixado",
+      "captain": "Capitão",
+      "fullTable": "Tabela completa"
+    },
+    "stats": {
+      "apps": "{count, plural, =0 {# jogos} one {# jogo} other {# jogos}}",
+      "goals": "{count, plural, =0 {# gols} one {# gol} other {# gols}}",
+      "assists": "{count, plural, =0 {# assistências} one {# assistência} other {# assistências}}"
+    },
+    "table": {
+      "caption": "{league}, temporada aos {age} anos",
+      "pos": "Pos",
+      "club": "Clube",
+      "p": "J",
+      "w": "V",
+      "d": "E",
+      "l": "D",
+      "gf": "GP",
+      "ga": "GC",
+      "gd": "SG",
+      "pts": "Pts",
+      "you": "Você"
+    },
+    "end": {
+      "title": "Fim de carreira",
+      "peakOvr": "GER máximo",
+      "peakValue": "Valor máximo",
+      "seasons": "Temporadas",
+      "apps": "Jogos",
+      "goals": "Gols",
+      "assists": "Assistências",
+      "cleanSheets": "Jogos sem sofrer gol",
+      "titles": "Títulos da liga",
+      "clubs": "Clubes",
+      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}",
+      "trophies": "Troféus",
+      "trophy": "{league} com {club}, aos {age} anos",
+      "noTrophies": "Nenhum título da liga desta vez.",
+      "playAgain": "Jogar de novo",
+      "seed": "Semente {seed}: a mesma semente e as mesmas escolhas repetem esta carreira."
+    }
+  },
+  "CareerPage": {
+    "metaTitle": "FootSimu Carreira: jogue uma carreira de jogador dos 16 anos à aposentadoria",
+    "metaDescription": "Crie um jogador, escolha uma base e decida empréstimos e transferências em 36 ligas reais. Cada temporada é simulada com a tabela completa.",
+    "badge": "Modo de jogo",
+    "title": "FootSimu Carreira",
+    "intro": "Crie um jogador de 16 anos e conduza a carreira até a aposentadoria. Cada temporada é simulada com clubes reais de 36 ligas, e cada escolha muda o que vem depois.",
+    "startButton": "Começar uma carreira",
+    "howTitle": "Como funciona",
+    "how": [
+      {
+        "title": "Crie seu jogador",
+        "text": "Escolha um nome, um dos 24 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
+      },
+      {
+        "title": "Escolha uma base",
+        "text": "Três clubes do seu país querem você: um grande, um de meio de tabela e um pequeno. Os grandes jogam em nível mais alto, os pequenos dão minutos."
+      },
+      {
+        "title": "Tome suas decisões",
+        "text": "Empréstimo aos 18, janelas de transferência a partir dos 20 e alguns imprevistos pelo caminho: um plano de nutrição, uma pancada para encarar, a braçadeira de capitão."
+      },
+      {
+        "title": "Veja as temporadas acontecerem",
+        "text": "Cada decisão joga uma, duas ou quatro temporadas, conforme a velocidade escolhida. A tabela completa da liga do seu clube é simulada jogo a jogo."
+      },
+      {
+        "title": "Aposente-se e olhe para trás",
+        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu GER máximo, valor máximo, números, clubes e troféus."
+      }
+    ],
+    "drivesTitle": "O que move uma carreira",
+    "drives": [
+      {
+        "title": "Minutos",
+        "text": "Seu GER comparado ao nível do clube decide quanto você joga. Bem acima do nível do clube, você é titular toda semana; abaixo dele, fica no banco. Antes dos 18 anos, você joga a metade."
+      },
+      {
+        "title": "Evolução",
+        "text": "Até os 24 anos você cresce com os minutos que recebe e com o nível em que joga. Jogar sempre num clube de bom nível é o caminho mais rápido. Depois dos 27, o que você ganhou pesa menos."
+      },
+      {
+        "title": "Idade",
+        "text": "Todo jogador segue a mesma curva de idade, ajustada pela posição: goleiros e zagueiros chegam ao auge mais tarde, centroavantes e pontas um pouco antes."
+      },
+      {
+        "title": "Seu clube",
+        "text": "Um bom jogador melhora o time, até certo ponto. O título vem quando seu clube termina em primeiro e você fez a sua parte."
+      }
+    ],
+    "rulesTitle": "As regras",
+    "rules": [
+      "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
+      "A sua liga é simulada por inteiro a cada temporada. As outras ligas não são jogadas.",
+      "Um clube só contrata você quando seu GER está perto do nível dele. Até os 19 anos, ou com GER abaixo de 72, só clubes do seu país fazem proposta.",
+      "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
+      "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
+      "Uma semente define todos os sorteios: a mesma semente com as mesmas escolhas joga a mesma carreira, com as mesmas tabelas."
+    ],
+    "faqTitle": "Perguntas sobre o modo carreira",
+    "faq": [
+      {
+        "q": "O FootSimu Carreira é grátis?",
+        "a": "Sim. Ele roda no seu navegador, sem cadastro, e sua carreira fica salva no seu aparelho."
+      },
+      {
+        "q": "Os clubes são reais?",
+        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada. As avaliações não mudam durante a temporada, então uma carreira começada hoje pode ser repetida com a semente."
+      },
+      {
+        "q": "Por que jogo tão pouco num clube grande?",
+        "a": "Os minutos dependem do seu GER comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
+      },
+      {
+        "q": "O que significa a avaliação do olheiro?",
+        "a": "É uma leitura aproximada do seu potencial escondido, de uma a cinco estrelas. Costuma acertar, mas um jogador de três estrelas pode virar craque e um de cinco pode se perder."
+      },
+      {
+        "q": "O que muda com a velocidade?",
+        "a": "Quantas temporadas cada decisão joga: uma na Intensa, duas na Normal e quatro na Expressa. O modelo é o mesmo nas três."
+      },
+      {
+        "q": "Posso repetir uma carreira?",
+        "a": "Sim. A semente aparece no resumo final. Digite-a na criação do jogador e faça as mesmas escolhas para ter a mesma carreira e as mesmas tabelas."
+      },
+      {
+        "q": "Quais ligas estão no jogo?",
+        "a": "As 36 ligas nacionais que o FootSimu simula, da Premier League, LaLiga e Bundesliga ao Brasileirão Série C, à J1 League e à Saudi Pro League. Países com mais de uma divisão, como Inglaterra, Brasil ou Argentina, têm acesso e rebaixamento entre elas."
+      },
+      {
+        "q": "O que significam as barras de nível e a função numa proposta?",
+        "a": "As barras mostram o nível do clube de um a cinco, com a posição dele na própria liga ao lado. A função é quanto você jogaria lá com o GER de hoje: titular, rodízio ou banco."
+      },
+      {
+        "q": "Meu jogador ajuda o clube a vencer?",
+        "a": "Um pouco. Um jogador acima do nível do clube deixa o time alguns por cento mais forte, mais ainda como titular, e ser capitão ou mentor soma mais um pouco. A liga continua sendo decidida pelo elenco inteiro."
+      }
+    ]
   }
 }

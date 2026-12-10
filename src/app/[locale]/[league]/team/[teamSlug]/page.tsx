@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { AdSlot } from "../../../../../components/AdSlot.ts";
 import { ClientMessages } from "../../../../../components/ClientMessages.tsx";
-import { ClubFixtureRows, type ClubFixtureRow, type FixtureOpponent } from "../../../../../components/ClubFixtureRows.tsx";
+import { ClubFixtureRows, type ClubFixtureRow, type FixtureCompetition, type FixtureOpponent } from "../../../../../components/ClubFixtureRows.tsx";
 import { ClubTabs } from "../../../../../components/ClubTabs.tsx";
 import { ClubKeyGames, type KeyGameRow } from "../../../../../components/ClubKeyGames.tsx";
 import { DistChart } from "../../../../../components/DistChart.tsx";
@@ -23,7 +23,8 @@ import { IntentLink } from "../../../../../components/IntentLink.tsx";
 import { mustWinGames, toughestGames, type ClubFixture } from "../../../../../lib/clubOutlook.ts";
 import { clubChancePath, OUTCOMES, outcomeChance } from "../../../../../lib/chancePages.ts";
 import { outcomeKey } from "../../../../../lib/chanceText.ts";
-import { clubCardChances, clubDescription, clubHeading, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
+import { clubCardChances, clubDescription, clubHeading, clubOtherGames, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
+import { byKickoff, KIND_ORDER, type CompetitionGame } from "../../../../../lib/clubCompetitions.ts";
 import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
 import { clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
@@ -104,15 +105,18 @@ export default async function ClubPage({ params }: { params: Params }) {
   const loaded = await loadClub(slug, teamSlug);
   if (!loaded) notFound();
   const lang = langOf(locale);
-  const [t, tz, seo, chancesT, oddsT, countryT] = await Promise.all([
+  const { league, data, outlook, club, team, season } = loaded;
+  const [t, tz, seo, chancesT, oddsT, countryT, cupT, otherGames] = await Promise.all([
     getTranslations("Club"),
     getTranslations("Zones"),
     getTranslations("Seo"),
     getTranslations("Chances"),
     getTranslations("Odds"),
     getTranslations("Countries"),
+    getTranslations("Cup"),
+    // Its games in the other competitions it's in (#269): the kept data, read cache-only and untracked.
+    clubOtherGames(league, data, team),
   ]);
-  const { league, data, outlook, club, team, season } = loaded;
   const teams = new Map<TeamId, Team>(data.teams.map((x) => [x.id, x]));
   const pct = (share: number) => percent(share, lang);
   const count = new Intl.NumberFormat(lang).format(outlook.iterations);
@@ -215,21 +219,47 @@ export default async function ClubPage({ params }: { params: Params }) {
     const slug = matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId));
     return slug ? matchPath(league, slug) : undefined;
   };
+  // The competitions of the Fixtures tab (#269): the league first, then those of the club's other games, cups before
+  // continental ones before FIFA's (in the config's order within each).
+  const otherCodes = [...new Map(otherGames.map((g) => [g.code, g])).values()].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
+  const competitions: FixtureCompetition[] = [[league.code, league.name], ...otherCodes.map((g): FixtureCompetition => [g.code, g.name])];
+  const totalFixtures = club.fixtures.length + otherGames.length;
+  const timeFormat = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+  const stageName = (g: CompetitionGame) =>
+    !g.stage ? "" : "tie" in g.stage ? cupT(`tieName.${g.stage.tie}`) : "round" in g.stage ? cupT(`round.${g.stage.round}`) : t("stageMatchday", { n: g.stage.matchday });
   const tierOf = new Map<number, 1 | 2>([...toughest.map((f) => [f.fixture.id, 1] as const), ...mustWin.map((f) => [f.fixture.id, 2] as const)]);
   // The fixtures' rows as ClubFixtureRows draws them: each opponent once, each row its text and widths.
-  const fixtureRows = (fixtures: readonly ClubFixture[]) => {
+  const fixtureRows = (fixtures: readonly ClubFixture[], otherGames: readonly CompetitionGame[] = []) => {
     const opponents: FixtureOpponent[] = [];
     const index = new Map<TeamId, number>();
-    const rows = fixtures.map((f): ClubFixtureRow => {
-      let i = index.get(f.opponentId);
-      const other = teams.get(f.opponentId);
+    const opponentIndex = (id: TeamId, other: Team | undefined) => {
+      let i = index.get(id);
       if (i === undefined) {
         i = other ? opponents.push({ id: other.id, shortName: other.shortName, tla: other.tla, ...(other.crest ? { crest: other.crest } : {}), ...(other.page ? { page: other.page } : {}) }) - 1 : -1;
-        index.set(f.opponentId, i);
+        index.set(id, i);
       }
-      const date = new Date(f.fixture.utcDate);
-      return [f.fixture.id, dateFormat.format(date), preview(f) ?? "", f.home ? 1 : 0, i, pct(f.win), pct(f.draw), pct(f.loss), barWidth(f.win), barWidth(f.draw), barWidth(f.loss), t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) }), tierOf.get(f.fixture.id) ?? 0];
-    });
+      return i;
+    };
+    const league = fixtures.map((f) => ({
+      utcDate: f.fixture.utcDate,
+      row: (): ClubFixtureRow => {
+        const i = opponentIndex(f.opponentId, teams.get(f.opponentId));
+        const date = new Date(f.fixture.utcDate);
+        return [f.fixture.id, dateFormat.format(date), preview(f) ?? "", f.home ? 1 : 0, i, pct(f.win), pct(f.draw), pct(f.loss), barWidth(f.win), barWidth(f.draw), barWidth(f.loss), t("oddsLabel", { win: pct(f.win), draw: pct(f.draw), loss: pct(f.loss) }), tierOf.get(f.fixture.id) ?? 0];
+      },
+    }));
+    // The other competitions' games (#269): no odds, no picks; their competition, stage, kick-off and ground instead.
+    const other = otherGames.map((g) => ({
+      utcDate: g.fixture.utcDate,
+      row: (): ClubFixtureRow => {
+        const i = opponentIndex(g.opponent.id, teams.get(g.opponent.id) ?? g.opponent);
+        const date = new Date(g.fixture.utcDate);
+        const when = [t("kickoffUtc", { time: timeFormat.format(date) }), g.venue].filter(Boolean).join(" · ");
+        const comp = competitions.findIndex((c) => c[0] === g.code);
+        return [g.fixture.id, dateFormat.format(date), "", g.neutral ? 2 : g.home ? 1 : 0, i, "", "", "", "", "", "", "", 0, comp, stageName(g), when];
+      },
+    }));
+    const rows = byKickoff(league, other).map((x) => x.row());
     // The games whose pages are indexable keep a plain link; the rest are nofollow (matchLinkRel, in the row's own link).
     const indexed = fixtures.filter((f) => preview(f) && matchPageIndexed(f.fixture.utcDate)).map((f) => f.fixture.id);
     return { rows, opponents, indexed };
@@ -434,9 +464,9 @@ export default async function ClubPage({ params }: { params: Params }) {
             <div className={`${card} ${trend ? "lg:col-span-7" : "lg:col-span-12"}`} data-testid="club-key-games">
               <div className="mb-2 flex items-start justify-between gap-2">
                 <h2 className="h-card">{t("keyGames")}</h2>
-                {club.fixtures.length > 0 && (
+                {totalFixtures > 0 && (
                   <a href="#fixtures" className="lnk">
-                    {t("allFixtures", { n: club.fixtures.length })}
+                    {t("allFixtures", { n: totalFixtures })}
                     <Icon name="arrow-right" size={14} />
                   </a>
                 )}
@@ -511,11 +541,21 @@ export default async function ClubPage({ params }: { params: Params }) {
   const fixturesTab = (
     <section data-testid="club-fixtures">
       <h2 className="sr-only">{t("fixturesTitle")}</h2>
-      {club.fixtures.length === 0 ? (
+      {totalFixtures === 0 ? (
         <p className="text-sm text-zinc-500">{t("fixturesEmpty")}</p>
       ) : (
         // The cards, drawn by a client component from their text alone (a far smaller RSC payload), with the planner and filters.
-        <ClubFixtureRows {...fixtureRows(club.fixtures)} club={team.shortName} points={row.points} />
+        <ClubFixtureRows
+          {...fixtureRows(club.fixtures, otherGames)}
+          club={team.shortName}
+          points={row.points}
+          {...(otherGames.length
+            ? {
+                competitions,
+                self: { id: team.id, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crest: team.crest } : {}) },
+              }
+            : {})}
+        />
       )}
     </section>
   );
@@ -794,7 +834,7 @@ export default async function ClubPage({ params }: { params: Params }) {
         </div>
       </header>
 
-      <ClubTabs count={club.fixtures.length} note={t("chancesNote", { count })}>
+      <ClubTabs count={totalFixtures} note={t("chancesNote", { count })}>
         {[overview, fixturesTab, projections, honoursTab]}
       </ClubTabs>
     </div>

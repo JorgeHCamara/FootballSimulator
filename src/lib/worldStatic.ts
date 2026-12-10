@@ -1,16 +1,25 @@
 import { createHash } from "node:crypto";
 import type { RealWinners } from "../components/PastWinnersProvider.tsx";
+import { CUPS } from "../config/cups.ts";
 import { divisionConfig, WORLD_LEAGUES } from "./myWorld.ts";
+import { cupWinnersKey, WORLD_CUPS } from "./worldCountries.ts";
 import { leagueWinners } from "./winnersData.ts";
 
-/** Each My World league's real Past Winners (src/data/history), for the world's own seasons to go on top of; a league without a file is absent. */
+/**
+ * Each My World league's and cup's real Past Winners (src/data/history), for the world's own seasons to go on top of:
+ * a league's by its division, a cup's by "cup:" and its code (the Copa do Brasil's, issue #270). One without a file is absent.
+ */
 export function realWorldWinners(): RealWinners {
-  return Object.fromEntries(
-    WORLD_LEAGUES.flatMap((code) => {
+  return Object.fromEntries([
+    ...WORLD_LEAGUES.flatMap((code) => {
       const rows = leagueWinners(divisionConfig(code).slug);
       return rows ? [[code, rows]] : [];
     }),
-  );
+    ...WORLD_CUPS.flatMap((code) => {
+      const rows = leagueWinners(CUPS.find((c) => c.code === code)!.slug);
+      return rows ? [[cupWinnersKey(code), rows]] : [];
+    }),
+  ]);
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { CupConfig } from "../config/cups.ts";
+import { undrawnRound, type CupConfig } from "../config/cups.ts";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 
 /*
@@ -27,7 +27,7 @@ export type Wording =
 /** A competition page's wording, from its config. */
 export function hubWording(competition: { kind: "cup"; cup: CupConfig } | { kind: "league"; league: LeagueConfig }): Wording {
   // A fixed bracket (Coppa Italia) has no draws to talk about.
-  if (competition.kind === "cup") return competition.cup.rounds.some((r) => r.bracket) ? "cupBracket" : "cup";
+  if (competition.kind === "cup") return competition.cup.rounds.some(undrawnRound) ? "cupBracket" : "cup";
   const { league } = competition;
   return league.continental
     ? league.groups

@@ -742,7 +742,8 @@
     "Turkey": "Turquía",
     "Belgium": "Bélgica",
     "Greece": "Grecia",
-    "Austria": "Austria"
+    "Austria": "Austria",
+    "FIFA": "FIFA"
   },
   "CupPage": {
     "pillPending": "Campeón de la {title} {year}: decide cada ronda",
@@ -846,7 +847,8 @@
       "DFB": "La fuerza de cada club sale de su propia liga esta temporada (Bundesliga o 2. Bundesliga), ajustada por la división; los clubes de la 3. Liga y los aficionados quedan por debajo de la 2. Bundesliga. Un club aficionado emparejado con uno profesional juega en casa.",
       "EFC": "La fuerza de cada club sale de su propia liga esta temporada (Premier League, Championship, League One o League Two), ajustada por la división. No hay prórroga antes de la final: un partido empatado a los 90 minutos va directo a los penaltis, y las semifinales a doble partido se deciden por el global y, si sigue igualado, en los penaltis.",
       "CDF": "La fuerza de cada club sale de su propia liga esta temporada (Ligue 1 o Ligue 2), ajustada por la división; los clubes del National y los amateurs quedan por debajo de la Ligue 2. Un club emparejado con otro al menos dos divisiones por encima juega en casa, y antes de la final un partido empatado tras 90 minutos va directo a los penaltis.",
-      "CAR": "La fuerza de cada club sale de su propia liga esta temporada (Liga Profesional o Primera Nacional), ajustada por la división; los clubes de la Primera B, el Federal A y la Primera C quedan por debajo de la Primera Nacional. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va directo a los penales. No hay sorteo: la Copa Argentina sigue un cuadro fijo."
+      "CAR": "La fuerza de cada club sale de su propia liga esta temporada (Liga Profesional o Primera Nacional), ajustada por la división; los clubes de la Primera B, el Federal A y la Primera C quedan por debajo de la Primera Nacional. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va directo a los penales. No hay sorteo: la Copa Argentina sigue un cuadro fijo.",
+      "ICC": "La fuerza de Paris Saint-Germain, Palmeiras, Toluca y Al-Ahli sale de sus propias ligas esta temporada (Ligue 1, Brasileirão, Liga MX y Saudi Pro League), cada liga ajustada por su nivel; Mamelodi Sundowns y Auckland FC, de ligas que FootSimu no cubre, quedan por debajo. Todos los partidos son a partido único en cancha neutral, y un empate a los 90 minutos va a la prórroga y luego a los penales. No hay sorteo: los cruces están definidos, y el PSG entra en la final."
     },
     "finalAfter": "Aquí se enfrentan los ganadores de las {round}.",
     "bracketAfter": "Cuadro fijo, sin sorteo: los ganadores se cruzan así.",
@@ -871,13 +873,22 @@
       "win": "Probabilidad de ganar la copa",
       "final": "Probabilidad de llegar a la final",
       "quarterFinals": "Probabilidad de llegar a cuartos de final"
-    }
+    },
+    "tieName": {
+      "aapPlayoff": "Play-off de la Copa AAP",
+      "aapCup": "Copa África-Asia-Pacífico",
+      "derbyAmericas": "Derbi de las Américas",
+      "challengerCup": "Copa Challenger"
+    },
+    "fixedWinnerOf": "Ganador: {tie}",
+    "fixedTiesAfter": "Cruces definidos, sin sorteo: los ganadores se enfrentan así."
   },
   "Continents": {
     "Europe": "Europa",
     "South America": "Sudamérica",
     "North America": "Norteamérica",
-    "Asia": "Asia"
+    "Asia": "Asia",
+    "World": "Mundo"
   },
   "Facts": {
     "title": "Formato: {league}",
@@ -1099,6 +1110,10 @@
     "away": "Visitante",
     "homeShort": "L",
     "awayShort": "V",
+    "neutral": "Campo neutral",
+    "neutralShort": "N",
+    "versus": "vs",
+    "competitions": "Competiciones",
     "short": {
       "W": "G",
       "D": "E",
@@ -1233,6 +1248,8 @@
     "distributionNote": "En qué parte de las temporadas simuladas {club} termina en cada puesto.",
     "fixturesTitle": "Próximos partidos",
     "fixturesEmpty": "No quedan partidos por jugar.",
+    "stageMatchday": "Jornada {n}",
+    "kickoffUtc": "{time} UTC",
     "home": "Local",
     "away": "Visitante",
     "homeShort": "L",
@@ -1615,7 +1632,9 @@
     "heading": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}",
     "metaTitle": "Campeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}",
     "metaDescription": "Campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde {year}, temporada a temporada, y los clubes con más títulos.",
+    "metaDescriptionCup": "Campeones y subcampeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}, final a final, y los clubes con más títulos.",
     "intro": "Todos los campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde la temporada {season}, de la más reciente a la más antigua, con los clubes que más la ganaron. Filtra por era o busca un club.",
+    "introCup": "Todos los campeones y subcampeones {article, select, none {de } masc {del } other {de la }}{league} desde {season}, del más reciente al más antiguo, con los clubes que más la ganaron. Filtra por década o busca un club.",
     "season": "Temporada",
     "champion": "Campeón",
     "runnerUp": "Subcampeón",
@@ -2126,6 +2145,298 @@
     "oddsTagline": "Quién subió y quién bajó tras cada jornada, en cada liga",
     "quizTitle": "Quiz diario de fútbol",
     "quizTagline": "Seis preguntas al día sobre campeones del pasado y las opciones de esta temporada",
-    "pastWinnersTagline": "Campeón, subcampeón y tercero de cada temporada"
+    "pastWinnersTagline": "Campeón, subcampeón y tercero de cada temporada",
+    "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
+  },
+  "Career": {
+    "setupTitle": "Crea tu jugador",
+    "savedCareer": "Tienes una carrera en curso, con {age} años.",
+    "continue": "Continuar",
+    "newCareer": "Empezar otra carrera",
+    "start": "Empezar carrera",
+    "name": "Apellido",
+    "namePlaceholder": "Tu jugador",
+    "number": "Dorsal",
+    "foot": "Pie dominante",
+    "feet": {
+      "right": "Derecho",
+      "left": "Izquierdo"
+    },
+    "shirt": "N.º {number}",
+    "footed": {
+      "right": "Diestro",
+      "left": "Zurdo"
+    },
+    "posShort": {
+      "GK": "POR",
+      "CB": "DFC",
+      "LB": "LI",
+      "RB": "LD",
+      "CDM": "MCD",
+      "CM": "MC",
+      "CAM": "MCO",
+      "LM": "MI",
+      "RM": "MD",
+      "LW": "EI",
+      "RW": "ED",
+      "ST": "DC"
+    },
+    "country": "País",
+    "position": "Posición",
+    "seed": "Semilla (opcional)",
+    "seedPlaceholder": "Aleatoria",
+    "speed": "Velocidad",
+    "speeds": {
+      "intense": "Intensa",
+      "normal": "Normal",
+      "express": "Exprés"
+    },
+    "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisión",
+    "loading": "Cargando los clubes",
+    "back": "Volver",
+    "loadError": "Los clubes no se han cargado. Revisa tu conexión y vuelve a intentarlo.",
+    "player": "Tu jugador",
+    "age": "{age} años",
+    "ovr": "MED",
+    "value": "Valor",
+    "club": "Club",
+    "onLoan": "cedido",
+    "loan": "Cesión",
+    "pos": {
+      "GK": "Portero",
+      "CB": "Central",
+      "LB": "Lateral izquierdo",
+      "RB": "Lateral derecho",
+      "CDM": "Mediocentro defensivo",
+      "CM": "Mediocentro",
+      "CAM": "Mediapunta",
+      "LM": "Interior izquierdo",
+      "RM": "Interior derecho",
+      "LW": "Extremo izquierdo",
+      "RW": "Extremo derecho",
+      "ST": "Delantero centro"
+    },
+    "role": {
+      "starter": "Titular",
+      "rotation": "Rotación",
+      "bench": "Banquillo"
+    },
+    "offer": {
+      "level": "Nivel {bars} de 5",
+      "rank": "{rank}.º de {count} en su liga",
+      "odds": "Opciones de título {odds}%"
+    },
+    "scoutStars": "{stars} de 5 estrellas",
+    "scoutNote": "Informe del ojeador. Los ojeadores también fallan.",
+    "decision": {
+      "academy": "Elige tu cantera",
+      "loan": "Ofertas de cesión",
+      "return": "Vuelta de la cesión",
+      "transfer": "Mercado de fichajes",
+      "relegation": "Tu club ha descendido",
+      "continue": "Siguiente temporada"
+    },
+    "intro": {
+      "academy": "Tres clubes de {country} te quieren con 16 años. Un club grande da más nivel y menos minutos.",
+      "loan": "Clubes uno o dos niveles por debajo de {club} te quieren cedido. Jugar ahora te ayuda a crecer.",
+      "return": "Tu cesión ha terminado. Ficha por un club nuevo o vuelve a {club}.",
+      "transfer": "Dos clubes han hecho una oferta. Sigue en {club} o cambia de aires.",
+      "relegation": "{club} ha bajado a {league}. Vete o quédate una categoría por debajo.",
+      "continue": "Otra temporada en {club}, en {league}."
+    },
+    "option": {
+      "stay": "Seguir en {club}",
+      "stayDown": "Seguir en {club}, en {league}",
+      "return": "Volver a {club}",
+      "noLoan": "Seguir en {club}",
+      "next": "Jugar la siguiente temporada",
+      "retire": "Retirarse"
+    },
+    "events": {
+      "nutrition": {
+        "title": "Un plan de nutrición",
+        "text": "Un especialista te ofrece un plan estricto. 60% de opciones: +3 de MED para siempre. 40% de opciones: -2 de MED.",
+        "accept": "Seguir el plan",
+        "decline": "Decir que no",
+        "good": "El plan ha funcionado: +3 de MED.",
+        "bad": "El plan ha salido mal: -2 de MED.",
+        "declined": "Has mantenido tu rutina."
+      },
+      "mentor": {
+        "title": "Apadrinar a una promesa",
+        "text": "El entrenador te pide que guíes a un chaval de la cantera. Tu club sale reforzado y tú juegas algo menos.",
+        "accept": "Apadrinarlo",
+        "decline": "Centrarte en tu juego",
+        "accepted": "Estás apadrinando a una promesa en esta etapa.",
+        "declined": "Te has centrado en tu propio juego."
+      },
+      "pain": {
+        "title": "Jugar con dolor",
+        "text": "Un golpe antes de una racha de partidos importantes. Jugar: 30% de opciones de perder 2 de MED para siempre. Descansar: la mitad de minutos la temporada que viene.",
+        "accept": "Jugar con dolor",
+        "decline": "Descansar",
+        "good": "Has jugado con dolor y no ha pasado nada.",
+        "bad": "Jugar tocado te ha pasado factura: -2 de MED para siempre.",
+        "declined": "Has descansado. Menos minutos la temporada que viene."
+      },
+      "captain": {
+        "title": "El brazalete de capitán",
+        "text": "El entrenador te quiere de capitán. El equipo rinde más y tú sigues de titular.",
+        "accept": "Aceptar el brazalete",
+        "decline": "Ahora no",
+        "accepted": "Ahora eres el capitán.",
+        "declined": "Has rechazado el brazalete."
+      }
+    },
+    "live": {
+      "start": "Informe del ojeador: {stars} de 5 estrellas. Elige tu cantera.",
+      "resume": "Bienvenido de nuevo. Tu carrera sigue donde la dejaste.",
+      "block": "{ages} en {club}: {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}, {assists, plural, one {# asistencia} other {# asistencias}}, terminó {place}.º. {titles, plural, =0 {} one {¡Campeón de liga!} other {¡# ligas!}}",
+      "retired": "Te has retirado."
+    },
+    "timeline": {
+      "title": "Tu carrera",
+      "ages": "{ages} años",
+      "titles": "{count, plural, one {Liga ganada} other {# ligas ganadas}}",
+      "promoted": "Ascenso",
+      "relegated": "Descenso",
+      "captain": "Capitán",
+      "fullTable": "Clasificación completa"
+    },
+    "stats": {
+      "apps": "{count, plural, one {# partido} other {# partidos}}",
+      "goals": "{count, plural, one {# gol} other {# goles}}",
+      "assists": "{count, plural, one {# asistencia} other {# asistencias}}"
+    },
+    "table": {
+      "caption": "{league}, temporada con {age} años",
+      "pos": "Pos",
+      "club": "Club",
+      "p": "PJ",
+      "w": "G",
+      "d": "E",
+      "l": "P",
+      "gf": "GF",
+      "ga": "GC",
+      "gd": "DG",
+      "pts": "Pts",
+      "you": "Tú"
+    },
+    "end": {
+      "title": "Fin de la carrera",
+      "peakOvr": "MED máxima",
+      "peakValue": "Valor máximo",
+      "seasons": "Temporadas",
+      "apps": "Partidos",
+      "goals": "Goles",
+      "assists": "Asistencias",
+      "cleanSheets": "Porterías a cero",
+      "titles": "Ligas ganadas",
+      "clubs": "Clubes",
+      "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}",
+      "trophies": "Trofeos",
+      "trophy": "{league} con {club}, con {age} años",
+      "noTrophies": "Esta vez no ha caído ninguna liga.",
+      "playAgain": "Jugar otra vez",
+      "seed": "Semilla {seed}: la misma semilla y las mismas decisiones repiten esta carrera."
+    }
+  },
+  "CareerPage": {
+    "metaTitle": "FootSimu Carrera: juega una carrera de futbolista de los 16 años a la retirada",
+    "metaDescription": "Crea un jugador, elige cantera y decide cesiones y fichajes en 36 ligas reales. Cada temporada se simula con la clasificación completa.",
+    "badge": "Modo de juego",
+    "title": "FootSimu Carrera",
+    "intro": "Crea un jugador de 16 años y llévalo hasta la retirada. Cada temporada se simula con clubes reales de 36 ligas, y cada decisión cambia lo que viene después.",
+    "startButton": "Empezar una carrera",
+    "howTitle": "Cómo funciona",
+    "how": [
+      {
+        "title": "Crea tu jugador",
+        "text": "Elige un nombre, uno de los 24 países y una de las 12 posiciones. Un ojeador valora tu potencial de una a cinco estrellas, aunque los ojeadores también fallan."
+      },
+      {
+        "title": "Elige cantera",
+        "text": "Tres clubes de tu país te quieren: uno grande, uno de mitad de tabla y uno pequeño. Los grandes juegan a más nivel; los pequeños te dan minutos."
+      },
+      {
+        "title": "Toma tus decisiones",
+        "text": "Cesión a los 18, mercados de fichajes desde los 20 y algún imprevisto por el camino: un plan de nutrición, un golpe con el que jugar, el brazalete de capitán."
+      },
+      {
+        "title": "Mira cómo pasan las temporadas",
+        "text": "Cada decisión juega una, dos o cuatro temporadas, según la velocidad elegida. La clasificación completa de la liga de tu club se simula partido a partido."
+      },
+      {
+        "title": "Retírate y echa la vista atrás",
+        "text": "Desde los 34 años puedes retirarte, y a los 40 no queda otra. El resumen final muestra tu media máxima, tu valor máximo, tus números, tus clubes y tus trofeos."
+      }
+    ],
+    "drivesTitle": "Qué mueve una carrera",
+    "drives": [
+      {
+        "title": "Minutos",
+        "text": "Tu media frente al nivel de tu club decide cuánto juegas. Muy por encima del nivel del club, eres titular cada semana; por debajo, te toca banquillo. Antes de los 18 años juegas la mitad."
+      },
+      {
+        "title": "Progresión",
+        "text": "Hasta los 24 años creces con los minutos que juegas y con el nivel en el que compites. Jugar con regularidad en un club de buen nivel es el camino más rápido. A partir de los 27, lo ganado pesa menos."
+      },
+      {
+        "title": "Edad",
+        "text": "Todos los jugadores siguen la misma curva de edad, ajustada por posición: porteros y centrales llegan a su mejor momento más tarde, delanteros y extremos un poco antes."
+      },
+      {
+        "title": "Tu club",
+        "text": "Un buen jugador mejora al equipo, hasta cierto punto. El título llega cuando tu club termina primero y tú has puesto tu parte."
+      }
+    ],
+    "rulesTitle": "Las reglas",
+    "rules": [
+      "Los clubes y su nivel salen de las valoraciones de FootSimu para las 36 ligas reales de esta temporada, las mismas que usan los simuladores.",
+      "Tu liga se simula completa cada temporada. Las demás ligas no se juegan.",
+      "Un club solo te ficha si tu media está cerca de su nivel. Hasta los 19 años, o con una media por debajo de 72, solo te llaman clubes de tu país.",
+      "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
+      "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
+      "Una semilla fija todos los sorteos: la misma semilla con las mismas decisiones juega la misma carrera, clasificaciones incluidas."
+    ],
+    "faqTitle": "Preguntas sobre el modo carrera",
+    "faq": [
+      {
+        "q": "¿FootSimu Carrera es gratis?",
+        "a": "Sí. Funciona en tu navegador, sin registro, y tu carrera se guarda en tu dispositivo."
+      },
+      {
+        "q": "¿Los clubes son reales?",
+        "a": "Sí. Están todos los clubes de las 36 ligas que cubre FootSimu, valorados con los datos de esta temporada. Las valoraciones no cambian durante la temporada, así que una carrera empezada hoy se puede repetir con su semilla."
+      },
+      {
+        "q": "¿Por qué juego tan poco en un club grande?",
+        "a": "Los minutos dependen de tu media frente al nivel del club. Con 16 o 17 años nadie es titular en el Bayern o en el Arsenal. Una cesión o un club más pequeño te dan partidos, y jugar te hace mejor."
+      },
+      {
+        "q": "¿Qué significa el informe del ojeador?",
+        "a": "Es una lectura aproximada de tu potencial oculto, de una a cinco estrellas. Suele acertar, pero un jugador de tres estrellas puede acabar siendo una estrella y uno de cinco puede apagarse."
+      },
+      {
+        "q": "¿Qué cambia con la velocidad?",
+        "a": "Cuántas temporadas juega cada decisión: una en Intensa, dos en Normal y cuatro en Exprés. El modelo es el mismo en las tres."
+      },
+      {
+        "q": "¿Puedo repetir una carrera?",
+        "a": "Sí. La semilla aparece en el resumen final. Escríbela al crear el jugador y toma las mismas decisiones para tener la misma carrera y las mismas clasificaciones."
+      },
+      {
+        "q": "¿Qué ligas hay en el juego?",
+        "a": "Las 36 ligas nacionales que simula FootSimu, de la Premier League, LaLiga y la Bundesliga al Brasileirão Série C, la J1 League y la Saudi Pro League. Los países con más de una categoría, como Inglaterra, Brasil o Argentina, tienen ascensos y descensos entre ellas."
+      },
+      {
+        "q": "¿Qué significan las barras de nivel y el rol de una oferta?",
+        "a": "Las barras muestran el nivel del club de una a cinco, con su puesto en su propia liga al lado. El rol es cuánto jugarías allí con tu media de hoy: titular, rotación o banquillo."
+      },
+      {
+        "q": "¿Mi jugador ayuda al club a ganar?",
+        "a": "Un poco. Un jugador por encima del nivel del club lo hace unos puntos más fuerte, más aún si es titular, y ser capitán o padrino suma un poco más. La liga la sigue decidiendo toda la plantilla."
+      }
+    ]
   }
 }

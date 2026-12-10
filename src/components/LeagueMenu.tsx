@@ -124,8 +124,10 @@ export function LeagueMenu() {
     cups: competitionPages.some((l) => isCupLike(l) && pathname === `/${l.slug}`),
   };
 
-  /** The Cups menu: the federations' competitions, then each country's cups. */
-  const federations = groups.flatMap((g) => g.countries.filter(isFederation));
+  /** The Cups menu: the federations' competitions (FIFA's first, then each continent's), then each country's cups. */
+  const federations = groups.flatMap((g) => g.countries.filter(isFederation)).sort((a, b) => Number(b.flag === "fifa") - Number(a.flag === "fifa"));
+  /** The Leagues menu's continents: those with a league ("World" has FIFA's cups only). */
+  const leagueGroups = groups.filter((g) => g.countries.some((c) => c.leagues.some((l) => !isCupLike(l))));
   const domestic = groups
     .flatMap((g) => g.countries.filter((c) => !isFederation(c)))
     .flatMap((c) => c.leagues.filter(isCup).map((cup) => ({ cup, country: c })));
@@ -166,7 +168,7 @@ export function LeagueMenu() {
           {panel === "leagues" ? (
             <div className="flex gap-4">
               <ul className="w-48 shrink-0 space-y-1 border-r border-slate-200 pr-3 dark:border-zinc-800" aria-label={nav("regions")}>
-                {groups.map((group) => {
+                {leagueGroups.map((group) => {
                   const shown = group.continent === continent;
                   return (
                     <li key={group.continent}>
@@ -186,8 +188,7 @@ export function LeagueMenu() {
                 })}
               </ul>
               <div className="grid min-w-0 flex-1 grid-cols-4 gap-x-4 gap-y-3" data-continent={continent}>
-                {groups
-                  .find((g) => g.continent === continent)!
+                {(leagueGroups.find((g) => g.continent === continent) ?? leagueGroups[0]!)
                   .countries.map((country) => ({ ...country, leagues: country.leagues.filter((l) => !isCupLike(l)) }))
                   .filter((country) => country.leagues.length > 0)
                   .map((country) => (

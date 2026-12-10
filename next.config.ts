@@ -27,9 +27,14 @@ const settled = settledCdnRules();
 const searchDir = "public/search";
 const searchIndex = existsSync(searchDir) ? readdirSync(searchDir).find((f) => /^clubs\.[0-9a-f]+\.txt$/.test(f)) : undefined;
 
+// FootSimu Career's data file (src/lib/career/buildData.ts), written to public/career/ by scripts/build-career-data.ts
+// before the build: fetched by the browser when a game starts, kept for a year (named by its contents).
+const careerDir = "public/career";
+const careerData = existsSync(careerDir) ? readdirSync(careerDir).find((f) => /^career\.[0-9a-f]+\.txt$/.test(f)) : undefined;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_SEARCH_INDEX: searchIndex ? `/search/${searchIndex}` : "" },
+  env: { NEXT_PUBLIC_SEARCH_INDEX: searchIndex ? `/search/${searchIndex}` : "", NEXT_PUBLIC_CAREER_DATA: careerData ? `/career/${careerData}` : "" },
   // Leaves room for the football-data.org rate-limit wait (up to ~65s, twice)
   // when many league pages are generated at once during a build.
   staticPageGenerationTimeout: 180,
@@ -57,6 +62,7 @@ const nextConfig: NextConfig = {
     return [
       ...settled.headers,
       { source: "/search/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/career/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
   experimental: {

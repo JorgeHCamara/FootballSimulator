@@ -22,10 +22,16 @@ export function searchText(c: CompetitionConfig, locale: SiteLocale): string {
   return [...new Set(words)].join(" ");
 }
 
-/** Does a competition's search text match what was typed (every word, anywhere)? */
+/**
+ * Does a competition's search text match what was typed: every word typed
+ * starts one of its words, or a part of a hyphenated one ("fa cup" finds the
+ * FA Cup, not the FIFA Intercontinental Cup; "brasil" finds the Brasileirão;
+ * "pokal" and "dfb-pokal" the DFB-Pokal)?
+ */
 export function matchesQuery(text: string, query: string): boolean {
   const words = foldText(query).split(/\s+/).filter(Boolean);
-  return words.every((w) => text.includes(w));
+  const own = text.split(/\s+/).flatMap((word) => (word.includes("-") ? [word, ...word.split("-")] : [word]));
+  return words.every((w) => own.some((word) => word.startsWith(w)));
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { ClientCup, CupRoundConfig, CupRoundKey } from "../config/cups.ts";
+import type { ClientCup, CupRoundConfig, CupRoundKey, FixedSide } from "../config/cups.ts";
 import { simulateFixtures } from "./match.ts";
 import { simulatePenalties } from "./playoffs.ts";
 import type { LeagueModel } from "./ratings.ts";
@@ -269,6 +269,45 @@ export function bracketSides(config: ClientCup, rounds: readonly CupRound[], r: 
   return sides;
 }
 
+/** A fixed round's tie as far as it's known: the feed's tie when listed, else its two clubs (null for a winner still unknown). */
+export interface FixedSlot {
+  real?: RealCupTie;
+  home: TeamId | null;
+  away: TeamId | null;
+}
+
+/**
+ * Lays out a round of fixed ties (CupRoundConfig.fixedTies): tie i is
+ * fixedTies[i], its sides the clubs it names or the previous round's winners
+ * (`winners`, by that round's tie index; null while unknown). A tie from the
+ * feed takes the slot of the fixed tie it shares a club with (its own home
+ * and away clubs, as listed); any other goes to the first slot left.
+ */
+export function fixedRoundTies(round: CupRoundConfig, reals: readonly RealCupTie[], winners: readonly (TeamId | null)[]): FixedSlot[] {
+  const side = (s: FixedSide): TeamId | null => ("club" in s ? s.club : (winners[s.winnerOf] ?? null));
+  const slots: FixedSlot[] = (round.fixedTies ?? []).map((tie) => ({ home: side(tie.home), away: side(tie.away) }));
+  const left = [...reals];
+  for (const slot of slots) {
+    const i = left.findIndex((t) => [slot.home, slot.away].some((id) => id !== null && (id === t.homeId || id === t.awayId)));
+    if (i >= 0) slot.real = left.splice(i, 1)[0];
+  }
+  for (const slot of slots) if (!slot.real && left.length) slot.real = left.shift();
+  for (const slot of slots) {
+    if (slot.real) {
+      slot.home = slot.real.homeId;
+      slot.away = slot.real.awayId;
+    }
+  }
+  return slots;
+}
+
+/** The winner of each of a round's ties, by tie index (null while undecided or not drawn). */
+function winnersByIndex(round: CupRound, results: ResultMap): (TeamId | null)[] {
+  const winners: (TeamId | null)[] = new Array<TeamId | null>(round.config.ties).fill(null);
+  for (const tie of round.ties) winners[tie.index] = tieWinner(tie, results);
+  return winners;
+}
+
 const scoreOf = (fixture: Fixture, results: ResultMap): Score | null => results[fixture.id] ?? fixture.result;
 
 /** Goals per club over every leg, or null while a leg has no score. */
@@ -359,6 +398,26 @@ export function buildCup(config: ClientCup, real: readonly RealCupTie[], results
     const entrants = options.entrants[roundConfig.key] ?? [];
     const date = options.roundDates[roundConfig.key] ?? new Date(Date.now() + (r + 1) * 28 * 86_400_000).toISOString();
     const realTies = real.filter((t) => t.round === roundConfig.key).sort((a, b) => a.legs[0]!.id - b.legs[0]!.id);
+
+    if (roundConfig.fixedTies) {
+      // Fixed ties, no draw: each tie's sides are set, so it's built as soon as both are known.
+      const slots = fixedRoundTies(roundConfig, realTies.slice(0, roundConfig.ties), previous ? winnersByIndex(previous, results) : []);
+      const ties = slots.flatMap((slot, i): CupTie[] =>
+        slot.real
+          ? [makeTie(r, i, slot.real.homeId, slot.real.awayId, roundConfig, slot.real.legs, date)]
+          : slot.home !== null && slot.away !== null
+            ? [makeTie(r, i, slot.home, slot.away, roundConfig, undefined, date)]
+            : [],
+      );
+      if (ties.length < roundConfig.ties) {
+        // Waiting for a winner: the round shows the ties the feed lists (see PendingRound for the rest).
+        const listed = ties.filter((t) => t.real);
+        rounds.push({ index: r, config: roundConfig, drawn: "pending", ties: listed, participants: listed.flatMap((t) => [t.homeId, t.awayId]) });
+      } else {
+        rounds.push({ index: r, config: roundConfig, drawn: slots.every((slot) => slot.real) ? "real" : "determined", ties, participants: ties.flatMap((t) => [t.homeId, t.awayId]) });
+      }
+      return;
+    }
 
     // Winners of the previous round (none before the first round).
     let fromPrevious: TeamId[] | null;

@@ -7,11 +7,11 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node scripts/build-search-index.ts && next dev",
-    "build": "node scripts/build-search-index.ts && next build",
+    "dev": "node scripts/build-search-index.ts && node scripts/build-career-data.ts && next dev",
+    "build": "node scripts/build-search-index.ts && node scripts/build-career-data.ts && next build",
     "start": "next start",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
-    "test:e2e": "node e2e/smoke.cjs && node e2e/serie-c.cjs && node e2e/primera-b.cjs && node e2e/next-up.cjs && node e2e/budget.cjs && node e2e/preservation.cjs && node e2e/cost.cjs && node e2e/match-pages.cjs && node e2e/cards.cjs && node e2e/competition-now.cjs && node e2e/league-intro.cjs && node e2e/club-honours.cjs && node e2e/home-odds.cjs && node e2e/site-search.cjs && node e2e/club-tabs.cjs && node e2e/league-tabs.cjs && node e2e/cup-tabs.cjs",
+    "test:e2e": "node e2e/smoke.cjs && node e2e/serie-c.cjs && node e2e/primera-b.cjs && node e2e/next-up.cjs && node e2e/budget.cjs && node e2e/preservation.cjs && node e2e/cost.cjs && node e2e/match-pages.cjs && node e2e/cards.cjs && node e2e/competition-now.cjs && node e2e/league-intro.cjs && node e2e/club-honours.cjs && node e2e/home-odds.cjs && node e2e/site-search.cjs && node e2e/club-tabs.cjs && node e2e/club-competitions.cjs && node e2e/league-tabs.cjs && node e2e/cup-tabs.cjs && node e2e/career.cjs",
     "typecheck": "tsc --noEmit",
     "priors": "NODE_USE_ENV_PROXY=1 node scripts/build-priors.ts",
     "world-clubs": "NODE_USE_ENV_PROXY=1 node scripts/build-world-clubs.ts",
@@ -24,6 +24,8 @@
     "snapshots:freeze": "NODE_USE_ENV_PROXY=1 node scripts/freeze-snapshots.ts",
     "traces:check": "node scripts/check-traces.ts",
     "search-index": "node scripts/build-search-index.ts",
+    "career-data": "node scripts/build-career-data.ts",
+    "career:balance": "node scripts/career-balance.ts",
     "sitemap:check": "NODE_USE_ENV_PROXY=1 node scripts/check-sitemap.ts",
     "sitemap:counts": "NODE_USE_ENV_PROXY=1 node scripts/sitemap-counts.ts",
     "world:seasons": "NODE_USE_ENV_PROXY=1 node scripts/my-world-seasons.ts",
