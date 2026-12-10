@@ -423,6 +423,8 @@ interface RowProps {
   eagerPreview?: boolean;
   /** The kick-off time above the game (else only its label, if it has one). */
   kickOff?: boolean;
+  /** One club a line, its score on the right (a cup page's cards, three a row on a desktop: issue #258). */
+  stacked?: boolean;
   fixture: Fixture;
   home: Team;
   away: Team;
@@ -453,7 +455,7 @@ function TeamName({ team }: { team: Team }) {
   );
 }
 
-export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true }: RowProps) {
+export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false }: RowProps) {
   const side = (id: TeamId) => (winner == null ? "" : winner === id ? "font-bold" : "opacity-60");
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
@@ -510,6 +512,48 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
           )}
         </div>
       )}
+      {stacked ? (
+        // One club a line (badge, name, division), the score on the right: a narrow card keeps the names whole.
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <span className="grid min-w-0 gap-1 text-sm font-medium">
+            {([home, away] as const).map((team, i) => (
+              <span key={team.id} className={`flex h-7 min-w-0 items-center gap-2 ${side(team.id)}`}>
+                <TeamBadge team={team} size={20} />
+                <TeamName team={team} />
+                {(i === 0 ? tags?.home : tags?.away) && <Tag label={(i === 0 ? tags?.home : tags?.away)!} />}
+              </span>
+            ))}
+          </span>
+          {showInputs ? (
+            <span className="grid gap-1">
+              {(["home", "away"] as const).map((key) => (
+                <input
+                  key={key}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={99}
+                  aria-label={t(key === "home" ? "homeGoals" : "awayGoals", { team: (key === "home" ? home : away).name })}
+                  className={`${scoreBox} ${inputTone} h-7 w-9 text-sm`}
+                  disabled={disabled}
+                  value={draft[key]}
+                  onChange={(e) => update(key, e.target.value)}
+                />
+              ))}
+            </span>
+          ) : disabled ? (
+            <span className="grid w-9 gap-1 rounded-md bg-zinc-100 text-center text-sm font-bold leading-7 tabular-nums dark:bg-zinc-800" data-testid="match-score">
+              <span>{shown!.home}</span>
+              <span>{shown!.away}</span>
+            </span>
+          ) : (
+            <button type="button" title={t("editResult")} onClick={() => setEditing(true)} className="grid w-9 gap-1 rounded-md bg-zinc-100 text-sm font-bold leading-7 tabular-nums dark:bg-zinc-800">
+              <span>{shown!.home}</span>
+              <span>{shown!.away}</span>
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <span className={`flex min-w-0 items-center justify-end gap-2 text-right text-sm font-medium ${side(home.id)}`}>
           <TeamName team={home} />
@@ -565,6 +609,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
           {tags?.away && <Tag label={tags.away} />}
         </span>
       </div>
+      )}
       {/* The game's actions: its preview page, then the dice. A full fingertip each on phones, smaller from tablets up. */}
       {(preview || (showInputs && !disabled && !inlineDice)) && (
         <div className="mt-1 flex justify-end gap-2" data-testid="match-actions">

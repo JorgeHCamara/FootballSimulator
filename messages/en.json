@@ -397,7 +397,11 @@
     "step3Asia": "Open the Chances tab to see every team's chances of the title, the AFC Champions League Elite and relegation.",
     "breadcrumb": "Breadcrumb",
     "introReducido": "Use the {simulator} to predict the rest of the {league} {season} ({aka}). Type your own scores or simulate the remaining matches: both zone tables update instantly with the official tiebreakers. The two zone winners meet in a one-off final for the title and the first promotion to the Liga Profesional; the clubs placed 2nd to 8th in each zone, joined by the final's loser, play the Reducido for the second. The bottom two of each zone go down.",
-    "step3Reducido": "Open the Chances tab to see every club's chance of winning its zone, of reaching the Reducido, of the title, of promotion and of relegation."
+    "step3Reducido": "Open the Chances tab to see every club's chance of winning its zone, of reaching the Reducido, of the title, of promotion and of relegation.",
+    "cupSummaryRounds": "{count} rounds",
+    "cupSummaryOneLeg": "Single-match ties",
+    "cupSummaryTwoLegs": "Some ties over two legs",
+    "cupSummaryFinal": "Final at {venue}"
   },
   "Faq": {
     "league": [
@@ -820,7 +824,22 @@
     "bracketStatus": "Fixed bracket",
     "levelPenalties": "No extra time: a game level after 90 minutes goes straight to penalties.",
     "levelPenaltiesTwoLegs": "Two legs, decided on aggregate; level after the second leg: straight to penalties, no extra time.",
-    "levelExtraTime": "Level after 90 minutes: extra time, then penalties."
+    "levelExtraTime": "Level after 90 minutes: extra time, then penalties.",
+    "pillWinner": "{title} {year} winner: {club}",
+    "tiesDecided": "{done} of {total} ties decided",
+    "rounds": "Rounds",
+    "filterTies": "Show ties",
+    "filterAll": "All",
+    "filterUndecided": "Undecided",
+    "searchClub": "Find a club",
+    "noTiesMatch": "No ties match this filter.",
+    "contenders": "Top contenders",
+    "contendersMetric": "Chance shown",
+    "contendersBy": {
+      "win": "Chance of winning the cup",
+      "final": "Chance of reaching the final",
+      "quarterFinals": "Chance of reaching the quarter-finals"
+    }
   },
   "Continents": {
     "Europe": "Europe",

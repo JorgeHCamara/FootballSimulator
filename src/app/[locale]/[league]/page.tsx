@@ -411,6 +411,43 @@ export default async function LeaguePage({ params }: { params: Params }) {
     </div>
   ) : null;
 
+  // Issue #258: a cup's page is a command bar (the title, a summary line from the cup's format and the data's source,
+  // beside the simulator's pill; then its views and actions) and its views: the fixtures, the chances and Info & FAQ
+  // (the whole intro, "right now", how it works and the FAQ). Every view is in the server's HTML.
+  const cupTabbed = loaded.kind === "cup";
+  const cupSummary =
+    loaded.kind === "cup"
+      ? [
+          seo("cupSummaryRounds", { count: loaded.config.rounds.length }),
+          seo(loaded.config.rounds.some((r) => r.legs === 2) ? "cupSummaryTwoLegs" : "cupSummaryOneLeg"),
+          ...(loaded.config.rounds.at(-1)?.venue ? [seo("cupSummaryFinal", { venue: loaded.config.rounds.at(-1)!.venue! })] : []),
+        ].join(" · ")
+      : undefined;
+  const cupHeading = cupTabbed ? (
+    <header className="space-y-1">
+      {title}
+      <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="cup-summary">
+        {cupSummary}
+      </p>
+      {sourceLine}
+      {pills}
+    </header>
+  ) : null;
+  const cupInfo = cupTabbed ? (
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="cup-info">
+      <div className="min-w-0 space-y-4">
+        <div className="info-card">
+          <div className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" data-testid={introTestId}>
+            <p>{introText}</p>
+          </div>
+        </div>
+        <div className="info-card">{nowSection}</div>
+        <div className="info-card">{steps}</div>
+      </div>
+      <div className="min-w-0">{faqSection}</div>
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-3 sm:space-y-4" data-source={data.source}>
       <JsonLd
@@ -460,7 +497,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
           </div>
           {pills && <div className="min-w-0 lg:max-w-[46%] lg:shrink-0 lg:pt-1.5">{pills}</div>}
         </header>
-      ) : (
+      ) : cupTabbed ? null : (
         <header className="space-y-1.5 sm:space-y-2">
           {title}
           {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
@@ -478,7 +515,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       {/* The simulator's messages: a cup's or a league's (src/i18n/clientMessages.ts). */}
       <ClientMessages scope={loaded.kind === "cup" ? CUP_SCOPE : LEAGUE_SCOPE}>
         {loaded.kind === "cup" ? (
-          <CupSimulator cup={clientCup(loaded.config)} data={clientCupData(loaded.config, loaded.data)} />
+          <CupSimulator cup={clientCup(loaded.config)} data={clientCupData(loaded.config, loaded.data)} heading={cupHeading} info={cupInfo} />
         ) : loaded.data.tournaments && loaded.config.annual ? (
           // Several tournaments a season (Argentina): a switch between them and the annual table.
           <TournamentSwitch
@@ -530,7 +567,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       {/* A reserved ad placement, below the simulator: nothing unless the slots are turned on (src/lib/adSlots.ts). */}
       <AdSlot kind="inContent" />
 
-      {!tabbed && (
+      {!tabbed && !cupTabbed && (
         <>
           {nowSection}
           {facts}

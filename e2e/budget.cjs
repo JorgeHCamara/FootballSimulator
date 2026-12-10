@@ -74,7 +74,9 @@ const BUDGETS = {
   oddsRound: { path: "oddsRound", rsc: 91_000, html: 192_000 },
   // My World (issue #179): its history and start data are static files of their own (src/app/data/my-world), read by the
   // browser when a world needs them; the page was 1.15 MB of HTML and 1.0 MB of RSC with them, 97-99 / 58-60 KB without.
-  myWorld: { path: "/my-world", rsc: 55_000, html: 200_000 },
+  // Issue #258: its cups' views (CupRounds, CupChampion) share the cup page's messages, which gained the round filter, the
+  // club search, the pill and the contenders' chart (about 0.7 KB in ES); 55,000 left no room.
+  myWorld: { path: "/my-world", rsc: 56_000, html: 200_000 },
 };
 
 const size = async (url, headers = {}) => {
