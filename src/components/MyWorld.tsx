@@ -923,7 +923,7 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
         // A click on the backdrop lands on the <dialog> itself.
         if (e.target === e.currentTarget) onKeep();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/50 backdrop:backdrop-blur-xs open:flex open:flex-col dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl lg:max-w-4xl overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/50 backdrop:backdrop-blur-xs open:flex open:flex-col dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
     >
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div className="min-w-0">
@@ -974,7 +974,7 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
       </div>
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("review.champions")}</h3>
-        <ul className="grid gap-1 sm:grid-cols-2">
+        <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {divisions.flatMap((d) => {
             // A league decided by finals (Argentina's): each tournament's champion (the Apertura's and the Clausura's); else the table's 1st.
             const titles = (world.winners ?? []).filter((w) => w.year === record.year && w.code === d.code && w.final && w.top[0]);
