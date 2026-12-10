@@ -1632,7 +1632,9 @@
     "heading": "Campeones anteriores {article, select, none {de } masc {del } other {de la }}{league}",
     "metaTitle": "Campeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}",
     "metaDescription": "Campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde {year}, temporada a temporada, y los clubes con más títulos.",
+    "metaDescriptionCup": "Campeones y subcampeones {article, select, none {de } masc {del } other {de la }}{league} desde {year}, final a final, y los clubes con más títulos.",
     "intro": "Todos los campeones, subcampeones y terceros {article, select, none {de } masc {del } other {de la }}{league} desde la temporada {season}, de la más reciente a la más antigua, con los clubes que más la ganaron. Filtra por era o busca un club.",
+    "introCup": "Todos los campeones y subcampeones {article, select, none {de } masc {del } other {de la }}{league} desde {season}, del más reciente al más antiguo, con los clubes que más la ganaron. Filtra por década o busca un club.",
     "season": "Temporada",
     "champion": "Campeón",
     "runnerUp": "Subcampeón",
@@ -2143,7 +2145,8 @@
     "oddsTagline": "Quién subió y quién bajó tras cada jornada, en cada liga",
     "quizTitle": "Quiz diario de fútbol",
     "quizTagline": "Seis preguntas al día sobre campeones del pasado y las opciones de esta temporada",
-    "pastWinnersTagline": "Campeón, subcampeón y tercero de cada temporada"
+    "pastWinnersTagline": "Campeón, subcampeón y tercero de cada temporada",
+    "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
     "setupTitle": "Crea tu jugador",

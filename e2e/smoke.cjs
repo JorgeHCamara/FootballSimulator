@@ -767,6 +767,55 @@ async function step(name, fn) {
       await p.close();
     });
 
+    await step("the Copa do Brasil's real past winners (issue #270): the cup page's tab and its own page, 1989 to 2026, winners and runners-up only, in the sitemap and indexed; EN/PT/ES", async () => {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await p.goto(`${BASE_URL}/en/copa-do-brasil#winners`);
+      const tab = p.getByTestId("cup-past-winners");
+      await tab.waitFor({ state: "visible" });
+      assert.equal(await tab.getByTestId("past-winners-coming-soon").count(), 0);
+      const tabRows = tab.getByTestId("past-winners-row");
+      assert.match(await tabRows.first().innerText(), /2026[\s\S]*Palmeiras[\s\S]*Grêmio/);
+      assert.equal(await tab.locator('[data-place="third"]').count(), 0, "no third place on a cup's list");
+      assert.match(await tab.getByTestId("past-winners-titles").innerText(), /Cruzeiro[\s\S]*6/);
+      assert.equal(await tab.getByTestId("past-winners-scroll").locator('[aria-hidden]').first().locator("span").count(), 3, "season, winner, runner-up");
+      await tab.getByTestId("past-winners-all").click();
+      await p.waitForURL(/\/en\/copa-do-brasil\/past-winners$/);
+      assert.equal((await p.locator("h1").innerText()).trim(), "Copa do Brasil past winners");
+      const rows = p.getByTestId("past-winners-row");
+      assert.equal(await rows.count(), 38);
+      assert.match(await rows.first().innerText(), /2026[\s\S]*Palmeiras[\s\S]*Grêmio/);
+      assert.match(await rows.last().innerText(), /1989[\s\S]*Grêmio[\s\S]*Sport/);
+      assert.equal(await p.locator('[data-place="third"]').count(), 0);
+      assert.equal(await p.getByTestId("past-winners-coming-soon").count(), 0);
+      assert.equal(await p.locator('meta[name="robots"]').count(), 0, "indexable once it has rows");
+      const description = await p.locator('meta[name="description"]').getAttribute("content");
+      assert.match(description, /winner and runner-up since 1989/);
+      assert.doesNotMatch(description + (await p.getByTestId("past-winners-page").locator("header").innerText()), /third/i);
+      // A club search, and the decade chips (one name since 1989).
+      await p.getByTestId("past-winners-search").fill("Criciúma");
+      assert.equal(await rows.count(), 1, "1991, its one final");
+      await p.getByTestId("past-winners-search").fill("");
+      assert.ok((await p.getByTestId("past-winners-chip").allInnerTexts()).some((c) => /2020s/.test(c)));
+      for (const [locale, heading, line] of [
+        ["pt", "Campeões anteriores da Copa do Brasil", /campeões e vices da Copa do Brasil desde 1989/],
+        ["es", "Campeones anteriores de la Copa do Brasil", /campeones y subcampeones de la Copa do Brasil desde 1989/],
+      ]) {
+        await p.goto(`${BASE_URL}/${locale}/copa-do-brasil/past-winners`);
+        assert.equal((await p.locator("h1").innerText()).trim(), heading);
+        assert.match(await p.getByTestId("past-winners-page").locator("header").innerText(), line);
+        assert.equal(await p.getByTestId("past-winners-row").count(), 38);
+      }
+      const sitemap = await fullSitemap(BASE_URL);
+      assert.match(sitemap, /\/en\/copa-do-brasil\/past-winners</, "in the sitemap");
+      assert.doesNotMatch(sitemap, /fa-cup\/past-winners/, "the other cups still out");
+      // A phone: no sideways scroll, no third place.
+      await p.setViewportSize({ width: 360, height: 800 });
+      await p.goto(`${BASE_URL}/en/copa-do-brasil/past-winners`);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+      assert.equal(await p.locator('[data-place="third"]').count(), 0);
+      await p.close();
+    });
+
     await step("FA Cup: round cards, simulated draws, bracket, champion, chances, share", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en/fa-cup`);
@@ -4163,6 +4212,19 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-table-title").innerText(), "Final classification");
       assert.equal(await p.locator('[data-testid="world-past-table"] [data-testid="world-row"]').count(), 20);
       assert.match(await p.getByTestId("world-past-final").innerText(), /^Play-off final: .+ \d+–\d+/);
+      // The Copa do Brasil's Past Winners (issue #270): this world's final on top, then the real history, 2026 back to 1989.
+      await p.locator('[data-testid="world-tabs"] [data-league="CDB"]').click();
+      await p.getByTestId("world-past-winners").click();
+      const cdb = p.locator('[data-testid="world-winners"][data-cup="CDB"]');
+      await cdb.waitFor();
+      assert.equal(await cdb.getByTestId("past-winners-coming-soon").count(), 0, "a real history now");
+      const cdbRows = cdb.getByTestId("past-winners-row");
+      assert.equal(await cdbRows.count(), 1 + 38, "the world's final, then every real one");
+      assert.deepEqual(await cdbRows.evaluateAll((r) => r.slice(0, 2).map((x) => x.dataset.world ?? "")), ["true", ""]);
+      assert.match(await cdbRows.nth(0).innerText(), new RegExp(`${year}[\\s\\S]*My World`, "i"));
+      assert.match(await cdbRows.nth(1).innerText(), /2026[\s\S]*Palmeiras[\s\S]*Grêmio/);
+      assert.match(await cdbRows.last().innerText(), /1989[\s\S]*Grêmio[\s\S]*Sport/);
+      assert.equal(await cdb.locator('[data-place="third"]').count(), 0, "a cup has no third place");
       await p.close();
     });
 

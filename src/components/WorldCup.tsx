@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState, type ReactNode } from "react";
 import { tieWinner } from "../engine/cup.ts";
 import { worldSeasonLabel, type World } from "../lib/myWorld.ts";
-import { cupCountry } from "../lib/worldCountries.ts";
+import { cupCountry, cupWinnersKey } from "../lib/worldCountries.ts";
 import {
   pastCup,
   resetCup,
@@ -19,7 +19,9 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { CupRounds } from "./CupRounds.tsx";
 import { CupChampion } from "./CupChampion.tsx";
 import { worldCupWinners } from "../lib/worldWinners.ts";
+import { Icon } from "./Icon.tsx";
 import { PastWinners } from "./PastWinners.tsx";
+import { useRealWinners } from "./PastWinnersProvider.tsx";
 import { SeasonPicker } from "./WorldSeason.tsx";
 
 const noop = () => {};
@@ -96,8 +98,10 @@ export function WorldCup({
   const actionButton = "rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700";
 
   const pw = useTranslations("PastWinners");
-  // Past Winners instead of the rounds: this world's finished seasons of the cup (no real history yet).
+  // Past Winners instead of the rounds: this world's finished seasons of the cup, then its real history when it has
+  // one (the Copa do Brasil's, issue #270), read with the leagues' when the view first opens.
   const [winners, setWinners] = useState(false);
+  const real = useRealWinners(winners);
   // The toolbar card, as the league's: the season and the view (the rounds, or Past Winners), the buttons on the right.
   const toolbar = (actions?: ReactNode) => (
     <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-toolbar">
@@ -124,12 +128,24 @@ export function WorldCup({
       {actions}
     </div>
   );
-  if (winners) {
+  if (winners && !real) {
+    return (
+      <div className="space-y-3.5">
+        {toolbar()}
+        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500" data-testid="world-winners-loading">
+          <Icon name="loader-circle" size={18} className="animate-spin" />
+          {t("winnersLoading")}
+        </div>
+      </div>
+    );
+  }
+  if (winners && real) {
+    const history = real[cupWinnersKey(code)] ?? null;
     return (
       <div className="space-y-3.5">
         {toolbar()}
         <div className="min-w-0" data-testid="world-winners" data-cup={code}>
-          <PastWinners key={code} rows={worldCupWinners(world, code)} comingSoon />
+          <PastWinners key={code} rows={worldCupWinners(world, code, history)} comingSoon={!history} />
         </div>
       </div>
     );

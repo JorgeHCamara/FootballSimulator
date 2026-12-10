@@ -1,0 +1,1129 @@
+{
+  "league": "Copa do Brasil",
+  "footsimuSlug": "copa-do-brasil",
+  "footsimuCode": "CDB",
+  "country": "Brazil",
+  "scope": "Copa do Brasil (CBF), every edition 1989-2026: the winner and the losing finalist. A cup has no third place (third is always null). Two-legged finals 1989-2025 (until 1997 decided on points over the two legs, then on aggregate goals, with away goals and penalties as tiebreakers); a single-match final from 2026. The Taça Brasil (1959-1968) is in the Brasileirão Série A history, not here",
+  "source": [
+    "https://en.wikipedia.org/wiki/List_of_Copa_do_Brasil_winners (finals list, single-match 2026 final, performance by club; read 2026-12-10)",
+    "https://pt.wikipedia.org/wiki/Lista_de_campeões_da_Copa_do_Brasil_de_Futebol (leg scores and aggregates 1989-2025, titles by club incl. Palmeiras 2026; read 2026-12-10)",
+    "https://www.rsssf.org/tablesb/brazcuphist.html (RSSSF finals and wins by club, 1989-2025; read 2026-12-10)",
+    "https://en.wikipedia.org/wiki/2026_Copa_do_Brasil and https://pt.wikipedia.org/wiki/Copa_do_Brasil_de_Futebol_de_2026 (2026 final: 6 December 2026, Grêmio 1-2 Palmeiras, Brasília)"
+  ],
+  "retrievedAt": "2026-12-10T22:30:00+00:00",
+  "fieldNotes": {
+    "footsimuId": "ESPN team id (the id FootSimu uses), the same as in the Brazilian league history files; null where those files have none",
+    "footsimuSlug": "club page slug on footsimu.com, only for clubs in a FootSimu league in 2026-27",
+    "footsimuPath": "club page path under the league the club plays in now, without locale",
+    "points": "always null (a final)",
+    "name": "club name used in the sources for that season",
+    "currentName": "club as known today, as the Brazilian league history files name it",
+    "tournament": "always null (one edition per year)",
+    "third": "always null (a cup has no third place)",
+    "notes": "the final's legs in the order played (home team first) and how it was decided. 2002: RSSSF gives the second leg as Brasiliense 1-2 Corinthians, both Wikipedia lists 1-1 (kept); the winner agrees",
+    "format": "\"final\": every edition"
+  },
+  "seasons": [
+    {
+      "season": "1989",
+      "startYear": 1989,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Sport 0-0 Grêmio, Grêmio 2-1 Sport.",
+        "Grêmio won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Sport",
+        "currentName": "Sport",
+        "footsimuId": 7635,
+        "footsimuSlug": "sport",
+        "footsimuPath": "/brasileirao-serie-b/team/sport",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1990",
+      "startYear": 1990,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 1-0 Goiás, Goiás 0-0 Flamengo.",
+        "Flamengo won 1-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Goiás",
+        "currentName": "Goiás",
+        "footsimuId": 3395,
+        "footsimuSlug": "goias",
+        "footsimuPath": "/brasileirao-serie-b/team/goias",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1991",
+      "startYear": 1991,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Grêmio 1-1 Criciúma, Criciúma 0-0 Grêmio.",
+        "Level at 1-1 on aggregate; Criciúma won on away goals."
+      ],
+      "champion": {
+        "name": "Criciúma",
+        "currentName": "Criciúma",
+        "footsimuId": 9971,
+        "footsimuSlug": "criciuma",
+        "footsimuPath": "/brasileirao-serie-b/team/criciuma",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1992",
+      "startYear": 1992,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Fluminense 2-1 Internacional, Internacional 1-0 Fluminense.",
+        "Level at 2-2 on aggregate; Internacional won on away goals."
+      ],
+      "champion": {
+        "name": "Internacional",
+        "currentName": "Internacional",
+        "footsimuId": 1936,
+        "footsimuSlug": "internacional",
+        "footsimuPath": "/brasileirao/team/internacional",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Fluminense",
+        "currentName": "Fluminense",
+        "footsimuId": 3445,
+        "footsimuSlug": "fluminense",
+        "footsimuPath": "/brasileirao/team/fluminense",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1993",
+      "startYear": 1993,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Grêmio 0-0 Cruzeiro, Cruzeiro 2-1 Grêmio.",
+        "Cruzeiro won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1994",
+      "startYear": 1994,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Ceará 0-0 Grêmio, Grêmio 1-0 Ceará.",
+        "Grêmio won 1-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Ceará",
+        "currentName": "Ceará",
+        "footsimuId": 9969,
+        "footsimuSlug": "ceara",
+        "footsimuPath": "/brasileirao-serie-b/team/ceara",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1995",
+      "startYear": 1995,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 2-1 Grêmio, Grêmio 0-1 Corinthians.",
+        "Corinthians won 3-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1996",
+      "startYear": 1996,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Cruzeiro 1-1 Palmeiras, Palmeiras 1-2 Cruzeiro.",
+        "Cruzeiro won 3-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1997",
+      "startYear": 1997,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Grêmio 0-0 Flamengo, Flamengo 2-2 Grêmio.",
+        "Level at 2-2 on aggregate; Grêmio won on away goals."
+      ],
+      "champion": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1998",
+      "startYear": 1998,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Cruzeiro 1-0 Palmeiras, Palmeiras 2-0 Cruzeiro.",
+        "Palmeiras won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "1999",
+      "startYear": 1999,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Juventude 2-1 Botafogo, Botafogo 0-0 Juventude.",
+        "Juventude won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Juventude",
+        "currentName": "Juventude",
+        "footsimuId": 6270,
+        "footsimuSlug": "juventude",
+        "footsimuPath": "/brasileirao-serie-b/team/juventude",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Botafogo",
+        "currentName": "Botafogo",
+        "footsimuId": 6086,
+        "footsimuSlug": "botafogo",
+        "footsimuPath": "/brasileirao/team/botafogo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2000",
+      "startYear": 2000,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: São Paulo 0-0 Cruzeiro, Cruzeiro 2-1 São Paulo.",
+        "Cruzeiro won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "São Paulo",
+        "currentName": "São Paulo",
+        "footsimuId": 2026,
+        "footsimuSlug": "sao-paulo",
+        "footsimuPath": "/brasileirao/team/sao-paulo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2001",
+      "startYear": 2001,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Grêmio 2-2 Corinthians, Corinthians 1-3 Grêmio.",
+        "Grêmio won 5-3 on aggregate."
+      ],
+      "champion": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2002",
+      "startYear": 2002,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 2-1 Brasiliense, Brasiliense 1-1 Corinthians.",
+        "Corinthians won 3-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Brasiliense",
+        "currentName": "Brasiliense",
+        "footsimuId": 9968,
+        "footsimuSlug": null,
+        "footsimuPath": null,
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2003",
+      "startYear": 2003,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 1-1 Cruzeiro, Cruzeiro 3-1 Flamengo.",
+        "Cruzeiro won 4-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2004",
+      "startYear": 2004,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Santo André 2-2 Flamengo, Flamengo 0-2 Santo André.",
+        "Santo André won 4-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Santo André",
+        "currentName": "Esporte Clube Santo André",
+        "footsimuId": 4813,
+        "footsimuSlug": null,
+        "footsimuPath": null,
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2005",
+      "startYear": 2005,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Paulista 2-0 Fluminense, Fluminense 0-0 Paulista.",
+        "Paulista won 2-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Paulista",
+        "currentName": "Paulista Futebol Clube",
+        "footsimuId": null,
+        "footsimuSlug": null,
+        "footsimuPath": null,
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Fluminense",
+        "currentName": "Fluminense",
+        "footsimuId": 3445,
+        "footsimuSlug": "fluminense",
+        "footsimuPath": "/brasileirao/team/fluminense",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2006",
+      "startYear": 2006,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 2-0 Vasco da Gama, Vasco da Gama 0-1 Flamengo.",
+        "Flamengo won 3-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Vasco da Gama",
+        "currentName": "Vasco",
+        "footsimuId": 3454,
+        "footsimuSlug": "vasco",
+        "footsimuPath": "/brasileirao/team/vasco",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2007",
+      "startYear": 2007,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Fluminense 1-1 Figueirense, Figueirense 0-1 Fluminense.",
+        "Fluminense won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Fluminense",
+        "currentName": "Fluminense",
+        "footsimuId": 3445,
+        "footsimuSlug": "fluminense",
+        "footsimuPath": "/brasileirao/team/fluminense",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Figueirense",
+        "currentName": "Figueirense",
+        "footsimuId": null,
+        "footsimuSlug": "figueirense",
+        "footsimuPath": "/brasileirao-serie-c/team/figueirense",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2008",
+      "startYear": 2008,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 3-1 Sport, Sport 2-0 Corinthians.",
+        "Level at 3-3 on aggregate; Sport won on away goals."
+      ],
+      "champion": {
+        "name": "Sport",
+        "currentName": "Sport",
+        "footsimuId": 7635,
+        "footsimuSlug": "sport",
+        "footsimuPath": "/brasileirao-serie-b/team/sport",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2009",
+      "startYear": 2009,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 2-0 Internacional, Internacional 2-2 Corinthians.",
+        "Corinthians won 4-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Internacional",
+        "currentName": "Internacional",
+        "footsimuId": 1936,
+        "footsimuSlug": "internacional",
+        "footsimuPath": "/brasileirao/team/internacional",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2010",
+      "startYear": 2010,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Santos 2-0 Vitória, Vitória 2-1 Santos.",
+        "Santos won 3-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Santos",
+        "currentName": "Santos",
+        "footsimuId": 2674,
+        "footsimuSlug": "santos",
+        "footsimuPath": "/brasileirao/team/santos",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Vitória",
+        "currentName": "Vitória",
+        "footsimuId": 3457,
+        "footsimuSlug": "vitoria",
+        "footsimuPath": "/brasileirao/team/vitoria",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2011",
+      "startYear": 2011,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Vasco da Gama 1-0 Coritiba, Coritiba 3-2 Vasco da Gama.",
+        "Level at 3-3 on aggregate; Vasco da Gama won on away goals."
+      ],
+      "champion": {
+        "name": "Vasco da Gama",
+        "currentName": "Vasco",
+        "footsimuId": 3454,
+        "footsimuSlug": "vasco",
+        "footsimuPath": "/brasileirao/team/vasco",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Coritiba",
+        "currentName": "Coritiba",
+        "footsimuId": 3456,
+        "footsimuSlug": "coritiba",
+        "footsimuPath": "/brasileirao/team/coritiba",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2012",
+      "startYear": 2012,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Palmeiras 2-0 Coritiba, Coritiba 1-1 Palmeiras.",
+        "Palmeiras won 3-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Coritiba",
+        "currentName": "Coritiba",
+        "footsimuId": 3456,
+        "footsimuSlug": "coritiba",
+        "footsimuPath": "/brasileirao/team/coritiba",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2013",
+      "startYear": 2013,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Atlético Paranaense 1-1 Flamengo, Flamengo 2-0 Atlético Paranaense.",
+        "Flamengo won 3-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Atlético Paranaense",
+        "currentName": "Athletico Paranaense",
+        "footsimuId": 3458,
+        "footsimuSlug": "athletico-paranaense",
+        "footsimuPath": "/brasileirao/team/athletico-paranaense",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2014",
+      "startYear": 2014,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Atlético Mineiro 2-0 Cruzeiro, Cruzeiro 0-1 Atlético Mineiro.",
+        "Atlético Mineiro won 3-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Atlético Mineiro",
+        "currentName": "Atlético Mineiro",
+        "footsimuId": 7632,
+        "footsimuSlug": "atletico-mineiro",
+        "footsimuPath": "/brasileirao/team/atletico-mineiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2015",
+      "startYear": 2015,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Santos 1-0 Palmeiras, Palmeiras 2-1 Santos.",
+        "Level at 2-2 on aggregate; Palmeiras won 4-3 on penalties."
+      ],
+      "champion": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Santos",
+        "currentName": "Santos",
+        "footsimuId": 2674,
+        "footsimuSlug": "santos",
+        "footsimuPath": "/brasileirao/team/santos",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2016",
+      "startYear": 2016,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Atlético Mineiro 1-3 Grêmio, Grêmio 1-1 Atlético Mineiro.",
+        "Grêmio won 4-2 on aggregate."
+      ],
+      "champion": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Atlético Mineiro",
+        "currentName": "Atlético Mineiro",
+        "footsimuId": 7632,
+        "footsimuSlug": "atletico-mineiro",
+        "footsimuPath": "/brasileirao/team/atletico-mineiro",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2017",
+      "startYear": 2017,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 1-1 Cruzeiro, Cruzeiro 0-0 Flamengo.",
+        "Level at 1-1 on aggregate; Cruzeiro won 5-3 on penalties."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2018",
+      "startYear": 2018,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Cruzeiro 1-0 Corinthians, Corinthians 1-2 Cruzeiro.",
+        "Cruzeiro won 3-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Cruzeiro",
+        "currentName": "Cruzeiro",
+        "footsimuId": 2022,
+        "footsimuSlug": "cruzeiro",
+        "footsimuPath": "/brasileirao/team/cruzeiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2019",
+      "startYear": 2019,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Athletico Paranaense 1-0 Internacional, Internacional 1-2 Athletico Paranaense.",
+        "Athletico Paranaense won 3-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Athletico Paranaense",
+        "currentName": "Athletico Paranaense",
+        "footsimuId": 3458,
+        "footsimuSlug": "athletico-paranaense",
+        "footsimuPath": "/brasileirao/team/athletico-paranaense",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Internacional",
+        "currentName": "Internacional",
+        "footsimuId": 1936,
+        "footsimuSlug": "internacional",
+        "footsimuPath": "/brasileirao/team/internacional",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2020",
+      "startYear": 2020,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Grêmio 0-1 Palmeiras, Palmeiras 2-0 Grêmio.",
+        "Palmeiras won 3-0 on aggregate."
+      ],
+      "champion": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2021",
+      "startYear": 2021,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Atlético Mineiro 4-0 Athletico Paranaense, Athletico Paranaense 1-2 Atlético Mineiro.",
+        "Atlético Mineiro won 6-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Atlético Mineiro",
+        "currentName": "Atlético Mineiro",
+        "footsimuId": 7632,
+        "footsimuSlug": "atletico-mineiro",
+        "footsimuPath": "/brasileirao/team/atletico-mineiro",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Athletico Paranaense",
+        "currentName": "Athletico Paranaense",
+        "footsimuId": 3458,
+        "footsimuSlug": "athletico-paranaense",
+        "footsimuPath": "/brasileirao/team/athletico-paranaense",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2022",
+      "startYear": 2022,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 0-0 Flamengo, Flamengo 1-1 Corinthians.",
+        "Level at 1-1 on aggregate; Flamengo won 6-5 on penalties."
+      ],
+      "champion": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2023",
+      "startYear": 2023,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 0-1 São Paulo, São Paulo 1-1 Flamengo.",
+        "São Paulo won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "São Paulo",
+        "currentName": "São Paulo",
+        "footsimuId": 2026,
+        "footsimuSlug": "sao-paulo",
+        "footsimuPath": "/brasileirao/team/sao-paulo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2024",
+      "startYear": 2024,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Flamengo 3-1 Atlético Mineiro, Atlético Mineiro 0-1 Flamengo.",
+        "Flamengo won 4-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Flamengo",
+        "currentName": "Flamengo",
+        "footsimuId": 819,
+        "footsimuSlug": "flamengo",
+        "footsimuPath": "/brasileirao/team/flamengo",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Atlético Mineiro",
+        "currentName": "Atlético Mineiro",
+        "footsimuId": 7632,
+        "footsimuSlug": "atletico-mineiro",
+        "footsimuPath": "/brasileirao/team/atletico-mineiro",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2025",
+      "startYear": 2025,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Two-legged final: Corinthians 0-0 Vasco da Gama, Vasco da Gama 1-2 Corinthians.",
+        "Corinthians won 2-1 on aggregate."
+      ],
+      "champion": {
+        "name": "Corinthians",
+        "currentName": "Corinthians",
+        "footsimuId": 874,
+        "footsimuSlug": "corinthians",
+        "footsimuPath": "/brasileirao/team/corinthians",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Vasco da Gama",
+        "currentName": "Vasco",
+        "footsimuId": 3454,
+        "footsimuSlug": "vasco",
+        "footsimuPath": "/brasileirao/team/vasco",
+        "points": null
+      },
+      "third": null
+    },
+    {
+      "season": "2026",
+      "startYear": 2026,
+      "tournament": null,
+      "status": "completed",
+      "competition": "Copa do Brasil",
+      "format": "final",
+      "notes": [
+        "Single-match final at the Estádio Nacional Mané Garrincha, Brasília, 6 December 2026: Grêmio 1-2 Palmeiras."
+      ],
+      "champion": {
+        "name": "Palmeiras",
+        "currentName": "Palmeiras",
+        "footsimuId": 2029,
+        "footsimuSlug": "palmeiras",
+        "footsimuPath": "/brasileirao/team/palmeiras",
+        "points": null
+      },
+      "runnerUp": {
+        "name": "Grêmio",
+        "currentName": "Grêmio",
+        "footsimuId": 6273,
+        "footsimuSlug": "gremio",
+        "footsimuPath": "/brasileirao/team/gremio",
+        "points": null
+      },
+      "third": null
+    }
+  ]
+}

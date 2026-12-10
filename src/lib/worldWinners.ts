@@ -62,18 +62,19 @@ export function worldWinners(world: World, code: DivisionCode, real: readonly Wi
 
 /**
  * A cup's Past Winners in a world: its finished seasons, newest first, each
- * final's winner and runner-up (a cup has no third place). Calendar-year
- * countries' cups (the Copa do Brasil) are labelled by their year. No cup has
- * a real history yet.
+ * final's winner and runner-up (a cup has no third place), then the cup's real
+ * history when it has one (the Copa do Brasil's, issue #270), as worldWinners
+ * does for a league. Calendar-year countries' cups (the Copa do Brasil) are
+ * labelled by their year.
  */
-export function worldCupWinners(world: World, code: WorldCupCode): WinnerRow[] {
+export function worldCupWinners(world: World, code: WorldCupCode, real: readonly WinnerRow[] | null = null): WinnerRow[] {
   const calendar = CALENDAR_YEAR.includes(cupCountry(code));
-  const competition = CUPS.find((c) => c.code === code)?.name ?? code;
+  const competition = real?.[0]?.competition ?? CUPS.find((c) => c.code === code)?.name ?? code;
   const club = (id: number): WinnerClub => {
     const c = world.clubs[id];
     return { key: c?.realId !== undefined ? `espn:${c.realId}` : `world:${id}`, id, name: c?.name ?? String(id), currentName: c?.name ?? String(id), crest: c?.crest ?? null, tla: c?.tla ?? null, points: null };
   };
-  return world.history
+  const own: WinnerRow[] = world.history
     .flatMap((record) => (record.cups ?? []).filter((cup) => cup.code === code).map((cup) => ({ year: record.year, final: cup.final })))
     .sort((a, b) => b.year - a.year)
     .map(({ year, final }) => ({
@@ -91,4 +92,5 @@ export function worldCupWinners(world: World, code: WorldCupCode): WinnerRow[] {
       third: null,
       world: true,
     }));
+  return [...own, ...(real ?? [])];
 }

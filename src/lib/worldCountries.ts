@@ -111,6 +111,8 @@ export const playoutOf = (code: string): Playout | undefined => PLAYOUTS.find((p
 export const WORLD_CUPS = ["FAC", "EFC", "CDR", "DFB", "CIT", "CDB", "CAR"] as const;
 export type WorldCupCode = (typeof WORLD_CUPS)[number];
 export const COUNTRY_CUPS: Record<WorldCountry, readonly WorldCupCode[]> = { ENG: ["FAC", "EFC"], ESP: ["CDR"], GER: ["DFB"], ITA: ["CIT"], BRA: ["CDB"], ARG: ["CAR"] };
+/** A cup's key among My World's real Past Winners (PastWinnersProvider's RealWinners): "cup:CDB", never a division's code (issue #270). */
+export const cupWinnersKey = (code: WorldCupCode) => `cup:${code}` as const;
 export const isWorldCup = (code: string): code is WorldCupCode => (WORLD_CUPS as readonly string[]).includes(code);
 export const cupCountry = (code: WorldCupCode): WorldCountry => WORLD_COUNTRIES.find((c) => COUNTRY_CUPS[c].includes(code))!;
 /** The cups a world with these countries plays, in the countries' order. */

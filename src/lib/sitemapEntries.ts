@@ -59,7 +59,7 @@ async function siteEntries(now: number): Promise<MetadataRoute.Sitemap> {
     home: HOME_LEAGUES.flatMap((code) => LEAGUES.filter((l) => l.code === code).map((l) => l.slug)),
     now,
   };
-  // Past winners: a page per league with a history file (src/data/history); it changes once a season.
+  // Past winners: a page per league or cup with a history file (src/data/history); it changes once a season.
   const pastWinners = new Set(historySlugs().map((slug) => `/${slug}/past-winners`));
   const sitePages = new Set(SITE_PAGES.map((p) => `/${p}`));
   const paths = ["", ...COMPETITIONS.map((c) => `/${c.slug}`), ...sitePages, ...pastWinners, "/odds", "/quiz", ...(MY_WORLD_LISTED ? ["/my-world"] : []), ...(CAREER_LISTED ? ["/career"] : [])];

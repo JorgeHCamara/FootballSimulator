@@ -19,7 +19,8 @@ import { historySlugs, leagueWinners, pastWinnersPath } from "../../../../lib/wi
 
 /**
  * The leagues with a history file (src/data/history) have this page, built from the file, nothing live; so
- * does every cup, its history still to come (the page says so, and stays out of search results until then).
+ * does every cup: from its history file (the Copa do Brasil, issue #270), or with its history still to come (the page
+ * says so, and stays out of search results until then).
  */
 export const dynamicParams = false;
 
@@ -49,11 +50,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale, league: slug } = await params;
   const found = competitionOf(slug);
   if (!found) return {};
-  const { competition: league, rows } = found;
+  const { competition: league, rows, cup } = found;
   const t = await getTranslations({ locale, namespace: "PastWinners" });
   const article = pastWinnersArticle(league.name, locale);
   const title = rows.length > 0 ? t("metaTitle", { league: league.name, article, year: String(oldest(rows).startYear) }) : t("heading", { league: league.name, article });
-  const description = rows.length > 0 ? t("metaDescription", { league: league.name, article, year: String(oldest(rows).startYear) }) : t("comingSoon");
+  // A cup has no third place (issue #270): its winners and runners-up.
+  const description = rows.length > 0 ? t(cup ? "metaDescriptionCup" : "metaDescription", { league: league.name, article, year: String(oldest(rows).startYear) }) : t("comingSoon");
   const path = pastWinnersPath(league);
   return {
     title,
@@ -67,7 +69,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** "{league} past winners": every season's champion, runner-up and third place, from the league's history file. */
+/** "{league} past winners": every season's champion, runner-up and third place, from the league's history file (a cup's winner and runner-up). */
 export default async function PastWinnersPage({ params }: { params: Params }) {
   const { locale, league: slug } = await params;
   setRequestLocale(locale);
@@ -116,7 +118,7 @@ export default async function PastWinnersPage({ params }: { params: Params }) {
           <span>{heading}</span>
         </h1>
         {rows.length > 0 && (
-          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("intro", { league: league.name, article: pastWinnersArticle(league.name, locale), season: oldest(rows).season })}</p>
+          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t(cup ? "introCup" : "intro", { league: league.name, article: pastWinnersArticle(league.name, locale), season: oldest(rows).season })}</p>
         )}
       </header>
 

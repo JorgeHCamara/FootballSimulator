@@ -3,9 +3,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { DivisionCode } from "../lib/myWorld.ts";
 import type { WinnerRow } from "../lib/winners.ts";
+import type { WorldCupCode } from "../lib/worldCountries.ts";
 
-/** The real Past Winners of My World's leagues (src/data/history), by division; a league without a file is absent. */
-export type RealWinners = Partial<Record<DivisionCode, WinnerRow[]>>;
+/**
+ * The real Past Winners of My World's leagues and cups (src/data/history): a league's by its division, a cup's by
+ * "cup:" and its code (the Copa do Brasil's, "cup:CDB": issue #270), so the two never clash. One without a file is absent.
+ */
+export type RealWinners = Partial<Record<DivisionCode | `cup:${WorldCupCode}`, WinnerRow[]>>;
 
 /** Where they're read from (issue #179: a static file, src/lib/worldStatic.ts), not the page's HTML. */
 const RealWinnersContext = createContext<string | null>(null);

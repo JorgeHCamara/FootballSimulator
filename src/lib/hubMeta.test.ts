@@ -90,7 +90,8 @@ describe("the other pages' titles and descriptions fit (issue #182)", () => {
           const found = getCompetitionBySlug(slug)!;
           const name = (found.kind === "cup" ? found.cup : found.league).name;
           const values = { league: name, article: pastWinnersArticle(name, locale), year: "1888" };
-          return check(`past winners ${slug}`, pw("metaTitle", values), pw("metaDescription", values));
+          // A cup's history (the Copa do Brasil) has its own description: winners and runners-up, no third place.
+          return check(`past winners ${slug}`, pw("metaTitle", values), pw(found.kind === "cup" ? "metaDescriptionCup" : "metaDescription", values));
         }),
         ...check("my world", world("metaTitle"), world("metaDescription"), 65),
         ...check("quiz", quiz("metaTitle"), quiz("metaDescription")),
