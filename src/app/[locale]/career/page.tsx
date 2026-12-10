@@ -78,7 +78,7 @@ export default async function Page({ params }: { params: Params }) {
         <h2 id="career-how" className="lp-h2 text-base">
           {t("howTitle")}
         </h2>
-        <ol className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <ol className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {how.map((step, i) => (
             <li key={step.title} className="rounded-xl border border-zinc-200/70 bg-zinc-50 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
               <h3 className="mb-1 flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-white">
@@ -109,9 +109,12 @@ export default async function Page({ params }: { params: Params }) {
         <h2 id="career-rules" className="lp-h2 text-base">
           {t("rulesTitle")}
         </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
           {rules.map((rule) => (
-            <li key={rule}>{rule}</li>
+            <li key={rule} className="flex items-start gap-2">
+              <Icon name="check" size={14} className="mt-0.5 shrink-0 text-pitch-600" />
+              {rule}
+            </li>
           ))}
         </ul>
       </section>

@@ -6,9 +6,8 @@ import { PROFILE, PROFILES } from "../../lib/career/constants.ts";
 import { levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type TableRow } from "../../lib/career/engine.ts";
 import { expectedMinutes, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
-import type { Team } from "../../engine/types.ts";
+import { crestLoader } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
-import { TeamBadge } from "../TeamBadge.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
 
@@ -21,13 +20,34 @@ export interface CareerView {
   flagOf: (country: string) => string;
 }
 
-export const BTN =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch-600 disabled:opacity-60";
+export const BTN = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60";
+/** A second choice (decline, retire): outlined. Only classes the site already has (its one stylesheet doesn't grow). */
+const BTN_SECOND =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-bold text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800";
 
-/** A club as TeamBadge draws it; a club gone from the data is a disc with a question mark. */
-function teamOf(data: CareerData, id: number): Team {
+const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
+
+/**
+ * A club's crest at the size drawn (ESPN's resizer, as TeamBadge asks it, src/lib/crestImage.ts), or TeamBadge's disc
+ * with its code when it has none or its crest doesn't load. Its own, not TeamBadge: next/image's props would join the
+ * header search's lazy chunk to this page's and split it anew on every page.
+ */
+function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
-  return club ? { id, name: club.name, shortName: club.name, tla: club.tla, crest: club.crest } : { id, name: "?", shortName: "?", tla: "?" };
+  const [failed, setFailed] = useState(false);
+  if (SHOW_CRESTS && club?.crest && !failed) {
+    const one = crestLoader({ src: club.crest, width: size });
+    const two = crestLoader({ src: club.crest, width: size * 2 });
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- ESPN's resizer or the site's own small crests, as TeamBadge
+      <img src={two} {...(one !== club.crest ? { srcSet: `${one} 1x, ${two} 2x` } : {})} alt="" width={size} height={size} loading="lazy" className={`crest-${size}`} onError={() => setFailed(true)} />
+    );
+  }
+  return (
+    <span aria-hidden className={`team-disc disc-${size} hue-${id % 10}`}>
+      {(club?.tla ?? "?").slice(0, 3)}
+    </span>
+  );
 }
 
 const clubName = (data: CareerData, id: number) => data.club.get(id)?.name ?? "?";
@@ -48,7 +68,7 @@ function Bars({ count, label }: { count: number; label: string }) {
   return (
     <span className="inline-flex items-end gap-0.5" role="img" aria-label={label}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={`w-1 rounded-sm ${i <= count ? "bg-pitch-600 dark:bg-pitch-500" : "bg-zinc-200 dark:bg-zinc-700"}`} style={{ height: 4 + i * 2 }} />
+        <span key={i} className={`rounded-sm ${i <= count ? "bg-pitch-600" : "bg-zinc-200 dark:bg-zinc-700"}`} style={{ width: 4, height: 4 + i * 2 }} />
       ))}
     </span>
   );
@@ -86,7 +106,7 @@ export function CareerHeader({ view, ovr }: { view: CareerView; ovr: number }) {
           <div>
             <dt className="text-zinc-500 dark:text-zinc-400">{t("club")}</dt>
             <dd className="flex items-center gap-1.5 pt-1 font-bold text-zinc-900 dark:text-white">
-              <TeamBadge team={teamOf(data, state.club)} size={20} />
+              <CrestBadge data={data} id={state.club} size={20} />
               {clubName(data, state.club)}
               {state.parent !== null && <span className="font-normal text-zinc-500 dark:text-zinc-400">({t("onLoan")})</span>}
             </dd>
@@ -111,11 +131,11 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
       <button
         type="button"
         onClick={() => onPick(index)}
-        className="flex h-full w-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:border-pitch-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch-600 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-pitch-500"
+        className="flex h-full w-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:border-pitch-600 dark:border-zinc-700 dark:bg-zinc-900"
         data-testid="career-offer"
       >
         <span className="flex items-center gap-2">
-          <TeamBadge team={teamOf(data, club)} size={32} />
+          <CrestBadge data={data} id={club} size={32} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold text-zinc-900 dark:text-white">{c.name}</span>
             <span className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -181,10 +201,10 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
         </h2>
         <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{intro}</p>
         {decision.kind === "academy" && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200" data-testid="career-scout">
+          <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200" data-testid="career-scout">
             <span className="inline-flex" role="img" aria-label={t("scoutStars", { stars: state.scout })}>
               {[1, 2, 3, 4, 5].map((i) => (
-                <Icon key={i} name="sparkles" size={14} className={i <= state.scout ? "text-amber-500" : "text-zinc-300 dark:text-zinc-600"} />
+                <Icon key={i} name="sparkles" size={14} className={i <= state.scout ? "text-amber-500" : "text-zinc-300 dark:text-zinc-700"} />
               ))}
             </span>
             {t("scoutNote")}
@@ -200,7 +220,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
       )}
       <div className="flex flex-wrap gap-2">
         {others.map(({ o, i }) => (
-          <button key={i} type="button" onClick={() => onPick(i)} className={o.kind === "decline" || o.kind === "retire" ? BTN.replace("bg-pitch-600", "bg-zinc-700").replace("hover:bg-pitch-700", "hover:bg-zinc-800") : BTN} data-testid={`career-option-${o.kind}`}>
+          <button key={i} type="button" onClick={() => onPick(i)} className={o.kind === "decline" || o.kind === "retire" ? BTN_SECOND : BTN} data-testid={`career-option-${o.kind}`}>
             {label(o)}
           </button>
         ))}
@@ -258,7 +278,7 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
               <td className="px-1.5 py-1 tabular-nums">{i + 1}</td>
               <td className="px-1.5 py-1">
                 <span className="flex items-center gap-1.5">
-                  <TeamBadge team={teamOf(data, r[0])} size={16} />
+                  <CrestBadge data={data} id={r[0]} size={16} />
                   <span className="truncate">{clubName(data, r[0])}</span>
                   {own && (
                     <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-pitch-600 px-1.5 text-[10px] font-bold text-white">
@@ -297,10 +317,10 @@ function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
   const titles = block.seasons.filter((s) => s.title).length;
   const ages = first.age === last.age ? String(first.age) : `${first.age}-${last.age}`;
   return (
-    <li className="border-t border-zinc-100 py-2.5 first:border-t-0 dark:border-zinc-800" data-testid="career-block">
+    <li className="py-2.5" data-testid="career-block">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex min-w-0 items-center gap-2">
-          <TeamBadge team={teamOf(data, block.club)} size={24} />
+          <CrestBadge data={data} id={block.club} size={24} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">{clubName(data, block.club)}</span>
             <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{t("timeline.ages", { ages, seasons: block.seasons.length })}</span>
@@ -373,7 +393,7 @@ export function Timeline({ view }: { view: CareerView }) {
       <h2 id="career-timeline-title" className="lp-h2">
         {t("timeline.title")}
       </h2>
-      <ol className="mt-1">
+      <ol className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
         {[...state.blocks].reverse().map((block, i) => (
           <BlockRow key={state.blocks.length - i} data={data} block={block} />
         ))}
@@ -413,10 +433,10 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
       </dl>
       <div>
         <h3 className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("end.clubs")}</h3>
-        <ul className="mt-1.5 grid gap-2 sm:grid-cols-3">
+        <ul className="mt-2 grid gap-2 sm:grid-cols-3">
           {s.clubs.map((c) => (
-            <li key={c.club} className="flex items-center gap-2 rounded-xl border border-zinc-200 p-2 dark:border-zinc-700">
-              <TeamBadge team={teamOf(data, c.club)} size={28} />
+            <li key={c.club} className="flex items-center gap-2 rounded-xl border border-zinc-200 p-2.5 dark:border-zinc-700">
+              <CrestBadge data={data} id={c.club} size={28} />
               <span className="min-w-0 text-xs">
                 <span className="block truncate font-bold text-zinc-900 dark:text-white">{clubName(data, c.club)}</span>
                 <span className="text-zinc-500 dark:text-zinc-400">
@@ -431,7 +451,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
       <div>
         <h3 className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("end.trophies")}</h3>
         {s.titles.length ? (
-          <ul className="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+          <ul className="mt-2 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
             {s.titles.map((title) => (
               <li key={title.age} className="flex items-center gap-1.5">
                 <Icon name="trophy" size={14} className="text-amber-600 dark:text-amber-400" />

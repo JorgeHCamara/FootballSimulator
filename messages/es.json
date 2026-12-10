@@ -2158,6 +2158,8 @@
       "express": "Exprés"
     },
     "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisión",
+    "loading": "Cargando los clubes",
+    "back": "Volver",
     "loadError": "Los clubes no se han cargado. Revisa tu conexión y vuelve a intentarlo.",
     "player": "Tu jugador",
     "age": "{age} años",

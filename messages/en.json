@@ -2156,6 +2156,8 @@
       "express": "Express"
     },
     "speedSeasons": "{count, plural, one {# season} other {# seasons}} per decision",
+    "loading": "Loading the clubs",
+    "back": "Back",
     "loadError": "The clubs didn't load. Check your connection and try again.",
     "player": "Your player",
     "age": "Age {age}",
