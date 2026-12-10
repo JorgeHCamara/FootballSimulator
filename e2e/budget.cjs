@@ -84,7 +84,7 @@ const BUDGETS = {
   // club search, the pill and the contenders' chart (about 0.7 KB in ES); 55,000 left no room.
   myWorld: { path: "/my-world", rsc: 56_000, html: 200_000 },
   // FootSimu Career (issue #267): the page carries the game's words and its landing text; the clubs are a static file of
-  // their own (public/career), fetched when a game starts. 36.7-37.8 KB of RSC and 86.8-88.6 KB of HTML when set.
+  // their own (public/career), fetched when a game starts. 37.0-38.1 KB of RSC and 92.5-94.2 KB of HTML when set.
   career: { path: "/career", rsc: 41_000, html: 96_000 },
 };
 

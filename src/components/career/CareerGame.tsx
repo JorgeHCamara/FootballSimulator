@@ -174,15 +174,8 @@ function PitchMap({ value, onChange }: { value: Position; onChange: (position: P
           return (
             <label
               key={position}
-              className="absolute cursor-pointer rounded-full px-2 py-1 text-xs font-bold focus-within:ring-2"
-              style={{
-                left: `${left}%`,
-                top: `${top}%`,
-                transform: "translate(-50%, -50%)",
-                background: on ? "#fff" : "rgba(255,255,255,0.16)",
-                color: on ? "#14532d" : "#fff",
-                border: "1px solid rgba(255,255,255,0.5)",
-              }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full px-2 py-1 text-xs font-bold focus-within:ring-2 ${on ? "bg-white text-pitch-900" : "bg-white/[0.12] text-white"}`}
+              style={{ left: `${left}%`, top: `${top}%` }}
             >
               <input type="radio" name="career-position" value={position} checked={on} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
               <span aria-hidden="true">{t(`posShort.${position}`)}</span>

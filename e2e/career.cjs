@@ -22,13 +22,16 @@ async function step(name, fn) {
   console.log("ok");
 }
 
+/** Taps a position's spot on the set-up's pitch map (the spot people see; its radio is visually hidden). */
+const tapSpot = (page, position) => page.getByTestId("career-pitch").locator("label", { has: page.getByTestId(`career-pos-${position}`) }).click();
+
 /** Plays a career with the given speed and seed, always taking the first option, and returns the end card's text. */
 async function playThrough(page, { seed, speed = "express", position = "ST", country = "England" }) {
   await page.goto(`${BASE_URL}/en/career`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByTestId("career-seed").fill(String(seed));
-  await page.getByTestId(`career-pos-${position}`).check();
+  await tapSpot(page, position);
   await page.getByTestId("career-country").selectOption(country);
   await page.getByTestId(`career-speed-${speed}`).check();
   await page.getByTestId("career-start").click();
@@ -102,11 +105,12 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
       await page.getByTestId("career-foot-left").check();
       // The pitch map: 12 spots, a radio group, each named in full.
       assert.equal(await page.getByTestId("career-pitch").getByRole("radio").count(), 12);
-      await page.getByRole("radio", { name: "Attacking midfielder" }).check();
+      await tapSpot(page, "CAM");
+      assert.equal(await page.getByRole("radio", { name: "Attacking midfielder" }).isChecked(), true);
       assert.equal(await page.getByTestId("career-position").innerText(), "Attacking midfielder");
       await page.keyboard.press("ArrowRight");
       assert.equal(await page.getByTestId("career-pos-CAM").isChecked(), false, "arrow keys move along the pitch's spots");
-      await page.getByTestId("career-pos-CAM").check();
+      await tapSpot(page, "CAM");
       await page.getByTestId("career-seed").fill("77");
       await page.getByTestId("career-start").click();
       const decision = page.getByTestId("career-decision");
