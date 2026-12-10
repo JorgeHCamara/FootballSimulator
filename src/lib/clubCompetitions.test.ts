@@ -267,12 +267,12 @@ describe("a kept draw behind the clock (#275)", () => {
     ]);
   });
 
-  it("only a game over by the clock (three hours after kick-off) and of the last week", () => {
+  it("only a game over by the clock (three hours after kick-off) and of the last two days", () => {
     const derby = [game(401931552, "2026-12-09T17:00Z", PALMEIRAS, TOLUCA)];
     assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-09T19:30:00Z")), false, "still under way, or just over");
     assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-09T20:30:00Z")), true);
-    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-16T16:00:00Z")), true);
-    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-16T18:00:00Z")), false, "a game postponed for good stops counting after a week");
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-11T16:00:00Z")), true);
+    assert.equal(keptCopyBehind(PALMEIRAS, derby, Date.parse("2026-12-11T18:00:00Z")), false, "a game postponed for good stops counting after two days");
     assert.equal(keptCopyBehind(PALMEIRAS, [game(401931552, "2026-12-09T17:00Z", PALMEIRAS, TOLUCA, { home: 2, away: 1 })], UAT), false);
   });
 
