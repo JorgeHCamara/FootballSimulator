@@ -1,6 +1,6 @@
 import "./asyncLocalStorageShim.ts";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { getCupBySlug } from "../config/cups.ts";
 import { getLeagueBySlug } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
@@ -131,6 +131,69 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
       assert.deepEqual(await clubOtherGames(bsa, { ...data, source: "live", provider: "football-data" }, { id: PALMEIRAS }), []);
     } finally {
       delete process.env.FOOTSIMU_SAMPLE_DATA;
+    }
+  });
+
+  it("says in the cache-reads line what it checked: skipped, or each competition read, missed or filled (#275)", async () => {
+    const { clubOtherGames } = await import("./clubPage.ts");
+    const { readsEntry, readsSoFar, withRequestScope } = await import("./requestScope.ts");
+    const bsa = getLeagueBySlug("brasileirao")!;
+    const sample = { ...sampleLeague(bsa), season: "2026", seasonKey: "BSA:sample", source: "sample" as const };
+    const line = (data: Parameters<typeof clubOtherGames>[1]) =>
+      withRequestScope(async () => {
+        const games = await clubOtherGames(bsa, data, { id: PALMEIRAS }, NOW);
+        return { games, ...(readsEntry("club", readsSoFar()) as ReturnType<typeof readsEntry> & { other?: string }) };
+      });
+    // A league whose clubs aren't numbered as ESPN numbers them: nothing read, and the line says so (not "no games").
+    const skipped = await line({ ...sample, source: "live", provider: "football-data" });
+    assert.equal(skipped.other, "skipped:football-data:live");
+    assert.equal(skipped.reads, 0);
+    // The sample data: the Intercontinental Cup read, with Palmeiras's game in it.
+    process.env.FOOTSIMU_SAMPLE_DATA = "1";
+    try {
+      assert.equal((await line(sample)).other, "hit=ICC(1)");
+    } finally {
+      delete process.env.FOOTSIMU_SAMPLE_DATA;
+    }
+
+    // Live ESPN data, nothing in the data cache (outside Next every read is a cache-only miss). ESPN answers with the
+    // Intercontinental Cup's board as it was on 10 December; any other board it's asked for is counted, and must not be.
+    const { cups, continental } = otherCompetitions(bsa);
+    const asked: string[] = [];
+    const realFetch = globalThis.fetch;
+    let espnDown = false;
+    globalThis.fetch = (async (url: string | URL) => {
+      const slug = /soccer\/([^/]+)\/scoreboard/.exec(String(url))?.[1] ?? String(url);
+      asked.push(slug);
+      if (espnDown) return new Response("down", { status: 503 });
+      const events = slug === "fifa.intercontinental_cup" ? [ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL] : [];
+      return new Response(JSON.stringify({ events, leagues: [{ season: { year: 2026 }, calendar: [] }] }));
+    }) as typeof fetch;
+    mock.timers.enable({ apis: ["Date"], now: NOW });
+    try {
+      const live = { ...sample, source: "live" as const, provider: "espn" as const };
+      // The fixed-tie cup is read and kept once (its board alone); every other cup and continental board stays
+      // cache-only (missed, nothing fetched), and the page comes back sooner for them.
+      const filled = await line(live);
+      assert.deepEqual([...new Set(asked)], ["fifa.intercontinental_cup"]);
+      const rest = [...cups.filter((c) => c.code !== "ICC"), ...continental].map((c) => c.code).sort();
+      assert.equal(filled.other, `fill=ICC(1);miss=${rest.join("+")}`);
+      assert.match(filled.top, /club-retry=1/);
+      assert.deepEqual(
+        filled.games.map((g) => [g.code, g.stage, g.fixture.id, g.fixture.utcDate, g.opponent.name, g.venue]),
+        [["ICC", { tie: "challengerCup" }, 401931575, "2026-12-12T17:00Z", "Mamelodi Sundowns", "Jassim bin Hamad Stadium"]],
+      );
+      // ESPN down: the fill fails, nothing else is fetched, and the page comes back sooner.
+      asked.length = 0;
+      espnDown = true;
+      const down = await line(live);
+      assert.deepEqual([...new Set(asked)], ["fifa.intercontinental_cup"]);
+      assert.deepEqual(down.games, []);
+      assert.equal(down.other, `miss=${rest.join("+")};fail=ICC`);
+      assert.match(down.top, /club-retry=1/);
+    } finally {
+      globalThis.fetch = realFetch;
+      mock.timers.reset();
     }
   });
 });
