@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { tracingExcludes, tracingIncludes } from "./src/config/fileTracing.ts";
@@ -20,8 +21,15 @@ const LEGACY_CHANCE_REDIRECT = {
 // kept by the CDN, not stored as ISR pages. Decided once, as the config loads.
 const settled = settledCdnRules();
 
+// The header search's club index (src/lib/siteSearchIndex.ts), written to public/search/ by
+// scripts/build-search-index.ts before the build: its address for the browser, which fetches it when the search
+// first opens. Named by its contents, so the CDN and browsers keep it for a year.
+const searchDir = "public/search";
+const searchIndex = existsSync(searchDir) ? readdirSync(searchDir).find((f) => /^clubs\.[0-9a-f]+\.txt$/.test(f)) : undefined;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_SEARCH_INDEX: searchIndex ? `/search/${searchIndex}` : "" },
   // Leaves room for the football-data.org rate-limit wait (up to ~65s, twice)
   // when many league pages are generated at once during a build.
   staticPageGenerationTimeout: 180,
@@ -46,7 +54,10 @@ const nextConfig: NextConfig = {
     return { beforeFiles: settled.rewrites, afterFiles: [], fallback: [] };
   },
   async headers() {
-    return settled.headers;
+    return [
+      ...settled.headers,
+      { source: "/search/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
   experimental: {
     // Generate all pages in one worker so each league is fetched once per build

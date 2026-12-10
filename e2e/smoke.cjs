@@ -4458,7 +4458,7 @@ async function step(name, fn) {
       const [mw, quiz] = await Promise.all([d.getByTestId("home-my-world").boundingBox(), d.getByTestId("home-quiz").boundingBox()]);
       assert.ok(Math.abs(mw.y - quiz.y) < 2 && quiz.x > mw.x + mw.width, "desktop: the mode cards side by side");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
-      // Every competition: the regions as tabs, Europe's first twelve, the filter (also from "/").
+      // Every competition: the regions as tabs, Europe's first twelve, the filter.
       const cards = () => d.locator('[data-testid="competition-card"]:visible').count();
       await d.getByTestId("home-competitions").scrollIntoViewIfNeeded();
       await d.getByTestId("competition-card").first().waitFor();
@@ -4467,8 +4467,8 @@ async function step(name, fn) {
       assert.equal(await cards(), 20);
       await d.getByTestId("region-tab").nth(4).click();
       assert.equal(await cards(), 12, "cups and continental: the first twelve");
-      await d.locator("body").click({ position: { x: 4, y: 300 } });
-      await d.keyboard.press("/");
+      // The filter itself ("/" opens the site-wide search now: e2e/site-search.cjs).
+      await d.locator("#competition-filter").click();
       assert.equal(await d.evaluate(() => document.activeElement?.id), "competition-filter");
       await d.keyboard.type("brasileirao");
       await d.waitForFunction(() => document.querySelectorAll('[data-testid="competition-card"]').length && [...document.querySelectorAll('[data-testid="competition-card"]')].filter((a) => a.getBoundingClientRect().height > 0).length === 3);
