@@ -153,11 +153,29 @@
     "viewInfo": "Info y FAQ",
     "viewInfoShort": "Info",
     "tableShort": "Tabla",
+    "club": "Club",
+    "headToHead": "ED",
+    "tiebreakersTitle": "Los clubes empatados a puntos se separan en este orden",
+    "filterTable": "Mostrar posiciones",
+    "filterAll": "Todos ({count})",
+    "filterEurope": "Europa (1-{to})",
+    "filterContinental": "Continental (1-{to})",
+    "filterPromotion": "Ascenso (1-{to})",
+    "filterTop": "Primeros {to}",
+    "filterBottom": "Últimos {count}",
+    "filterClub": "Filtrar clubes",
+    "filterClubPlaceholder": "Filtrar club...",
+    "noClubsMatch": "Ningún club coincide con el filtro.",
+    "fixturesHint": "Gráfico: probabilidades del partido · Dado: simular",
     "chancesChart": "Probabilidades de un vistazo",
     "chancesChartNote": "Los {count} más altos, de las mismas temporadas simuladas que la tabla de abajo.",
     "chartMetric": "Mostrar",
     "sortBy": "Ordenar",
     "sortTable": "Orden de la tabla",
+    "chancesTableTitle": "Los {count} clubes: media de puntos y probabilidades",
+    "currentPlace": "Ahora",
+    "currentPlaceValue": "{position}.º ({points} pts)",
+    "sortByOption": "Ordenar por {label}",
     "simulateRestShort": "Simular resto",
     "introReadMore": "Leer más",
     "introReadLess": "Leer menos",
@@ -403,7 +421,10 @@
     "cupSummaryRounds": "{count} rondas",
     "cupSummaryOneLeg": "Eliminatorias a partido único",
     "cupSummaryTwoLegs": "Algunas eliminatorias a ida y vuelta",
-    "cupSummaryFinal": "Final en {venue}"
+    "cupSummaryFinal": "Final en {venue}",
+    "heroSummaryClear": "{leader} 1º ({points} pts), {gap} pts por delante de {second}",
+    "heroSummaryLevel": "{leader} 1º ({points} pts), igualado con {second}",
+    "heroSummaryLeft": "{count, plural, one {# partido restante} other {# partidos restantes}}"
   },
   "Faq": {
     "league": [
@@ -851,6 +872,7 @@
   },
   "Facts": {
     "title": "Formato: {league}",
+    "titleCard": "Formato y plazas: {league}",
     "clubs": "Participan {clubs} clubes.",
     "roundRobin": "Cada club se enfrenta a todos los demás {times, plural, =1 {una vez} =2 {dos veces, en casa y fuera} other {# veces}}: {games} partidos.",
     "roundRobinTournament": "En cada torneo, cada club se enfrenta a todos los demás {times, plural, =1 {una vez} =2 {dos veces, en casa y fuera} other {# veces}}: {games} partidos.",
@@ -1426,7 +1448,9 @@
     "chartNote": "Media de puntos finales; el color sigue las plazas.",
     "climber": "El que más sube",
     "faller": "El que más baja",
-    "sinceBefore": "desde la jornada anterior"
+    "sinceBefore": "desde la jornada anterior",
+    "moversTitle": "Mayores cambios proyectados",
+    "avgPoints": "{n} pts de media"
   },
   "Quiz": {
     "metaTitle": "Quiz diario de fútbol: campeones y probabilidades",
@@ -1500,7 +1524,7 @@
       "relegation": "Probabilidad de descenso"
     },
     "chip": "Probabilidades de {topic}",
-    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras.", "top": "Los tres clubes más probables en cada carrera. Las probabilidades de todos los clubes están en la tabla completa, cada una con enlace a su página."},
+    "hub": {"title": "{league}: las probabilidades de cada club", "intro": "Solo a partir de los resultados reales: los pronósticos que hagas arriba no cambian estas cifras.", "top": "Los tres clubes más probables en cada carrera. Las probabilidades de todos los clubes están en la tabla completa, cada una con enlace a su página.", "sims": "{count} simulaciones"},
     "columns": {
       "club": "Club",
       "position": "Pos.",
@@ -1590,6 +1614,10 @@
     "notHeld": "No disputado",
     "abandoned": "Abandonado",
     "mostTitles": "Más títulos",
+    "mostTitlesSince": "Más títulos (desde {season})",
+    "titlesHint": "Toca un club para ver sus temporadas",
+    "titlesCount": "{count, plural, one {# título} other {# títulos}}",
+    "clear": "Borrar",
     "titlesWord": "{count, plural, one {título} other {títulos}}",
     "filter": "Filtrar las temporadas",
     "all": "Todas",

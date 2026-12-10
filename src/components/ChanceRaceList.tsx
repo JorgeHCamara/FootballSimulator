@@ -13,7 +13,30 @@ export type ChanceRaceRow = readonly [Pick<Team, "id" | "name" | "tla"> & { slug
  * is sent twice (HTML, and RSC data element by element), a client component's
  * props only once more.
  */
-export function ChanceRaceList({ rows, color }: { rows: readonly ChanceRaceRow[]; color: string }) {
+export function ChanceRaceList({ rows, color, compact = false }: { rows: readonly ChanceRaceRow[]; color: string; compact?: boolean }) {
+  // The league page's race cards (issue #257 mockup): a line a club, its bar under it.
+  if (compact)
+    return (
+      <ol className="space-y-2.5" data-testid="chance-race">
+        {rows.map(([team, href, standing, width, chance, own]) => (
+          <li key={team.id} data-testid="chance-row" data-team={team.slug} aria-current={own ? "true" : undefined}>
+            <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+              <span className="flex min-w-0 items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
+                <TeamBadge team={team as Team} size={16} />
+                <span className="min-w-0 truncate">
+                  {href ? <IntentLink href={href} className="hover:underline">{team.name}</IntentLink> : team.name}{" "}
+                  <span className="font-normal text-zinc-400">({standing})</span>
+                </span>
+              </span>
+              <span className="shrink-0 font-extrabold tabular-nums">{chance}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+              <div className="h-full rounded-full" style={{ width, background: color }} />
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
   return (
     // Short classes (src/app/globals.css: .race), the same look: this markup repeats for every club of every race.
     <ol className="race" data-testid="chance-race">

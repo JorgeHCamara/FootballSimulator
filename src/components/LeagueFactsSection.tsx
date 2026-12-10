@@ -1,10 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import { leagueFacts, type LeagueFact } from "../lib/leagueFacts.ts";
-import { ZONE_STYLES } from "./zones.ts";
+import { ZONE_STYLES, zoneHex } from "./zones.ts";
 
 /** "{league} format": how the competition runs and where each place leads, from its config. */
-export async function LeagueFactsSection({ league, locale }: { league: LeagueConfig; locale: SiteLocale }) {
+export async function LeagueFactsSection({ league, locale, card = false }: { league: LeagueConfig; locale: SiteLocale; card?: boolean }) {
   const facts = leagueFacts(league);
   if (!facts) return null;
   const [t, tz] = await Promise.all([getTranslations("Facts"), getTranslations("Zones")]);
@@ -66,6 +66,30 @@ export async function LeagueFactsSection({ league, locale }: { league: LeagueCon
   };
   const placesTitle = { table: "placesTitle", eachTable: "placesTitleEach", annual: "placesTitleAnnual" } as const;
 
+  // The league page's Info & FAQ view (issue #257 mockup): a card, each place a tinted box, two a row.
+  if (card)
+    return (
+      <section className="lp-card space-y-3 p-5" data-testid="league-facts">
+        <h2 className="lp-h2">{t("titleCard", { league: league.name })}</h2>
+        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">{facts.facts.map(sentence).join(" ")}</p>
+        {facts.places.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="sr-only">{t(placesTitle[facts.placesScope])}</h3>
+            <ul className="grid grid-cols-2 gap-2 text-xs" data-testid="league-places">
+              {facts.places.map((zone) => {
+                const hex = zoneHex(zone.kind);
+                return (
+                  <li key={`${zone.kind}-${zone.from}`} className="rounded-xl border p-2.5" style={{ backgroundColor: `${hex}12`, borderColor: `${hex}40` }}>
+                    <span className="block font-bold text-zinc-900 dark:text-white">{range(zone.from, zone.to)}</span> <span className="block text-[11px] text-zinc-600 dark:text-zinc-300">{tz(zone.kind)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            {facts.continentalPlaces && <p className="text-[11px] text-zinc-500">{t("placesNote")}</p>}
+          </div>
+        )}
+      </section>
+    );
   return (
     <section className="space-y-3 pt-8" data-testid="league-facts">
       <h2 className="text-xl font-bold tracking-tight">{t("title", { league: league.name })}</h2>

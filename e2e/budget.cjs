@@ -63,10 +63,16 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
  * hero's first sentence. The intro, facts, steps and FAQ moved into the Info & FAQ tab. League RSC 71.1-72.9 KB became
  * 81.7-83.8 KB and its HTML 205.2-208.1 KB became 243.1-246.3 KB (34.8-35.7 KB to 39.9-41.1 KB gzipped; sample build,
  * uat -> branch). The league budgets were raised to 86 KB and 250 KB for it, the only budgets changed.
+ * Issue #257, second pass (2026-12-10): the league page now follows the approved mockup: the Past Winners tab holds the
+ * whole history (the owner's ask; packed by src/lib/winnersPack.ts, 15.7 KB of RSC for the Premier League, its rows
+ * past the ten latest seasons drawn in the browser), a most-titles card and era chips; the Projected tab a points chart,
+ * movers and a legend; the Info tab cards for the format, model, links and places. League RSC 81.7-83.8 KB became
+ * 92.6-94.9 KB and its HTML 243.1-246.3 KB became 275.8-279.2 KB (45.3-46.6 KB gzipped; sample build). The league
+ * budgets were raised to 97 KB and 286 KB for it, the only budgets changed.
  */
 const BUDGETS = {
   home: { path: "/", rsc: 43_500, html: 120_000 },
-  league: { path: "/premier-league", rsc: 86_000, html: 250_000 },
+  league: { path: "/premier-league", rsc: 97_000, html: 286_000 },
   club: { path: "club", rsc: 59_500, html: 162_000 },
   match: { path: "match", rsc: 38_000, html: 90_000 },
   clubChance: { path: "clubChance", rsc: 28_500, html: 73_500 },

@@ -151,11 +151,29 @@
     "viewInfo": "Info e FAQ",
     "viewInfoShort": "Info",
     "tableShort": "Tabela",
+    "club": "Clube",
+    "headToHead": "CD",
+    "tiebreakersTitle": "Clubes empatados em pontos são separados nesta ordem",
+    "filterTable": "Mostrar posições",
+    "filterAll": "Todos ({count})",
+    "filterEurope": "Europa (1-{to})",
+    "filterContinental": "Continental (1-{to})",
+    "filterPromotion": "Acesso (1-{to})",
+    "filterTop": "Primeiros {to}",
+    "filterBottom": "Últimos {count}",
+    "filterClub": "Filtrar clubes",
+    "filterClubPlaceholder": "Filtrar clube...",
+    "noClubsMatch": "Nenhum clube corresponde ao filtro.",
+    "fixturesHint": "Gráfico: probabilidades do jogo · Dado: simular",
     "chancesChart": "Chances num relance",
     "chancesChartNote": "Os {count} maiores, das mesmas temporadas simuladas da tabela abaixo.",
     "chartMetric": "Mostrar",
     "sortBy": "Ordenar",
     "sortTable": "Ordem da tabela",
+    "chancesTableTitle": "Os {count} clubes: média de pontos e chances",
+    "currentPlace": "Agora",
+    "currentPlaceValue": "{position}º ({points} pts)",
+    "sortByOption": "Ordenar por {label}",
     "simulateRestShort": "Simular resto",
     "introReadMore": "Ler mais",
     "introReadLess": "Ler menos",
@@ -401,7 +419,10 @@
     "cupSummaryRounds": "{count} fases",
     "cupSummaryOneLeg": "Confrontos em jogo único",
     "cupSummaryTwoLegs": "Alguns confrontos em ida e volta",
-    "cupSummaryFinal": "Final em {venue}"
+    "cupSummaryFinal": "Final em {venue}",
+    "heroSummaryClear": "{leader} em 1º ({points} pts), {gap} pts à frente de {second}",
+    "heroSummaryLevel": "{leader} em 1º ({points} pts), empatado com {second}",
+    "heroSummaryLeft": "{count, plural, one {# jogo restante} other {# jogos restantes}}"
   },
   "Faq": {
     "league": [
@@ -849,6 +870,7 @@
   },
   "Facts": {
     "title": "Formato: {league}",
+    "titleCard": "Formato e vagas: {league}",
     "clubs": "{clubs} clubes participam.",
     "roundRobin": "Cada clube enfrenta todos os outros {times, plural, =1 {uma vez} =2 {duas vezes, em casa e fora} other {# vezes}}: {games} jogos.",
     "roundRobinTournament": "Em cada torneio, cada clube enfrenta todos os outros {times, plural, =1 {uma vez} =2 {duas vezes, em casa e fora} other {# vezes}}: {games} jogos.",
@@ -1425,7 +1447,9 @@
     "chartNote": "Média de pontos finais; a cor segue as vagas.",
     "climber": "Quem mais subiu",
     "faller": "Quem mais caiu",
-    "sinceBefore": "desde a rodada anterior"
+    "sinceBefore": "desde a rodada anterior",
+    "moversTitle": "Maiores mudanças projetadas",
+    "avgPoints": "{n} pts em média"
   },
   "Quiz": {
     "metaTitle": "Quiz diário de futebol: campeões e chances",
@@ -1499,7 +1523,7 @@
       "relegation": "Chance de rebaixamento"
     },
     "chip": "Chances de {topic}",
-    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números.", "top": "Os três clubes mais prováveis em cada disputa. As chances de todos os clubes estão na tabela completa, cada uma com link para a sua página."},
+    "hub": {"title": "{league}: as chances de cada clube", "intro": "Só a partir dos resultados reais: os palpites que você fizer acima não mudam estes números.", "top": "Os três clubes mais prováveis em cada disputa. As chances de todos os clubes estão na tabela completa, cada uma com link para a sua página.", "sims": "{count} simulações"},
     "columns": {
       "club": "Clube",
       "position": "Pos.",
@@ -1589,6 +1613,10 @@
     "notHeld": "Não disputado",
     "abandoned": "Abandonado",
     "mostTitles": "Mais títulos",
+    "mostTitlesSince": "Mais títulos (desde {season})",
+    "titlesHint": "Toque num clube para ver as temporadas dele",
+    "titlesCount": "{count, plural, one {# título} other {# títulos}}",
+    "clear": "Limpar",
     "titlesWord": "{count, plural, one {título} other {títulos}}",
     "filter": "Filtrar as temporadas",
     "all": "Todas",

@@ -33,21 +33,29 @@ export async function chanceRacesSlot({ slug, locale }: { slug: string; locale: 
   const count = new Intl.NumberFormat(locale).format(outlook.iterations);
   const races = outcomes.map((outcome) => ({ outcome, text: leagueChanceText(loaded, outcome, locale, (id) => short.get(id) ?? "", tr) }));
   const zone = (outcome: (typeof outcomes)[number]) => outcomeChance([...outlook.clubs.values()].find((c) => outcomeChance(c, outcome))!, outcome)!.zone;
+  // The league page (issue #257 mockup): the heading across the view, each race a card (its three likeliest, its
+  // sentence under its title), the note under them.
   const node = (
-    <section className="space-y-6 pt-6" data-testid="hub-chances">
-      <div className="space-y-1">
-        <h2 className="text-xl font-bold tracking-tight">{t("hub.title", { league: league.name })}</h2>
-        <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("hub.intro")}</p>
+    <section className="space-y-4" data-testid="hub-chances">
+      <div className="space-y-0.5">
+        <h2 className="lp-h2">{t("hub.title", { league: league.name })}</h2>
+        <p className="lp-sub">{t("hub.intro")}</p>
       </div>
       {races.map(({ outcome, text }) => (
-        <section key={outcome} id={chanceAnchor(outcome)} className="space-y-3" data-testid="hub-chance" data-outcome={outcome}>
-          <h3 className="text-lg font-bold tracking-tight">{text.h1}</h3>
-          {text.lead && <p className="max-w-3xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{text.lead}</p>}
-          {/* The three likeliest (issue #173): every club's chance is in the table above, each linking to its club's page. */}
-          <ChanceRace rows={text.rows.slice(0, RACE_TOP)} teams={teams} outcome={outcome} link="club" color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
+        <section key={outcome} id={chanceAnchor(outcome)} className="lp-card scroll-mt-40 p-4" data-testid="hub-chance" data-outcome={outcome}>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h3 className="lp-h2 flex min-w-0 items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: zoneHex(zone(outcome)) }} />
+              {text.h1}
+            </h3>
+            <span className="shrink-0 text-[11px] text-zinc-400">{t("hub.sims", { count })}</span>
+          </div>
+          {text.lead && <p className="lp-sub mb-3">{text.lead}</p>}
+          {/* The three likeliest (issue #173): every club's chance is in the table, each linking to its club's page. */}
+          <ChanceRace compact rows={text.rows.slice(0, RACE_TOP)} teams={teams} outcome={outcome} link="club" color={zoneHex(zone(outcome))} lang={locale} standing={(position, points) => t("standing", { position, points })} />
         </section>
       ))}
-      <p className="text-xs text-zinc-500">
+      <p className="text-[11px] text-zinc-500">
         {t("hub.top")} {tc("chancesNote", { count })}
       </p>
     </section>

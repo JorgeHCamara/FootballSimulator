@@ -2,8 +2,9 @@
 // - Every league of one table has a short intro under its title (one block, with what to do here after the generated
 //   text: issue #232), in the server HTML, in EN, PT and ES, with no dash
 //   as punctuation; a league of another format (MLS, a continental competition, a cup) has none.
-// - The hero shows its first sentence and the Info & FAQ tab the whole text, in full, with no toggle (issue #257);
-//   nothing moves once the page is interactive. Argentina's season of tournaments keeps the old header and toggle.
+// - The title row carries a one-line summary instead (who leads, the gap and the games left: the approved mockup,
+//   issue #257) and the Info & FAQ tab the whole text, in full, with no toggle; nothing moves once the page is
+//   interactive. Argentina's season of tournaments keeps the old header and toggle.
 // - The fixtures list links a match page only in the next round; the chances table and the races link the club's page,
 //   never its chance pages, with one in-page link to the races; a club page links only its next game.
 //
@@ -59,19 +60,19 @@ const introOf = (html) => {
       }
     });
 
-    await step("one intro block (issue #232): generated text then what to do here, no repeated sentence; the hero shows its first sentence (issue #257)", async () => {
+    await step("one intro block (issue #232): generated text then what to do here, no repeated sentence; a summary in the title row (issue #257)", async () => {
       const ACTION = { en: /Type your own scores or simulate the remaining matches/, pt: /Digite seus placares ou simule os jogos restantes/, es: /Escribe tus marcadores o simula los partidos restantes/ };
       const REPEATED = { en: /predict the rest of the/, pt: /prever o resto da temporada/, es: /predecir el resto de la temporada/ };
-      const heroOf = (html) => text(html.match(/data-testid="hero-intro"[^>]*>([\s\S]*?)<\/p>/)[1]);
+      const summaryOf = (html) => text(html.match(/data-testid="hero-summary"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? "");
       for (const lang of LANGS) {
         const html = await (await fetch(`${BASE_URL}/${lang}/premier-league`)).text();
         const intro = introOf(html);
         assert.match(intro, ACTION[lang], `${lang}: the generated intro, then what to do here, in one block`);
         assert.doesNotMatch(intro, REPEATED[lang], `${lang}: the "predict the rest" sentence isn't repeated`);
         assert.equal((html.match(/data-testid="league-intro"/g) ?? []).length, 1, `${lang}: one intro block`);
-        const hero = heroOf(html);
-        assert.ok(intro.startsWith(hero) && hero.length < intro.length, `${lang}: the hero shows the intro's first sentence (${hero})`);
-        assert.match(hero, /[.!?]$/, `${lang}: a whole sentence`);
+        const summary = summaryOf(html);
+        assert.match(summary, /\d+/, `${lang}: the title row's summary (${summary})`);
+        assert.doesNotMatch(summary, /[{}]|undefined|NaN/, `${lang}: filled in`);
         for (const slug of ["premier-league", "mls"]) {
           const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
           await page.goto(`${BASE_URL}/${lang}/${slug}`);
@@ -79,15 +80,14 @@ const introOf = (html) => {
           const title = page.locator("main header").filter({ has: page.locator("h1") }).first();
           assert.equal(await page.locator('[data-testid="league-intro"], [data-testid="page-intro"]').count(), 1, `${lang}/${slug}: one intro block`);
           assert.equal(await title.locator("button[aria-controls][aria-expanded]").count(), 0, `${lang}/${slug}: no toggle in the title block`);
-          assert.equal(await page.getByTestId("hero-intro").count(), 1, `${lang}/${slug}: a one-sentence lede`);
+          assert.equal(await page.getByTestId("hero-intro").count(), 0, `${lang}/${slug}: no lede under the title (the mockup)`);
           await page.close();
         }
       }
-      // A league with no generated intro keeps its own text, its first sentence in the hero.
+      // A league with no generated intro keeps its own text, in the Info & FAQ tab.
       const mls = await (await fetch(`${BASE_URL}/en/mls`)).text();
       assert.equal(introOf(mls), null);
       assert.match(text(mls.match(/data-testid="page-intro"[^>]*><p[^>]*>([\s\S]*?)<\/p>/)[1]), /^Use the MLS Simulator to predict the rest of the/);
-      assert.match(heroOf(mls), /^Use the MLS Simulator to predict the rest of the MLS \d{4} season/);
       // A season of several tournaments (Argentina) keeps the old header: its intro under the title with the toggle.
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       await page.goto(`${BASE_URL}/en/argentina-primera-division`);
