@@ -1,7 +1,7 @@
 import type { FlagCode } from "../config/leagues.ts";
 
 /** Every flag drawn here (the footer's sprite, src/lib/flagSprite.tsx, holds them all). */
-export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at"] as const satisfies readonly FlagCode[];
+export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "fifa", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at"] as const satisfies readonly FlagCode[];
 // Every FlagCode is listed above (a code added to the type but not here fails to compile).
 const _allListed: readonly FlagCode[] extends readonly (typeof FLAG_CODES)[number][] ? true : never = true;
 void _allListed;
@@ -85,6 +85,18 @@ export function shapes(code: FlagCode) {
         <>
           <rect width="30" height="20" fill="#0b2a5b" />
           <polygon points="15.00,5.00 16.23,8.30 19.76,8.45 17.00,10.65 17.94,14.05 15.00,12.10 12.06,14.05 13.00,10.65 10.24,8.45 13.77,8.30" fill="#f2b705" />
+        </>
+      );
+    case "fifa":
+      // FIFA's club competitions: a plain globe on blue (a generic mark, not FIFA's logo).
+      return (
+        <>
+          <rect width="30" height="20" fill="#0a5bb5" />
+          <circle cx="15" cy="10" r="6" fill="none" stroke="#ffffff" strokeWidth="1" />
+          <ellipse cx="15" cy="10" rx="2.6" ry="6" fill="none" stroke="#ffffff" strokeWidth="0.8" />
+          <line x1="9" y1="10" x2="21" y2="10" stroke="#ffffff" strokeWidth="0.8" />
+          <line x1="10.2" y1="6.5" x2="19.8" y2="6.5" stroke="#ffffff" strokeWidth="0.6" />
+          <line x1="10.2" y1="13.5" x2="19.8" y2="13.5" stroke="#ffffff" strokeWidth="0.6" />
         </>
       );
     case "ar":

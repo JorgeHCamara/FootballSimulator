@@ -121,7 +121,10 @@ describe("EFL Cup: the competition", () => {
     // The Copa Argentina: straight to penalties in every round, the final too.
     const car = CUPS.find((c) => c.code === "CAR")!;
     assert.deepEqual(car.rounds.map((r) => levelTieRule(r)), Array(6).fill("penalties"));
-    for (const cup of CUPS.filter((c) => !["EFC", "CDF", "CAR"].includes(c.code))) {
+    // The FIFA Intercontinental Cup: extra time, then penalties, in every round.
+    const icc = CUPS.find((c) => c.code === "ICC")!;
+    assert.deepEqual(icc.rounds.map((r) => levelTieRule(r)), Array(4).fill("extraTime"));
+    for (const cup of CUPS.filter((c) => !["EFC", "CDF", "CAR", "ICC"].includes(c.code))) {
       assert.ok(cup.rounds.every((r) => r.noExtraTime === undefined && levelTieRule(r) === undefined), `${cup.code}: no rule shown, as before`);
     }
     // Either way the engine decides a level tie on penalties: the flag only changes the rule shown.

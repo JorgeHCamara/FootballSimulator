@@ -740,7 +740,8 @@
     "Turkey": "Turquia",
     "Belgium": "Bélgica",
     "Greece": "Grécia",
-    "Austria": "Áustria"
+    "Austria": "Áustria",
+    "FIFA": "FIFA"
   },
   "CupPage": {
     "pillPending": "Campeão da {title} {year}: decida cada fase",
@@ -844,7 +845,8 @@
       "DFB": "A força de cada clube vem do seu próprio campeonato nesta temporada (Bundesliga ou 2. Bundesliga), ajustada pela divisão; clubes da 3. Liga e amadores ficam abaixo da 2. Bundesliga. Um clube amador sorteado contra um profissional joga em casa.",
       "EFC": "A força de cada clube vem do seu próprio campeonato nesta temporada (Premier League, Championship, League One ou League Two), ajustada pela divisão. Não há prorrogação antes da final: um jogo empatado aos 90 minutos vai direto para os pênaltis, e as semifinais em dois jogos são decididas no placar agregado e, se empatadas, nos pênaltis.",
       "CDF": "A força de cada clube vem da sua própria liga nesta temporada (Ligue 1 ou Ligue 2), ajustada pela divisão; os clubes do National e amadores ficam abaixo da Ligue 2. Um clube sorteado contra outro pelo menos duas divisões acima joga em casa, e antes da final um jogo empatado após 90 minutos vai direto para os pênaltis.",
-      "CAR": "A força de cada clube vem do seu próprio campeonato nesta temporada (Liga Profesional ou Primera Nacional), ajustada pela divisão; clubes da Primera B, do Federal A e da Primera C ficam abaixo da Primera Nacional. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai direto para os pênaltis. Não há sorteio: a Copa Argentina segue uma chave fixa."
+      "CAR": "A força de cada clube vem do seu próprio campeonato nesta temporada (Liga Profesional ou Primera Nacional), ajustada pela divisão; clubes da Primera B, do Federal A e da Primera C ficam abaixo da Primera Nacional. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai direto para os pênaltis. Não há sorteio: a Copa Argentina segue uma chave fixa.",
+      "ICC": "Paris Saint-Germain, Palmeiras, Toluca e Al-Ahli têm a força calculada pelos seus campeonatos nesta temporada (Ligue 1, Brasileirão, Liga MX e Saudi Pro League), cada um ajustado pelo seu nível; Mamelodi Sundowns e Auckland FC, de ligas que o FootSimu não cobre, ficam abaixo deles. Todos os jogos são em partida única em campo neutro, e um empate nos 90 minutos vai para a prorrogação e depois para os pênaltis. Não há sorteio: os confrontos são definidos, e o PSG entra na final."
     },
     "finalAfter": "Os vencedores das {round} se enfrentam aqui.",
     "bracketAfter": "Chave fixa, sem sorteio: os vencedores se enfrentam assim.",
@@ -869,13 +871,22 @@
       "win": "Chance de ganhar a copa",
       "final": "Chance de chegar à final",
       "quarterFinals": "Chance de chegar às quartas de final"
-    }
+    },
+    "tieName": {
+      "aapPlayoff": "Play-off da Copa AAP",
+      "aapCup": "Copa África-Ásia-Pacífico",
+      "derbyAmericas": "Dérbi das Américas",
+      "challengerCup": "Copa Challenger"
+    },
+    "fixedWinnerOf": "Vencedor: {tie}",
+    "fixedTiesAfter": "Confrontos definidos, sem sorteio: os vencedores se enfrentam assim."
   },
   "Continents": {
     "Europe": "Europa",
     "South America": "América do Sul",
     "North America": "América do Norte",
-    "Asia": "Ásia"
+    "Asia": "Ásia",
+    "World": "Mundo"
   },
   "Facts": {
     "title": "Formato: {league}",

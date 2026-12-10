@@ -40,10 +40,10 @@ export function countries(): CountryGroup[] {
   return [...groups.values()];
 }
 
-export type Continent = "Europe" | "South America" | "North America" | "Asia";
+export type Continent = "Europe" | "South America" | "North America" | "Asia" | "World";
 
-/** Continent order in the menus. */
-export const CONTINENTS: readonly Continent[] = ["Europe", "South America", "North America", "Asia"];
+/** Continent order in the menus; "World" holds FIFA's competitions, which belong to no continent. */
+export const CONTINENTS: readonly Continent[] = ["Europe", "South America", "North America", "Asia", "World"];
 
 /** Continent of each country (by English name, as in the configs); "UEFA" holds the continental competitions. */
 const CONTINENT_OF: Record<string, Continent> = {
@@ -73,10 +73,11 @@ const CONTINENT_OF: Record<string, Continent> = {
   Mexico: "North America",
   "Saudi Arabia": "Asia",
   Japan: "Asia",
+  FIFA: "World",
 };
 
-/** A continental federation's group (UEFA, CONMEBOL), listed before the countries in the menus. */
-export const isFederation = (group: CountryGroup) => group.flag === "eu" || group.flag === "conmebol";
+/** A federation's group (FIFA, UEFA, CONMEBOL), listed before the countries in the menus. */
+export const isFederation = (group: Pick<CountryGroup, "flag">) => group.flag === "fifa" || group.flag === "eu" || group.flag === "conmebol";
 
 export function continentOf(country: string): Continent {
   const continent = CONTINENT_OF[country];

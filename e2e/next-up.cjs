@@ -21,9 +21,9 @@ async function step(name, fn) {
 
 /** Each language's default competition, its round's word, a match's, "Showing the next…" and a search for the FA Cup. */
 const LOCALES = {
-  en: { league: "Premier League", slug: "premier-league", round: /Matchday \d+/, matches: (n) => `${n} matches`, showing: "Showing the next 10 of 20 matches", continents: ["Europe", "South America", "North America", "Asia"] },
-  pt: { league: "Brasileirão Série A", slug: "brasileirao", round: /Rodada \d+/, matches: (n) => `${n} jogos`, showing: "Mostrando os próximos 10 de 20 jogos", continents: ["Europa", "América do Sul", "América do Norte", "Ásia"] },
-  es: { league: "La Liga", slug: "la-liga", round: /Jornada \d+/, matches: (n) => `${n} partidos`, showing: "Mostrando los próximos 10 de 20 partidos", continents: ["Europa", "Sudamérica", "Norteamérica", "Asia"] },
+  en: { league: "Premier League", slug: "premier-league", round: /Matchday \d+/, matches: (n) => `${n} matches`, showing: "Showing the next 10 of 20 matches", continents: ["Europe", "South America", "North America", "Asia", "World"] },
+  pt: { league: "Brasileirão Série A", slug: "brasileirao", round: /Rodada \d+/, matches: (n) => `${n} jogos`, showing: "Mostrando os próximos 10 de 20 jogos", continents: ["Europa", "América do Sul", "América do Norte", "Ásia", "Mundo"] },
+  es: { league: "La Liga", slug: "la-liga", round: /Jornada \d+/, matches: (n) => `${n} partidos`, showing: "Mostrando los próximos 10 de 20 partidos", continents: ["Europa", "Sudamérica", "Norteamérica", "Asia", "Mundo"] },
 };
 
 const DEVICES = {

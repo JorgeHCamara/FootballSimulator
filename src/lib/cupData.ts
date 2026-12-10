@@ -1,7 +1,7 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { domesticModelOptions } from "./priors.ts";
-import { cupForSeason, type CupConfig, type CupRoundKey } from "../config/cups.ts";
+import { cupForSeason, fixedClubs, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 import { LEAGUES, type CompetitionCode } from "../config/leagues.ts";
 import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
@@ -118,7 +118,7 @@ async function loadFeeders(cup: CupConfig) {
       const league = LEAGUES.find((l) => l.code === code)!;
       try {
         const data = await getLeagueData(league);
-        feeders.push({ tier, model: buildLeagueModel(data.teams, data.fixtures, realResults(data.fixtures), domesticModelOptions(league, data.seasonYear, data.xg)) });
+        feeders.push({ tier: cup.feederTiers?.[tier] ?? tier, model: buildLeagueModel(data.teams, data.fixtures, realResults(data.fixtures), domesticModelOptions(league, data.seasonYear, data.xg)) });
         members[code] = data.teams.map((t) => t.id);
         for (const team of data.teams) {
           teams.set(team.id, team);
@@ -190,7 +190,13 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
   const { year, real, roundDates, teams: drawn } = await keptEspnCupDraw(cup);
   const feeders = await loadFeeders(cup);
   const entrants: Partial<Record<CupRoundKey, TeamId[]>> = {};
+  const inCup = new Set(real.flatMap((t) => [t.homeId, t.awayId]));
   for (const round of cupForSeason(cup, year).rounds) {
+    if (round.fixedTies) {
+      // Fixed ties name their clubs: those the real draw hasn't listed yet enter here (PSG in the final).
+      entrants[round.key] = fixedClubs(round).filter((id) => !inCup.has(id));
+      continue;
+    }
     if (!round.entrantsFrom) continue;
     // A round the real draw has filled takes no one else (and a past season's
     // cup mustn't take this season's league clubs).
@@ -200,7 +206,6 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
     }
     const members = round.entrantsFrom.flatMap((code) => feeders.members[code] ?? []);
     // Clubs already in the real draw (earlier rounds) don't enter again.
-    const inCup = new Set(real.flatMap((t) => [t.homeId, t.awayId]));
     entrants[round.key] = round.entrantsNotYetIn ? members.filter((id) => !inCup.has(id)) : members;
   }
   const teams = new Map(feeders.teams);
@@ -277,7 +282,9 @@ export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: {
         roundDates[round.key] = date.toISOString();
       }
     });
-    return { year, real, roundDates, teams: withFallbackCrests(applyTeamOverrides(espnTeams(all))) };
+    // Fixed ties: a club already named for a game whose opponent is still "TBD" is in the cup too.
+    const knownSides = rounds.some((round) => round.fixedTies);
+    return { year, real, roundDates, teams: withFallbackCrests(applyTeamOverrides(espnTeams(all, { knownSides }))) };
   }
   throw new Error(`No ${cup.code} first round on ESPN for ${current} or ${current - 1}`);
 }

@@ -132,10 +132,54 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       // The Copa Argentina has no Past Winners page: no tab.
       await p.goto(`${BASE_URL}/en/copa-argentina`);
       assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Info & FAQ"]);
+      // The FIFA Intercontinental Cup (#265): no Past Winners page either.
+      await p.goto(`${BASE_URL}/en/fifa-intercontinental-cup`);
+      assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Info & FAQ"]);
       // The Copa do Brasil: two-legged ties.
       await p.goto(`${BASE_URL}/en/copa-do-brasil`);
       assert.match(await p.getByTestId("cup-summary").innerText(), /Some ties over two legs/);
       await p.close();
+    });
+
+    await step("the FIFA Intercontinental Cup: fixed ties by name, PSG waiting in the final, the FIFA menus", async () => {
+      for (const [lang, names, winner, fifaGroup] of [
+        ["en", ["AAP Cup play-off", "African-Asian-Pacific Cup", "Derby of the Americas"], "Challenger Cup winner", "World"],
+        ["pt", ["Play-off da Copa AAP", "Copa África-Ásia-Pacífico", "Dérbi das Américas"], "Vencedor: Copa Challenger", "Mundo"],
+        ["es", ["Play-off de la Copa AAP", "Copa África-Asia-Pacífico", "Derbi de las Américas"], "Ganador: Copa Challenger", "Mundo"],
+      ]) {
+        const html = await (await fetch(`${BASE_URL}/${lang}/fifa-intercontinental-cup`)).text();
+        for (const name of names) assert.ok(html.includes(name), `${lang}: ${name}`);
+        // The sample's final: PSG (sample name, the real id) against the Challenger Cup's winner, still to come.
+        assert.ok(html.includes(winner), `${lang}: ${winner}`);
+        assert.ok(!html.includes("—"), `${lang}: no em dash`);
+        assert.ok(html.includes(fifaGroup), `${lang}: the menus' ${fifaGroup} group`);
+      }
+      const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await p.goto(`${BASE_URL}/en/fifa-intercontinental-cup`);
+      // Every round in one bracket, four columns on a desktop.
+      assert.equal(await p.getByTestId("bracket-round").count(), 4);
+      assert.deepEqual(await p.getByTestId("tie-name").allTextContents(), ["AAP Cup play-off", "African-Asian-Pacific Cup", "Derby of the Americas"]);
+      assert.match(await p.getByTestId("fixed-pairing").last().innerText(), /v\s+Challenger Cup winner$/);
+      // No division tags (clubs of different countries).
+      assert.equal(await p.locator('[data-testid="cup-tie"] .div-tag').count(), 0);
+      // The Cups menu: FIFA first, its own column; the Leagues menu: no empty "World".
+      await p.getByTestId("menu-cups-button").click();
+      assert.equal(await p.locator("#cups-fifa a").innerText(), "FIFA Intercontinental Cup");
+      const columns = await p.locator('#menu-cups ul[id^="cups-"]').evaluateAll((lists) => lists.map((l) => l.id));
+      assert.equal(columns[0], "cups-fifa", columns.join());
+      await p.keyboard.press("Escape");
+      await p.getByTestId("menu-leagues-button").click();
+      assert.ok(!(await p.getByTestId("menu-continent").allInnerTexts()).some((x) => x.trim() === "World"));
+      await p.keyboard.press("Escape");
+      // Phones: a "World" row with FIFA's cup.
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.goto(`${BASE_URL}/en`);
+      await p.getByTestId("mobile-menu-button").click();
+      const world = p.getByTestId("mobile-continent").filter({ hasText: "World" });
+      await world.getByTestId("mobile-continent-button").click();
+      assert.equal(await world.getByRole("link", { name: "FIFA Intercontinental Cup" }).count(), 1);
+      await p.close();
+      assert.equal((await fetch(`${BASE_URL}/en/fifa-intercontinental-cup/past-winners`)).status, 404);
     });
 
     await step("one pane at a time: the tabs, their hashes, the arrow keys", async () => {

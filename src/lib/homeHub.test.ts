@@ -239,7 +239,7 @@ describe("home hub: every competition", () => {
         ["South America", 12],
         ["North America", 2],
         ["Asia", 2],
-        ["cups", 13],
+        ["cups", 14],
       ],
     );
     assert.equal(regions.reduce((n, r) => n + r.competitions.length, 0), COMPETITIONS.length);
@@ -254,6 +254,16 @@ describe("home hub: every competition", () => {
     assert.ok(matchesQuery(text("FAC"), "emirates"), "the FA Cup's sponsor name");
     assert.ok(matchesQuery(text("FAC", "pt"), "copa da inglaterra"));
     assert.ok(!matchesQuery(text("PL"), "liga"));
+    // Each word typed starts a word: "fa cup" isn't the FIFA Intercontinental Cup (#265).
+    assert.deepEqual(COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "fa cup")).map((c) => c.code), ["FAC"]);
+    assert.ok(matchesQuery(text("ICC"), "fifa inter"));
+    // Or a part of a hyphenated word: "pokal" finds the DFB-Pokal, "americana" the Copa Sul-Americana in PT.
+    const found = (query: string, locale: "en" | "pt" | "es" = "en") => COMPETITIONS.filter((c) => matchesQuery(searchText(c, locale), query)).map((c) => c.code);
+    assert.deepEqual(found("pokal"), ["DFB"]);
+    assert.deepEqual(found("dfb-pokal"), ["DFB"]);
+    assert.deepEqual(found("dfb-p"), ["DFB"]);
+    assert.ok(found("americana", "pt").includes("SUD"));
+    assert.deepEqual(found("fa cup"), ["FAC"]);
     assert.ok(matchesQuery(text("PL"), ""), "an empty filter shows everything");
     const hits = COMPETITIONS.filter((c) => matchesQuery(searchText(c, "en"), "bundesliga")).map((c) => c.code);
     assert.deepEqual(hits.sort(), ["ABL", "BL1", "BL2"]);

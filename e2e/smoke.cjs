@@ -84,7 +84,7 @@ async function step(name, fn) {
           // (the scroller keeps 2px of room around the chips for their focus ring)
           return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
         }, name);
-      const allLabels = { en: "All 49 competitions: the full list", pt: "Todas as 49 competições: a lista completa", es: "Las 49 competiciones: la lista completa" };
+      const allLabels = { en: "All 50 competitions: the full list", pt: "Todas as 50 competições: a lista completa", es: "Las 50 competiciones: la lista completa" };
       const arrowLabels = { en: ["Show the previous competitions", "Show more competitions"], pt: ["Mostrar as competições anteriores", "Mostrar mais competições"], es: ["Mostrar las competiciones anteriores", "Mostrar más competiciones"] };
       for (const colorScheme of ["light", "dark"]) {
         for (const locale of ["en", "pt", "es"]) {
@@ -1649,6 +1649,8 @@ async function step(name, fn) {
       await menu.getByTestId("menu-cups-button").click();
       assert.deepEqual((await menu.locator("#cups-eu a").allInnerTexts()).map((x) => x.trim()), ["Champions League", "Europa League", "Conference League"]);
       assert.deepEqual((await menu.locator("#cups-conmebol a").allInnerTexts()).map((x) => x.trim()), ["Copa Libertadores", "Copa Sudamericana"]);
+      // FIFA's (#265): the Intercontinental Cup, in a column of its own.
+      assert.deepEqual((await menu.locator("#cups-fifa a").allInnerTexts()).map((x) => x.trim()), ["FIFA Intercontinental Cup"]);
       assert.equal(await menu.locator("#cups-domestic a").count(), 8);
       await desktop.close();
 
@@ -1673,7 +1675,7 @@ async function step(name, fn) {
       const rows = mobile.locator('[data-testid="mobile-continent-button"]');
       // Europe's row: UEFA and the big five's flags, whatever the menu's order.
       assert.deepEqual(await rows.nth(0).locator("[data-flag]").evaluateAll((els) => els.map((e) => e.dataset.flag)), ["eu", "gb-eng", "es", "de", "it", "fr"]);
-      assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.firstElementChild.textContent.trim())), ["Europe", "South America", "North America", "Asia"]);
+      assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.firstElementChild.textContent.trim())), ["Europe", "South America", "North America", "Asia", "World"]);
       // Closed: no competition links, only the latest odds and the quiz.
       assert.equal(await mobile.locator('a:not([data-testid="mobile-latest-odds"]):not([data-testid="mobile-quiz"]):not([data-testid="mobile-my-world"])').count(), 0, "continents start closed");
       assert.equal(await mobile.getByTestId("mobile-latest-odds").getAttribute("href"), "/en/odds");
@@ -2226,7 +2228,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/premier-league`);
       assert.doesNotMatch(await p.locator("main").innerText(), /Other league simulators/);
       const links = (await p.locator("footer nav a").allInnerTexts()).map((x) => x.trim());
-      assert.equal(links.length, 49, "every competition once");
+      assert.equal(links.length, 50, "every competition once");
       assert.ok(links.every((x) => !/Simulator/.test(x)), links.join(", "));
       assert.ok(links.includes("Premier League") && links.includes("Süper Lig") && links.includes("Champions League"));
       await p.close();
