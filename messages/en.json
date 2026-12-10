@@ -2142,5 +2142,296 @@
     "quizTitle": "Daily football quiz",
     "quizTagline": "Six questions a day on past champions and this season's chances",
     "pastWinnersTagline": "Every champion, runner-up and third place, season by season"
+  },
+  "Career": {
+    "setupTitle": "Create your player",
+    "savedCareer": "You have a career in progress, at age {age}.",
+    "continue": "Continue",
+    "newCareer": "Start a new career",
+    "start": "Start career",
+    "name": "Last name",
+    "namePlaceholder": "Your player",
+    "number": "Shirt number",
+    "foot": "Preferred foot",
+    "feet": {
+      "right": "Right",
+      "left": "Left"
+    },
+    "shirt": "No. {number}",
+    "footed": {
+      "right": "Right-footed",
+      "left": "Left-footed"
+    },
+    "posShort": {
+      "GK": "GK",
+      "CB": "CB",
+      "LB": "LB",
+      "RB": "RB",
+      "CDM": "CDM",
+      "CM": "CM",
+      "CAM": "CAM",
+      "LM": "LM",
+      "RM": "RM",
+      "LW": "LW",
+      "RW": "RW",
+      "ST": "ST"
+    },
+    "country": "Country",
+    "position": "Position",
+    "seed": "Seed (optional)",
+    "seedPlaceholder": "Random",
+    "speed": "Speed",
+    "speeds": {
+      "intense": "Intense",
+      "normal": "Normal",
+      "express": "Express"
+    },
+    "speedSeasons": "{count, plural, one {# season} other {# seasons}} per decision",
+    "loading": "Loading the clubs",
+    "back": "Back",
+    "loadError": "The clubs didn't load. Check your connection and try again.",
+    "player": "Your player",
+    "age": "Age {age}",
+    "ovr": "OVR",
+    "value": "Value",
+    "club": "Club",
+    "onLoan": "on loan",
+    "loan": "Loan",
+    "pos": {
+      "GK": "Goalkeeper",
+      "CB": "Centre-back",
+      "LB": "Left-back",
+      "RB": "Right-back",
+      "CDM": "Defensive midfielder",
+      "CM": "Central midfielder",
+      "CAM": "Attacking midfielder",
+      "LM": "Left midfielder",
+      "RM": "Right midfielder",
+      "LW": "Left winger",
+      "RW": "Right winger",
+      "ST": "Striker"
+    },
+    "role": {
+      "starter": "Starter",
+      "rotation": "Rotation",
+      "bench": "Bench"
+    },
+    "offer": {
+      "level": "Level {bars} of 5",
+      "rank": "{rank} of {count} in its league",
+      "odds": "Title odds {odds}%"
+    },
+    "scoutStars": "{stars} of 5 stars",
+    "scoutNote": "Scouting note. Scouts can be wrong.",
+    "decision": {
+      "academy": "Choose your academy",
+      "loan": "Loan offers",
+      "return": "Back from your loan",
+      "transfer": "Transfer window",
+      "relegation": "Your club went down",
+      "continue": "Next season"
+    },
+    "intro": {
+      "academy": "Three clubs in {country} want you at 16. A big club means a better level and fewer minutes.",
+      "loan": "Clubs a level or two below {club} want you on loan. Minutes now help you grow.",
+      "return": "Your loan is over. Sign for a new club or go back to {club}.",
+      "transfer": "Two clubs made an offer. Stay at {club} or move on.",
+      "relegation": "{club} were relegated to {league}. Leave or stay one level lower.",
+      "continue": "Another season at {club} in {league}."
+    },
+    "option": {
+      "stay": "Stay at {club}",
+      "stayDown": "Stay at {club} in {league}",
+      "return": "Go back to {club}",
+      "noLoan": "Stay at {club}",
+      "next": "Play the next season",
+      "retire": "Retire"
+    },
+    "events": {
+      "nutrition": {
+        "title": "A nutrition plan",
+        "text": "A specialist offers a strict plan. 60% chance: +3 OVR for good. 40% chance: -2 OVR.",
+        "accept": "Take the plan",
+        "decline": "Say no",
+        "good": "The plan worked: +3 OVR.",
+        "bad": "The plan backfired: -2 OVR.",
+        "declined": "You kept your routine."
+      },
+      "mentor": {
+        "title": "Mentor a prospect",
+        "text": "The coach asks you to take a youngster under your wing. Your club gets stronger, you play a little less.",
+        "accept": "Mentor the prospect",
+        "decline": "Focus on your game",
+        "accepted": "You are mentoring a prospect this spell.",
+        "declined": "You kept the focus on your own game."
+      },
+      "pain": {
+        "title": "Play through the pain",
+        "text": "A knock before a big run of games. Play on: 30% chance of a lasting -2 OVR. Rest: half the minutes next season.",
+        "accept": "Play through it",
+        "decline": "Rest",
+        "good": "You played through it, no harm done.",
+        "bad": "Playing hurt cost you: -2 OVR for good.",
+        "declined": "You rested. Fewer minutes next season."
+      },
+      "captain": {
+        "title": "The captain's armband",
+        "text": "The coach wants you as captain. The team plays better and you stay a starter.",
+        "accept": "Take the armband",
+        "decline": "Not now",
+        "accepted": "You are the captain now.",
+        "declined": "You turned the armband down."
+      }
+    },
+    "live": {
+      "start": "Your scouting note: {stars} of 5 stars. Choose your academy.",
+      "resume": "Welcome back. Your career is where you left it.",
+      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
+      "retired": "You retired."
+    },
+    "timeline": {
+      "title": "Your career",
+      "ages": "{seasons, plural, one {Age {ages}} other {Ages {ages}}}",
+      "titles": "{count, plural, one {League title} other {# league titles}}",
+      "promoted": "Promoted",
+      "relegated": "Relegated",
+      "captain": "Captain",
+      "fullTable": "Full table"
+    },
+    "stats": {
+      "apps": "{count, plural, one {# app} other {# apps}}",
+      "goals": "{count, plural, one {# goal} other {# goals}}",
+      "assists": "{count, plural, one {# assist} other {# assists}}"
+    },
+    "table": {
+      "caption": "{league}, the season at age {age}",
+      "pos": "Pos",
+      "club": "Club",
+      "p": "P",
+      "w": "W",
+      "d": "D",
+      "l": "L",
+      "gf": "GF",
+      "ga": "GA",
+      "gd": "GD",
+      "pts": "Pts",
+      "you": "You"
+    },
+    "end": {
+      "title": "Career over",
+      "peakOvr": "Peak OVR",
+      "peakValue": "Peak value",
+      "seasons": "Seasons",
+      "apps": "Apps",
+      "goals": "Goals",
+      "assists": "Assists",
+      "cleanSheets": "Clean sheets",
+      "titles": "League titles",
+      "clubs": "Clubs",
+      "clubLine": "{seasons, plural, one {# season} other {# seasons}}, {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}",
+      "trophies": "Trophies",
+      "trophy": "{league} with {club}, at {age}",
+      "noTrophies": "No league titles this time.",
+      "playAgain": "Play again",
+      "seed": "Seed {seed}: the same seed and the same choices replay this career."
+    }
+  },
+  "CareerPage": {
+    "metaTitle": "FootSimu Career: play a football career from 16 to retirement",
+    "metaDescription": "Create a player, pick an academy and choose loans and transfers across 36 real leagues. Every season is simulated with full league tables.",
+    "badge": "Game mode",
+    "title": "FootSimu Career",
+    "intro": "Create a player at 16 and steer the career all the way to retirement. Every season is simulated with real clubs from 36 leagues, and every choice changes what comes next.",
+    "startButton": "Start a career",
+    "howTitle": "How it works",
+    "how": [
+      {
+        "title": "Create your player",
+        "text": "Pick a name, one of 24 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
+      },
+      {
+        "title": "Choose an academy",
+        "text": "Three clubs from your country want you: a big one, a mid-table one and a small one. Big clubs play at a higher level, small ones give you minutes."
+      },
+      {
+        "title": "Make your decisions",
+        "text": "Loans at 18, transfer windows from 20, and the odd event along the way: a nutrition plan, a knock to play through, the captain's armband."
+      },
+      {
+        "title": "Watch the seasons play out",
+        "text": "Each decision plays one, two or four seasons, by the speed you chose. Your club's full league table is simulated game by game."
+      },
+      {
+        "title": "Retire and look back",
+        "text": "From 34 you can retire, and at 40 you must. The end card shows your peak rating, peak value, totals, clubs and trophies."
+      }
+    ],
+    "drivesTitle": "What drives a career",
+    "drives": [
+      {
+        "title": "Minutes",
+        "text": "Your rating against your club's level decides how much you play. Rated well above your club, you start every week; rated below it, you sit on the bench. Under 18 you play half as much."
+      },
+      {
+        "title": "Development",
+        "text": "Until 24 you grow with the minutes you get and with the level you play at. Regular football at a decent club is the fastest way up. After 27, what you gained counts for less."
+      },
+      {
+        "title": "Age",
+        "text": "Every player follows the same ageing curve, shifted by position: goalkeepers and centre-backs peak later, strikers and wingers a little earlier."
+      },
+      {
+        "title": "Your club",
+        "text": "A strong player lifts the team, up to a point. Titles come when your club finishes first and you played your part."
+      }
+    ],
+    "rulesTitle": "The rules",
+    "rules": [
+      "The clubs and their strength come from FootSimu's ratings of 36 real leagues for this season, the same ones the simulators use.",
+      "Your own league is simulated in full every season. Other leagues are not played.",
+      "Clubs only sign you when your rating is close to their level. Until 19, or while your rating is below 72, only clubs from your country call.",
+      "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
+      "Your career is saved in your browser. Nothing is sent to FootSimu.",
+      "A seed fixes every random draw: the same seed and the same choices play the same career, tables included."
+    ],
+    "faqTitle": "Career mode questions",
+    "faq": [
+      {
+        "q": "Is FootSimu Career free?",
+        "a": "Yes. It runs in your browser with no sign-up, and your career is saved on your device."
+      },
+      {
+        "q": "Are the clubs real?",
+        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data. The ratings stay the same all season, so a career started today can be replayed with its seed."
+      },
+      {
+        "q": "Why do I play so little at a big club?",
+        "a": "Minutes depend on your rating against your club's level. At 16 or 17 nobody starts at Bayern or Arsenal. A loan or a smaller club gets you games, and games make you better."
+      },
+      {
+        "q": "What does the scouting note mean?",
+        "a": "It is a rough read of your hidden potential, from one to five stars. It is right more often than not, but a three-star player can become a star, and a five-star one can fade."
+      },
+      {
+        "q": "What do the speed modes change?",
+        "a": "How many seasons each decision plays: one in Intense, two in Normal and four in Express. The model is the same in all three."
+      },
+      {
+        "q": "Can I replay a career?",
+        "a": "Yes. The seed is on the end card. Type it in the set-up and make the same choices to get the same career and the same league tables."
+      },
+      {
+        "q": "Which leagues are in the game?",
+        "a": "The 36 domestic leagues FootSimu simulates, from the Premier League, LaLiga and the Bundesliga to the Brasileirão Série C, the J1 League and the Saudi Pro League. Countries with more than one division, like England, Brazil or Argentina, have promotion and relegation between them."
+      },
+      {
+        "q": "What do the level bars and the role on an offer mean?",
+        "a": "The bars show the club's level from one to five, with its rank in its own league beside them. The role is how much you would play there with your rating today: starter, rotation or bench."
+      },
+      {
+        "q": "Does my player help the club win?",
+        "a": "A little. A player rated above the club's level makes it a few per cent stronger, more so as a starter, and a captain or a mentor adds a touch more. The league is still decided by the whole squad."
+      }
+    ]
   }
 }

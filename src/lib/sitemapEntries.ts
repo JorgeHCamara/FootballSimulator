@@ -5,7 +5,7 @@ import { routing } from "../i18n/routing.ts";
 import { clubAndMatchPaths, latestResults } from "./clubPage.ts";
 import { INDEX_PAST_DAYS } from "./matches.ts";
 import { reportPaths } from "./oddsPage.ts";
-import { HREFLANG, MY_WORLD_LISTED, SITE_PAGES, SITE_URL } from "./site.ts";
+import { CAREER_LISTED, HREFLANG, MY_WORLD_LISTED, SITE_PAGES, SITE_URL } from "./site.ts";
 import { lastModifiedOf, type SitemapDates } from "./sitemapDates.ts";
 import { leaguesWithPieces, SITE_SITEMAP, sitemapIds } from "./sitemapIds.ts";
 import { historySlugs } from "./winnersData.ts";
@@ -62,12 +62,12 @@ async function siteEntries(now: number): Promise<MetadataRoute.Sitemap> {
   // Past winners: a page per league with a history file (src/data/history); it changes once a season.
   const pastWinners = new Set(historySlugs().map((slug) => `/${slug}/past-winners`));
   const sitePages = new Set(SITE_PAGES.map((p) => `/${p}`));
-  const paths = ["", ...COMPETITIONS.map((c) => `/${c.slug}`), ...sitePages, ...pastWinners, "/odds", "/quiz", ...(MY_WORLD_LISTED ? ["/my-world"] : [])];
+  const paths = ["", ...COMPETITIONS.map((c) => `/${c.slug}`), ...sitePages, ...pastWinners, "/odds", "/quiz", ...(MY_WORLD_LISTED ? ["/my-world"] : []), ...(CAREER_LISTED ? ["/career"] : [])];
   return paths.flatMap((path) =>
     entries(path, dates, {
       // About, Privacy, Contact: rarely change.
       changeFrequency: sitePages.has(path) || pastWinners.has(path) ? "monthly" : path ? "daily" : "weekly",
-      priority: sitePages.has(path) ? 0.3 : pastWinners.has(path) ? 0.6 : path === "/quiz" || path === "/my-world" ? 0.8 : path ? 0.9 : 1,
+      priority: sitePages.has(path) ? 0.3 : pastWinners.has(path) ? 0.6 : path === "/quiz" || path === "/my-world" || path === "/career" ? 0.8 : path ? 0.9 : 1,
     }),
   );
 }

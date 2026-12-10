@@ -1,0 +1,124 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
+import { START_OVR } from "../../lib/career/constants.ts";
+import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { saveCareer } from "../../lib/career/save.ts";
+import { reconcile } from "../../lib/career/storage.ts";
+import { BTN, CareerHeader, DecisionCard, EndSummary, Timeline } from "./CareerParts.tsx";
+
+/*
+ * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
+ * file (its address: NEXT_PUBLIC_CAREER_DATA, next.config.ts), then a decision at a time, each playing its seasons at
+ * once, the timeline of the blocks played (each with its seasons' full tables) and the end card.
+ */
+
+let dataPromise: Promise<CareerData> | null = null;
+
+function loadData(url: string): Promise<CareerData> {
+  dataPromise ??= fetch(url)
+    .then((response) => {
+      if (!response.ok) throw new Error(`career data: ${response.status}`);
+      return response.text();
+    })
+    .then((text) => parseCareerData(text, versionOfUrl(url)))
+    .catch((error: unknown) => {
+      dataPromise = null;
+      throw error;
+    });
+  return dataPromise;
+}
+
+export interface CareerCountry {
+  country: string;
+  flag: string;
+}
+
+/** A new career (its set-up) or a saved one. */
+export type CareerStart = { setup: CareerSetup } | { saved: CareerState };
+
+export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: () => void }) {
+  const t = useTranslations("Career");
+  const [data, setData] = useState<CareerData | null>(null);
+  const [state, setState] = useState<CareerState | null>(null);
+  const [error, setError] = useState(false);
+  const [live, setLive] = useState("");
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  function show(next: CareerState, line: string) {
+    setState(next);
+    saveCareer(next);
+    setLive(line);
+    requestAnimationFrame(() => resultRef.current?.focus());
+  }
+
+  useEffect(() => {
+    let live = true;
+    loadData(dataUrl).then(
+      (d) => {
+        if (!live) return;
+        setData(d);
+        if ("saved" in start) show(reconcile(d, start.saved), t("live.resume"));
+        else {
+          const career = newCareer(d, start.setup);
+          show(career, t("live.start", { stars: career.scout }));
+        }
+      },
+      () => live && setError(true),
+    );
+    return () => {
+      live = false;
+    };
+    // The game starts once, from what it was given.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (error)
+    return (
+      <section className="lp-card space-y-3 p-4" role="alert">
+        <p className="text-sm text-zinc-800 dark:text-zinc-100">{t("loadError")}</p>
+        <button type="button" onClick={onExit} className={BTN}>
+          {t("back")}
+        </button>
+      </section>
+    );
+  if (!data || !state)
+    return (
+      <p className="lp-card p-4 text-sm text-zinc-600 dark:text-zinc-400" role="status">
+        {t("loading")}
+      </p>
+    );
+
+  function pick(index: number) {
+    if (!data || !state) return;
+    const before = seasons(state).length;
+    const next = choose(data, state, index);
+    const played = seasons(next).slice(before);
+    let line = "";
+    if (next.lastEvent && played.length === 0) line = t(`events.${next.lastEvent.kind}.${next.lastEvent.accepted ? (next.lastEvent.outcome ?? "accepted") : "declined"}`);
+    else if (played.length) {
+      const club = data.club.get(played[0]!.club)!.name;
+      const sum = (k: "apps" | "goals" | "assists") => played.reduce((n, s) => n + s[k], 0);
+      const titles = played.filter((s) => s.title).length;
+      const [from, to] = [played[0]!.age, played.at(-1)!.age];
+      const ages = t("timeline.ages", { ages: from === to ? String(from) : `${from}-${to}`, seasons: played.length });
+      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
+    }
+    if (next.retired) line = `${line} ${t("live.retired")}`.trim();
+    show(next, line);
+  }
+
+  const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
+  return (
+    <div className="space-y-3" data-testid="career-game">
+      <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
+      <div ref={resultRef} tabIndex={-1} aria-live="polite" className="px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100" data-testid="career-live">
+        {live}
+      </div>
+      {state.retired ? <EndSummary view={view} onPlayAgain={onExit} /> : <DecisionCard view={view} onPick={pick} />}
+      <Timeline view={view} />
+    </div>
+  );
+}
