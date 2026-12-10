@@ -19,6 +19,8 @@ export interface ReadCounter {
   reads: number;
   writes: number;
   byOp: Map<string, number>;
+  /** What a page notes beside its reads, always printed whole (noteReads: the club page's other competitions, #275). */
+  notes: Map<string, string>;
   /** performance.now() when the scope began, for the line's ms. */
   start: number;
 }
@@ -28,7 +30,7 @@ interface RequestScope {
   counter: ReadCounter;
 }
 
-const newScope = (): RequestScope => ({ memo: new Map(), counter: { reads: 0, writes: 0, byOp: new Map(), start: performance.now() } });
+const newScope = (): RequestScope => ({ memo: new Map(), counter: { reads: 0, writes: 0, byOp: new Map(), notes: new Map(), start: performance.now() } });
 
 const stored = new AsyncLocalStorage<RequestScope>();
 const rendered = cache(newScope);
@@ -64,6 +66,14 @@ export function countWrite(): void {
   scope().counter.writes++;
 }
 
+/**
+ * A field of this request's cache-reads line, printed in full after `top` (which keeps only the busiest readers, so a
+ * one-off read such as club-retry can fall off it, #275).
+ */
+export function noteReads(field: string, value: string): void {
+  scope().counter.notes.set(field, value);
+}
+
 /** The counter of this request so far. */
 export const readsSoFar = (): ReadCounter => scope().counter;
 
@@ -79,5 +89,6 @@ export function readsEntry(route: string, counter: ReadCounter, top = 4) {
     reads: counter.reads,
     writes: counter.writes,
     top: readers.map(([op, n]) => `${op}=${n}`).join(","),
+    ...Object.fromEntries(counter.notes ?? []),
   };
 }
