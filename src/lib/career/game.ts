@@ -1,0 +1,388 @@
+import { createRng, type Rng } from "../../engine/rng.ts";
+import * as K from "./constants.ts";
+import { countryLeagues, levelBars, neighbourLeague, type CareerData } from "./data.ts";
+import { baseOvr, clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonOvr, simulateSeason, type TableRow } from "./engine.ts";
+
+/*
+ * FootSimu Career's game (issue #267): a player from 16, a decision at a time, each playing one, two or four seasons
+ * (the speed). Everything random comes from the career's seed S: season s of block b from hash(S, b, s), a decision's
+ * offers and events from hash(S, "offers"|"event", step), so the same seed and the same choices give the same career
+ * and the same tables. The state is plain data, saved as it is (storage.ts).
+ */
+
+export interface CareerSetup {
+  name: string;
+  /** The player's country: one of the data's. */
+  country: string;
+  position: K.Position;
+  speed: K.Speed;
+  seed: number;
+}
+
+export type EventKind = "nutrition" | "mentor" | "pain" | "captain";
+export type DecisionKind = "academy" | "loan" | "return" | "transfer" | "relegation" | "continue" | "event";
+
+export type Option =
+  | { kind: "club"; club: number; loan?: boolean }
+  | { kind: "stay" }
+  | { kind: "retire" }
+  | { kind: "accept" }
+  | { kind: "decline" };
+
+export interface Decision {
+  kind: DecisionKind;
+  event?: EventKind;
+  options: Option[];
+}
+
+export interface SeasonRecord {
+  age: number;
+  club: number;
+  league: string;
+  ovr: number;
+  /** Share of the minutes, two decimals. */
+  minutes: number;
+  apps: number;
+  goals: number;
+  assists: number;
+  cleanSheets: number;
+  place: number;
+  title: boolean;
+  promoted: boolean;
+  relegated: boolean;
+  loan: boolean;
+  captain: boolean;
+  /** Market value at the season's end, €. */
+  value: number;
+  /** The league's final table: club ids with played, won, drawn, lost, goals for, goals against. */
+  table: TableRow[];
+}
+
+export interface BlockRecord {
+  club: number;
+  league: string;
+  /** The club's level (Q) when the block started: a club gone from a later data file is replaced by one like it. */
+  q: number;
+  loan: boolean;
+  seasons: SeasonRecord[];
+}
+
+export interface Effects {
+  boost: number;
+  minutes: number;
+  rest: boolean;
+  captain: boolean;
+}
+
+export interface EventResult {
+  kind: EventKind;
+  accepted: boolean;
+  outcome?: "good" | "bad";
+}
+
+export interface CareerState {
+  v: number;
+  /** The data file's version the career was played with. */
+  data: string;
+  setup: CareerSetup;
+  potential: number;
+  dev: number;
+  /** The scouting note at 16, 1-5 stars. */
+  scout: number;
+  /** The next season's age. */
+  age: number;
+  club: number | null;
+  league: string | null;
+  /** On loan: the club he belongs to, and its league. */
+  parent: number | null;
+  parentLeague: string | null;
+  /** The loan decision has come. */
+  loaned: boolean;
+  blocks: BlockRecord[];
+  decision: Decision | null;
+  /** Decisions taken (offers' and events' seeds). */
+  step: number;
+  effects: Effects;
+  lastEvent: EventResult | null;
+  retired: boolean;
+}
+
+const NO_EFFECTS: Effects = { boost: 0, minutes: 1, rest: false, captain: false };
+
+export const seasons = (state: CareerState) => state.blocks.flatMap((b) => b.seasons);
+const lastSeason = (state: CareerState) => seasons(state).at(-1);
+
+/** The rating the clubs expect this season (no noise): what offers and roles go by. */
+export const expectedOvr = (state: CareerState) => Math.round(baseOvr(state.potential, state.dev, state.setup.position, state.age));
+
+/** The share of minutes he'd expect at a club this season. */
+export const expectedMinutes = (data: CareerData, state: CareerState, club: number) => minutesShare(expectedOvr(state), data.club.get(club)!.q, state.age);
+
+export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
+  const rng = createRng(hashSeed(setup.seed, "player"));
+  const potential = Math.round(drawPotential(rng) * 10) / 10;
+  const state: CareerState = {
+    v: K.CAREER_SAVE_VERSION,
+    data: data.version,
+    setup,
+    potential,
+    dev: 0,
+    scout: scoutStars(potential, rng),
+    age: K.START_AGE,
+    club: null,
+    league: null,
+    parent: null,
+    parentLeague: null,
+    loaned: false,
+    blocks: [],
+    decision: null,
+    step: 0,
+    effects: { ...NO_EFFECTS },
+    lastEvent: null,
+    retired: false,
+  };
+  state.decision = academyDecision(data, state);
+  return state;
+}
+
+const pick = <T>(items: readonly T[], rng: Rng): T => items[Math.floor(rng() * items.length)]!;
+
+/** Three academies in his country: a top quarter club, a mid-table one and a small one. */
+function academyDecision(data: CareerData, state: CareerState): Decision {
+  const rng = createRng(hashSeed(state.setup.seed, "offers", state.step));
+  const clubs = countryLeagues(data, state.setup.country)
+    .flatMap((l) => l.clubs)
+    .sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
+  const n = clubs.length;
+  const slices = [clubs.slice(0, Math.ceil(n / 4)), clubs.slice(Math.floor((3 * n) / 8), Math.ceil((5 * n) / 8)), clubs.slice(Math.floor((3 * n) / 4))];
+  const chosen: number[] = [];
+  for (const slice of slices) {
+    const left = slice.filter((id) => !chosen.includes(id));
+    if (left.length) chosen.push(pick(left, rng));
+  }
+  return { kind: "academy", options: chosen.map((club) => ({ kind: "club", club })) };
+}
+
+/** Clubs that would sign him: Q within OVR − 12..OVR + 10, his country only while young or below 72, widened when few. */
+export function offerPool(data: CareerData, state: CareerState, ovr = expectedOvr(state)): number[] {
+  const homeOnly = state.age < K.ABROAD_AGE || ovr < K.ABROAD_OVR;
+  const skip = new Set([state.club, state.parent]);
+  const eligible = [...data.club.values()].filter((c) => !skip.has(c.id) && (!homeOnly || data.league.get(c.league)!.country === state.setup.country));
+  for (let widen = 0; ; widen += 4) {
+    const pool = eligible.filter((c) => c.q >= ovr - K.OFFER_BELOW - widen && c.q <= ovr + K.OFFER_ABOVE + widen);
+    if (pool.length >= 6 || widen >= 40) return pool.map((c) => c.id);
+  }
+}
+
+/** n offers from a pool: one ambitious (Q above his OVR) and one safe if there are, then any, best first. */
+function pickOffers(data: CareerData, pool: number[], n: number, ovr: number, rng: Rng): number[] {
+  const chosen: number[] = [];
+  const groups = [pool.filter((id) => data.club.get(id)!.q > ovr), pool.filter((id) => data.club.get(id)!.q <= ovr), pool];
+  for (let i = 0; chosen.length < n && i < 8; i++) {
+    const left = groups[Math.min(i, 2)]!.filter((id) => !chosen.includes(id));
+    if (left.length) chosen.push(pick(left, rng));
+  }
+  return chosen.sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
+}
+
+/** Three loans a level or two below his club. */
+function loanOffers(data: CareerData, state: CareerState, rng: Rng): number[] {
+  const parent = data.club.get(state.club!)!;
+  const bars = levelBars(parent.q);
+  const homeOnly = state.age < K.ABROAD_AGE || expectedOvr(state) < K.ABROAD_OVR;
+  const below = [...data.club.values()].filter((c) => c.id !== parent.id && c.q < parent.q && (!homeOnly || data.league.get(c.league)!.country === state.setup.country));
+  let pool = below.filter((c) => levelBars(c.q) >= bars - 2 && levelBars(c.q) <= bars - 1);
+  if (pool.length < 3) pool = below.sort((a, b) => b.q - a.q).slice(0, 8);
+  const chosen: number[] = [];
+  while (chosen.length < 3 && chosen.length < pool.length) {
+    const left = pool.filter((c) => !chosen.includes(c.id));
+    chosen.push(pick(left, rng).id);
+  }
+  return chosen.sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
+}
+
+/** The decision after a block (no event). */
+export function structuralDecision(data: CareerData, state: CareerState): Decision {
+  const rng = createRng(hashSeed(state.setup.seed, "offers", state.step));
+  const ovr = expectedOvr(state);
+  const clubs = (ids: number[]): Option[] => ids.map((club) => ({ kind: "club", club }));
+  if (!state.club) return academyDecision(data, state);
+  if (lastSeason(state)?.relegated && state.parent === null)
+    return { kind: "relegation", options: [...clubs(pickOffers(data, offerPool(data, state, ovr), 2, ovr, rng)), { kind: "stay" }] };
+  if (state.parent !== null) {
+    const loanClub = state.club;
+    const others = pickOffers(data, offerPool(data, state, ovr), loanClub === state.parent ? 2 : 1, ovr, rng);
+    return { kind: "return", options: [...clubs(loanClub === state.parent ? others : [loanClub, ...others]), { kind: "stay" }] };
+  }
+  if (!state.loaned && state.age >= K.LOAN_AGE && state.age <= K.LOAN_LAST)
+    return { kind: "loan", options: [...loanOffers(data, state, rng).map((club): Option => ({ kind: "club", club, loan: true })), { kind: "stay" }] };
+  if (state.age >= K.TRANSFER_AGE)
+    return {
+      kind: "transfer",
+      options: [...clubs(pickOffers(data, offerPool(data, state, ovr), 2, ovr, rng)), { kind: "stay" }, ...(state.age >= K.RETIRE_AGE ? [{ kind: "retire" } as const] : [])],
+    };
+  return { kind: "continue", options: [{ kind: "stay" }] };
+}
+
+/** The events that can come now. */
+function eligibleEvents(state: CareerState): EventKind[] {
+  const last = lastSeason(state);
+  const events: EventKind[] = ["nutrition", "pain"];
+  if (state.age >= 25) events.push("mentor");
+  if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan) events.push("captain");
+  return events;
+}
+
+/** The next decision: sometimes an event first. */
+function nextDecision(data: CareerData, state: CareerState): Decision {
+  const rng = createRng(hashSeed(state.setup.seed, "event", state.step));
+  if (rng() < K.EVENT_CHANCE) return { kind: "event", event: pick(eligibleEvents(state), rng), options: [{ kind: "accept" }, { kind: "decline" }] };
+  return structuralDecision(data, state);
+}
+
+/** Plays one season at his club. */
+function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number): SeasonRecord {
+  const rng = createRng(hashSeed(state.setup.seed, state.blocks.length - 1, index));
+  const { position } = state.setup;
+  const club = data.club.get(state.club!)!;
+  const ovr = seasonOvr(state.potential, state.dev, position, state.age, rng);
+  let minutes = minutesShare(ovr, club.q, state.age) * state.effects.minutes;
+  if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
+  if (state.effects.captain) minutes = Math.max(minutes, K.STARTER);
+  minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
+  const out = simulateSeason(data, { league: state.league!, club: club.id, ovr, minutes, position, boost: state.effects.boost }, rng);
+  const record: SeasonRecord = {
+    age: state.age,
+    club: club.id,
+    league: state.league!,
+    ovr,
+    minutes: Math.round(minutes * 100) / 100,
+    apps: out.apps,
+    goals: out.goals,
+    assists: out.assists,
+    cleanSheets: out.cleanSheets,
+    place: out.place,
+    title: out.title,
+    promoted: out.promoted,
+    relegated: out.relegated,
+    loan: block.loan,
+    captain: state.effects.captain,
+    value: Math.round(marketValue(ovr, state.age)),
+    table: out.table,
+  };
+  state.dev = develop(state.dev, minutes, club.q, state.age);
+  if (out.promoted) state.league = neighbourLeague(data, state.league!, "up")?.code ?? state.league;
+  if (out.relegated) state.league = neighbourLeague(data, state.league!, "down")?.code ?? state.league;
+  state.age++;
+  return record;
+}
+
+/** Plays a block of seasons (the speed's), stopping early on relegation or at the last age. */
+function playBlock(data: CareerData, state: CareerState) {
+  const block: BlockRecord = { club: state.club!, league: state.league!, q: Math.round(data.club.get(state.club!)!.q * 10) / 10, loan: state.parent !== null, seasons: [] };
+  state.blocks.push(block);
+  for (let i = 0; i < K.SPEEDS[state.setup.speed] && state.age <= K.LAST_AGE; i++) {
+    const season = playSeason(data, state, block, i);
+    block.seasons.push(season);
+    if (season.relegated) break;
+  }
+  state.effects = { ...NO_EFFECTS };
+}
+
+/** Applies an event's choice. */
+function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
+  const rng = createRng(hashSeed(state.setup.seed, "outcome", state.step));
+  const result: EventResult = { kind: event, accepted };
+  if (event === "nutrition" && accepted) {
+    const good = rng() < K.NUTRITION_GOOD;
+    state.dev = clamp(state.dev + (good ? K.NUTRITION_UP : K.NUTRITION_DOWN), K.DEV_MIN, K.DEV_MAX);
+    result.outcome = good ? "good" : "bad";
+  }
+  if (event === "mentor" && accepted) {
+    state.effects.boost += K.MENTOR_CLUB;
+    state.effects.minutes *= K.MENTOR_MINUTES;
+  }
+  if (event === "pain") {
+    if (accepted) {
+      const hurt = rng() < K.PAIN_RISK;
+      if (hurt) state.dev = clamp(state.dev + K.PAIN_COST, K.DEV_MIN, K.DEV_MAX);
+      result.outcome = hurt ? "bad" : "good";
+    } else state.effects.rest = true;
+  }
+  if (event === "captain" && accepted) {
+    state.effects.boost += K.CAPTAIN_CLUB;
+    state.effects.captain = true;
+  }
+  state.lastEvent = result;
+}
+
+/** Takes option `index` of the current decision: the new state (the given one is left as it was). */
+export function choose(data: CareerData, current: CareerState, index: number): CareerState {
+  const state = structuredClone(current);
+  const decision = state.decision;
+  const option = decision?.options[index];
+  if (!decision || !option || state.retired) return state;
+  state.step++;
+  if (decision.kind === "event") {
+    applyEvent(state, decision.event!, option.kind === "accept");
+    state.decision = structuralDecision(data, state);
+    return state;
+  }
+  state.lastEvent = null;
+  if (decision.kind === "loan") state.loaned = true;
+  if (option.kind === "retire") {
+    state.retired = true;
+    state.decision = null;
+    return state;
+  }
+  if (option.kind === "club") {
+    if (option.loan) {
+      state.parent = state.club;
+      state.parentLeague = state.league;
+    } else {
+      state.parent = null;
+      state.parentLeague = null;
+    }
+    state.club = option.club;
+    state.league = data.club.get(option.club)!.league;
+  } else if (option.kind === "stay" && decision.kind === "return") {
+    state.club = state.parent;
+    state.league = state.parentLeague;
+    state.parent = null;
+    state.parentLeague = null;
+  }
+  playBlock(data, state);
+  if (state.age > K.LAST_AGE) {
+    state.retired = true;
+    state.decision = null;
+  } else state.decision = nextDecision(data, state);
+  return state;
+}
+
+/** The career's totals for the end card. */
+export function summary(state: CareerState) {
+  const all = seasons(state);
+  const clubs = new Map<number, { club: number; seasons: number; apps: number; goals: number; assists: number; titles: number; loan: boolean }>();
+  for (const s of all) {
+    const entry = clubs.get(s.club) ?? { club: s.club, seasons: 0, apps: 0, goals: 0, assists: 0, titles: 0, loan: true };
+    entry.seasons++;
+    entry.apps += s.apps;
+    entry.goals += s.goals;
+    entry.assists += s.assists;
+    entry.titles += s.title ? 1 : 0;
+    entry.loan &&= s.loan;
+    clubs.set(s.club, entry);
+  }
+  const sum = (key: "apps" | "goals" | "assists" | "cleanSheets") => all.reduce((n, s) => n + s[key], 0);
+  return {
+    peakOvr: Math.max(0, ...all.map((s) => s.ovr)),
+    peakValue: Math.max(0, ...all.map((s) => s.value)),
+    seasons: all.length,
+    apps: sum("apps"),
+    goals: sum("goals"),
+    assists: sum("assists"),
+    cleanSheets: sum("cleanSheets"),
+    titles: all.filter((s) => s.title),
+    clubs: [...clubs.values()],
+  };
+}
