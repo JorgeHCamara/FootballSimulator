@@ -108,6 +108,24 @@ export function periodicTurn(code: string, now: number): boolean {
   return ((run % PERIODIC_RUNS) + PERIODIC_RUNS) % PERIODIC_RUNS === phase;
 }
 
+/**
+ * Should the run check a continental competition's kept data against ESPN now (#285), and why: as refreshPlan, but with
+ * no periodic turn. Its kept data is read by the run as its own page reads it (refreshContinental in refreshRun.ts):
+ * filled when it isn't kept, refreshed when past its keep time (a day), so what only a periodic check would see (a
+ * knockout draw, a fixture moved while none of its games is near) shows within a day, as before #285. A game near,
+ * under way or just over is compared through the small feed first.
+ */
+export function continentalPlan(
+  cached: LeagueData,
+  now: number,
+  forced = false,
+): { check: boolean; why: CheckWhy; scoreboardFirst?: boolean } {
+  if (forced) return { check: true, why: "forced" };
+  if (cached.source !== "live" || cached.provider !== "espn") return { check: true, why: "untrusted" };
+  if (activeGame(cached, now)) return { check: true, why: "active", scoreboardFirst: true };
+  return { check: false, why: "idle" };
+}
+
 export type CheckWhy = "forced" | "cold" | "untrusted" | "active" | "periodic" | "idle" | "own-data";
 
 /**

@@ -6,7 +6,7 @@ import { featuredChances, type ClubOutlook, type HeadlineChance, type LeagueOutl
 import { hasClubPages } from "./clubs.ts";
 import { CLUB_CHANCE_PAGES_INDEXED, clubPageIndexed, matchPageIndexed, seasonSettled } from "./indexPolicy.ts";
 import { listOf, ordinal, percent } from "./clubText.ts";
-import { getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
+import { getLeagueBase, getLeagueData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, matchesBetween } from "./matches.ts";
 import { readSnapshots, seasonReports } from "./oddsReports.ts";
 import { countRead, memoPerRequest, noteReads } from "./requestScope.ts";
@@ -77,8 +77,10 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
  *
  * A competition not cached yet, or a fixed tie decided but not in the kept draw yet (awaitsFixedTie), would have left
  * the page without that game for a day (#273): the page is then kept an hour instead (retrySoon). A fixed-tie cup's
- * draw that isn't cached is read and kept once instead (readCupDraw, #275). What each competition gave is noted in
- * the page's cache-reads line ("other").
+ * draw that isn't cached is read and kept once instead (readCupDraw, #275), and so is a continental competition's
+ * data, once an hour at most on a server (readContinental, #285): a continental competition that is kept no longer
+ * sends the page back every hour, and one that is filled shows its games at once. What each competition gave is noted
+ * in the page's cache-reads line ("other").
  *
  * A kept draw past its keep time is the other way to miss one (#275, #279). A cache-only read of a stale entry gets
  * the stale copy: Next refreshes it in the background, and that refresh, run cache-only too, is refused (its ESPN
@@ -92,7 +94,13 @@ export async function loadClub(leagueSlug: string, teamSlug: string): Promise<Lo
  * "refresh" in the line). Not in the same render: Next starts one refresh of an entry per render, and the cache-only
  * read has already started (and lost) it.
  */
-export async function clubOtherGames(league: LeagueConfig, data: LeagueData, team: Pick<Team, "id">, now = Date.now()): Promise<CompetitionGame[]> {
+export async function clubOtherGames(
+  league: LeagueConfig,
+  data: LeagueData,
+  team: Pick<Team, "id">,
+  now = Date.now(),
+  readers: OtherReaders = {},
+): Promise<CompetitionGame[]> {
   const ids = sharesEspnIds(data);
   if (!ids) {
     // Not "no games": the other competitions weren't read at all (#275).
@@ -121,7 +129,7 @@ export async function clubOtherGames(league: LeagueConfig, data: LeagueData, tea
     ...cups
       .filter((cup) => !sample || hasFixedTies(cup))
       .map((cup) =>
-        readCupDraw(cup, build, now).then(({ draw, filled, refreshed }) => {
+        readCupDraw(cup, build, now, readers.draw).then(({ draw, filled, refreshed }) => {
           const found = cupGames(team.id, cup, draw, now);
           note(filled ? "fill" : "hit", found.length ? `${cup.code}(${found.length})` : cup.code);
           if (refreshed) note("refresh", cup.code);
@@ -139,15 +147,15 @@ export async function clubOtherGames(league: LeagueConfig, data: LeagueData, tea
     ...(sample
       ? []
       : continental.map((c) =>
-          readFor(build, () => getLeagueData(c)).then((d) => {
+          readContinental(c, build, now, readers.league).then(({ data: d, filled }) => {
             if (sharesEspnIds(d) !== "espn") {
               note("ids", c.code);
               return [];
             }
             const found = continentalGames(team.id, c, d, now);
-            note("hit", found.length ? `${c.code}(${found.length})` : c.code);
+            note(filled ? "fill" : "hit", found.length ? `${c.code}(${found.length})` : c.code);
             return found;
-          }, missed(c.code)),
+          }, missed(c.code, true)),
         )),
   ]);
   // In a fixed order (reads finish in any order): what was read, filled, waiting, missed, failed or not ESPN's.
@@ -156,6 +164,15 @@ export async function clubOtherGames(league: LeagueConfig, data: LeagueData, tea
   noteReads("other", parts.join(";") || "none");
   if (retry && !build) await retrySoon();
   return games.flat();
+}
+
+/**
+ * How clubOtherGames reads each competition: a cup's draw (getCupDraw) and a continental competition's data
+ * (getLeagueBase), through the data cache. The tests stand in for both, to tell a kept entry from one that isn't.
+ */
+export interface OtherReaders {
+  draw?: (cup: CupConfig) => ReturnType<typeof getCupDraw>;
+  league?: (league: LeagueConfig) => Promise<LeagueData>;
 }
 
 const hasFixedTies = (cup: CupConfig) => cup.rounds.some((r) => r.fixedTies);
@@ -177,8 +194,9 @@ async function readCupDraw(
   cup: CupConfig,
   build: boolean,
   now: number,
+  readDraw: (cup: CupConfig) => ReturnType<typeof getCupDraw> = getCupDraw,
 ): Promise<{ draw: Awaited<ReturnType<typeof getCupDraw>>; filled: boolean; refreshed: boolean }> {
-  const read = () => getCupDraw(cup);
+  const read = () => readDraw(cup);
   const refreshed = !build && behindDraws.due(cup.code, now);
   try {
     return { draw: await readFor(build, read, refreshed), filled: false, refreshed };
@@ -194,6 +212,59 @@ async function readCupDraw(
   }
   return { draw: await fill, filled: true, refreshed: false };
 }
+
+/**
+ * A continental competition's data as a club page reads it (#285): cache-only, untracked. When it isn't kept, it's read
+ * and kept once on this server (one download of its season, shared by the club pages rendering at once), and not again
+ * for an hour (continentalFills), whatever came of it: a page that still misses it is then kept an hour
+ * (CLUB_RETRY_SECONDS) and tries again. The refresh job keeps it too (refreshContinental in refreshRun.ts), so on
+ * footsimu.com a page rarely misses it (after a deployment, before the job's next run); uat has no refresh job, so
+ * there the first club page to need it keeps it. Read without the stored xG (getLeagueBase): a club's games need the
+ * fixtures alone, so the xG's entry isn't one more read that can miss.
+ */
+async function readContinental(
+  league: LeagueConfig,
+  build: boolean,
+  now: number,
+  readLeague: (league: LeagueConfig) => Promise<LeagueData> = getLeagueBase,
+): Promise<{ data: LeagueData; filled: boolean }> {
+  const read = () => readLeague(league);
+  try {
+    return { data: await readFor(build, read), filled: false };
+  } catch (error) {
+    if (!isNotCached(error)) throw error;
+    const fill = continentalFills.take(league.code, now, () => readFor(build, read, true));
+    if (!fill) throw error;
+    return { data: await fill, filled: true };
+  }
+}
+
+/**
+ * One fill per competition per hour on this server (#285): the first page to miss a competition starts its fill, the
+ * pages rendering while it runs share it, and once it's over (kept, or failed) none starts another until an hour
+ * after it began. This server's memory only.
+ */
+export class FillOncePerHour<T> {
+  private readonly started = new Map<string, { at: number; fill: Promise<T>; over: boolean }>();
+  private readonly everyMs: number;
+  constructor(everyMs = CLUB_RETRY_SECONDS * 1000) {
+    this.everyMs = everyMs;
+  }
+  /** The fill under way, a new one (start), or undefined when one began within the hour and is over. */
+  take(code: string, now: number, start: () => Promise<T>): Promise<T> | undefined {
+    const known = this.started.get(code);
+    if (known && now < known.at + this.everyMs) return known.over ? undefined : known.fill;
+    const entry = { at: now, fill: start(), over: false };
+    this.started.set(code, entry);
+    const over = () => {
+      entry.over = true;
+    };
+    entry.fill.then(over, over);
+    return entry.fill;
+  }
+}
+
+const continentalFills = new FillOncePerHour<LeagueData>();
 
 /**
  * The cups whose kept draw a club page rendered on this server found behind (clubOtherGames, #279), each until an hour

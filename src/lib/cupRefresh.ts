@@ -24,7 +24,7 @@ export type CupCheckWhy = "forced" | "cold" | "active" | "idle";
 /**
  * Should the run check the cup now, and why: asked for by name or with full=1 ("forced"); a game near, under way or
  * just over ("active", the small feed first); else not ("idle"). "cold": the draw isn't cached, so there's nothing to
- * compare (the next page that needs it loads it, as it would have).
+ * compare (the run keeps it instead, see refreshCups, #285).
  */
 export function cupPlan(cached: Pick<CupDraw, "real"> | undefined, now: number, forced = false): { check: boolean; why: CupCheckWhy; scoreboardFirst?: boolean } {
   if (!cached) return { check: false, why: "cold" };
