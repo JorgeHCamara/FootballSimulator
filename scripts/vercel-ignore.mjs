@@ -19,15 +19,19 @@
 // deployment (shown as Canceled, "Ignored Build Step"). vercel.json's
 // git.deploymentEnabled therefore stops Vercel from creating any deployment for
 // claude/* (issue #239: "claude/*" for one level, "claude/**" for deeper names,
-// since a glob's * doesn't cross a "/"); uat and main are never listed there.
-// This script stays as the second guard: uat's Git build, main's data-only
-// commits, and the branches deploymentEnabled doesn't name. uat (where the owner reviews merged work)
-// is built on GitHub Actions and uploaded as a prebuilt deployment
-// (.github/workflows/deploy-uat.yml, issue #200), so Vercel's own Git build of
-// it is skipped; every other branch (claude/*, bot/snapshot-fixtures, feature
-// branches) is skipped too. Its pull request still gets typecheck, the unit
-// tests and `next build` from GitHub Actions (.github/workflows/ci.yml). Branch
-// names are matched exactly; a commit whose branch isn't known builds.
+// since a glob's * doesn't cross a "/") and for uat (issue #283); main is never
+// listed there. uat (where the owner reviews merged work) is built on GitHub
+// Actions and uploaded as a prebuilt deployment (.github/workflows/deploy-uat.yml,
+// issue #200): Vercel used to create a Git deployment for every push to uat and
+// this script cancelled it; now none is created. deploymentEnabled governs only
+// deployments Vercel starts from Git, not `vercel deploy --prebuilt`. To roll
+// back, remove the "uat": false line: this script then skips uat's Git build
+// again. This script stays as the second guard: main's data-only commits, uat
+// should that line go, and the branches deploymentEnabled doesn't name
+// (bot/snapshot-fixtures, feature branches), which are skipped too. Their pull
+// requests still get typecheck, the unit tests and `next build` from GitHub
+// Actions (.github/workflows/ci.yml). Branch names are matched exactly; a
+// commit whose branch isn't known builds.
 
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";

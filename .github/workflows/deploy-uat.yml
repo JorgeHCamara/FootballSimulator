@@ -2,8 +2,9 @@ name: Deploy uat
 
 # uat is built here, on GitHub's runners (free for a public repository), and uploaded to Vercel as a prebuilt
 # deployment (issue #200): `vercel build` + `vercel deploy --prebuilt`, so the preview costs no Vercel build minutes.
-# main is still built by Vercel from Git, as before. Vercel's own Git build of uat is skipped by vercel.json's
-# ignoreCommand (scripts/vercel-ignore.mjs). Rollback: docs/DEPLOY.md, "uat on GitHub Actions".
+# main is still built by Vercel from Git, as before. Vercel creates no Git deployment for uat: vercel.json's
+# git.deploymentEnabled has "uat": false (issue #283), which doesn't apply to this CLI deploy, and its ignoreCommand
+# (scripts/vercel-ignore.mjs) still skips uat as a second guard. Rollback: docs/DEPLOY.md, "uat on GitHub Actions".
 #
 # Needs three repository secrets (Settings → Secrets and variables → Actions): VERCEL_TOKEN, VERCEL_ORG_ID and
 # VERCEL_PROJECT_ID. Without them the job fails at its first step, saying which is missing.
