@@ -141,6 +141,23 @@ function decidedFixedTies(cup: CupConfig, draw: ClubCupDraw): { ties: RealCupTie
 export const awaitsFixedTie = (clubId: TeamId, cup: CupConfig, draw: ClubCupDraw): boolean =>
   decidedFixedTies(cup, draw).unplaced.some((sides) => sides.includes(clubId));
 
+/** How long after its kick-off a club's game without a result still says its kept copy is behind (keptCopyBehind). */
+const BEHIND_WINDOW_MS = 2 * 86_400_000;
+
+/**
+ * Is the kept copy of a competition behind the clock for this club (#275)? One of the club's own games in it kicked off
+ * more than three hours ago (STARTED_GRACE_MS: it's over) and has no result yet. Its page can't tell what comes next
+ * from it: a fixed tie the game decides (Palmeiras's Challenger Cup, after the Derby of the Americas) can't be placed.
+ * Only a game of the last two days counts, so one postponed for good doesn't keep the page coming back every hour
+ * for long (at most 48 hourly rebuilds of its pages).
+ */
+export const keptCopyBehind = (clubId: TeamId, fixtures: readonly Fixture[], now = Date.now()): boolean =>
+  fixtures.some((f) => {
+    if (f.result || (f.homeId !== clubId && f.awayId !== clubId)) return false;
+    const kickoff = Date.parse(f.utcDate);
+    return kickoff <= now - STARTED_GRACE_MS && kickoff > now - BEHIND_WINDOW_MS;
+  });
+
 /** The club's games still to play in a cup's real draw (the draw as kept: its ties, clubs and grounds). */
 export function cupGames(clubId: TeamId, cup: CupConfig, draw: ClubCupDraw, now = Date.now()): CompetitionGame[] {
   const teams = new Map(draw.teams.map((t) => [t.id, t]));
