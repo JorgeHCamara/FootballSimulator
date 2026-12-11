@@ -12,7 +12,8 @@ import { percent } from "./clubText.ts";
 import { getLeagueData, getPastSeasonData } from "./leagueData.ts";
 import { gameXg, preMatchModel, seasonLabel } from "./matchPreview.ts";
 import { findMatch, slugDate } from "./matches.ts";
-import { crestDataUri, renderMatchCard, type MatchCardText } from "./shareCard.tsx";
+import { crestDataUri } from "./cardCrests.ts";
+import { renderMatchCard, type MatchCardText } from "./shareCard.tsx";
 
 type MatchSide = Omit<MatchCardText["home"], "crest"> & { crestUrl?: string };
 

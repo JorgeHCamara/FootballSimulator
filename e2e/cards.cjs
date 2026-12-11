@@ -91,6 +91,21 @@ async function assertNotFound(path) {
   // The movers card (the report's "Share the biggest movers").
   for (const lang of ["en", "pt", "es"]) await assertCard(`/${lang}${round}/movers-image`);
 
+  // Issue #284: the card shown on a club page and in a report's movers links to the card itself, a link crawlers
+  // aren't asked to follow (nofollow), opened in a new tab; the image still loads lazily.
+  for (const lang of ["en", "pt", "es"]) {
+    for (const [page, card] of [[club, "opengraph-image"], [round, "movers-image"]]) {
+      const html = await (await fetch(`${BASE_URL}/${lang}${page}`)).text();
+      const links = [...html.matchAll(/<a [^>]*href="([^"]*\/(?:opengraph-image|movers-image)[^"]*)"[^>]*>/g)];
+      assert.ok(links.some((m) => m[1].endsWith(card)), `/${lang}${page}: a link to its ${card}`);
+      for (const [tag] of links) {
+        assert.match(tag, / target="_blank"/, `/${lang}${page}: ${tag}`);
+        assert.match(tag, / rel="nofollow noopener"/, `/${lang}${page}: ${tag}`);
+      }
+      assert.match(html, new RegExp(`<img src="[^"]*/${card}"[^>]* loading="lazy"`), `/${lang}${page}: the card loads lazily`);
+    }
+  }
+
   // Addresses that name nothing: a cacheable 404, nothing drawn.
   for (const path of [
     "/en/premier-league/team/no-such-club/opengraph-image",

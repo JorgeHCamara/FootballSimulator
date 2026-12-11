@@ -8,7 +8,8 @@ import { cardLeague, standInCard } from "./cards.ts";
 import { cardSnapshot, snapshotCache } from "./cardSnapshot.ts";
 import { clubCardChances, loadClub } from "./clubPage.ts";
 import { ordinal, placeRange } from "./clubText.ts";
-import { crestDataUri, renderClubCard, type ClubCardText } from "./shareCard.tsx";
+import { crestDataUri } from "./cardCrests.ts";
+import { renderClubCard, type ClubCardText } from "./shareCard.tsx";
 
 /** A club card's snapshot: its text, and its crest by address (drawn when the card is). */
 export interface ClubSnapshot {

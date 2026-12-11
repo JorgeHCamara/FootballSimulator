@@ -9,7 +9,8 @@ import { percent } from "./clubText.ts";
 import { loadReport, type LoadedReport } from "./oddsPage.ts";
 import { moversCardSections, type Category, type Change } from "./oddsReports.ts";
 import { dateLocale, reportText } from "./oddsText.ts";
-import { crestDataUri, renderMoversCard, renderOddsCard, type MoverCardRow, type MoversCardText, type OddsCardText } from "./shareCard.tsx";
+import { crestDataUri } from "./cardCrests.ts";
+import { renderMoversCard, renderOddsCard, type MoverCardRow, type MoversCardText, type OddsCardText } from "./shareCard.tsx";
 
 /*
  * The odds reports' cards (their opengraph-image routes and the movers-image

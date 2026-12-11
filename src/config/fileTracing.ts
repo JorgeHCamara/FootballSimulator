@@ -23,7 +23,7 @@
  * The site's own crests (public/crests, 11 MB) are in no function: each of
  * the 11 card functions carried them all to draw the one or two a card shows.
  * A card fetches the crest it draws from the site's static files instead
- * (ownCrest in src/lib/shareCard.tsx), so they're excluded from every entry
+ * (ownCrest in src/lib/cardCrests.ts), so they're excluded from every entry
  * (NEVER_TRACED), the card functions included: Turbopack's own tracing would
  * otherwise still find them through the card's read from public/.
  */
