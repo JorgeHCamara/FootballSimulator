@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { CardLink } from "./CardLink.ts";
 import { Icon } from "./Icon.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 
@@ -12,10 +13,8 @@ type Share = Omit<ComponentProps<typeof ShareMenu>, "variant">;
 export function ShareCardBlock({ title, body, alt, share, testId }: { title: string; body: string; alt: string; share: Share; testId: string }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900" data-testid={testId}>
-      <a href={share.imagePath} target="_blank" rel="noopener" className="block shrink-0 overflow-hidden rounded-lg border border-zinc-200 sm:w-72 dark:border-zinc-800">
-        {/* eslint-disable-next-line @next/next/no-img-element -- the generated card itself, as it's shared */}
-        <img src={share.imagePath} alt={alt} width={1200} height={630} loading="lazy" decoding="async" className="block aspect-[1200/630] h-auto w-full bg-pitch-700" data-testid={`${testId}-image`} />
-      </a>
+      {/* The card itself, as it's shared: a link crawlers aren't asked to follow (CardLink, issue #284). */}
+      <CardLink imagePath={share.imagePath} alt={alt} testId={testId} className="block shrink-0 overflow-hidden rounded-lg border border-zinc-200 sm:w-72 dark:border-zinc-800" />
       <div className="min-w-0 flex-1 space-y-3">
         <div>
           <h3 className="flex items-start gap-2 font-bold">

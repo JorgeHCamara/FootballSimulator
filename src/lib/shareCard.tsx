@@ -1,11 +1,9 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { BrandMark } from "../components/BrandMark.tsx";
 import { zoneHex } from "../components/zones.ts";
 import type { LeagueConfig, ZoneKind } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
-import { CARD_CACHE_HEADERS, ownCrestOrigins, type CardCache } from "./cardCache.ts";
+import { CARD_CACHE_HEADERS, type CardCache } from "./cardCache.ts";
 import { interFonts } from "./cardFonts.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 import { cardRows, legendKinds, type ScenarioOutcome } from "./scenario.ts";
@@ -241,66 +239,6 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
     ),
     { ...OG_SIZE, fonts: await interFonts(), headers: CARD_CACHE_HEADERS[cache] },
   );
-}
-
-/** The site's own crests (Série C's, a cut-out, a saved fallback): files under public/crests. */
-const OWN_CREST = /^\/crests\/(?:[a-z-]+\/)?\d+\.png$/;
-
-/**
- * One of the site's own crests. From the deployment's files where they're on
- * disk (a local server, the tests); on Vercel they aren't in the functions
- * any more (all 11 MB of them went into each of the 11 card functions: see
- * src/config/fileTracing.ts), so the one crest a card draws is fetched from
- * the site's static files instead, and kept in the data cache like a club's
- * crest from ESPN.
- */
-async function ownCrest(path: string, env: Record<string, string | undefined> = process.env): Promise<Buffer | undefined> {
-  if (env.FOOTSIMU_CRESTS_FROM_DISK !== "0") {
-    try {
-      return await readFile(join(process.cwd(), "public", path));
-    } catch {
-      // Not in this function's files: over HTTP.
-    }
-  }
-  for (const origin of ownCrestOrigins(env)) {
-    try {
-      const res = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(2500), next: { revalidate: 604800 } });
-      if (res.ok && res.headers.get("content-type")?.startsWith("image/png")) return Buffer.from(await res.arrayBuffer());
-    } catch {
-      // The next address.
-    }
-  }
-  return undefined;
-}
-
-/**
- * A crest as a data URI for a card (PNG or JPEG only), or undefined when it
- * can't be fetched quickly: the card then shows the club's initials.
- */
-export async function crestDataUri(url: string | undefined): Promise<string | undefined> {
-  if (!url) return undefined;
-  try {
-    let type: string;
-    let bytes: Buffer;
-    if (OWN_CREST.test(url)) {
-      const own = await ownCrest(url);
-      if (!own) return undefined;
-      type = "image/png";
-      bytes = own;
-    } else {
-      const res = await fetch(url, { signal: AbortSignal.timeout(2500), next: { revalidate: 604800 } });
-      type = res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
-      if (!res.ok || !["image/png", "image/jpeg"].includes(type)) return undefined;
-      bytes = Buffer.from(await res.arrayBuffer());
-    }
-    // Only what it says it is: a PNG or JPEG by its first bytes (a broken image would break the card).
-    const png = bytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
-    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-    if (bytes.length > 400_000 || !(type === "image/png" ? png : jpeg)) return undefined;
-    return `data:${type};base64,${bytes.toString("base64")}`;
-  } catch {
-    return undefined;
-  }
 }
 
 export interface MatchCardText {

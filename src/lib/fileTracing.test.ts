@@ -104,7 +104,7 @@ describe("files traced into the server functions", () => {
     const excludes = tracingExcludes();
     for (const [route, groups] of Object.entries(ROUTE_FILES)) {
       const excluded = excludes[routeGlob(route)] ?? [];
-      // A card fetches the crest it draws (ownCrest in shareCard.tsx): no function carries public/crests.
+      // A card fetches the crest it draws (ownCrest in cardCrests.ts): no function carries public/crests.
       for (const files of NEVER_TRACED) assert.ok(excluded.includes(files), `${route} carries ${files}`);
       assert.equal(TRACED_FILES.cards.every((files) => excluded.includes(files)), !groups.includes("cards"), `${route}: the fonts`);
     }
