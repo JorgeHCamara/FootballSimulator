@@ -16,7 +16,7 @@ import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
 import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
 import { cupKeepSeconds } from "./costChoices.ts";
-import { countRead } from "./requestScope.ts";
+import { countRead, readsSoFar, withRequestScope } from "./requestScope.ts";
 
 export interface CupData {
   /** Every club in the competition so far, plus the clubs still to enter. */
@@ -186,6 +186,21 @@ async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
  * it isn't cached: nothing to compare, the next page that needs it loads it) and ESPN's draw now, past every cache.
  */
 export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => cacheOnly(() => keptEspnCupDraw(cup)).catch(() => undefined);
+/**
+ * The refresh job's read of a cup's kept draw (#285), as the cup's own page reads it: kept (one download) when it isn't,
+ * refreshed in the background when past its keep time, returned as it is otherwise (nothing fetched). `filled`: this
+ * read downloaded and kept it. Without it, a draw nobody had read on this deployment stayed out of the data cache for
+ * every club page and the berths (all cache-only) until the cup's own page was rebuilt (a day). Undefined when ESPN
+ * can't be read.
+ */
+export const keepCupDraw = (cup: CupConfig): Promise<{ draw?: CupDraw; filled: boolean }> =>
+  withRequestScope(async () => {
+    const draw = await keptEspnCupDraw(cup).catch((error: unknown) => {
+      console.warn(`${cup.code}: no draw to keep:`, error);
+      return undefined;
+    });
+    return { ...(draw ? { draw } : {}), filled: readsSoFar().writes > 0 };
+  });
 export const freshCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> =>
   loadEspnCupDraw(cup, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }).catch((error: unknown) => {
     console.warn(`${cup.code}: no ESPN draw to compare:`, error);
