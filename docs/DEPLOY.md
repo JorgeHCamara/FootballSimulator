@@ -99,20 +99,20 @@ To set it up again from scratch:
 
 ## Data commits don't deploy
 
-The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit to `main` and every manual **Redeploy** builds as before; `uat` is built on GitHub Actions instead (below) and other branches aren't built. `claude/*` branches don't even get a deployment: `vercel.json`'s `git.deploymentEnabled` turns them off (see "Branches that deploy" below), so no **Canceled** entry is created for them. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
+The daily "Odds snapshots" job commits new snapshots and xG to `main`. `vercel.json` (`ignoreCommand`, `scripts/vercel-ignore.mjs`) skips the build of a commit to `main` that changes nothing but `src/data/snapshots` and `src/data/xg` since the last successful deployment; the deployment shows as **Canceled** ("Ignored Build Step") in the dashboard, which is expected. The running site reads the new files from the repository and the job tells it which ones are new (see "Published data" in the README). Every other commit to `main` and every manual **Redeploy** builds as before; `uat` is built on GitHub Actions instead (below) and other branches aren't built. `claude/*` branches and `uat` don't even get a Git deployment: `vercel.json`'s `git.deploymentEnabled` turns them off (see "Branches that deploy" below), so no **Canceled** entry is created for them. `vercel.json` takes the place of a dashboard "Ignored Build Step" setting, so leave that field on its default.
 
 ## Branches that deploy
 
-`vercel.json` has `"git": { "deploymentEnabled": { "claude/*": false, "claude/**": false } }` (issue #239). It stops Vercel from creating a deployment for a push to a `claude/*` branch at all; the `ignoreCommand` alone still left a **Canceled** ("Ignored Build Step") deployment for every push. A glob's `*` doesn't cross a `/`, so `claude/*` covers `claude/name` and `claude/**` covers `claude/name/more`; both are listed.
+`vercel.json` has `"git": { "deploymentEnabled": { "claude/*": false, "claude/**": false, "uat": false } }` (issues #239 and #283). It stops Vercel from creating a deployment for a push to a `claude/*` branch or to `uat` at all; the `ignoreCommand` alone still left a **Canceled** ("Ignored Build Step") deployment for every push, and each one is billed as about a minute of build time. A glob's `*` doesn't cross a `/`, so `claude/*` covers `claude/name` and `claude/**` covers `claude/name/more`; both are listed. `uat` is listed by its exact name. `deploymentEnabled` governs only the deployments Vercel starts from Git ("branches that should not trigger a deployment upon commits", in Vercel's words), not a `vercel deploy --prebuilt` from the CLI, so the **Deploy uat** workflow is unaffected.
 
 | Branch | Vercel deployment |
 | --- | --- |
 | `main` | Built by Vercel from Git (a commit of only snapshots and xG is still skipped by `ignoreCommand`) |
-| `uat` | Built on GitHub Actions and deployed prebuilt to `football-simulator-bay.vercel.app` (next section); its own Git build is skipped by `ignoreCommand`. `deploymentEnabled` governs only deployments Vercel starts from Git, and `uat` is never listed in it |
+| `uat` | Built on GitHub Actions and deployed prebuilt to `football-simulator-bay.vercel.app` (next section). No Git deployment: `deploymentEnabled` turns it off (before #283 one was created and cancelled by `ignoreCommand`) |
 | `claude/*` | None. GitHub Actions CI (`.github/workflows/ci.yml`) still type-checks, tests and builds the pull request |
 | any other branch | A Git deployment is created, then cancelled by `ignoreCommand` |
 
-Never add `main` or `uat` to `deploymentEnabled`, and never use a blanket `"*": false` or turn the whole property off: `main` is the production build. To stop another prefix (`history/*`, `my-world/*`, `bot/*`) deploying, add `"prefix/*"` and `"prefix/**"` the same way. After changing it, check that **Deploy uat** still produces a deployment and `football-simulator-bay.vercel.app` serves the new `uat` commit.
+Never add `main` to `deploymentEnabled`, nor any pattern that could match it, and never use a blanket `"*": false` or turn the whole property off: `main` is the production build. To stop another prefix (`history/*`, `my-world/*`, `bot/*`) deploying, add `"prefix/*"` and `"prefix/**"` the same way. After changing it, check that **Deploy uat** still produces a deployment and `football-simulator-bay.vercel.app` serves the new `uat` commit.
 
 ## uat on GitHub Actions
 
@@ -125,12 +125,14 @@ What the workflow does, in order:
 3. `vercel build` on Node.js 26 (as the Vercel project), with `VERCEL=1` and `VERCEL_ENV=preview`: as on Vercel, a league whose live data can't be loaded fails the build instead of falling back to the sample leagues (`src/lib/leagueData.ts`), so a failed fetch never ships sample data. `FOOTSIMU_SAMPLE_DATA` and `FOOTSIMU_DATA_URL` stay unset.
 4. `vercel deploy --prebuilt` (a preview deployment, never `--prod`), then `vercel alias set <deployment> football-simulator-bay.vercel.app`: a prebuilt deployment isn't given the branch's domain the way a Git build is, so the workflow points `uat`'s address at it. Vercel Authentication stays on that address. The job's summary shows the deployment and the commit.
 
-Vercel's own Git build of `uat` is skipped by `scripts/vercel-ignore.mjs` ("branch uat: built on GitHub Actions (prebuilt deploy), skipped here"; it shows as **Canceled**, "Ignored Build Step"). A newer push cancels a deploy still running (the latest commit wins).
+Vercel creates no Git deployment for `uat` at all (issue #283): `"uat": false` in `vercel.json`'s `git.deploymentEnabled`. Before that, every push to `uat` made Vercel create a Git deployment that `scripts/vercel-ignore.mjs` then skipped ("branch uat: built on GitHub Actions (prebuilt deploy), skipped here"; shown as **Canceled**, "Ignored Build Step"), billed as about a minute of build time each. The script still skips `uat` as a second guard. So a merge into `uat` now shows exactly one deployment in the dashboard, the prebuilt one from the workflow. A newer push cancels a deploy still running (the latest commit wins).
 
-**Secrets.** The workflow needs three repository secrets, set in GitHub (**Settings → Secrets and variables → Actions**): `VERCEL_TOKEN` (a token from Vercel's **Account Settings → Tokens**), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the project's `.vercel/project.json` after `vercel link`, or the project's settings). Without one of them the job fails at its first step and names it, and `uat` stops updating (its Git build is skipped), so set them before merging a change to this setup.
+To undo only that (bring back the cancelled Git deployment, for instance if Vercel ever started applying `deploymentEnabled` to CLI deployments), remove the `"uat": false` line from `vercel.json` and push to `uat`.
+
+**Secrets.** The workflow needs three repository secrets, set in GitHub (**Settings → Secrets and variables → Actions**): `VERCEL_TOKEN` (a token from Vercel's **Account Settings → Tokens**), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the project's `.vercel/project.json` after `vercel link`, or the project's settings). Without one of them the job fails at its first step and names it, and `uat` stops updating (it has no Git build), so set them before merging a change to this setup.
 
 **Rolling back** needs no Vercel dashboard change:
 
-1. Revert the `uat` skip in `decide()` (`scripts/vercel-ignore.mjs`): `uat`'s Git builds run again.
-2. Disable or delete `.github/workflows/deploy-uat.yml` (or revert the pull request that added both).
+1. Remove the `"uat": false` line from `vercel.json`'s `git.deploymentEnabled`, and revert the `uat` skip in `decide()` (`scripts/vercel-ignore.mjs`): `uat`'s Git builds run again.
+2. Disable or delete `.github/workflows/deploy-uat.yml` (or revert the pull requests that added them).
 3. Push to `uat`: Vercel builds it and assigns `football-simulator-bay.vercel.app` to it as before.
