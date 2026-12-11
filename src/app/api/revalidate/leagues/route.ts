@@ -81,6 +81,12 @@ export async function GET(request: NextRequest) {
   // One [perf] line for the run (each ESPN request has its own, op "espn-fetch"): how many leagues were checked,
   // downloaded and refreshed, and which ones were refreshed.
   const unavailable = run.results.filter((r) => r.reason === "unavailable").length;
-  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(","), continentalChecked: run.continental.checked, continentalFetched: run.continental.fetched, continental: run.continental.refreshed.join(","), ...(run.continental.filled.length ? { continentalFilled: run.continental.filled.join(",") } : {}), cupsChecked: run.cups.checked, cupsFetched: run.cups.fetched, cupsScoreboards: run.cups.scoreboards, cups: run.cups.refreshed.join(","), ...(run.cups.filled.length ? { cupsFilled: run.cups.filled.join(",") } : {}), ...(run.berths.length ? { berths: run.berths.join(",") } : {}) });
+  // Kept by this run because they weren't in the data cache (#285): continental competitions and cups' draws.
+  const filled = [...run.continental.filled, ...run.cups.filled];
+  perfLog({ op: "revalidate-leagues", key: only ?? "all", ms: since(start), cache: "miss", checked: run.checked, fetched: run.fetched, scoreboards: run.scoreboards, refreshed: run.refreshed.length, unavailable, leagues: run.refreshed.join(","), cupsChecked: run.cups.checked, cupsFetched: run.cups.fetched, cupsScoreboards: run.cups.scoreboards, cups: run.cups.refreshed.join(","), ...(run.berths.length ? { berths: run.berths.join(",") } : {}), continental: continentalField(run.continental), ...(filled.length ? { filled: filled.join(",") } : {}) });
   return Response.json(run, noStore);
 }
+
+/** The continental competitions' part of the run's [perf] line (#285), short: "checked/downloaded/scoreboards", then those refreshed. */
+const continentalField = (c: { checked: number; fetched: number; scoreboards: number; refreshed: string[] }) =>
+  `${c.checked}/${c.fetched}/${c.scoreboards}${c.refreshed.length ? `:${c.refreshed.join(",")}` : ""}`;
