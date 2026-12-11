@@ -16,9 +16,11 @@
  * Saves the rebuilds of pages whose league didn't change all day, and their
  * ISR writes. Costs: if the GitHub job stops running, pages can be up to 24
  * hours stale instead of six; a publication the job doesn't announce (a run
- * that fails before its last step) shows up to 24 hours later; and what the
- * job doesn't check, the continental competitions' data, refreshes daily
- * (the cups' draws have their own choice, E). The quiz still turns at midnight
+ * that fails before its last step) shows up to 24 hours later. The
+ * continental competitions' data is kept 24 hours too: the job keeps it and,
+ * while one of their games is near, checks it as a league's (#285); what
+ * only a periodic check would see refreshes daily (the cups' draws have their
+ * own choice, E). The quiz still turns at midnight
  * UTC, and a game due within a day keeps its match page on six hours.
  * The pages' own `revalidate` exports are 86400 for this: Next only takes a
  * literal there, and a page follows the shortest-lived entry it reads, so with
@@ -86,7 +88,9 @@ export const LONG_CUP_DRAW_SECONDS = 86400;
  * has no result). Such a page is kept this long instead of a day, so it shows the game soon after the competition's
  * data is kept again. Only those pages, and only while that lasts. Nothing is fetched for them, except that a draw
  * found behind is read for the next hour, on that server, as its cup's own page reads it, so Next refreshes it if it
- * is stale (clubOtherGames).
+ * is stale, and a fixed-tie cup's draw or a continental competition's data that isn't kept is read and kept once
+ * (#275, #285: the latter once an hour at most on a server; clubOtherGames). The refresh job keeps the continental
+ * competitions' data and the cups' draws as well (refreshContinental, refreshCups), so a page rarely misses one.
  */
 export const CLUB_RETRY_SECONDS = 3600;
 

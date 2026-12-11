@@ -46,8 +46,12 @@ describe("cards and the refresh job", () => {
       assert.ok(!expired.includes(cardTag(code)), `${code}: never its card tag`);
     }
     assert.deepEqual(expired.filter(isCardTag), []);
-    // Exactly the tags it expired before cards had their own: nothing new, nothing less.
-    assert.deepEqual(new Set(expired), new Set(domestic.flatMap((c) => [dataTag(c), outlookTag(c), matchSettledTag(c)])));
+    // Exactly the tags it expired before cards had their own: nothing new, nothing less. The continental competitions,
+    // checked in the same run since #285, have their data and outlook tags expired too (no settled match pages of
+    // their own, no card tag).
+    const continental = LEAGUES.filter((l) => l.continental && l.espn && !l.firstParty).map((l) => l.code);
+    assert.deepEqual([...result.continental.refreshed].sort(), [...continental].sort());
+    assert.deepEqual(new Set(expired), new Set([...domestic.flatMap((c) => [dataTag(c), outlookTag(c), matchSettledTag(c)]), ...continental.flatMap((c) => [dataTag(c), outlookTag(c)])]));
   });
 
   it("a publication and an archive correction expire their own tags, no card tag", async () => {

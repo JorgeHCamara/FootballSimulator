@@ -5,11 +5,13 @@ import { berthsKey, berthTag, currentBerths, storedBerths } from "./berthData.ts
 import type { BerthHolder, BerthSources } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
-import { cachedCupDraw, cupSeasonLabel, freshCupDraw, type CupDraw } from "./cupData.ts";
+import { cacheOnly } from "./cacheOnly.ts";
+import { cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
 import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
 import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
 import { freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
-import { activeSpan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
+import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
+import { readsSoFar, withRequestScope } from "./requestScope.ts";
 import { parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
 import { matchSettledTag, settledFactsChanged } from "./settledMatch.ts";
 import { dataTag, outlookTag } from "./sharedOutlook.ts";
@@ -47,11 +49,42 @@ export interface RefreshDeps {
   cupFresh?: (cup: CupConfig) => Promise<CupDraw | undefined>;
   /** The cups to look at (every cup by default). */
   cups?: readonly CupConfig[];
+  /**
+   * A cup's draw read as its page reads it, kept when it isn't (keepCupDraw, #285). Without it (the tests), the draw is
+   * read cache-only (cupCached) and a draw that isn't kept is left for a page to load, as before #285.
+   */
+  cupKept?: (cup: CupConfig) => Promise<{ draw?: CupDraw; filled: boolean }>;
+  /** A continental competition's kept data, read as its page reads it, kept when it isn't (keepContinental, #285). */
+  continentalKept?: (league: LeagueConfig) => Promise<{ data?: LeagueData; filled: boolean }>;
+  /** The continental competitions to look at (every one by default). */
+  continental?: readonly LeagueConfig[];
 }
+
+/** What the route passes so that the run keeps what isn't kept (#285); the tests leave them out. */
+export const runtimeKeepers: Pick<RefreshDeps, "cupKept" | "continentalKept"> = {
+  cupKept: keepCupDraw,
+  continentalKept: (league) => keepContinental(league),
+};
+
+/**
+ * A continental competition's kept data as the refresh job reads it (#285): as its own page reads it (getLeagueBase),
+ * so it's kept (one download of its season) when it isn't, refreshed in the background when past its keep time, and
+ * returned as it is otherwise, nothing fetched. `filled`: this read downloaded and kept it. Undefined when ESPN can't
+ * be read.
+ */
+export const keepContinental = (league: LeagueConfig): Promise<{ data?: LeagueData; filled: boolean }> =>
+  withRequestScope(async () => {
+    const data = await getLeagueBase(league).catch((error: unknown) => {
+      console.warn(`${league.code}: no data to keep:`, error);
+      return undefined;
+    });
+    return { ...(data ? { data } : {}), filled: readsSoFar().writes > 0 };
+  });
 
 export interface CupRefreshResult {
   cup: string;
-  reason: RefreshReason;
+  /** "filled": not kept, so downloaded and kept by this run (#285); nothing to compare it with. */
+  reason: RefreshReason | "filled";
   why: CupCheckWhy;
   via?: "scoreboard" | "season";
 }
@@ -126,30 +159,121 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
   // `fetched`: seasons downloaded; `scoreboards`: leagues the small feed cleared on its own.
   const fetched = results.filter((r) => r.via === "season").length;
   const scoreboards = results.filter((r) => r.via === "scoreboard").length;
-  // The cups, after the leagues (a cup's berths are worked out from the draws it has just found).
-  const cups = await refreshCups({ ...(only ? { only } : {}), ...(full ? { full } : {}) }, deps, now);
+  // The continental competitions, then the cups, after the leagues (a league's berths are worked out from the
+  // Libertadores' kept data and the draws the cups' check has just found).
+  const scope = { ...(only ? { only } : {}), ...(full ? { full } : {}) };
+  const continental = await refreshContinental(scope, deps, now);
+  const cups = await refreshCups(scope, deps, now);
   const berths = await refreshBerths(leagues, cachedOf, deps, cups.draws);
-  return { checked: results.length, fetched, scoreboards, refreshed, berths, results, cups: cups.summary };
+  return { checked: results.length, fetched, scoreboards, refreshed, berths, results, continental, cups: cups.summary };
 }
+
+export interface ContinentalRefreshResult {
+  league: string;
+  /** "filled": not kept, so downloaded and kept by this run; nothing to compare it with. */
+  reason: RefreshReason | "filled";
+  why: CheckWhy;
+  via?: "scoreboard" | "season";
+}
+
+/**
+ * Every continental competition's check (#285; `only`: one's code, and none when it names another competition): its
+ * kept data read as its own page reads it (continentalKept: kept when it isn't, one download of its season, refreshed
+ * when past its keep time), so the club pages, which read it cache-only (clubOtherGames), find it after every
+ * deployment without missing first and coming back every hour. Then, while one of its games is near, under way or
+ * just over (continentalPlan), compared with ESPN through the small feed first and its season downloaded only when
+ * that differs; when a result or a fixture changed, its data and outlook tags are expired at once, as a domestic
+ * league's are, and the next run keeps the new data. Without continentalKept (the tests), read cache-only (cached)
+ * and nothing is kept.
+ */
+async function refreshContinental({ only, full }: { only?: string; full?: boolean }, deps: RefreshDeps, now: number) {
+  const keptOf =
+    deps.continentalKept ??
+    (async (league: LeagueConfig) => {
+      const data = await (deps.cached ?? ((l: LeagueConfig) => cacheOnly(() => getLeagueBase(l)).catch(() => undefined)))(league);
+      return { ...(data ? { data } : {}), filled: false };
+    });
+  const freshOf = deps.fresh ?? ((league: LeagueConfig) => freshLeagueData(league, { xg: false }));
+  const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
+  const competitions = (deps.continental ?? CONTINENTAL).filter((l) => !only || l.code === only);
+  const results: ContinentalRefreshResult[] = [];
+  const check = async (league: LeagueConfig) => {
+    const { data: cached, filled } = await keptOf(league);
+    if (filled) {
+      results.push({ league: league.code, reason: "filled", why: "cold", via: "season" });
+      return;
+    }
+    if (!cached) {
+      results.push({ league: league.code, reason: "unavailable", why: "cold" });
+      return;
+    }
+    const plan = continentalPlan(cached, now, Boolean(full) || Boolean(only));
+    if (!plan.check) {
+      results.push({ league: league.code, reason: "skipped", why: plan.why });
+      return;
+    }
+    if (plan.scoreboardFirst && league.espn) {
+      const span = activeSpan(now);
+      const events = await scoreboard(league.espn.slug, span.from, span.to).catch((error: unknown) => {
+        console.warn(`${league.code}: no ESPN scoreboard, checking the season:`, error);
+        return undefined;
+      });
+      if (events && scoreboardVerdict(cached, events, now, league.espn.resultsStand) === "same") {
+        results.push({ league: league.code, reason: "unchanged", why: plan.why, via: "scoreboard" });
+        return;
+      }
+    }
+    const reason = refreshReason(cached, await freshOf(league));
+    if (reason === "changed") {
+      deps.expire(dataTag(league.code));
+      deps.expire(outlookTag(league.code));
+    }
+    results.push({ league: league.code, reason, why: plan.why, via: "season" });
+  };
+  for (let i = 0; i < competitions.length; i += AT_ONCE) await Promise.all(competitions.slice(i, i + AT_ONCE).map(check));
+  return {
+    checked: results.length,
+    filled: results.filter((r) => r.reason === "filled").map((r) => r.league),
+    fetched: results.filter((r) => r.via === "season").length,
+    scoreboards: results.filter((r) => r.via === "scoreboard").length,
+    refreshed: results.filter((r) => r.reason === "changed").map((r) => r.league),
+    results,
+  };
+}
+
+/** The continental competitions the club pages read (otherCompetitions): every one with an ESPN feed. */
+const CONTINENTAL = LEAGUES.filter((l) => l.continental && l.espn && !l.firstParty);
 
 /**
  * Every cup's check (`only`: one cup's code, and no cup at all when it names a league): a cup with a game near, under
  * way or just over is compared with ESPN (cupPlan), through the small feed first and its draw downloaded only when
  * that differs; when the draw or a result changed, its `cup:{code}` tag is expired at once, so every page and entry
  * that reads the cup (its own pages, My World's start for it, /api/next-round, the berths read from it) is built
- * again from the new draw on its next visit. Without a cached draw there is nothing to compare. Returns the summary
- * for the route's answer and the fresh draws of the cups that changed (for the berths, whose cache entry is now
- * expired and so can't be read until a page loads it).
+ * again from the new draw on its next visit. The draw is read as the cup's page reads it (cupKept, #285): a draw that
+ * isn't kept is downloaded and kept ("filled", nothing to compare), so the club pages and the berths, which read it
+ * cache-only, find it after a deployment without waiting a day for the cup's page; without cupKept (the tests) it's
+ * read cache-only and one that isn't kept is skipped. Returns the summary for the route's answer and the fresh draws
+ * of the cups that changed (for the berths, whose cache entry is now expired and so can't be read until a page or the
+ * next run loads it).
  */
 async function refreshCups({ only, full }: { only?: string; full?: boolean }, deps: RefreshDeps, now: number) {
-  const cachedOf = deps.cupCached ?? cachedCupDraw;
+  const keptOf =
+    deps.cupKept ??
+    (async (cup: CupConfig) => {
+      const draw = await (deps.cupCached ?? cachedCupDraw)(cup);
+      return { ...(draw ? { draw } : {}), filled: false };
+    });
   const freshOf = deps.cupFresh ?? freshCupDraw;
   const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
   const cups = (deps.cups ?? CUPS).filter((c) => !only || c.code === only);
   const results: CupRefreshResult[] = [];
   const draws = new Map<string, CupDraw>();
   const check = async (cup: CupConfig) => {
-    const cached = await cachedOf(cup);
+    const { draw: cached, filled } = await keptOf(cup);
+    if (filled) {
+      results.push({ cup: cup.code, reason: "filled", why: "cold", via: "season" });
+      return;
+    }
     const plan = cupPlan(cached, now, Boolean(full) || Boolean(only));
     if (!plan.check || !cached) {
       results.push({ cup: cup.code, reason: "skipped", why: plan.why });
@@ -177,6 +301,7 @@ async function refreshCups({ only, full }: { only?: string; full?: boolean }, de
   for (let i = 0; i < cups.length; i += AT_ONCE) await Promise.all(cups.slice(i, i + AT_ONCE).map(check));
   const summary = {
     checked: results.length,
+    filled: results.filter((r) => r.reason === "filled").map((r) => r.cup),
     fetched: results.filter((r) => r.via === "season").length,
     scoreboards: results.filter((r) => r.via === "scoreboard").length,
     refreshed: results.filter((r) => r.reason === "changed").map((r) => r.cup),

@@ -7,7 +7,8 @@ import type { CardNote } from "./cardPerf.ts";
 import { cardLang, standInCard } from "./cards.ts";
 import { cacheOnly, isNotCached } from "./cacheOnly.ts";
 import { cardRows, scenarioTable } from "./scenario.ts";
-import { crestDataUri, renderShareCard } from "./shareCard.tsx";
+import { crestDataUri } from "./cardCrests.ts";
+import { renderShareCard } from "./shareCard.tsx";
 import { loadSharedScenario, type SharedScenario } from "./sharedScenario.ts";
 import { shareCardSupported } from "./splitSetup.ts";
 

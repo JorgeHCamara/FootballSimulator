@@ -212,3 +212,127 @@ describe("a refresh run: the Brasileirão's berths (#197's review)", () => {
     assert.deepEqual(asked, ["BSA"]);
   });
 });
+
+describe("a refresh run: the continental competitions and the cups' draws, kept for the club pages (#285)", () => {
+  const ucl = LEAGUES.find((l) => l.code === "UCL")!;
+  const uel = LEAGUES.find((l) => l.code === "UEL")!;
+  const quiet = data([game(9, now - 30 * 24 * HOUR, { home: 0, away: 0 })]);
+  /** A run over the continental competitions given (and no cup), the domestic leagues quiet. */
+  const run = (deps: Partial<Parameters<typeof refreshLeagues>[1]>, continental = [ucl, uel], expired: string[] = []) =>
+    refreshLeagues(
+      { full: false },
+      { expire: (tag) => expired.push(tag), now, cached: async () => quiet, fresh: async () => quiet, scoreboard: async () => [], cups: [], continental, ...deps },
+    );
+  const gameEvent = (f: Fixture, state: "pre" | "in" | "post", score?: [number, number]) => ({
+    id: String(f.id),
+    date: f.utcDate,
+    status: { type: { name: state === "post" ? "STATUS_FULL_TIME" : state === "in" ? "STATUS_SECOND_HALF" : "STATUS_SCHEDULED", state, completed: state === "post" } },
+    competitions: [
+      {
+        competitors: [
+          { homeAway: "home" as const, ...(score ? { score: String(score[0]) } : {}), team: { id: "1", displayName: "A" } },
+          { homeAway: "away" as const, ...(score ? { score: String(score[1]) } : {}), team: { id: "2", displayName: "B" } },
+        ],
+      },
+    ],
+  });
+
+  it("not kept: kept by the run (one download each), nothing compared or expired; kept: read as it is, nothing fetched", async () => {
+    const expired: string[] = [];
+    const kept = new Set<string>(["UEL"]);
+    let downloads = 0;
+    const result = await run(
+      {
+        continentalKept: async (league) => {
+          const filled = !kept.has(league.code);
+          kept.add(league.code);
+          return { data: quiet, filled };
+        },
+        fresh: async (league) => {
+          if (league.continental) downloads++;
+          return quiet;
+        },
+      },
+      [ucl, uel],
+      expired,
+    );
+    assert.deepEqual(result.continental.filled, ["UCL"]);
+    assert.deepEqual(result.continental.results.find((r) => r.league === "UEL"), { league: "UEL", reason: "skipped", why: "idle" });
+    assert.equal(downloads, 0, "no comparison: the kept copy was just downloaded, and UEL has no game near");
+    assert.deepEqual(expired, []);
+    // The next run: both kept, nothing filled.
+    const next = await run({ continentalKept: async (league) => ({ data: quiet, filled: !kept.has(league.code) }) });
+    assert.deepEqual(next.continental.filled, []);
+  });
+
+  it("a game near: the small feed first; the same games, nothing downloaded or expired; a new result, its season and its tags", async () => {
+    const near = data([game(1, now - HOUR), game(2, now + 7 * 24 * HOUR)]);
+    let downloads = 0;
+    const fresh = async (league: { code: string }) => {
+      if (league.code !== "UCL") return quiet;
+      downloads++;
+      return data([game(1, now - HOUR, { home: 1, away: 0 }), game(2, now + 7 * 24 * HOUR)]);
+    };
+    const keptNear = async () => ({ data: near, filled: false });
+    // The feed shows the game under way, as kept: unchanged, through the small feed alone.
+    const same = await run({ continentalKept: keptNear, fresh, scoreboard: async () => [gameEvent(near.fixtures[0]!, "in")] }, [ucl]);
+    assert.deepEqual(same.continental.results, [{ league: "UCL", reason: "unchanged", why: "active", via: "scoreboard" }]);
+    assert.equal(downloads, 0);
+    // The final whistle: the season is downloaded, and the competition's data and outlook tags expire at once.
+    const expired: string[] = [];
+    const changed = await run({ continentalKept: keptNear, fresh, scoreboard: async () => [gameEvent(near.fixtures[0]!, "post", [1, 0])] }, [ucl], expired);
+    assert.deepEqual(changed.continental.refreshed, ["UCL"]);
+    assert.equal(downloads, 1);
+    assert.deepEqual(expired, ["league:UCL", "league:UCL-outlook"]);
+  });
+
+  it("ESPN can't be read: nothing kept or expired, the run goes on (the next run tries again)", async () => {
+    const expired: string[] = [];
+    const result = await run({ continentalKept: async () => ({ filled: false }) }, [ucl, uel], expired);
+    assert.deepEqual(result.continental.results.map((r) => r.reason), ["unavailable", "unavailable"]);
+    assert.deepEqual(expired, []);
+    assert.ok(result.results.length > 20, "the leagues were checked");
+  });
+
+  it("`?league=UCL` checks that one whatever the plan; a domestic league's code checks no continental competition", async () => {
+    let downloads = 0;
+    const deps = { continentalKept: async () => ({ data: quiet, filled: false }), fresh: async (league: { code: string }) => {
+        if (league.code === "UCL") downloads++;
+        return quiet;
+      }, cups: [], continental: [ucl, uel] };
+    const one = await refreshLeagues({ only: "UCL" }, { expire: () => {}, now, cached: async () => quiet, ...deps });
+    assert.deepEqual(one.continental.results, [{ league: "UCL", reason: "unchanged", why: "forced", via: "season" }]);
+    assert.equal(downloads, 1);
+    const domestic = await refreshLeagues({ only: "PL" }, { expire: () => {}, now, cached: async () => quiet, ...deps });
+    assert.equal(domestic.continental.checked, 0);
+  });
+
+  it("every continental competition the club pages read, by default (UCL, UEL, UECL, Libertadores, Sudamericana)", async () => {
+    const asked: string[] = [];
+    await refreshLeagues({ full: false }, { expire: () => {}, now, cached: async () => quiet, fresh: async () => quiet, cups: [], continentalKept: async (league) => (asked.push(league.code), { filled: false }) });
+    assert.deepEqual(asked.sort(), ["LIB", "SUD", "UCL", "UECL", "UEL"]);
+  });
+
+  it("a cup's draw that isn't kept (Copa do Brasil, Coupe de France): kept by the run, nothing compared; without the keeper, skipped as before", async () => {
+    const { CUPS } = await import("../config/cups.ts");
+    const cups = CUPS.filter((c) => ["CDB", "CDF"].includes(c.code));
+    const draw = { year: 2026, real: [], roundDates: {}, teams: [] };
+    let downloads = 0;
+    const kept = new Set<string>(["CDF"]);
+    const result = await run({
+      cups,
+      continental: [],
+      cupKept: async (cup) => {
+        const filled = !kept.has(cup.code);
+        kept.add(cup.code);
+        return { draw, filled };
+      },
+      cupFresh: async () => (downloads++, draw),
+    });
+    assert.deepEqual(result.cups.filled, ["CDB"]);
+    assert.deepEqual(result.cups.results.find((r) => r.cup === "CDF"), { cup: "CDF", reason: "skipped", why: "idle" });
+    assert.equal(downloads, 0);
+    const without = await run({ cups, continental: [], cupCached: async () => undefined });
+    assert.deepEqual(without.cups.results.map((r) => [r.cup, r.reason, r.why]), [["CDB", "skipped", "cold"], ["CDF", "skipped", "cold"]]);
+  });
+});

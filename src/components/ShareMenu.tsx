@@ -3,6 +3,7 @@
 import { track } from "@vercel/analytics";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { CARD_LINK_REL } from "./CardLink.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 interface Props {
@@ -186,7 +187,7 @@ export function ShareMenu({ path, imagePath, title, text, league, variant, image
             {link.label}
           </a>
         ))}
-      <a role="menuitem" className={item} href={imagePath} download={imageName} onClick={() => report("download", league, content)} data-testid="share-download">
+      <a role="menuitem" className={item} href={imagePath} download={imageName} rel={CARD_LINK_REL} onClick={() => report("download", league, content)} data-testid="share-download">
         <Icon name="download" />
         {t("downloadImage")}
       </a>

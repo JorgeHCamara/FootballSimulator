@@ -163,7 +163,7 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
     const realFetch = globalThis.fetch;
     let espnDown = false;
     globalThis.fetch = (async (url: string | URL) => {
-      const slug = /soccer\/([^/]+)\/scoreboard/.exec(String(url))?.[1] ?? String(url);
+      const slug = /soccer\/([^/]+)\/(scoreboard|standings)/.exec(String(url))?.[1] ?? String(url);
       asked.push(slug);
       if (espnDown) return new Response("down", { status: 503 });
       const events = slug === "fifa.intercontinental_cup" ? [ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL] : [];
@@ -172,18 +172,21 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
     mock.timers.enable({ apis: ["Date"], now: NOW });
     try {
       const live = { ...sample, source: "live" as const, provider: "espn" as const };
-      // The fixed-tie cup is read and kept once (its board alone); every other cup and continental board stays
-      // cache-only (missed, nothing fetched), and the page comes back sooner for them.
+      // The fixed-tie cup is read and kept once (its board alone), and so is each continental competition (#285: its
+      // boards here are empty, so its data isn't ESPN's and names no club: "ids"); every other cup stays cache-only
+      // (missed, nothing fetched), and the page comes back sooner for it.
       const filled = await line(live);
-      assert.deepEqual([...new Set(asked)], ["fifa.intercontinental_cup"]);
-      const rest = [...cups.filter((c) => c.code !== "ICC"), ...continental].map((c) => c.code).sort();
-      assert.equal(filled.other, `fill=ICC(1);miss=${rest.join("+")}`);
+      assert.deepEqual([...new Set(asked)].sort(), ["conmebol.libertadores", "conmebol.sudamericana", "fifa.intercontinental_cup"]);
+      const otherCups = cups.filter((c) => c.code !== "ICC").map((c) => c.code).sort();
+      const rest = [...otherCups, ...continental.map((c) => c.code)].sort();
+      assert.equal(filled.other, `fill=ICC(1);miss=${otherCups.join("+")};ids=${continental.map((c) => c.code).sort().join("+")}`);
       assert.match(filled.top, /club-retry=1/);
       assert.deepEqual(
         filled.games.map((g) => [g.code, g.stage, g.fixture.id, g.fixture.utcDate, g.opponent.name, g.venue]),
         [["ICC", { tie: "challengerCup" }, 401931575, "2026-12-12T17:00Z", "Mamelodi Sundowns", "Jassim bin Hamad Stadium"]],
       );
-      // ESPN down: the fill fails, nothing else is fetched, and the page comes back sooner.
+      // ESPN down: the cup's fill fails, nothing else is fetched (the continental competitions were filled within the
+      // hour: not again), and the page comes back sooner.
       asked.length = 0;
       espnDown = true;
       const down = await line(live);
@@ -342,6 +345,8 @@ describe("a kept draw behind the clock (#275)", () => {
       });
     const { cups, continental } = otherCompetitions(bsa);
     const rest = [...cups.filter((c) => c.code !== "ICC"), ...continental].map((c) => c.code).sort().join("+");
+    const otherCups = cups.filter((c) => c.code !== "ICC").map((c) => c.code).sort().join("+");
+    const continentalCodes = continental.map((c) => c.code).sort().join("+");
     // ESPN's board: first as kept before the Derby (what uat's club pages read), then as it is now.
     let board = [ICC_FIRST, ICC_AAP, derbyToCome, tbd(ICC_CHALLENGER), ICC_FINAL];
     const realFetch = globalThis.fetch;
@@ -355,7 +360,8 @@ describe("a kept draw behind the clock (#275)", () => {
       // The draw from before the Derby: no game, and it's behind for Palmeiras, so it's marked and the page comes back.
       const stale = await line();
       assert.deepEqual(stale.games, []);
-      assert.equal(stale.other, `fill=ICC;behind=ICC;miss=${rest}`);
+      // The continental competitions filled once (#285; empty boards here, so no ESPN ids), then missed within the hour.
+      assert.equal(stale.other, `fill=ICC;behind=ICC;miss=${otherCups};ids=${continentalCodes}`);
       assert.match(stale.top, /club-retry=1/);
       // The next render here reads it as the cup's own page does (outside Next: a fresh read), finds it up to date,
       // shows the Challenger Cup and clears the mark.
@@ -382,5 +388,147 @@ describe("a kept draw behind the clock (#275)", () => {
     marks.mark("ICC", UAT);
     marks.clear("ICC");
     assert.equal(marks.due("ICC", UAT + 1000), false);
+  });
+});
+
+// #285: a continental competition kept, not kept, filled once an hour, a fill that fails. The data cache is stood in
+// for (OtherReaders): inside a cache-only read an entry is there or isn't; outside one (a fill) it's downloaded and kept.
+describe("continental competitions on a club page (#285)", () => {
+  const T = Date.parse("2027-02-10T12:00:00Z");
+  const HOUR = 3_600_000;
+  const OPPONENT = 9999;
+  const liveOf = (slug: string) => {
+    const league = getLeagueBySlug(slug)!;
+    return { league, data: { ...sampleLeague(league), season: "2026", seasonKey: `${league.code}:espn:2026`, source: "live" as const, provider: "espn" as const } };
+  };
+  /** A continental competition's data with one game to come for `club`, against OPPONENT, a week after `at`. */
+  const continentalData = (code: string, club: number, at: number) => ({
+    teams: [team(club, "Club"), team(OPPONENT, "Opponent")],
+    fixtures: [game(Number(`7${club}`), new Date(at + 7 * 24 * HOUR).toISOString(), club, OPPONENT)],
+    season: "2026/27",
+    seasonKey: `${code}:espn:2026`,
+    source: "live" as const,
+    provider: "espn" as const,
+  });
+  /** A stand-in data cache: what's kept, what was downloaded (fills), and whether ESPN answers. */
+  async function standIn(club: number, keptCodes: string[], at: number) {
+    const { isCacheOnly, NotCached } = await import("./cacheOnly.ts");
+    const kept = new Set(keptCodes);
+    const fills: string[] = [];
+    let espnDown = false;
+    const readers = {
+      league: async (l: { code: string }) => {
+        if (isCacheOnly() && !kept.has(l.code)) throw new NotCached("ESPN");
+        if (!isCacheOnly()) {
+          fills.push(l.code);
+          if (espnDown) throw new Error("ESPN: HTTP 503");
+          kept.add(l.code);
+        }
+        return continentalData(l.code, club, at) as never;
+      },
+      // Every cup's draw kept, with no game for the club: only the continental competitions decide the page's clock.
+      draw: async () => ({ season: "2026", year: 2026, teams: [], real: [] }),
+    };
+    return { readers, kept, fills, down: (value: boolean) => (espnDown = value) };
+  }
+  async function render(slug: string, club: number, at: number, readers: Awaited<ReturnType<typeof standIn>>["readers"]) {
+    const { clubOtherGames } = await import("./clubPage.ts");
+    const { readsEntry, readsSoFar, withRequestScope } = await import("./requestScope.ts");
+    const { league, data } = liveOf(slug);
+    return withRequestScope(async () => {
+      const games = await clubOtherGames(league, data, { id: club }, at, readers);
+      return { games, ...(readsEntry("club", readsSoFar()) as ReturnType<typeof readsEntry> & { other?: string }) };
+    });
+  }
+
+  it("kept: its games on the page, nothing downloaded, and no hourly comeback (UCL, UEL, UECL, Sudamericana)", async () => {
+    const cases: [slug: string, club: number][] = [
+      ["premier-league", 359],
+      ["serie-a", 104],
+      ["la-liga", 83],
+      ["brasileirao", 819],
+    ];
+    for (const [i, [slug, club]] of cases.entries()) {
+      const at = T + i * 10 * HOUR;
+      const { continental } = otherCompetitions(getLeagueBySlug(slug)!);
+      const codes = continental.map((c) => c.code);
+      const stand = await standIn(club, codes, at);
+      const page = await render(slug, club, at, stand.readers);
+      assert.deepEqual(stand.fills, [], `${slug}: nothing downloaded`);
+      assert.doesNotMatch(page.top, /club-retry/, `${slug}: kept a day, not an hour`);
+      assert.deepEqual(page.games.map((g) => g.code).sort(), [...codes].sort(), `${slug}: a game in each`);
+      assert.ok(page.games.every((g) => g.kind === "continental" && g.opponent.id === OPPONENT));
+      assert.match(page.other ?? "", new RegExp(`^hit=.*${[...codes].sort().map((c) => `${c}\\(1\\)`).join(".*")}`));
+      assert.doesNotMatch(page.other ?? "", /miss|fill|fail/);
+    }
+  });
+
+  it("not kept: filled once (its games at once, no comeback), then read as kept; never filled twice in an hour", async () => {
+    const at = T + 100 * HOUR;
+    const stand = await standIn(359, [], at);
+    const first = await render("premier-league", 359, at, stand.readers);
+    assert.deepEqual(stand.fills.sort(), ["UCL", "UECL", "UEL"]);
+    assert.equal(first.other, "hit=EFC+FAC+ICC;fill=UCL(1)+UECL(1)+UEL(1)");
+    assert.doesNotMatch(first.top, /club-retry/);
+    assert.deepEqual(first.games.map((g) => g.code).sort(), ["UCL", "UECL", "UEL"]);
+    // Kept now: read as kept, nothing downloaded.
+    const second = await render("premier-league", 359, at + 60_000, stand.readers);
+    assert.equal(second.other, "hit=EFC+FAC+ICC+UCL(1)+UECL(1)+UEL(1)");
+    assert.equal(stand.fills.length, 3);
+    // The entry gone again within the hour (expired by the refresh job): not filled again here, the page comes back.
+    stand.kept.delete("UCL");
+    const gone = await render("premier-league", 359, at + 30 * 60_000, stand.readers);
+    assert.equal(stand.fills.length, 3, "no second fill within the hour");
+    assert.match(gone.other ?? "", /miss=UCL/);
+    assert.match(gone.top, /club-retry=1/);
+    // An hour after the first: filled again.
+    const later = await render("premier-league", 359, at + HOUR, stand.readers);
+    assert.deepEqual(stand.fills.slice(3), ["UCL"]);
+    assert.match(later.other ?? "", /fill=UCL\(1\)/);
+    assert.doesNotMatch(later.top, /club-retry/);
+  });
+
+  it("a fill that fails (ESPN down): the page renders without those games and comes back within the hour, as before", async () => {
+    const at = T + 200 * HOUR;
+    const stand = await standIn(359, ["UCL", "UECL"], at);
+    stand.down(true);
+    const page = await render("premier-league", 359, at, stand.readers);
+    assert.deepEqual(stand.fills, ["UEL"]);
+    assert.match(page.other ?? "", /fail=UEL/);
+    assert.match(page.top, /club-retry=1/);
+    assert.deepEqual(page.games.map((g) => g.code).sort(), ["UCL", "UECL"]);
+    // Within the hour, not tried again: a miss, and the page comes back again.
+    stand.down(false);
+    const again = await render("premier-league", 359, at + 10 * 60_000, stand.readers);
+    assert.deepEqual(stand.fills, ["UEL"]);
+    assert.match(again.other ?? "", /miss=UEL/);
+    assert.match(again.top, /club-retry=1/);
+  });
+
+  it("one fill per competition per hour on a server: shared while it runs, none after it until the hour is over", async () => {
+    const { FillOncePerHour } = await import("./clubPage.ts");
+    const fills = new FillOncePerHour<number>(HOUR);
+    let started = 0;
+    let finish: (value: number) => void = () => {};
+    const start = () => {
+      started++;
+      return new Promise<number>((resolve) => (finish = resolve));
+    };
+    const a = fills.take("UCL", T, start);
+    const b = fills.take("UCL", T + 1000, start);
+    assert.equal(a, b, "shared while it runs");
+    assert.equal(started, 1);
+    finish(1);
+    await a;
+    assert.equal(fills.take("UCL", T + 2000, start), undefined, "over: not again within the hour");
+    assert.ok(fills.take("UEL", T + 2000, start), "another competition has its own");
+    assert.equal(started, 2);
+    finish(2);
+    assert.ok(fills.take("UCL", T + HOUR, start), "an hour later: again");
+    assert.equal(started, 3);
+    // A failed fill counts too.
+    const failing = fills.take("UECL", T, () => Promise.reject(new Error("down")));
+    await assert.rejects(failing!);
+    assert.equal(fills.take("UECL", T + 1000, start), undefined);
   });
 });
