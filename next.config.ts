@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { tracingExcludes, tracingIncludes } from "./src/config/fileTracing.ts";
+import { noindexCdnRules } from "./src/lib/noindexCdn.ts";
 import { settledCdnRules } from "./src/lib/settledCdn.ts";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
@@ -20,6 +21,10 @@ const LEGACY_CHANCE_REDIRECT = {
 // Choice D (src/lib/costChoices.ts, src/lib/settledCdn.ts): old finished games' match pages are rendered on request and
 // kept by the CDN, not stored as ISR pages. Decided once, as the config loads.
 const settled = settledCdnRules();
+
+// Choice F (src/lib/costChoices.ts, src/lib/noindexCdn.ts): a club's chance pages and the round reports, both out of
+// search, are rendered on request and kept by the CDN, not stored as ISR pages.
+const noindex = noindexCdnRules();
 
 // The header search's club index (src/lib/siteSearchIndex.ts), written to public/search/ by
 // scripts/build-search-index.ts before the build: its address for the browser, which fetches it when the search
@@ -61,6 +66,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       ...settled.headers,
+      ...noindex.headers,
       { source: "/search/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/career/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];

@@ -12,21 +12,16 @@ import { OG_LOCALE, SITE_NAME, alternates } from "../../../../../lib/site.ts";
 import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
- * A past round's report doesn't change: it reads only its snapshots and its
- * archive entry (src/lib/oddsArchive.ts, kept as long as this), so it's kept
- * for 30 days (ARCHIVE_KEEP_SECONDS) unless its archive tag is expired, and
- * isn't rebuilt by new results. The season's latest round reads the league's
- * live data instead, whose own revalidate (six hours, an hour without the
- * revalidation route) and tags rebuild it as before: a page is kept no longer
- * than the shortest of what it reads. Each deployment still starts afresh.
+ * Out of search (the latest round's page is the /odds page's twin), so not stored as an ISR page (choice F,
+ * src/lib/costChoices.ts: CDN_ONLY_NOINDEX_PAGES): rendered on request and kept by the CDN for ROUND_CDN_SECONDS, whose
+ * header next.config.ts sets (src/lib/noindexCdn.ts). A past round reads only its snapshots and its archive entry
+ * (src/lib/oddsArchive.ts, kept 30 days in the data cache); the season's latest round reads the league's kept data.
+ * Next only takes a literal here: with the choice off, this goes back to a `revalidate` export of 2592000
+ * (ARCHIVE_KEEP_SECONDS). Its movers-image and opengraph-image are routes of their own, with their own clocks.
  */
-export const revalidate = 2592000;
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ locale: string; league: string; round: string }>;
-
-export function generateStaticParams() {
-  return [];
-}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, league, round } = await params;

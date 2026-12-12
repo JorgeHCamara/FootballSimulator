@@ -15,26 +15,20 @@ import { IntentLink } from "../../../../../../../components/IntentLink.tsx";
 import { clubChancePath, isOutcome, leagueChancePath, leagueOutcomes, outcomeChance, outcomeRace, raceAround, type Outcome } from "../../../../../../../lib/chancePages.ts";
 import { clubChanceText, outcomeKey, type ChanceTranslators } from "../../../../../../../lib/chanceText.ts";
 import { loadClub, type LoadedClub } from "../../../../../../../lib/clubPage.ts";
-import { CLUB_CHANCE_PAGES_INDEXED } from "../../../../../../../lib/indexPolicy.ts";
+import { chanceLinkRel, CLUB_CHANCE_PAGES_INDEXED } from "../../../../../../../lib/indexPolicy.ts";
 import { ordinal, placeRange } from "../../../../../../../lib/clubText.ts";
 import { OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd } from "../../../../../../../lib/site.ts";
 import { reportReads } from "../../../../../../../lib/reportReads.ts";
 
 /**
- * As the club page: rebuilt when the league's results change, else every six hours at most (ISR).
- * Its own literal is the longest it may go (Next only takes a literal here): what it
- * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
- * league's data and the outlook marker are kept that long, and a page follows the
- * shortest-lived entry it reads).
+ * Out of search, so not stored as an ISR page (choice F, src/lib/costChoices.ts: CDN_ONLY_NOINDEX_PAGES): rendered on
+ * request from the data cache (the league's data and the outlook stay kept there) and kept by the CDN for
+ * CHANCES_CDN_SECONDS, whose header next.config.ts sets (src/lib/noindexCdn.ts). Next only takes a literal here: with
+ * the choice off, this goes back to a `revalidate` export of 86400 (the club page's day).
  */
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
 /** Room for the shared outlook on a cold server (see the club page). */
 export const maxDuration = 60;
-
-/** Rendered on its first visit, then kept and refreshed: none at build time. */
-export function generateStaticParams() {
-  return [];
-}
 
 type Params = Promise<{ locale: string; league: string; teamSlug: string; outcome: string }>;
 const langOf = (locale: string) => (["en", "pt", "es"].includes(locale) ? locale : "en") as SiteLocale;
@@ -213,6 +207,7 @@ export default async function ClubChancePage({ params }: { params: Params }) {
               <li key={o}>
                 <IntentLink
                   href={clubChancePath(team.page!, o)}
+                  rel={chanceLinkRel()}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
                 >
                   <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: zoneHex(outcomeChance(club, o)!.zone) }} />
