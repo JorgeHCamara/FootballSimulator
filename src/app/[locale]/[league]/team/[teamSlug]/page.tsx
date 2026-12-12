@@ -27,7 +27,7 @@ import { clubCardChances, clubDescription, clubHeading, clubOtherGames, clubStan
 import { byKickoff, KIND_ORDER, type CompetitionGame } from "../../../../../lib/clubCompetitions.ts";
 import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
-import { clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
+import { chanceLinkRel, clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
 import { biggestSwing, clubTrend, nextGames } from "../../../../../lib/clubTrend.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../../../lib/oddsReports.ts";
@@ -446,7 +446,7 @@ export default async function ClubPage({ params }: { params: Params }) {
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="club-chance-links">
               {chanceLinks.map((c) => (
                 <li key={c.outcome}>
-                  <IntentLink href={clubChancePath(team.page!, c.outcome)} className="lnk">
+                  <IntentLink href={clubChancePath(team.page!, c.outcome)} rel={chanceLinkRel()} className="lnk">
                     <i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: zoneHex(c.zone) }} />
                     {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
                     <Icon name="chevron-right" size={14} />

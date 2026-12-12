@@ -138,3 +138,39 @@ export const SETTLED_CDN_SECONDS = 172_800;
 
 /** …and how long past that it may serve the old copy while it renders the new one (seconds). */
 export const SETTLED_CDN_STALE_SECONDS = 604_800;
+
+/*
+ * CHOICE F, CDN-ONLY NOINDEX PAGES (Jorge, issue #290, 2026-12-12): a club's chance pages
+ * (/{league}/team/{club}/chances/{outcome}) and the round reports (/{league}/odds/matchday-{n}) are no longer stored as
+ * ISR pages. Both are out of search (src/lib/indexPolicy.ts: CLUB_CHANCE_PAGES_INDEXED, ODDS_ARCHIVE_INDEXED_ROUNDS;
+ * the latest round's own page is the /odds page's twin), yet each was a billed ISR write (HTML, RSC data and segments)
+ * every time a crawler came back after its revalidate, in each of three languages: about 37% of the site's ISR write
+ * bytes (production logs, Dec 11-12). They are rendered on request (`dynamic = "force-dynamic"` in both pages) and
+ * kept by Vercel's CDN, whose reads and writes are free: next.config.ts sets their cache headers (src/lib/noindexCdn.ts),
+ * as choice D does for settled match pages. What they read stays in the data cache (the league's data, the outlook, the
+ * snapshots and the archive), so a render reads kept entries and asks ESPN nothing new.
+ *
+ * What it costs: a page nobody opens again within its CDN time (+ the stale window) is rendered again on its next visit
+ * (a function run reading kept entries) instead of read from the ISR cache; a production deploy empties the CDN as it
+ * did the ISR cache. Freshness: a chance page is at most CHANCES_CDN_SECONDS old (+ one visit in the stale window),
+ * fresher than its old 24-hour net; a round report at most ROUND_CDN_SECONDS (a past round doesn't change; the latest
+ * round's page follows the league's data within the hour). To show a change sooner, purge the CDN cache for the page
+ * (Vercel: the project's Caches > CDN purge, or `vercel cache purge`); no setting needs changing.
+ *
+ * Off: set this to false, and give the two pages back `export const revalidate` (86400 for the chance page,
+ * 2592000 for the round report) in place of `dynamic`: Next only reads a literal there, so it can't follow this
+ * constant by itself (src/lib/noindexCdn.test.ts checks that the pages and this agree).
+ */
+export const CDN_ONLY_NOINDEX_PAGES = true;
+
+/** How long the CDN serves a club's chance page without asking again (seconds). */
+export const CHANCES_CDN_SECONDS = 1800;
+
+/** …and how long past that it may serve the old copy while it renders the new one (seconds). */
+export const CHANCES_CDN_STALE_SECONDS = 1800;
+
+/** How long the CDN serves a round report without asking again (seconds). */
+export const ROUND_CDN_SECONDS = 3600;
+
+/** …and how long past that it may serve the old copy while it renders the new one (seconds). */
+export const ROUND_CDN_STALE_SECONDS = 86_400;

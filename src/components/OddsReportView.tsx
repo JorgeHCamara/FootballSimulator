@@ -4,7 +4,7 @@ import type { TeamId } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { percent } from "../lib/clubText.ts";
-import { matchLinkRel } from "../lib/indexPolicy.ts";
+import { matchLinkRel, reportLinkRel } from "../lib/indexPolicy.ts";
 import { matchPath, matchSlug } from "../lib/matchSlug.ts";
 import type { LoadedReport } from "../lib/oddsPage.ts";
 import { clubGames, latestReportPath, moversCardSections, reportPath, resultOfRound, type Category, type Change } from "../lib/oddsReports.ts";
@@ -412,11 +412,14 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {[...report.all].reverse().map((s) => {
             const current = s.round === report.snapshot.round;
+            // Out of search but the indexable rounds (none today): nofollow, the link itself unchanged (#290).
+            const rel = reportLinkRel({ round: s.round, latestRound: loaded.latestRound, first: s.round === report.all[0]?.round });
             const day = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${s.date}T12:00:00Z`));
             return (
               <li key={s.round}>
                 <IntentLink
                   href={reportPath(league, s.round)}
+                  rel={rel}
                   aria-current={current ? "page" : undefined}
                   className={current ? "odds-round odds-round-current" : "odds-round"}
                 >
