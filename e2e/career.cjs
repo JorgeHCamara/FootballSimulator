@@ -276,6 +276,16 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-next").click();
       await page.getByTestId("career-decision").waitFor();
       assert.equal(await recap.count(), 0);
+      const lines = page.getByTestId("career-line");
+      assert.equal(await lines.count(), 2);
+      assert.ok((await page.getByTestId("career-ledger").boundingBox()).x > (await page.getByTestId("career-decision").boundingBox()).x);
+      for (const [i, season] of [first, last].entries()) {
+        const cells = await lines.nth(i).locator(":scope > *").allTextContents();
+        assert.deepEqual([cells[0], ...cells.slice(2)], [season.age, season.ovr, season.apps, season.goals, season.assists].map(String));
+      }
+      await lines.first().click();
+      await checkSeason(first, 50);
+      await page.getByTestId("view-play").click();
       await page.getByTestId("view-report").click();
       assert.equal(await page.getByTestId("career-result").count(), 2);
       await page.getByTestId("view-play").click();
@@ -302,6 +312,23 @@ async function playThrough(page, lang) {
       const first = await page.getByTestId("career-end").innerText();
       assert.match(first, /Career over/);
       assert.match(first, /Peak OVR\s*\d+/);
+      const records = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).blocks.flatMap(b => b.seasons));
+      const totals = rows => ["apps", "goals", "assists"].map(key => String(rows.reduce((sum, row) => sum + row[key], 0)));
+      assert.deepEqual(await page.locator("[data-final-player] dd").allTextContents(), totals(records));
+      const clubs = [...new Set(records.map(s => s.club))];
+      const cards = page.getByTestId("career-club-card");
+      for (let i = 0; i < clubs.length; i++) {
+        if (i && i % 3 === 0) await page.getByTestId("career-next-clubs").click();
+        assert.ok(await cards.count() <= 3);
+        assert.deepEqual(await cards.nth(i % 3).locator("dd").allTextContents(), totals(records.filter(s => s.club === clubs[i])));
+      }
+      if (clubs.length > 3) {
+        assert.ok(await page.getByTestId("career-next-clubs").isDisabled());
+        await page.getByTestId("career-previous-clubs").click();
+      }
+      await page.setViewportSize({ width: 320, height: 740 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.setViewportSize({ width: 1280, height: 900 });
       const table = page.getByTestId("career-table");
       await page.getByTestId("view-history").click();
       const years = page.getByTestId("career-year");
