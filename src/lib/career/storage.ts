@@ -19,6 +19,22 @@ export function similarClub(data: CareerData, league: string | null, q: number):
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (saved.data === data.version) return saved;
   const state = structuredClone(saved);
+  // A ratings refresh should not undo promotions. Rebuild only if the new
+  // club list no longer fits the saved divisions.
+  const rosters = state.rosters;
+  if (rosters) {
+    const ids = new Set<number>();
+    for (const league of data.leagues) {
+      const clubs = rosters[league.code];
+      if (!clubs || clubs.length !== league.clubs.length || clubs.some(id => !data.club.has(id))) {
+        delete state.rosters;
+        break;
+      }
+      for (const id of clubs) ids.add(id);
+      clubs.sort((a, b) => data.club.get(b)!.c - data.club.get(a)!.c || a - b);
+    }
+    if (ids.size !== data.club.size) delete state.rosters;
+  }
   const q = state.blocks.at(-1)?.q ?? 60;
   const fix = (id: number | null, league: string | null) => (id === null || data.club.has(id) ? id : similarClub(data, league, q));
   state.club = fix(state.club, state.league);

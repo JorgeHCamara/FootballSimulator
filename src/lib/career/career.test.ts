@@ -9,7 +9,7 @@ import { CAREER_LISTED } from "../site.ts";
 import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
-import { parseCareerData, type CareerData } from "./data.ts";
+import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { curve, minutesShare, points, roleOf, simulateSeason } from "./engine.ts";
 import { choose, newCareer, offerPool, seasons, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
@@ -134,6 +134,40 @@ describe("FootSimu Career's game", () => {
     const state = newCareer(data, { name: "Silva", number: 10, foot: "left", country: "Portugal", position: "CAM", speed: "normal", seed: 1 });
     assert.deepEqual([state.setup.number, state.setup.foot, state.age], [10, "left", 16]);
     assert.deepEqual([K.START_OVR, K.VALUE_BASE], [50, 100_000]);
+  });
+
+  it("moves every club in the table zones and keeps each division full across saves and loans", () => {
+    let state = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    const originals = data.leagues.map(l => [...l.clubs]);
+    let testedLoan = false;
+    while (state.decision) {
+      const previous = state;
+      const step = state.decision.kind === "loan" ? 0 : loyal(state);
+      state = choose(data, reconcile(data, JSON.parse(JSON.stringify(previous))), step);
+      if (state.blocks.length === previous.blocks.length) continue;
+      const s = seasons(state).at(-1)!;
+      const league = data.league.get(s.league)!;
+      const before = previous.rosters?.[s.league] ?? league.clubs;
+      assert.deepEqual(new Set(s.table.map(r => r[0])), new Set(before));
+      const rosters = state.rosters!;
+      const ids = Object.values(rosters).flat();
+      assert.equal(ids.length, data.club.size);
+      assert.equal(new Set(ids).size, ids.length);
+      for (const l of data.leagues) assert.equal(rosters[l.code]!.length, l.clubs.length);
+      for (const [i, row] of s.table.entries()) {
+        const destination = i < league.up ? neighbourLeague(data, s.league, "up") :
+          i >= s.table.length - league.down ? neighbourLeague(data, s.league, "down") : league;
+        assert.ok(rosters[destination!.code]!.includes(row[0]));
+      }
+      assert.ok(rosters[state.league!]!.includes(state.club!));
+      if (state.parent !== null) {
+        testedLoan = true;
+        assert.ok(rosters[state.parentLeague!]!.includes(state.parent));
+      }
+    }
+    assert.ok(testedLoan);
+    assert.deepEqual(data.leagues.map(l => l.clubs), originals);
+    assert.deepEqual(reconcile({ ...data, version: "refresh" }, state).rosters, state.rosters);
   });
 
   it("replays the same career and the same tables from the same seed and choices", () => {

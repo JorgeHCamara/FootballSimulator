@@ -2147,6 +2147,7 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "skip": "Saltar resumen",
     "report": "Resumen de temporada",
     "openSeason": "Elige una temporada para ver la clasificación completa",
     "ageLabel": "Edad",
@@ -2399,7 +2400,7 @@
     "rulesTitle": "Las reglas",
     "rules": [
       "Los clubes y su nivel salen de las valoraciones de FootSimu para las 36 ligas reales de esta temporada, las mismas que usan los simuladores.",
-      "Tu liga se simula completa cada temporada. Las demás ligas no se juegan.",
+      "Cada temporada, los clubes ascienden y descienden según la clasificación final. Si quedan plazas tras el ascenso directo, suben los siguientes clasificados.",
       "Un club solo te ficha si tu media está cerca de su nivel. Hasta los 19 años, o con una media por debajo de 72, solo te llaman clubes de tu país.",
       "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
       "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
