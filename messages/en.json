@@ -2145,6 +2145,13 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "report": "Season report",
+    "openSeason": "Select a season for the full table",
+    "ageLabel": "Age",
+    "sheets": "CS",
+    "ast": "Ast",
+    "totals": "Career totals",
+    "nextDecision": "Next decision",
     "replaceSave": "Replace your saved career and start again?",
     "minutes": "Expected minutes",
     "history": "Rating history",

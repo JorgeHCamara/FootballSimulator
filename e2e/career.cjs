@@ -153,7 +153,15 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-offer").nth(2).click();
       await page.getByTestId("career-block").first().waitFor();
       assert.match(await page.getByTestId("career-live").innerText(), /^Age(s 16-17| 16) at /);
+      const report = page.getByTestId("career-result");
       const years = page.getByTestId("career-year");
+      assert.equal(await report.count(), await years.count());
+      await report.first().click();
+      const resultTable = page.locator("[data-standings]").getByTestId("career-table");
+      assert.match(await resultTable.locator("caption").innerText(), /the season at age 16/);
+      assert.equal(await resultTable.getByTestId("career-table-own").count(), 1);
+      await report.first().click();
+      assert.equal(await resultTable.count(), 0);
       assert.ok([1, 2].includes(await years.count()));
       assert.equal(await years.last().getAttribute("aria-pressed"), "true");
       await years.first().click();

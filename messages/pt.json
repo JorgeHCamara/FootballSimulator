@@ -2146,6 +2146,13 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "report": "Resumo da temporada",
+    "openSeason": "Escolha uma temporada para ver a tabela completa",
+    "ageLabel": "Idade",
+    "sheets": "SG",
+    "ast": "Assist.",
+    "totals": "Totais da carreira",
+    "nextDecision": "Próxima decisão",
     "replaceSave": "Substituir a carreira salva e começar de novo?",
     "minutes": "Minutos previstos",
     "history": "Evolução da nota",
