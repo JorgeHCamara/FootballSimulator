@@ -13,7 +13,7 @@ export type ChanceRaceRow = readonly [Pick<Team, "id" | "name" | "tla"> & { slug
  * is sent twice (HTML, and RSC data element by element), a client component's
  * props only once more.
  */
-export function ChanceRaceList({ rows, color, compact = false }: { rows: readonly ChanceRaceRow[]; color: string; compact?: boolean }) {
+export function ChanceRaceList({ rows, color, compact = false, rel }: { rows: readonly ChanceRaceRow[]; color: string; compact?: boolean; /** The rows' links' rel: "nofollow" for noindex chance pages. */ rel?: "nofollow" }) {
   // The league page's race cards (issue #257 mockup): a line a club, its bar under it.
   if (compact)
     return (
@@ -24,7 +24,7 @@ export function ChanceRaceList({ rows, color, compact = false }: { rows: readonl
               <span className="flex min-w-0 items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
                 <TeamBadge team={team as Team} size={16} />
                 <span className="min-w-0 truncate">
-                  {href ? <IntentLink href={href} className="hover:underline">{team.name}</IntentLink> : team.name}{" "}
+                  {href ? <IntentLink href={href} rel={rel} className="hover:underline">{team.name}</IntentLink> : team.name}{" "}
                   <span className="font-normal text-zinc-400">({standing})</span>
                 </span>
               </span>
@@ -45,7 +45,7 @@ export function ChanceRaceList({ rows, color, compact = false }: { rows: readonl
           <span className="race-n">{place}</span>
           <TeamBadge team={team as Team} size={24} />
           <span className="race-c">
-            {href ? <IntentLink href={href}>{team.name}</IntentLink> : <span>{team.name}</span>}
+            {href ? <IntentLink href={href} rel={rel}>{team.name}</IntentLink> : <span>{team.name}</span>}
             <span className="race-s">{standing}</span>
           </span>
           <span className="race-v">

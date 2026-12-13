@@ -42,11 +42,10 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.equal(KEPT_BERTHS_SECONDS, LONG_SAFETY_NET_SECONDS);
   });
 
-  it("league, club, chances, odds and quiz pages: a day, and nothing they normally read is shorter", () => {
+  it("league, club, odds and quiz pages: a day, and nothing they normally read is shorter", () => {
     const pages = [
       "[locale]/[league]/page.tsx",
       "[locale]/[league]/team/[teamSlug]/page.tsx",
-      "[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx",
       "[locale]/[league]/odds/page.tsx",
       "[locale]/odds/page.tsx",
       "[locale]/quiz/page.tsx",
@@ -72,8 +71,13 @@ describe("every page's export is what the entries it reads allow, with the refre
     assert.equal(entry?.seconds, 13 * 3600, "exactly until match day starts, not six hours at a time");
   });
 
-  it("past rounds' odds pages are the archive's 30 days", () => {
-    assert.equal(exportOf("[locale]/[league]/odds/[round]/page.tsx"), ARCHIVE_KEEP_SECONDS);
+  it("a club's chance pages and the round reports keep no ISR clock: rendered on request, kept by the CDN (#290, choice F)", () => {
+    for (const page of ["[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx", "[locale]/[league]/odds/[round]/page.tsx"]) {
+      assert.ok(Number.isNaN(exportOf(page)), `${page}: no revalidate export`);
+      assert.match(read(`app/${page}`), /^export const dynamic = "force-dynamic";$/m, page);
+    }
+    // What a past round reads is still kept in the data cache for the archive's 30 days.
+    assert.equal(ARCHIVE_KEEP_SECONDS, 2_592_000);
   });
 
   it("the Brasileirão's berths read the cup's draw and the Libertadores' data untracked, so they set no clock and carry no tag of the page (#219)", () => {
@@ -101,10 +105,8 @@ describe("every page's export is what the entries it reads allow, with the refre
 const CLOCKS: Record<string, string[]> = {
   // Pages' own literals (the first two tests above).
   "app/[locale]/[league]/match/[matchSlug]/page.tsx": ["2592000"],
-  "app/[locale]/[league]/odds/[round]/page.tsx": ["2592000"],
   "app/[locale]/[league]/odds/page.tsx": ["86400"],
   "app/[locale]/[league]/page.tsx": ["86400"],
-  "app/[locale]/[league]/team/[teamSlug]/chances/[outcome]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
   "app/[locale]/page.tsx": ["3600"],
@@ -140,6 +142,8 @@ const CLOCKS: Record<string, string[]> = {
   // Cards and route headers (CDN lifetimes, not pages').
   // Settled match pages' CDN-only header (#222, choice D): the stale window of the Cache-Control it sets.
   "lib/settledCdn.ts": ["${SETTLED_CDN_STALE_SECONDS", "${SETTLED_CDN_STALE_SECONDS"],
+  // A club's chance pages' and the round reports' CDN-only headers (#290, choice F): the stale window it sets.
+  "lib/noindexCdn.ts": ["${stale", "${stale"],
   "lib/cardSnapshot.ts": ["CARD_SNAPSHOT_KEEP_SECONDS"],
   "lib/cardCache.ts": ['604800"', '604800"'],
   "lib/impactCache.ts": ["604800`", '86400"', "${clamp(untilNear"],

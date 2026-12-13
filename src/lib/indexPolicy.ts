@@ -58,6 +58,9 @@ export const inIndexWindow = (utcDate: string, now = Date.now()) => {
  */
 export const CLUB_CHANCE_PAGES_INDEXED = false;
 
+/** The `rel` of an internal link to a club's chance page (#290): "nofollow" while those pages are out of search. */
+export const chanceLinkRel = (enabled = CLUB_CHANCE_PAGES_INDEXED): "nofollow" | undefined => (enabled ? undefined : "nofollow");
+
 /**
  * Past-round odds reports (/{league}/odds/matchday-{n}) that stay indexable: the rounds just before a league's
  * latest. Every archived report is the same template with other numbers ("X won 2–0 at Y, and their title
@@ -82,6 +85,13 @@ export function reportIndexing({ round, latestRound, first }: { round: number; l
   if (first || round > latestRound || round < latestRound - ODDS_ARCHIVE_INDEXED_ROUNDS) return "noindex";
   return "indexed";
 }
+
+/**
+ * The `rel` of an internal link to a round's report (#290, as #222 did for match pages): "nofollow" unless that
+ * round's page is indexable ("indexed" above). The latest round's own page is the /odds page's twin and the rest say
+ * `noindex, follow`, so the crawl is not sent through the archive; the links stay as they are for visitors.
+ */
+export const reportLinkRel = (round: { round: number; latestRound: number; first: boolean }): "nofollow" | undefined => (reportIndexing(round) === "indexed" ? undefined : "nofollow");
 
 /** The rounds whose report pages go in the sitemap (sorted rounds of a season, the first its first report). */
 export const sitemapReportRounds = (rounds: readonly number[]): number[] => {
