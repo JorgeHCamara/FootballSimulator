@@ -1,3 +1,4 @@
+import styles from "./career.module.css";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
@@ -51,24 +52,13 @@ export default async function Page({ params }: { params: Params }) {
   const rules = t.raw("rules") as string[];
   const faq = t.raw("faq") as FaqItem[];
   return (
-    <div className="space-y-4" data-testid="career-page">
+    <div className={`space-y-4 ${styles.page}`} data-testid="career-page">
       <JsonLd data={faqJsonLd(faq)} />
-      <section className="lp-card px-4 py-4" data-testid="career-hero">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pitch-600 text-white shadow-sm" aria-hidden>
-            <Icon name="target" size={20} />
-          </span>
-          <div className="min-w-0 space-y-1.5">
-            <p className="w-fit rounded-full border border-pitch-500/30 bg-pitch-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pitch-700 dark:border-pitch-700 dark:bg-pitch-900/50 dark:text-pitch-100">{t("badge")}</p>
-            <h1 className="text-xl font-extrabold tracking-tight text-zinc-900 sm:text-2xl dark:text-white">{t("title")}</h1>
-            <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 text-pretty dark:text-zinc-400">{t("intro")}</p>
-            <a href="#play" className="inline-flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="career-hero-start">
-              <Icon name="play" size={14} />
-              {t("startButton")}
-            </a>
-          </div>
-        </div>
-      </section>
+      <header className={styles.hero} data-testid="career-hero">
+        <span><Icon name="trophy" size={15} /> {t("badge")}</span>
+        <h1>{t("title")}</h1>
+        <p>{t("intro")}</p>
+      </header>
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
           <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()} />

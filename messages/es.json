@@ -2147,6 +2147,10 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "replaceSave": "¿Reemplazar la carrera guardada y empezar de nuevo?",
+    "minutes": "Minutos previstos",
+    "history": "Evolución de la media",
+    "finish": "Posición en la liga",
     "setupTitle": "Crea tu jugador",
     "savedCareer": "Tienes una carrera en curso, con {age} años.",
     "continue": "Continuar",

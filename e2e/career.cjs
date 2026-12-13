@@ -126,6 +126,12 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
       await page.getByTestId("career-offer").nth(2).click();
       await page.getByTestId("career-block").first().waitFor();
       assert.match(await page.getByTestId("career-live").innerText(), /^Ages 16-17 at /);
+      const years = page.getByTestId("career-year");
+      assert.equal(await years.count(), 2);
+      assert.equal(await years.last().getAttribute("aria-pressed"), "true");
+      await years.first().click();
+      assert.equal(await years.first().getAttribute("aria-pressed"), "true");
+      assert.match(await page.locator("[data-history]").innerText(), /Age 16/);
       const toggle = page.getByTestId("career-full-table").first();
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
       await toggle.focus();
@@ -141,6 +147,9 @@ async function playThrough(page, { seed, speed = "express", position = "ST", cou
       assert.match(await own.innerText(), /You/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "no sideways scroll");
       await page.reload();
+      await page.getByTestId("career-resume").waitFor();
+      page.once("dialog", dialog => dialog.dismiss());
+      await page.getByTestId("career-start").click();
       await page.getByTestId("career-resume").click();
       await page.getByTestId("career-block").first().waitFor();
       assert.equal(await page.getByTestId("career-block").count(), 1);

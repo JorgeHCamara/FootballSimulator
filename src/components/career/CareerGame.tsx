@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { FEET, PITCH, POSITIONS, SPEEDS, type Foot, type Position, type Speed } from "../../lib/career/constants.ts";
+import { START_AGE, FEET, PITCH, POSITIONS, SPEEDS, type Foot, type Position, type Speed } from "../../lib/career/constants.ts";
 import { clearCareer, loadCareer } from "../../lib/career/save.ts";
 import type { CareerState } from "../../lib/career/game.ts";
 import { Icon } from "../Icon.tsx";
@@ -19,9 +19,6 @@ export type { CareerCountry };
 
 /** The page's main button (CareerParts' BTN: the same classes, kept here so the set-up doesn't load the game's screens). */
 const BTN = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60";
-
-/** A row of the set-up's grid on its own. */
-const FULL_ROW = { gridColumn: "1 / -1" } as const;
 
 interface Setup {
   name: string;
@@ -44,6 +41,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
   useEffect(() => setSaved(loadCareer()), []);
 
   function begin() {
+    if (saved && !saved.retired && !window.confirm(t("replaceSave"))) return;
     const typed = Number.parseInt(setup.seed, 10);
     const seed = Number.isFinite(typed) && typed >= 0 ? typed % 4294967296 : Math.floor(Math.random() * 4294967296);
     const shirt = Number.parseInt(setup.number, 10);
@@ -51,7 +49,11 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
     setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: setup.speed, seed } });
   }
 
-  function exit() {
+  function exit(failed = false) {
+    if (failed) {
+      setStart(null);
+      return;
+    }
     clearCareer();
     setSaved(null);
     setStart(null);
@@ -74,9 +76,13 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
   const label = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300";
   return (
     <section className="lp-card space-y-4 p-4" aria-labelledby="career-setup-title" data-testid="career-setup">
-      <h2 id="career-setup-title" className="lp-h2 text-base">
-        {t("setupTitle")}
-      </h2>
+      <div data-kit="">
+        <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
+        <div>
+          <h2 id="career-setup-title">{t("setupTitle")}</h2>
+          <p>{tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}</p>
+        </div>
+      </div>
       {saved && !saved.retired && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-pitch-500/30 bg-pitch-50 p-3 text-sm dark:border-pitch-700 dark:bg-pitch-900/40">
           <span className="text-zinc-800 dark:text-zinc-100">{t("savedCareer", { age: saved.age })}</span>
@@ -87,7 +93,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
         </div>
       )}
       <form
-        className="grid gap-3 sm:grid-cols-2"
+        data-builder=""
         onSubmit={(event) => {
           event.preventDefault();
           begin();
@@ -122,7 +128,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
             ))}
           </div>
         </fieldset>
-        <fieldset style={FULL_ROW}>
+        <fieldset data-field="">
           <legend className={label}>{t("position")}</legend>
           <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
         </fieldset>
@@ -130,7 +136,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
           {t("seed")}
           <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.seed} placeholder={t("seedPlaceholder")} onChange={(e) => setSetup({ ...setup, seed: e.target.value.replace(/\D/g, "").slice(0, 10) })} data-testid="career-seed" />
         </label>
-        <fieldset style={FULL_ROW}>
+        <fieldset data-pace="">
           <legend className={label}>{t("speed")}</legend>
           <div className="mt-1 grid grid-cols-3 gap-2">
             {(Object.keys(SPEEDS) as Speed[]).map((speed) => (
@@ -144,7 +150,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
             ))}
           </div>
         </fieldset>
-        <div className="flex flex-wrap items-center gap-3" style={FULL_ROW}>
+        <div className="flex flex-wrap items-center gap-3" data-submit="">
           <button type="submit" className={BTN} data-testid="career-start">
             <Icon name="play" size={14} />
             {saved && !saved.retired ? t("newCareer") : t("start")}
@@ -162,22 +168,19 @@ const LINES = "M2 2h96v130H2zM2 67h96M34 2v14h32V2M34 132v-14h32v14";
 function PitchMap({ value, onChange }: { value: Position; onChange: (position: Position) => void }) {
   const t = useTranslations("Career");
   return (
-    <div className="mt-1 flex flex-col items-center gap-2">
-      <div className="relative w-full max-w-xs overflow-hidden rounded-xl bg-pitch-700" style={{ aspectRatio: "100 / 134" }} data-testid="career-pitch">
-        <svg viewBox="0 0 100 134" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
+    <div data-map="">
+      <div className="relative w-full overflow-hidden rounded-xl" data-testid="career-pitch">
+        <svg viewBox="0 0 100 134" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
           <path d={LINES} />
           <circle cx="50" cy="67" r="12" />
         </svg>
         {POSITIONS.map((position) => {
           const [left, top] = PITCH[position];
-          const on = position === value;
           return (
-            <label
-              key={position}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full px-2 py-1 text-xs font-bold focus-within:ring-2 ${on ? "bg-white text-pitch-900" : "bg-white/[0.12] text-white"}`}
+            <label key={position}
               style={{ left: `${left}%`, top: `${top}%` }}
             >
-              <input type="radio" name="career-position" value={position} checked={on} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
+              <input type="radio" name="career-position" value={position} checked={position === value} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
               <span aria-hidden="true">{t(`posShort.${position}`)}</span>
             </label>
           );

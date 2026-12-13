@@ -2146,6 +2146,10 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "replaceSave": "Substituir a carreira salva e começar de novo?",
+    "minutes": "Minutos previstos",
+    "history": "Evolução da nota",
+    "finish": "Posição na liga",
     "setupTitle": "Crie seu jogador",
     "savedCareer": "Você tem uma carreira em andamento, aos {age} anos.",
     "continue": "Continuar",

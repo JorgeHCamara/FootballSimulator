@@ -39,7 +39,7 @@ export interface CareerCountry {
 /** A new career (its set-up) or a saved one. */
 export type CareerStart = { setup: CareerSetup } | { saved: CareerState };
 
-export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: () => void }) {
+export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: (failed?: boolean) => void }) {
   const t = useTranslations("Career");
   const [data, setData] = useState<CareerData | null>(null);
   const [state, setState] = useState<CareerState | null>(null);
@@ -51,7 +51,10 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     setState(next);
     saveCareer(next);
     setLive(line);
-    requestAnimationFrame(() => resultRef.current?.focus());
+    requestAnimationFrame(() => {
+      resultRef.current?.focus({ preventScroll: true });
+      resultRef.current?.parentElement?.scrollIntoView({ block: "start" });
+    });
   }
 
   useEffect(() => {
@@ -79,7 +82,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     return (
       <section className="lp-card space-y-3 p-4" role="alert">
         <p className="text-sm text-zinc-800 dark:text-zinc-100">{t("loadError")}</p>
-        <button type="button" onClick={onExit} className={BTN}>
+        <button type="button" onClick={() => onExit(true)} className={BTN}>
           {t("back")}
         </button>
       </section>
@@ -117,7 +120,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       <div ref={resultRef} tabIndex={-1} aria-live="polite" className="px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100" data-testid="career-live">
         {live}
       </div>
-      {state.retired ? <EndSummary view={view} onPlayAgain={onExit} /> : <DecisionCard view={view} onPick={pick} />}
+      {state.retired ? <EndSummary view={view} onPlayAgain={() => onExit()} /> : <DecisionCard key={state.blocks.length + ":" + state.decision?.kind} view={view} onPick={pick} />}
       <Timeline view={view} />
     </div>
   );

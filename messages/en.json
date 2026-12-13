@@ -2145,6 +2145,10 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "replaceSave": "Replace your saved career and start again?",
+    "minutes": "Expected minutes",
+    "history": "Rating history",
+    "finish": "League finish",
     "setupTitle": "Create your player",
     "savedCareer": "You have a career in progress, at age {age}.",
     "continue": "Continue",
