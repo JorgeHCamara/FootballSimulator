@@ -61,53 +61,54 @@ export default async function Page({ params }: { params: Params }) {
       </header>
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
-          <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()} />
+          <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()}>
+            <section className="lp-card p-4" aria-labelledby="career-how">
+              <h2 id="career-how" className="lp-h2 text-base">
+                {t("howTitle")}
+              </h2>
+              <ol className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {how.map((step, i) => (
+                  <li key={step.title} className="rounded-xl border border-zinc-200/70 bg-zinc-50 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
+                    <h3 className="mb-1 flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-white">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-[11px] text-white" aria-hidden>
+                        {i + 1}
+                      </span>
+                      {step.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{step.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="lp-card p-4" aria-labelledby="career-drives">
+              <h2 id="career-drives" className="lp-h2 text-base">
+                {t("drivesTitle")}
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {drives.map((item) => (
+                  <div key={item.title}>
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{item.title}</h3>
+                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="lp-card p-4" aria-labelledby="career-rules">
+              <h2 id="career-rules" className="lp-h2 text-base">
+                {t("rulesTitle")}
+              </h2>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {rules.map((rule) => (
+                  <li key={rule} className="flex items-start gap-2">
+                    <Icon name="check" size={14} className="mt-0.5 shrink-0 text-pitch-600" />
+                    {rule}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </CareerGame>
         </ClientMessages>
       </div>
-      <section className="lp-card p-4" aria-labelledby="career-how">
-        <h2 id="career-how" className="lp-h2 text-base">
-          {t("howTitle")}
-        </h2>
-        <ol className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {how.map((step, i) => (
-            <li key={step.title} className="rounded-xl border border-zinc-200/70 bg-zinc-50 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50">
-              <h3 className="mb-1 flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-white">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-[11px] text-white" aria-hidden>
-                  {i + 1}
-                </span>
-                {step.title}
-              </h3>
-              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className="lp-card p-4" aria-labelledby="career-drives">
-        <h2 id="career-drives" className="lp-h2 text-base">
-          {t("drivesTitle")}
-        </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {drives.map((item) => (
-            <div key={item.title}>
-              <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{item.title}</h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{item.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="lp-card p-4" aria-labelledby="career-rules">
-        <h2 id="career-rules" className="lp-h2 text-base">
-          {t("rulesTitle")}
-        </h2>
-        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          {rules.map((rule) => (
-            <li key={rule} className="flex items-start gap-2">
-              <Icon name="check" size={14} className="mt-0.5 shrink-0 text-pitch-600" />
-              {rule}
-            </li>
-          ))}
-        </ul>
-      </section>
       <Faq title={t("faqTitle")} items={faq} />
     </div>
   );

@@ -424,3 +424,24 @@
   .page [data-evolution] strong { animation: celebrate .4s ease-out; }
   .page [data-team], .page [data-recap] [data-record], .page [data-moment] { animation: appear .25s .12s backwards; }
 }
+
+/* A club's season in fast forward. Scores are always shown from the player's side. */
+.page [data-testid="career-run"] { max-width: 580px; margin: 20px auto 0; }
+.page [data-run-head], .page [data-scoreboard] > div { display: flex; align-items: center; gap: 10px; }
+.page [data-run-head] { justify-content: space-between; margin: 20px 0 10px; font-size: 14px; font-weight: 700; }
+.page [data-run-head] b { color: var(--mint); font-size: 20px; font-weight: 800; }
+.page [data-track] { height: 6px; border-radius: 6px; overflow: hidden; background: #ffffff30; }
+.page [data-track] div { height: 100%; background: var(--mint); transform-origin: left; }
+.page [data-scoreboard] { display: grid; gap: 5px; margin: 16px 0; min-height: 240px; }
+.page [data-scoreboard] > div { background: #ffffff0d; padding: 8px 10px; border-radius: 9px; font-size: 14px; }
+.page [data-scoreboard] span:last-child { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page [data-scoreboard] b { width: 56px; flex: none; font-size: 17px; }
+.page [data-result] { display: grid; place-items: center; border-radius: 6px; background: #deebef; color: var(--night); width: 25px; height: 25px; flex: none; }
+.page [data-result="1"] { background: var(--mint); }
+.page [data-result="-1"] { background: #ffa795; }
+.page [data-testid="career-show-result"] { color: var(--mint); border: 1px solid currentColor; width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .page [data-track] div { transition: transform .32s linear; }
+  .page [data-scoreboard] { animation: scores .2s ease-out; }
+}
+@keyframes scores { from { transform: translateY(8px); opacity: .68; } }

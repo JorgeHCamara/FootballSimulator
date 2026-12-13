@@ -2146,6 +2146,8 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "matchday": "Rodada",
+    "showResult": "Ver resultados da temporada",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Números da temporada",
     "champions": "Campeão da liga",
@@ -2392,11 +2394,11 @@
       },
       {
         "title": "Evolução",
-        "text": "Até os 24 anos você cresce com os minutos que recebe e com o nível em que joga. Jogar sempre num clube de bom nível é o caminho mais rápido. Depois dos 27, o que você ganhou pesa menos."
+        "text": "Seus minutos em campo, seu desempenho e os resultados do clube influenciam sua evolução. Você pode despontar cedo, se destacar só depois de vários anos ou ficar aquém do potencial previsto."
       },
       {
         "title": "Idade",
-        "text": "Todo jogador segue a mesma curva de idade, ajustada pela posição: goleiros e zagueiros chegam ao auge mais tarde, centroavantes e pontas um pouco antes."
+        "text": "Cada jogador tem seu ritmo. Alguns começam a perder rendimento antes dos 30, outros seguem no auge aos 35. Goleiros costumam atingir o auge mais tarde."
       },
       {
         "title": "Seu clube",

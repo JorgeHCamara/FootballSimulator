@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
+import type { MatchResult } from "../../lib/career/engine.ts";
 import { START_OVR } from "../../lib/career/constants.ts";
 import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
@@ -48,8 +49,8 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [live, setLive] = useState("");
   const resultRef = useRef<HTMLDivElement>(null);
 
-  const [revealing, setRevealing] = useState(false);
-  const finish = useCallback(() => setRevealing(false), []);
+  const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
+  const finish = useCallback(() => setRevealing(null), []);
 
   function show(next: CareerState, line: string) {
     setState(next);
@@ -106,7 +107,9 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   function pick(index: number) {
     if (!data || !state) return;
     const before = seasons(state).length;
-    const next = choose(data, state, index);
+    const highlights: MatchResult[][] = [];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = choose(data, state, index, reduced ? undefined : highlights);
     const played = seasons(next).slice(before);
     let line = "";
     if (next.lastEvent && played.length === 0) line = t(`events.${next.lastEvent.kind}.${next.lastEvent.accepted ? (next.lastEvent.outcome ?? "accepted") : "declined"}`);
@@ -119,12 +122,12 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
-    setRevealing(played.length > 0);
+    setRevealing(played.length ? highlights : null);
     show(next, line);
   }
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
-  if (revealing) return <SeasonReveal view={view} onFinish={finish} />;
+  if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
   return (
     <div className="space-y-3" data-testid="career-game">
       <CareerHeader key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
@@ -132,7 +135,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
         {live}
       </div>
       <div data-matchday="" data-split={state.blocks.length > 0 && !state.retired}>
-        {state.blocks.length > 0 && <SeasonReport onReview={() => setRevealing(true)} key={state.blocks.length} view={view} />}
+        {state.blocks.length > 0 && <SeasonReport onReview={() => setRevealing([])} key={state.blocks.length} view={view} />}
         {state.retired
           ? <EndSummary view={view} onPlayAgain={() => onExit()} />
           : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}

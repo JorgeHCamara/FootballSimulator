@@ -2,7 +2,7 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type Rosters 
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonForm, seasonOvr, simulateSeason, type TableRow } from "./engine.ts";
+import { clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonForm, seasonOvr, simulateSeason, trajectory, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, each playing one, two or four seasons
@@ -260,7 +260,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
 }
 
 /** Plays one season at his club. */
-function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number): SeasonRecord {
+function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[]): SeasonRecord {
   const rng = createRng(hashSeed(state.setup.seed, state.blocks.length - 1, index));
   const { position } = state.setup;
   const club = data.club.get(state.club!)!;
@@ -271,9 +271,9 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
   const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost };
-  const out = simulateSeason(world, input, rng);
+  const out = simulateSeason(world, input, rng, matches);
   state.dev = develop(state.dev, minutes, club.q, state.age);
-  const ovr = seasonOvr(state.potential, state.dev, state.age, input, out);
+  const ovr = seasonOvr(trajectory(state.setup.seed, position), state.potential, state.dev, state.age, input, out);
   const record: SeasonRecord = {
     age: state.age,
     club: club.id,
@@ -299,11 +299,13 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
 }
 
 /** Plays a block of seasons (the speed's), stopping early on relegation or at the last age. */
-function playBlock(data: CareerData, state: CareerState) {
+function playBlock(data: CareerData, state: CareerState, highlights?: MatchResult[][]) {
   const block: BlockRecord = { club: state.club!, league: state.league!, q: Math.round(data.club.get(state.club!)!.q * 10) / 10, loan: state.parent !== null, seasons: [] };
   state.blocks.push(block);
   for (let i = 0; i < K.SPEEDS[state.setup.speed] && state.age <= K.LAST_AGE; i++) {
-    const season = playSeason(data, state, block, i);
+    const games: MatchResult[] | undefined = highlights ? [] : undefined;
+    const season = playSeason(data, state, block, i, games);
+    if (games) highlights!.push(games);
     block.seasons.push(season);
     if (season.relegated) break;
   }
@@ -338,7 +340,7 @@ function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
 }
 
 /** Takes option `index` of the current decision: the new state (the given one is left as it was). */
-export function choose(data: CareerData, current: CareerState, index: number): CareerState {
+export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][]): CareerState {
   const state = structuredClone(current);
   const decision = state.decision;
   const option = decision?.options[index];
@@ -373,7 +375,7 @@ export function choose(data: CareerData, current: CareerState, index: number): C
     state.parent = null;
     state.parentLeague = null;
   }
-  playBlock(data, state);
+  playBlock(data, state, highlights);
   if (state.age > K.LAST_AGE) {
     state.retired = true;
     state.decision = null;
