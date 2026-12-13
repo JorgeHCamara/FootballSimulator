@@ -57,14 +57,19 @@ export const SCOUT_BANDS = [66, 71, 77, 83] as const;
 /** Development D, each season while age ≤ DEV_AGE: += DEV_MINUTES·(m − DEV_PIVOT) + DEV_LEVEL·clamp((Q − 60)/30, −1, 1). */
 export const DEV_AGE = 24;
 export const DEV_MINUTES = 1.2;
-export const DEV_PIVOT = 0.4;
+export const DEV_PIVOT = 0.28;
 export const DEV_LEVEL = 0.6;
 export const DEV_MIN = -6;
 export const DEV_MAX = 8;
-/** After this age only half of D counts. */
-export const DEV_HALF_AGE = 27;
-/** A season's OVR: round(P·curve(age − peak shift) + D + N(0, OVR_NOISE)). */
-export const OVR_NOISE = 1.2;
+/** Annual changes from the last published rating. A young regular can earn a breakout year. */
+export const YOUTH_GAIN = 3;
+export const BREAKOUT_GAIN = 4;
+export const PRIME_GAIN = 2;
+export const PEAK_AGE = 26;
+export const VETERAN_AGE = 32;
+export const MAX_DECLINE = 2;
+/** Typical share of league games ending in a clean sheet. */
+export const CLEAN_SHEET_RATE = 0.27;
 /** The ageing curve: share of the potential by age (linear between). */
 export const CURVE: readonly (readonly [number, number])[] = [
   [16, 0.64],
@@ -106,7 +111,10 @@ export const TRANSFER_AGE = 20;
 export const RETIRE_AGE = 34;
 export const LAST_AGE = 40;
 /** Offers: clubs with Q within OVR − OFFER_BELOW..OVR + OFFER_ABOVE. */
-export const OFFER_BELOW = 12;
+export const OFFER_BELOW = 9;
+/** Established players only move to top flights, even after clubs change divisions. */
+export const TOP_FLIGHT_OVR = 78;
+export const PROVEN_GAP = 5;
 export const OFFER_ABOVE = 10;
 /** Offers come only from the player's country under this age or below this OVR. */
 export const ABROAD_AGE = 19;
