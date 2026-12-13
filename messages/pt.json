@@ -2252,9 +2252,9 @@
     },
     "intro": {
       "academy": "Três clubes de {country} querem você aos 16 anos. Clube grande tem mais nível e menos minutos.",
-      "loan": "Clubes um ou dois níveis abaixo de {club} querem você emprestado. Jogar agora ajuda a evoluir.",
+      "loan": "Um empréstimo pode render mais minutos do que ficar no {club}.",
       "return": "O empréstimo acabou. Assine com um novo clube ou volte para {club}.",
-      "transfer": "Dois clubes fizeram proposta. Fique em {club} ou siga em frente.",
+      "transfer": "Avalie suas opções para a próxima temporada no {club}.",
       "relegation": "{club} caiu para a {league}. Saia ou fique uma divisão abaixo.",
       "continue": "Mais uma temporada em {club}, na {league}."
     },
@@ -2269,11 +2269,11 @@
     "events": {
       "nutrition": {
         "title": "Um plano de nutrição",
-        "text": "Um especialista oferece um plano rígido. 60% de chance: +3 de GER para sempre. 40% de chance: -2 de GER.",
+        "text": "Um especialista propôs uma nova dieta. Há 60% de chance de ajudar na sua evolução e 40% de atrapalhar.",
         "accept": "Seguir o plano",
         "decline": "Recusar",
-        "good": "O plano deu certo: +3 de GER.",
-        "bad": "O plano deu errado: -2 de GER.",
+        "good": "A nova dieta está ajudando na sua evolução.",
+        "bad": "A nova dieta atrasou sua evolução.",
         "declined": "Você manteve sua rotina."
       },
       "mentor": {
@@ -2286,11 +2286,11 @@
       },
       "pain": {
         "title": "Jogar no sacrifício",
-        "text": "Uma pancada antes de uma sequência importante. Jogar: 30% de chance de perder 2 de GER para sempre. Descansar: metade dos minutos na próxima temporada.",
+        "text": "Você levou uma pancada. Se jogar, há 30% de chance de prejudicar sua evolução a longo prazo. Se descansar, jogará metade dos minutos na próxima temporada.",
         "accept": "Jogar no sacrifício",
         "decline": "Descansar",
         "good": "Você jogou no sacrifício e não houve dano.",
-        "bad": "Jogar machucado custou caro: -2 de GER para sempre.",
+        "bad": "Jogar machucado prejudicou sua evolução.",
         "declined": "Você descansou. Menos minutos na próxima temporada."
       },
       "captain": {

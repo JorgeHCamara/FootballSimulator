@@ -2251,9 +2251,9 @@
     },
     "intro": {
       "academy": "Three clubs in {country} want you at 16. A big club means a better level and fewer minutes.",
-      "loan": "Clubs a level or two below {club} want you on loan. Minutes now help you grow.",
+      "loan": "A loan could give you more minutes than staying at {club}.",
       "return": "Your loan is over. Sign for a new club or go back to {club}.",
-      "transfer": "Two clubs made an offer. Stay at {club} or move on.",
+      "transfer": "Review your options for next season at {club}.",
       "relegation": "{club} were relegated to {league}. Leave or stay one level lower.",
       "continue": "Another season at {club} in {league}."
     },
@@ -2268,11 +2268,11 @@
     "events": {
       "nutrition": {
         "title": "A nutrition plan",
-        "text": "A specialist offers a strict plan. 60% chance: +3 OVR for good. 40% chance: -2 OVR.",
+        "text": "A specialist offers a new diet. There’s a 60% chance it helps your development and a 40% chance it sets you back.",
         "accept": "Take the plan",
         "decline": "Say no",
-        "good": "The plan worked: +3 OVR.",
-        "bad": "The plan backfired: -2 OVR.",
+        "good": "The new diet is helping your development.",
+        "bad": "The new diet has slowed your progress.",
         "declined": "You kept your routine."
       },
       "mentor": {
@@ -2285,11 +2285,11 @@
       },
       "pain": {
         "title": "Play through the pain",
-        "text": "A knock before a big run of games. Play on: 30% chance of a lasting -2 OVR. Rest: half the minutes next season.",
+        "text": "You picked up a knock. Playing on carries a 30% risk of a lasting setback. Resting halves your minutes next season.",
         "accept": "Play through it",
         "decline": "Rest",
         "good": "You played through it, no harm done.",
-        "bad": "Playing hurt cost you: -2 OVR for good.",
+        "bad": "Playing through the injury has hurt your development.",
         "declined": "You rested. Fewer minutes next season."
       },
       "captain": {

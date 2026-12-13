@@ -2253,9 +2253,9 @@
     },
     "intro": {
       "academy": "Tres clubes de {country} te quieren con 16 años. Un club grande da más nivel y menos minutos.",
-      "loan": "Clubes uno o dos niveles por debajo de {club} te quieren cedido. Jugar ahora te ayuda a crecer.",
+      "loan": "Una cesión podría darte más minutos que quedarte en {club}.",
       "return": "Tu cesión ha terminado. Ficha por un club nuevo o vuelve a {club}.",
-      "transfer": "Dos clubes han hecho una oferta. Sigue en {club} o cambia de aires.",
+      "transfer": "Valora tus opciones para la próxima temporada en {club}.",
       "relegation": "{club} ha bajado a {league}. Vete o quédate una categoría por debajo.",
       "continue": "Otra temporada en {club}, en {league}."
     },
@@ -2270,11 +2270,11 @@
     "events": {
       "nutrition": {
         "title": "Un plan de nutrición",
-        "text": "Un especialista te ofrece un plan estricto. 60% de opciones: +3 de MED para siempre. 40% de opciones: -2 de MED.",
+        "text": "Un especialista te propone una nueva dieta. Hay un 60% de probabilidades de que mejore tu progresión y un 40% de que la frene.",
         "accept": "Seguir el plan",
         "decline": "Decir que no",
-        "good": "El plan ha funcionado: +3 de MED.",
-        "bad": "El plan ha salido mal: -2 de MED.",
+        "good": "La nueva dieta está dando resultados.",
+        "bad": "La nueva dieta ha frenado tu progresión.",
         "declined": "Has mantenido tu rutina."
       },
       "mentor": {
@@ -2287,11 +2287,11 @@
       },
       "pain": {
         "title": "Jugar con dolor",
-        "text": "Un golpe antes de una racha de partidos importantes. Jugar: 30% de opciones de perder 2 de MED para siempre. Descansar: la mitad de minutos la temporada que viene.",
+        "text": "Has recibido un golpe. Si juegas, hay un 30% de riesgo de que afecte a tu progresión a largo plazo. Si descansas, jugarás la mitad de minutos la próxima temporada.",
         "accept": "Jugar con dolor",
         "decline": "Descansar",
         "good": "Has jugado con dolor y no ha pasado nada.",
-        "bad": "Jugar tocado te ha pasado factura: -2 de MED para siempre.",
+        "bad": "Jugar con molestias ha frenado tu progresión.",
         "declined": "Has descansado. Menos minutos la temporada que viene."
       },
       "captain": {

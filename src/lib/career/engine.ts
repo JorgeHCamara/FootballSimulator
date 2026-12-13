@@ -40,15 +40,45 @@ export const drawPotential = (rng: Rng) => clamp(K.POTENTIAL_MEAN + K.POTENTIAL_
 /** The scouting note at 16: 1-5 stars from a noisy read of the potential. */
 export const scoutStars = (potential: number, rng: Rng) => 1 + K.SCOUT_BANDS.filter((b) => potential + K.SCOUT_NOISE * sampleNormal(rng) >= b).length;
 
-/** The rating at an age without the season's noise. */
-export function baseOvr(potential: number, dev: number, position: K.Position, age: number): number {
-  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
-  return potential * curve(age - shift) + (age > K.DEV_HALF_AGE ? dev / 2 : dev);
+/** Compare output to a typical season in this role, scaled to the actual minutes and schedule.
+ * A short cameo or a team trophy from the bench carries little weight. */
+export function seasonForm(position: K.Position, minutes: number, result: SeasonOutput): number {
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const games = result.table[0]![1];
+  const share = minutes / K.FULL_SHARE;
+  const expected = games * share * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (profile.goals + profile.assists);
+  const attack = (result.goals + result.assists - expected) / Math.max(3, expected);
+  const sheets = games * Math.min(1, share) * K.CLEAN_SHEET_RATE;
+  const defence = (result.cleanSheets - sheets) / Math.max(3, sheets);
+  const output = position === "GK" ? defence : profile.cleanSheets ? (attack + defence) / 2 : attack;
+  const finish = 1 - 2 * (result.place - 1) / (result.table.length - 1);
+  const team = result.title || result.promoted ? 1 : result.relegated ? -1 : finish / 2;
+  return Math.min(1, minutes / K.STARTER) * (clamp(output, -1, 1) + team * 0.6);
 }
 
-/** A season's rating. */
-export const seasonOvr = (potential: number, dev: number, position: K.Position, age: number, rng: Rng) =>
-  clamp(Math.round(baseOvr(potential, dev, position, age) + K.OVR_NOISE * sampleNormal(rng)), 1, 99);
+/** The age curve guides development without resetting the player's rating each summer. */
+export function seasonOvr(potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput): number {
+  const { position, minutes, ovr } = input;
+  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
+  const footballAge = age - shift;
+  // All positions open at 50. Stretch the growth years for later-peaking roles.
+  const span = K.PEAK_AGE - K.START_AGE;
+  const progress = Math.min(1, (age + 1 - K.START_AGE) / (span + shift));
+  const start = curve(K.START_AGE);
+  const growth = (curve(K.START_AGE + progress * span) - start) / (1 - start);
+  const target = (footballAge >= K.PEAK_AGE ? potential * curve(footballAge)
+    : K.START_OVR + growth * (potential - K.START_OVR)) + dev;
+  const form = seasonForm(position, minutes, result);
+  const young = age <= K.DEV_AGE;
+  const veteran = footballAge >= K.VETERAN_AGE;
+  const breakout = minutes >= K.ROTATION && form > 0;
+  const gain = young ? (breakout ? K.BREAKOUT_GAIN : K.YOUTH_GAIN) : veteran ? 1 : K.PRIME_GAIN;
+  // A strong season can sustain a veteran. A bench spell costs more in the prime years.
+  const role = (minutes - K.ROTATION) * (young ? 0.5 : 1);
+  const trend = clamp((target - ovr) * 0.55, veteran ? -2 : -1, gain);
+  const change = clamp(Math.round(trend + role + form), veteran ? -K.MAX_DECLINE : -1, gain);
+  return clamp(ovr + change, 1, 99);
+}
 
 /** Share of the minutes at a club of level q. */
 export function minutesShare(ovr: number, q: number, age: number): number {
