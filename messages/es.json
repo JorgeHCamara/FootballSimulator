@@ -2149,6 +2149,9 @@
   "Career": {
     "matchday": "Jornada",
     "showResult": "Ver resultados de la temporada",
+    "previousSeason": "Temporada anterior",
+    "pauseRun": "Pausar",
+    "resumeRun": "Reanudar",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Estadísticas de la temporada",
     "champions": "Campeón de liga",

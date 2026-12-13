@@ -2148,6 +2148,9 @@
   "Career": {
     "matchday": "Rodada",
     "showResult": "Ver resultados da temporada",
+    "previousSeason": "Temporada anterior",
+    "pauseRun": "Pausar",
+    "resumeRun": "Continuar",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Números da temporada",
     "champions": "Campeão da liga",

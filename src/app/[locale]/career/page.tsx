@@ -106,10 +106,10 @@ export default async function Page({ params }: { params: Params }) {
                 ))}
               </ul>
             </section>
+            <Faq title={t("faqTitle")} items={faq} />
           </CareerGame>
         </ClientMessages>
       </div>
-      <Faq title={t("faqTitle")} items={faq} />
     </div>
   );
 }
