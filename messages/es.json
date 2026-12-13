@@ -2147,6 +2147,8 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "matchday": "Jornada",
+    "showResult": "Ver resultados de la temporada",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Estadísticas de la temporada",
     "champions": "Campeón de liga",
@@ -2393,11 +2395,11 @@
       },
       {
         "title": "Progresión",
-        "text": "Hasta los 24 años creces con los minutos que juegas y con el nivel en el que compites. Jugar con regularidad en un club de buen nivel es el camino más rápido. A partir de los 27, lo ganado pesa menos."
+        "text": "Los minutos, tu rendimiento y los resultados del club influyen en tu progresión. Puedes despuntar pronto, dar el salto tras varios años o quedarte por debajo de las expectativas."
       },
       {
         "title": "Edad",
-        "text": "Todos los jugadores siguen la misma curva de edad, ajustada por posición: porteros y centrales llegan a su mejor momento más tarde, delanteros y extremos un poco antes."
+        "text": "Cada jugador sigue su propio ritmo. Algunos empiezan a bajar de nivel antes de los 30 y otros siguen en plena forma a los 35. Los porteros suelen alcanzar su mejor nivel más tarde."
       },
       {
         "title": "Tu club",

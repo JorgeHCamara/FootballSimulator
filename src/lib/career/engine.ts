@@ -1,5 +1,5 @@
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
-import type { Rng } from "../../engine/rng.ts";
+import { createRng, type Rng } from "../../engine/rng.ts";
 import { doubleRoundRobin } from "../../engine/schedule.ts";
 import * as K from "./constants.ts";
 import { strengthIn, type CareerData } from "./data.ts";
@@ -22,16 +22,26 @@ export function hashSeed(...parts: (string | number)[]): number {
   return h >>> 0;
 }
 
-/** Share of the potential at an age (the ageing curve, linear between its points). */
-export function curve(age: number): number {
-  const points = K.CURVE;
-  if (age <= points[0]![0]) return points[0]![1];
-  for (let i = 1; i < points.length; i++) {
-    const [a1, v1] = points[i]!;
-    const [a0, v0] = points[i - 1]!;
-    if (age <= a1) return v0 + ((v1 - v0) * (age - a0)) / (a1 - a0);
-  }
-  return points[points.length - 1]![1];
+/** A stable personal trajectory, independent of the match draws and save format.
+ * The steepest growth, how much potential is realised, and decline vary independently. */
+export function trajectory(seed: number, position: K.Position) {
+  const rng = createRng(hashSeed(seed, "development"));
+  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
+  const breakthrough = 18 + 8 * rng() ** 2 + shift * 0.65;
+  const width = 1.25 + 2 * rng();
+  const fulfilment = 1 - 0.78 * rng() ** 12;
+  const decline = Math.max(breakthrough + 3, 26 + 10 * rng() + shift * 0.6);
+  const wear = 0.012 + 0.046 * rng() ** 2;
+  return { breakthrough, width, fulfilment, decline, wear };
+}
+
+export function careerTarget(path: ReturnType<typeof trajectory>, potential: number, age: number) {
+  const { breakthrough, width, fulfilment, decline, wear } = path;
+  const growth = (year: number) => 1 / (1 + Math.exp((breakthrough - year) / width));
+  const start = growth(K.START_AGE);
+  const progress = (growth(age) - start) / (1 - start);
+  const developed = K.START_OVR + (potential - K.START_OVR) * fulfilment * progress;
+  return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
 
 /** The hidden potential, N(74, 7) within 58-92. */
@@ -56,28 +66,18 @@ export function seasonForm(position: K.Position, minutes: number, result: Season
   return Math.min(1, minutes / K.STARTER) * (clamp(output, -1, 1) + team * 0.6);
 }
 
-/** The age curve guides development without resetting the player's rating each summer. */
-export function seasonOvr(potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput): number {
+/** Blend the year's development with a gradual correction towards the personal curve.
+ * Large gaps (including migrated saves) close more slowly. Form can move the player
+ * above or below their trajectory. Only the rating scale itself has endpoints. */
+export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput): number {
   const { position, minutes, ovr } = input;
-  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
-  const footballAge = age - shift;
-  // All positions open at 50. Stretch the growth years for later-peaking roles.
-  const span = K.PEAK_AGE - K.START_AGE;
-  const progress = Math.min(1, (age + 1 - K.START_AGE) / (span + shift));
-  const start = curve(K.START_AGE);
-  const growth = (curve(K.START_AGE + progress * span) - start) / (1 - start);
-  const target = (footballAge >= K.PEAK_AGE ? potential * curve(footballAge)
-    : K.START_OVR + growth * (potential - K.START_OVR)) + dev;
+  const opening = careerTarget(path, potential, age);
+  const growth = careerTarget(path, potential, age + 1) - opening;
+  const gap = opening + dev - ovr;
+  const correction = 1.8 * Math.asinh(gap / 5);
   const form = seasonForm(position, minutes, result);
-  const young = age <= K.DEV_AGE;
-  const veteran = footballAge >= K.VETERAN_AGE;
-  const breakout = minutes >= K.ROTATION && form > 0;
-  const gain = young ? (breakout ? K.BREAKOUT_GAIN : K.YOUTH_GAIN) : veteran ? 1 : K.PRIME_GAIN;
-  // A strong season can sustain a veteran. A bench spell costs more in the prime years.
-  const role = (minutes - K.ROTATION) * (young ? 0.5 : 1);
-  const trend = clamp((target - ovr) * 0.55, veteran ? -2 : -1, gain);
-  const change = clamp(Math.round(trend + role + form), veteran ? -K.MAX_DECLINE : -1, gain);
-  return clamp(ovr + change, 1, 99);
+  const role = (minutes - K.ROTATION) * (age <= K.DEV_AGE ? 0.5 : 1);
+  return clamp(Math.round(ovr + growth + correction + role + form), 1, 99);
 }
 
 /** Share of the minutes at a club of level q. */
@@ -104,6 +104,9 @@ export function marketValue(ovr: number, age: number): number {
 
 /** A table row: club id, played, won, drawn, lost, goals for, goals against. */
 export type TableRow = [id: number, p: number, w: number, d: number, l: number, gf: number, ga: number];
+
+/** Transient club results for the season animation. Never part of a save. */
+export type MatchResult = { opponent: number; gf: number; ga: number };
 
 export interface SeasonInput {
   league: string;
@@ -183,7 +186,7 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
 /** A league season with the player in it. */
-export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): SeasonOutput {
+export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[]): SeasonOutput {
   const league = data.league.get(input.league)!;
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
@@ -223,6 +226,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
       row[5] += gf;
       row[6] += ga;
       if (id === input.club) {
+        matches?.push({ opponent: id === homeId ? awayId : homeId, gf, ga });
         clubGoals += gf;
         if (ga === 0) clubCleanSheets++;
       }

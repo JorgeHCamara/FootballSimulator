@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, type ReactNode, useEffect, useState } from "react";
 import { START_AGE, FEET, PITCH, POSITIONS, SPEEDS, type Foot, type Position, type Speed } from "../../lib/career/constants.ts";
 import { clearCareer, loadCareer } from "../../lib/career/save.ts";
 import type { CareerState } from "../../lib/career/game.ts";
@@ -29,7 +29,7 @@ interface Setup {
   speed: Speed;
 }
 
-export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sprite: string; countries: CareerCountry[] }) {
+export function CareerGame({ dataUrl, sprite, countries, children }: { children: ReactNode; dataUrl: string; sprite: string; countries: CareerCountry[] }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const locale = useLocale();
@@ -75,90 +75,93 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
   const field = "mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
   const label = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300";
   return (
-    <section className="lp-card space-y-4 p-4" aria-labelledby="career-setup-title" data-testid="career-setup">
-      <div data-kit="">
-        <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
-        <div>
-          <h2 id="career-setup-title">{t("setupTitle")}</h2>
-          <p>
-            <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
-              <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
-            </svg>
-            {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
-          </p>
-        </div>
-      </div>
-      {saved && !saved.retired && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-pitch-500/30 bg-pitch-50 p-3 text-sm dark:border-pitch-700 dark:bg-pitch-900/40">
-          <span className="text-zinc-800 dark:text-zinc-100">{t("savedCareer", { age: saved.age })}</span>
-          <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
-            <Icon name="play" size={14} />
-            {t("continue")}
-          </button>
-        </div>
-      )}
-      <form
-        data-builder=""
-        onSubmit={(event) => {
-          event.preventDefault();
-          begin();
-        }}
-      >
-        <label className={label}>
-          {t("name")}
-          <input className={field} value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
-        </label>
-        <label className={label}>
-          {t("country")}
-          <select className={field} value={setup.country} onChange={(e) => setSetup({ ...setup, country: e.target.value })} data-testid="career-country">
-            {sortedCountries.map((c) => (
-              <option key={c.country} value={c.country}>
-                {tc(c.country)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={label}>
-          {t("number")}
-          <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
-        </label>
-        <fieldset>
-          <legend className={label}>{t("foot")}</legend>
-          <div className="mt-1 grid grid-cols-2 gap-2">
-            {FEET.map((foot) => (
-              <label key={foot} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-900 dark:text-white ${setup.foot === foot ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
-                <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
-                {t(`feet.${foot}`)}
-              </label>
-            ))}
+    <div className="space-y-4">
+      <section className="lp-card space-y-4 p-4" aria-labelledby="career-setup-title" data-testid="career-setup">
+        <div data-kit="">
+          <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
+          <div>
+            <h2 id="career-setup-title">{t("setupTitle")}</h2>
+            <p>
+              <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
+                <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
+              </svg>
+              {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
+            </p>
           </div>
-        </fieldset>
-        <fieldset data-field="">
-          <legend className={label}>{t("position")}</legend>
-          <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
-        </fieldset>
-        <fieldset data-pace="">
-          <legend className={label}>{t("speed")}</legend>
-          <div className="mt-1 grid grid-cols-3 gap-2">
-            {(Object.keys(SPEEDS) as Speed[]).map((speed) => (
-              <label key={speed} className={`flex cursor-pointer flex-col rounded-lg border p-2.5 text-xs ${setup.speed === speed ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
-                <span className="flex items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
-                  <input type="radio" name="career-speed" value={speed} checked={setup.speed === speed} onChange={() => setSetup({ ...setup, speed })} data-testid={`career-speed-${speed}`} />
-                  {t(`speeds.${speed}`)}
-                </span>
-                <span className="mt-0.5 text-zinc-500 dark:text-zinc-400">{t("speedSeasons", { count: SPEEDS[speed] })}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-3" data-submit="">
-          <button type="submit" className={BTN} data-testid="career-start">
-            <Icon name="play" size={14} />
-            {saved && !saved.retired ? t("newCareer") : t("start")}
-          </button>
         </div>
-      </form>
-    </section>
+        {saved && !saved.retired && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-pitch-500/30 bg-pitch-50 p-3 text-sm dark:border-pitch-700 dark:bg-pitch-900/40">
+            <span className="text-zinc-800 dark:text-zinc-100">{t("savedCareer", { age: saved.age })}</span>
+            <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
+              <Icon name="play" size={14} />
+              {t("continue")}
+            </button>
+          </div>
+        )}
+        <form
+          data-builder=""
+          onSubmit={(event) => {
+            event.preventDefault();
+            begin();
+          }}
+        >
+          <label className={label}>
+            {t("name")}
+            <input className={field} value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
+          </label>
+          <label className={label}>
+            {t("country")}
+            <select className={field} value={setup.country} onChange={(e) => setSetup({ ...setup, country: e.target.value })} data-testid="career-country">
+              {sortedCountries.map((c) => (
+                <option key={c.country} value={c.country}>
+                  {tc(c.country)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={label}>
+            {t("number")}
+            <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
+          </label>
+          <fieldset>
+            <legend className={label}>{t("foot")}</legend>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              {FEET.map((foot) => (
+                <label key={foot} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-900 dark:text-white ${setup.foot === foot ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
+                  <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
+                  {t(`feet.${foot}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset data-field="">
+            <legend className={label}>{t("position")}</legend>
+            <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
+          </fieldset>
+          <fieldset data-pace="">
+            <legend className={label}>{t("speed")}</legend>
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              {(Object.keys(SPEEDS) as Speed[]).map((speed) => (
+                <label key={speed} className={`flex cursor-pointer flex-col rounded-lg border p-2.5 text-xs ${setup.speed === speed ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
+                  <span className="flex items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
+                    <input type="radio" name="career-speed" value={speed} checked={setup.speed === speed} onChange={() => setSetup({ ...setup, speed })} data-testid={`career-speed-${speed}`} />
+                    {t(`speeds.${speed}`)}
+                  </span>
+                  <span className="mt-0.5 text-zinc-500 dark:text-zinc-400">{t("speedSeasons", { count: SPEEDS[speed] })}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-3" data-submit="">
+            <button type="submit" className={BTN} data-testid="career-start">
+              <Icon name="play" size={14} />
+              {saved && !saved.retired ? t("newCareer") : t("start")}
+            </button>
+          </div>
+        </form>
+      </section>
+      {children}
+    </div>
   );
 }
 

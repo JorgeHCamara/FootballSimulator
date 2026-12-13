@@ -61,32 +61,8 @@ export const DEV_PIVOT = 0.28;
 export const DEV_LEVEL = 0.6;
 export const DEV_MIN = -6;
 export const DEV_MAX = 8;
-/** Annual changes from the last published rating. A young regular can earn a breakout year. */
-export const YOUTH_GAIN = 3;
-export const BREAKOUT_GAIN = 4;
-export const PRIME_GAIN = 2;
-export const PEAK_AGE = 26;
-export const VETERAN_AGE = 32;
-export const MAX_DECLINE = 2;
 /** Typical share of league games ending in a clean sheet. */
 export const CLEAN_SHEET_RATE = 0.27;
-/** The ageing curve: share of the potential by age (linear between). */
-export const CURVE: readonly (readonly [number, number])[] = [
-  [16, 0.64],
-  [18, 0.75],
-  [20, 0.84],
-  [22, 0.92],
-  [24, 0.975],
-  [26, 1.0],
-  [28, 0.99],
-  [30, 0.96],
-  [32, 0.91],
-  [34, 0.85],
-  [36, 0.78],
-  [38, 0.72],
-  [40, 0.66],
-];
-
 /** Market value: VALUE_BASE € × e^(VALUE_SKILL·(OVR − 50)) × the age's factor. */
 export const VALUE_BASE = 100_000;
 export const VALUE_SKILL = 0.17;

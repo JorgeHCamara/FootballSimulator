@@ -10,7 +10,7 @@ import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
-import { curve, minutesShare, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
+import { careerTarget, trajectory, type MatchResult, minutesShare, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
 import { choose, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { reconcile } from "./storage.ts";
@@ -90,13 +90,42 @@ describe("FootSimu Career's data file", () => {
 });
 
 describe("FootSimu Career's model", () => {
-  it("follows the ageing curve: up to 26, down after, linear between its points", () => {
-    assert.equal(curve(16), 0.64);
-    assert.equal(curve(26), 1);
-    assert.ok(Math.abs(curve(17) - 0.695) < 1e-9);
-    for (let age = 16; age < 26; age++) assert.ok(curve(age + 1) > curve(age), `${age}`);
-    for (let age = 26; age < 40; age++) assert.ok(curve(age + 1) < curve(age), `${age}`);
-    assert.equal(curve(45), 0.66);
+  it("allows breakthroughs, stalled development, different decline ages and sharp or steady losses", () => {
+    // Compare equally talented players under the same playing conditions.
+    const input = { league: "PL", club: data.league.get("PL")!.clubs[0]!, ovr: 50, minutes: 0.6, position: "ST" as const };
+    const result = simulateSeason(data, input, createRng(42));
+    const paths = Array.from({ length: 200 }, (_, seed) => {
+      const path = trajectory(seed, "ST");
+      assert.equal(careerTarget(path, 82, 16), 50);
+      let ovr = 50;
+      return Array.from({ length: 25 }, (_, i) => {
+        const previous = ovr;
+        ovr = seasonOvr(path, 82, 0, 16 + i, { ...input, ovr }, result);
+        return { age: 16 + i, ovr, change: ovr - previous };
+      });
+    });
+    assert.ok(paths.some(years => years.some(y => y.age < 22 && y.change > 4)));
+    assert.ok(paths.some(years => years[5]!.ovr < 60 && years[12]!.ovr > 75));
+    assert.ok(paths.some(years => years.every(y => y.ovr < 65)));
+    assert.ok(paths.some(years => years.some(y => y.age >= 26 && y.age < 30 && y.change < -2)));
+    assert.ok(paths.some(years => years.every(y => y.age >= 35 || y.change >= 0) && years.at(-1)!.change < 0));
+    assert.ok(paths.some(years => years.slice(-4).every(y => y.change === -1)));
+  });
+
+  it("animates the actual club results without changing a save or consuming extra randomness", () => {
+    const start = newCareer(data, { name: "", number: 9, foot: "right", country: "Portugal", position: "ST", speed: "normal", seed: 4 });
+    const matches: MatchResult[][] = [];
+    const played = choose(data, start, 0, matches);
+    assert.deepEqual(played, choose(data, start, 0));
+    assert.equal(matches.length, 2);
+    seasons(played).forEach((s, i) => {
+      const games = matches[i]!;
+      const row = s.table.find(r => r[0] === s.club)!;
+      assert.equal(games.length, row[1]);
+      assert.equal(games.filter(m => m.gf > m.ga).length, row[2]);
+      assert.equal(games.filter(m => m.gf === m.ga).length, row[3]);
+      assert.equal(games.reduce((sum, m) => sum + m.gf, 0), row[5]);
+    });
   });
 
   it("gives minutes by rating against the club's level, halved under 18", () => {
@@ -215,30 +244,21 @@ describe("FootSimu Career's game", () => {
     assert.ok(seasons(end).at(-1)!.age <= K.LAST_AGE);
   });
 
-  it("rewards a strong season in the player's role and limits year-to-year changes", () => {
+  it("rewards a strong season in the player's role", () => {
     const club = data.league.get("BSA")!.clubs[0]!;
     const input = { league: "BSA", club, ovr: 82, minutes: 0.85, position: "ST" as const };
     const season = simulateSeason(data, input, createRng(34));
     const great = { ...season, place: 1, title: true, relegated: false, goals: 24, assists: 10 };
     const poor = { ...season, place: 20, title: false, relegated: true, goals: 1, assists: 0 };
-    const rate = (out: typeof season) => seasonOvr(82, 0, 25, input, out);
+    const path = { breakthrough: 18, width: 1.3, fulfilment: 1, decline: 32, wear: 0.02 };
+    const rate = (out: typeof season) => seasonOvr(path, 82, 0, 25, input, out);
     assert.ok(rate(great) > input.ovr);
     assert.ok(rate(poor) < input.ovr);
     assert.ok(rate(great) > rate({ ...great, goals: 0, assists: 0 }));
     assert.ok(rate(great) > rate({ ...great, title: false, place: 20, relegated: true }));
     const keeper = { ...input, position: "GK" as const };
-    const sheets = (cleanSheets: number) => seasonOvr(82, 0, 29, keeper, { ...great, cleanSheets });
+    const sheets = (cleanSheets: number) => seasonOvr(path, 82, 0, 29, keeper, { ...great, cleanSheets });
     assert.ok(sheets(18) > sheets(2));
-    for (const position of ["ST", "GK"] as const) {
-      const career = play(1, position, loyal, "express");
-      let previous: number = K.START_OVR;
-      for (const season of seasons(career)) {
-        const change = season.ovr - previous;
-        assert.ok(change >= -2 && change <= (season.age <= 24 ? 4 : 2), String(change));
-        if (season.minutes < K.ROTATION) assert.ok(change <= 3);
-        previous = season.ovr;
-      }
-    }
   });
 
   it("keeps a title-winning Flamengo starter in the live top flights, even after other clubs go down", () => {

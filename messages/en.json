@@ -2145,6 +2145,8 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "matchday": "Matchday",
+    "showResult": "Show season results",
     "seasonNumber": "Season {number}",
     "seasonStats": "Season stats",
     "champions": "League champions",
@@ -2391,11 +2393,11 @@
       },
       {
         "title": "Development",
-        "text": "Until 24 you grow with the minutes you get and with the level you play at. Regular football at a decent club is the fastest way up. After 27, what you gained counts for less."
+        "text": "Your minutes, performances and club results shape your development. A breakout season can come early or after years of waiting. Some players never reach their projected potential."
       },
       {
         "title": "Age",
-        "text": "Every player follows the same ageing curve, shifted by position: goalkeepers and centre-backs peak later, strikers and wingers a little earlier."
+        "text": "Players age at different rates. Some slow down in their twenties, while others stay at their best into their mid-thirties. Goalkeepers tend to peak later."
       },
       {
         "title": "Your club",
