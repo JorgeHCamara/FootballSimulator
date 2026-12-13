@@ -2147,6 +2147,13 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "report": "Resumen de temporada",
+    "openSeason": "Elige una temporada para ver la clasificación completa",
+    "ageLabel": "Edad",
+    "sheets": "PaC",
+    "ast": "Asist.",
+    "totals": "Totales de carrera",
+    "nextDecision": "Próxima decisión",
     "replaceSave": "¿Reemplazar la carrera guardada y empezar de nuevo?",
     "minutes": "Minutos previstos",
     "history": "Evolución de la media",

@@ -78,7 +78,12 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
         <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
         <div>
           <h2 id="career-setup-title">{t("setupTitle")}</h2>
-          <p>{tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}</p>
+          <p>
+            <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
+              <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
+            </svg>
+            {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
+          </p>
         </div>
       </div>
       {saved && !saved.retired && (
