@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type TableRow } from "../../lib/career/engine.ts";
-import { expectedMinutes, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
+import { expectedMinutes, seasons, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
 
@@ -34,18 +34,19 @@ const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
  */
 function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
-  const [failed, setFailed] = useState(false);
-  if (SHOW_CRESTS && club?.crest && !failed) {
-    const one = crestLoader({ src: club.crest, width: size });
-    const two = crestLoader({ src: club.crest, width: size * 2 });
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- ESPN's resizer or the site's own small crests, as TeamBadge
-      <img src={two} {...(one !== club.crest ? { srcSet: `${one} 1x, ${two} 2x` } : {})} alt="" width={size} height={size} loading="lazy" className={`crest-${size}`} onError={() => setFailed(true)} />
-    );
-  }
+  const [loaded, setLoaded] = useState("");
+  const src = SHOW_CRESTS && club?.crest;
+  const one = src && crestLoader({ src, width: size });
+  const two = src && crestLoader({ src, width: size * 2 });
   return (
-    <span aria-hidden className={`team-disc disc-${size} hue-${id % 10}`}>
-      {(club?.tla ?? "?").slice(0, 3)}
+    <span aria-hidden style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
+      <span style={{ opacity: two && loaded === two ? 0 : 1 }} className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>
+      {two && (
+        // eslint-disable-next-line @next/next/no-img-element -- ESPN resizer or a local crest
+        <img key={two} src={two} srcSet={one !== src ? `${one} 1x, ${two} 2x` : undefined} alt="" width={size} height={size}
+          loading="lazy" className={`crest-${size}`} style={{ position: "absolute", inset: 0, opacity: loaded === two ? 1 : 0 }}
+          onLoad={() => setLoaded(two)} onError={() => setLoaded("")} />
+      )}
     </span>
   );
 }
@@ -129,7 +130,8 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
   const c = data.club.get(club)!;
   const league = data.league.get(c.league)!;
   const bars = levelBars(c.q);
-  const role = roleOf(expectedMinutes(data, state, club));
+  const minutes = expectedMinutes(data, state, club);
+  const role = roleOf(minutes);
   return (
     <li>
       <button
@@ -138,7 +140,7 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
         className="flex h-full w-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:border-pitch-600 dark:border-zinc-700 dark:bg-zinc-900"
         data-testid="career-offer"
       >
-        <span className="flex items-center gap-2">
+        <span data-club="">
           <CrestBadge data={data} id={club} size={32} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold text-zinc-900 dark:text-white">{c.name}</span>
@@ -164,6 +166,11 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
           )}
           {state.decision?.kind === "academy" && c.odds !== undefined && <span>{t("offer.odds", { odds: c.odds })}</span>}
         </span>
+        <span data-minutes="">
+          <span>{t("minutes")} <strong>{Math.round(minutes * 100)}%</strong></span>
+          <span><span style={{ width: `${minutes * 100}%` }} /></span>
+        </span>
+        <Icon name="arrow-right" size={18} />
       </button>
     </li>
   );
@@ -216,7 +223,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
         )}
       </div>
       {clubs.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul data-offers="">
           {clubs.map(({ o, i }) => (
             <OfferCard key={i} view={view} club={(o as { club: number }).club} loan={Boolean((o as { loan?: boolean }).loan)} onPick={onPick} index={i} />
           ))}
@@ -243,7 +250,14 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
   const gd = (r: TableRow) => (r[5] - r[6] > 0 ? `+${r[5] - r[6]}` : String(r[5] - r[6]));
   return (
     <table className="w-full text-xs" data-testid="career-table">
-      <caption className="pb-1 text-left text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("table.caption", { league: league?.name ?? season.league, age: season.age })}</caption>
+      <caption className="pb-1 text-left text-xs font-bold text-zinc-800 dark:text-zinc-200">
+        {t("table.caption", { league: league?.name ?? season.league, age: season.age })}
+        <span data-line="">{t("ovr")} {season.ovr} · {t("stats.apps", { count: season.apps })} · {t("stats.goals", { count: season.goals })} · {t("stats.assists", { count: season.assists })}</span>
+        {league && <span data-zones="">
+          {league.up > 0 && <span data-zone="up">{t("timeline.promoted")}</span>}
+          {league.down > 0 && <span data-zone="down">{t("timeline.relegated")}</span>}
+        </span>}
+      </caption>
       <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
         <tr>
           <th scope="col" className="px-1.5 py-1 text-left">
@@ -279,7 +293,7 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
           const own = r[0] === season.club;
           return (
             <tr key={r[0]} className={`border-t border-zinc-100 dark:border-zinc-800 ${own ? "bg-pitch-50 font-bold dark:bg-pitch-900/40" : ""}`} {...(own ? { "data-testid": "career-table-own" } : {})}>
-              <td className="px-1.5 py-1 tabular-nums">{i + 1}</td>
+              <td data-zone={league && i < league.up ? "up" : league && i >= season.table.length - league.down ? "down" : undefined} className="px-1.5 py-1 tabular-nums">{i + 1}</td>
               <td className="px-1.5 py-1">
                 <span className="flex items-center gap-1.5">
                   <CrestBadge data={data} id={r[0]} size={16} />
@@ -311,9 +325,12 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
 }
 
 /** A block of the timeline: club, ages, rating, apps, goals, assists, loan and title markers, its tables in a drawer. */
-function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
+function BlockRow({ data, block, selection }: { data: CareerData; block: BlockRecord; selection?: { age: number } }) {
   const t = useTranslations("Career");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (selection !== undefined) setOpen(true);
+  }, [selection]);
   const id = useId();
   const first = block.seasons[0]!;
   const last = block.seasons.at(-1)!;
@@ -388,25 +405,67 @@ function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
   );
 }
 
+/** The most recent season is selected until the player explores an earlier year. */
+function RatingHistory({ view, onSelect }: { view: CareerView; onSelect: (age: number) => void }) {
+  const t = useTranslations("Career");
+  const years = seasons(view.state);
+  const [index, setIndex] = useState(years.length - 1);
+  const bars = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (bars.current) bars.current.scrollLeft = bars.current.scrollWidth;
+  }, []);
+  const year = years[index]!;
+  const low = Math.min(...years.map(y => y.ovr)) - 5;
+  const range = Math.max(...years.map(y => y.ovr)) - low;
+  return (
+    <div data-history="">
+      <div>
+        <strong>{t("history")}</strong>
+        <span>{t("age", { age: year.age })} · {clubName(view.data, year.club)}</span>
+      </div>
+      <div ref={bars} data-bars="">
+        {years.map((y, i) => (
+          <button type="button" key={y.age} data-testid="career-year" aria-pressed={i === index} onClick={() => { setIndex(i); onSelect(y.age); }}
+            aria-label={`${t("age", { age: y.age })}, ${t("ovr")} ${y.ovr}`}>
+            <span style={{ height: `${100 * (y.ovr - low) / range}%` }} />
+            {y.age}
+          </button>
+        ))}
+      </div>
+      <dl aria-live="polite">
+        <div><dt>{t("ovr")}</dt><dd>{year.ovr}</dd></div>
+        <div><dt>{t("finish")}</dt><dd>#{year.place}</dd></div>
+        <div><dt>{t("end.apps")}</dt><dd>{year.apps}</dd></div>
+        <div><dt>{t("end.goals")}</dt><dd>{year.goals}</dd></div>
+        <div><dt>{t("end.assists")}</dt><dd>{year.assists}</dd></div>
+        {K.PROFILES[K.PROFILE[view.state.setup.position]].cleanSheets &&
+          <div><dt>{t("end.cleanSheets")}</dt><dd>{year.cleanSheets}</dd></div>}
+      </dl>
+    </div>
+  );
+}
+
 export function Timeline({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
   const { state, data } = view;
+  const [selection, select] = useState<{ age: number }>();
   if (!state.blocks.length) return null;
   return (
     <section className="lp-card p-4" aria-labelledby="career-timeline-title">
       <h2 id="career-timeline-title" className="lp-h2">
         {t("timeline.title")}
       </h2>
+      <RatingHistory key={state.blocks.length} view={view} onSelect={(age) => select({ age })} />
       <ol className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
         {[...state.blocks].reverse().map((block, i) => (
-          <BlockRow key={state.blocks.length - i} data={data} block={block} />
+          <BlockRow key={state.blocks.length - i} data={data} block={block} selection={block.seasons.some(s => s.age === selection?.age) ? selection : undefined} />
         ))}
       </ol>
     </section>
   );
 }
 
-/** The end card: peaks, totals, clubs, trophies, the seed, and a new game. */
+/** The end card: peaks, totals, clubs, trophies, and a new game. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
   const { state, data } = view;
@@ -472,9 +531,6 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
           <Icon name="rotate-ccw" size={14} />
           {t("end.playAgain")}
         </button>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400" data-testid="career-seed-line">
-          {t("end.seed", { seed: state.setup.seed })}
-        </p>
       </div>
     </section>
   );

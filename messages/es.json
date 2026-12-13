@@ -2147,6 +2147,10 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "replaceSave": "¿Reemplazar la carrera guardada y empezar de nuevo?",
+    "minutes": "Minutos previstos",
+    "history": "Evolución de la media",
+    "finish": "Posición en la liga",
     "setupTitle": "Crea tu jugador",
     "savedCareer": "Tienes una carrera en curso, con {age} años.",
     "continue": "Continuar",
@@ -2181,8 +2185,6 @@
     },
     "country": "País",
     "position": "Posición",
-    "seed": "Semilla (opcional)",
-    "seedPlaceholder": "Aleatoria",
     "speed": "Velocidad",
     "speeds": {
       "intense": "Intensa",
@@ -2335,8 +2337,7 @@
       "trophies": "Trofeos",
       "trophy": "{league} con {club}, con {age} años",
       "noTrophies": "Esta vez no ha caído ninguna liga.",
-      "playAgain": "Jugar otra vez",
-      "seed": "Semilla {seed}: la misma semilla y las mismas decisiones repiten esta carrera."
+      "playAgain": "Jugar otra vez"
     }
   },
   "CareerPage": {
@@ -2395,7 +2396,7 @@
       "Un club solo te ficha si tu media está cerca de su nivel. Hasta los 19 años, o con una media por debajo de 72, solo te llaman clubes de tu país.",
       "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
       "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
-      "Una semilla fija todos los sorteos: la misma semilla con las mismas decisiones juega la misma carrera, clasificaciones incluidas."
+      "El potencial de cada jugador se sortea al empezar la carrera. Tus decisiones influyen en lo lejos que puede llegar."
     ],
     "faqTitle": "Preguntas sobre el modo carrera",
     "faq": [
@@ -2405,7 +2406,7 @@
       },
       {
         "q": "¿Los clubes son reales?",
-        "a": "Sí. Están todos los clubes de las 36 ligas que cubre FootSimu, valorados con los datos de esta temporada. Las valoraciones no cambian durante la temporada, así que una carrera empezada hoy se puede repetir con su semilla."
+        "a": "Sí. Están todos los clubes de las 36 ligas que cubre FootSimu, valorados con los datos de esta temporada."
       },
       {
         "q": "¿Por qué juego tan poco en un club grande?",
@@ -2420,8 +2421,8 @@
         "a": "Cuántas temporadas juega cada decisión: una en Intensa, dos en Normal y cuatro en Exprés. El modelo es el mismo en las tres."
       },
       {
-        "q": "¿Puedo repetir una carrera?",
-        "a": "Sí. La semilla aparece en el resumen final. Escríbela al crear el jugador y toma las mismas decisiones para tener la misma carrera y las mismas clasificaciones."
+        "q": "¿Puedo empezar una carrera nueva?",
+        "a": "Sí. Puedes volver a jugar al retirarte o crear otro jugador en la pantalla inicial. Al empezar de nuevo, se reemplaza la carrera guardada."
       },
       {
         "q": "¿Qué ligas hay en el juego?",
