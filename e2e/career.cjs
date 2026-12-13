@@ -48,6 +48,7 @@ async function assertPrivate(page) {
 }
 
 async function playThrough(page, lang) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${BASE_URL}/${lang}/career`);
   await page.getByTestId("career-setup").waitFor();
   await assertPrivate(page);
@@ -61,6 +62,7 @@ async function playThrough(page, lang) {
     if (await page.getByTestId("career-end").isVisible()) break;
     const first = page.locator('[data-testid="career-decision"] button').first();
     await first.click();
+    assert.equal(await page.getByTestId("career-reveal").count(), 0);
   }
   await page.getByTestId("career-end").waitFor();
   await assertPrivate(page);
@@ -151,6 +153,15 @@ async function playThrough(page, lang) {
       assert.equal(await page.getByTestId("career-offer").count(), 3);
       assert.match(await page.getByTestId("career-scout").innerText(), /Scouting note/);
       await page.getByTestId("career-offer").nth(2).click();
+      const reveal = page.getByTestId("career-reveal");
+      await reveal.waitFor();
+      assert.match(await reveal.innerText(), /AGE 16/i);
+      const saved = () => page.evaluate(() => localStorage.getItem("footsimu-career"));
+      const committed = await saved();
+      assert.ok(JSON.parse(committed).rosters.PL.length);
+      await page.getByTestId("career-skip").click();
+      await reveal.waitFor({ state: "detached" });
+      assert.equal(await saved(), committed);
       await page.getByTestId("career-block").first().waitFor();
       assert.match(await page.getByTestId("career-live").innerText(), /^Age(s 16-17| 16) at /);
       const report = page.getByTestId("career-result");
@@ -192,6 +203,22 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-block").first().waitFor();
       assert.equal(await page.getByTestId("career-block").count(), 1);
       await context.close();
+    });
+
+    await step("a two-season recap advances automatically and reaches the next decision", async () => {
+      const page = await browser.newPage();
+      await watchCrests(page);
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-country").selectOption("Portugal");
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().click();
+      const recap = page.getByTestId("career-reveal");
+      await recap.getByText(/Age 16/i).waitFor();
+      await recap.getByText(/Age 17/i).waitFor();
+      await page.getByTestId("career-decision").waitFor();
+      assert.equal(await recap.count(), 0);
+      assert.equal(await page.getByTestId("career-result").count(), 2);
+      await page.close();
     });
 
     await step("fresh careers keep randomness private from setup to retirement in EN/PT/ES", async () => {

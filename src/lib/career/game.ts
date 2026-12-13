@@ -1,6 +1,7 @@
+import { advanceDivisions, divisionOf, initialRosters, seasonData, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
-import { countryLeagues, levelBars, neighbourLeague, type CareerData } from "./data.ts";
+import { countryLeagues, levelBars, type CareerData } from "./data.ts";
 import { baseOvr, clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonOvr, simulateSeason, type TableRow } from "./engine.ts";
 
 /*
@@ -85,6 +86,7 @@ export interface EventResult {
 }
 
 export interface CareerState {
+  rosters?: Rosters;
   v: number;
   /** The data file's version the career was played with. */
   data: string;
@@ -254,7 +256,8 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
   if (state.effects.captain) minutes = Math.max(minutes, K.STARTER);
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
-  const out = simulateSeason(data, { league: state.league!, club: club.id, ovr, minutes, position, boost: state.effects.boost }, rng);
+  const world = seasonData(data, state);
+  const out = simulateSeason(world, { league: state.league!, club: club.id, ovr, minutes, position, boost: state.effects.boost }, rng);
   const record: SeasonRecord = {
     age: state.age,
     club: club.id,
@@ -275,8 +278,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     table: out.table,
   };
   state.dev = develop(state.dev, minutes, club.q, state.age);
-  if (out.promoted) state.league = neighbourLeague(data, state.league!, "up")?.code ?? state.league;
-  if (out.relegated) state.league = neighbourLeague(data, state.league!, "down")?.code ?? state.league;
+  advanceDivisions(world, state, record);
   state.age++;
   return record;
 }
@@ -339,6 +341,7 @@ export function choose(data: CareerData, current: CareerState, index: number): C
     state.decision = null;
     return state;
   }
+  state.rosters ??= initialRosters(data, state);
   if (option.kind === "club") {
     if (option.loan) {
       state.parent = state.club;
@@ -348,7 +351,7 @@ export function choose(data: CareerData, current: CareerState, index: number): C
       state.parentLeague = null;
     }
     state.club = option.club;
-    state.league = data.club.get(option.club)!.league;
+    state.league = divisionOf(data, state, option.club);
   } else if (option.kind === "stay" && decision.kind === "return") {
     state.club = state.parent;
     state.league = state.parentLeague;

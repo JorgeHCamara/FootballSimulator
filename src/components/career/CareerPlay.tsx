@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import { START_OVR } from "../../lib/career/constants.ts";
 import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
-import { BTN, CareerHeader, DecisionCard, EndSummary, RatingHistory, SeasonReport, Timeline } from "./CareerParts.tsx";
+import { BTN, CareerHeader, DecisionCard, EndSummary, RatingHistory, SeasonReveal, SeasonReport, Timeline } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -48,15 +48,23 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [live, setLive] = useState("");
   const resultRef = useRef<HTMLDivElement>(null);
 
+  const [revealing, setRevealing] = useState(false);
+  const finish = useCallback(() => setRevealing(false), []);
+
   function show(next: CareerState, line: string) {
     setState(next);
     saveCareer(next);
     setLive(line);
-    requestAnimationFrame(() => {
+  }
+
+  useEffect(() => {
+    if (!state || revealing) return;
+    const frame = requestAnimationFrame(() => {
       resultRef.current?.focus({ preventScroll: true });
       resultRef.current?.parentElement?.scrollIntoView({ block: "start" });
     });
-  }
+    return () => cancelAnimationFrame(frame);
+  }, [state, revealing]);
 
   useEffect(() => {
     let live = true;
@@ -111,10 +119,12 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
+    setRevealing(played.length > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     show(next, line);
   }
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
+  if (revealing) return <SeasonReveal view={view} onFinish={finish} />;
   return (
     <div className="space-y-3" data-testid="career-game">
       <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />

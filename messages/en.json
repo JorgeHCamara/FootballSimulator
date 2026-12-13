@@ -2145,6 +2145,7 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "skip": "Skip recap",
     "report": "Season report",
     "openSeason": "Select a season for the full table",
     "ageLabel": "Age",
@@ -2397,7 +2398,7 @@
     "rulesTitle": "The rules",
     "rules": [
       "The clubs and their strength come from FootSimu's ratings of 36 real leagues for this season, the same ones the simulators use.",
-      "Your own league is simulated in full every season. Other leagues are not played.",
+      "Every season, clubs move between divisions based on their final standings. Where promotion spots fall short, the next highest finishers go up too.",
       "Clubs only sign you when your rating is close to their level. Until 19, or while your rating is below 72, only clubs from your country call.",
       "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
       "Your career is saved in your browser. Nothing is sent to FootSimu.",

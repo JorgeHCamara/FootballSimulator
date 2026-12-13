@@ -99,7 +99,18 @@ export function parseCareerData(text: string, version: string): CareerData {
     league.clubs.sort((a, b) => club.get(b)!.c - club.get(a)!.c);
     league.clubs.forEach((id, i) => (club.get(id)!.rank = i + 1));
   }
-  return { version, leagues, league: new Map(leagues.map((l) => [l.code, l])), club, countries: [...new Set(leagues.map((l) => l.country))] };
+  const data = { version, leagues, league: new Map(leagues.map((l) => [l.code, l])), club, countries: [...new Set(leagues.map((l) => l.country))] };
+  // Some feeds count only automatic places. In Career's single tables the next
+  // highest finishers fill the remaining vacancies instead of playing a playoff.
+  for (const country of data.countries) {
+    const ladder = countryLeagues(data, country);
+    for (let i = 1; i < ladder.length; i++) {
+      const upper = ladder[i - 1]!;
+      const lower = ladder[i]!;
+      upper.down = lower.up = Math.max(upper.down, lower.up);
+    }
+  }
+  return data;
 }
 
 /** A club's level bars, 1-5. */

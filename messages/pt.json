@@ -2146,6 +2146,7 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "skip": "Pular resumo",
     "report": "Resumo da temporada",
     "openSeason": "Escolha uma temporada para ver a tabela completa",
     "ageLabel": "Idade",
@@ -2398,7 +2399,7 @@
     "rulesTitle": "As regras",
     "rules": [
       "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
-      "A sua liga é simulada por inteiro a cada temporada. As outras ligas não são jogadas.",
+      "A cada temporada, os clubes sobem e descem de divisão conforme a classificação final. Se houver vagas além do acesso direto, elas ficam com os próximos colocados.",
       "Um clube só contrata você quando seu GER está perto do nível dele. Até os 19 anos, ou com GER abaixo de 72, só clubes do seu país fazem proposta.",
       "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
       "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
