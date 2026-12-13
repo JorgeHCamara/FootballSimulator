@@ -2147,6 +2147,13 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "seasonNumber": "Temporada {number}",
+    "seasonStats": "Estadísticas de la temporada",
+    "champions": "Campeón de liga",
+    "stayed": "Sigue en la división · {league}",
+    "nextReport": "Siguiente temporada",
+    "review": "Repasar",
+    "unchanged": "Sin cambios",
     "skip": "Saltar resumen",
     "report": "Resumen de temporada",
     "openSeason": "Elige una temporada para ver la clasificación completa",
@@ -2164,7 +2171,7 @@
     "continue": "Continuar",
     "newCareer": "Empezar otra carrera",
     "start": "Empezar carrera",
-    "name": "Apellido",
+    "name": "Nombre",
     "namePlaceholder": "Tu jugador",
     "number": "Dorsal",
     "foot": "Pie dominante",

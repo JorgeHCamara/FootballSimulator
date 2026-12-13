@@ -2145,6 +2145,13 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "seasonNumber": "Season {number}",
+    "seasonStats": "Season stats",
+    "champions": "League champions",
+    "stayed": "Stayed in {league}",
+    "nextReport": "Next season",
+    "review": "Review",
+    "unchanged": "No change",
     "skip": "Skip recap",
     "report": "Season report",
     "openSeason": "Select a season for the full table",
@@ -2162,7 +2169,7 @@
     "continue": "Continue",
     "newCareer": "Start a new career",
     "start": "Start career",
-    "name": "Last name",
+    "name": "Name",
     "namePlaceholder": "Your player",
     "number": "Shirt number",
     "foot": "Preferred foot",
