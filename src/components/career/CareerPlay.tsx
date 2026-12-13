@@ -119,7 +119,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
-    setRevealing(played.length > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setRevealing(played.length > 0);
     show(next, line);
   }
 
@@ -127,12 +127,12 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   if (revealing) return <SeasonReveal view={view} onFinish={finish} />;
   return (
     <div className="space-y-3" data-testid="career-game">
-      <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
-      <div ref={resultRef} tabIndex={-1} aria-live="polite" className="px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100" data-testid="career-live">
+      <CareerHeader key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
+      <div ref={resultRef} tabIndex={-1} aria-live="polite" className={state.blocks.length && !state.lastEvent ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
         {live}
       </div>
       <div data-matchday="" data-split={state.blocks.length > 0 && !state.retired}>
-        {state.blocks.length > 0 && <SeasonReport key={state.blocks.length} view={view} />}
+        {state.blocks.length > 0 && <SeasonReport onReview={() => setRevealing(true)} key={state.blocks.length} view={view} />}
         {state.retired
           ? <EndSummary view={view} onPlayAgain={() => onExit()} />
           : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}

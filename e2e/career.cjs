@@ -52,6 +52,10 @@ async function playThrough(page, lang) {
   await page.goto(`${BASE_URL}/${lang}/career`);
   await page.getByTestId("career-setup").waitFor();
   await assertPrivate(page);
+  const name = { en: "Name", pt: "Nome", es: "Nombre" }[lang];
+  assert.equal(await page.getByLabel(name, { exact: true }).getAttribute("data-testid"), "career-name");
+  const countries = await page.getByTestId("career-country").locator("option").allTextContents();
+  assert.deepEqual(countries, [...countries].sort(new Intl.Collator(lang, { sensitivity: "base" }).compare));
   const position = "ST", speed = "express", country = "England";
   await tapSpot(page, position);
   await page.getByTestId("career-country").selectOption(country);
@@ -62,7 +66,12 @@ async function playThrough(page, lang) {
     if (await page.getByTestId("career-end").isVisible()) break;
     const first = page.locator('[data-testid="career-decision"] button').first();
     await first.click();
-    assert.equal(await page.getByTestId("career-reveal").count(), 0);
+    const recap = page.getByTestId("career-reveal");
+    if (await recap.isVisible()) {
+      assert.equal(await recap.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+      await page.keyboard.press("Escape");
+      await recap.waitFor({ state: "detached" });
+    }
   }
   await page.getByTestId("career-end").waitFor();
   await assertPrivate(page);
@@ -159,7 +168,9 @@ async function playThrough(page, lang) {
       const saved = () => page.evaluate(() => localStorage.getItem("footsimu-career"));
       const committed = await saved();
       assert.ok(JSON.parse(committed).rosters.PL.length);
-      await page.getByTestId("career-skip").click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      const multiple = JSON.parse(committed).blocks[0].seasons.length > 1;
+      await page.getByTestId(multiple ? "career-skip" : "career-next").click();
       await reveal.waitFor({ state: "detached" });
       assert.equal(await saved(), committed);
       await page.getByTestId("career-block").first().waitFor();
@@ -205,7 +216,7 @@ async function playThrough(page, lang) {
       await context.close();
     });
 
-    await step("a two-season recap advances automatically and reaches the next decision", async () => {
+    await step("the player controls the recap and sees season-specific stats, rating changes and club results", async () => {
       const page = await browser.newPage();
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
@@ -214,10 +225,39 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-offer").first().click();
       const recap = page.getByTestId("career-reveal");
       await recap.getByText(/Age 16/i).waitFor();
+      const saved = () => page.evaluate(() => localStorage.getItem("footsimu-career"));
+      const snapshot = await saved();
+      const [first, last] = JSON.parse(snapshot).blocks[0].seasons;
+      async function checkSeason(season, before) {
+        assert.deepEqual(await page.getByTestId("season-stats").locator("dd").allTextContents(),
+          [season.apps, season.goals, season.assists].map(String));
+        const change = season.ovr - before;
+        assert.equal(await page.getByTestId("career-delta").textContent(),
+          change === 0 ? "No change" : change > 0 ? "+" + change : String(change));
+        const [, , w, d, l, gf, ga] = season.table.find(row => row[0] === season.club);
+        assert.deepEqual(await page.getByTestId("club-record").locator("dd").allTextContents(),
+          [`#${season.place}/${season.table.length}`, 3 * w + d, w, d, l, gf - ga].map(String));
+      }
+      await checkSeason(first, 50);
+      await page.getByTestId("career-next").click();
       await recap.getByText(/Age 17/i).waitFor();
+      await checkSeason(last, first.ovr);
+      await page.getByTestId("career-back").click();
+      await checkSeason(first, 50);
+      await page.getByTestId("career-next").click();
+      await page.getByTestId("career-next").click();
       await page.getByTestId("career-decision").waitFor();
       assert.equal(await recap.count(), 0);
       assert.equal(await page.getByTestId("career-result").count(), 2);
+      await checkSeason(last, first.ovr);
+      assert.equal(await page.getByTestId("career-ovr").innerText(), String(last.ovr));
+      await page.getByRole("button", { name: "Career totals" }).click();
+      assert.equal(await page.getByTestId("career-totals").locator("dd").first().innerText(), String(first.apps + last.apps));
+      await page.locator("[data-review]").click();
+      await checkSeason(first, 50);
+      await page.getByTestId("career-skip").click();
+      await checkSeason(last, first.ovr);
+      assert.equal(await saved(), snapshot);
       await page.close();
     });
 

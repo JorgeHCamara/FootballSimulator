@@ -2146,6 +2146,13 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "seasonNumber": "Temporada {number}",
+    "seasonStats": "Números da temporada",
+    "champions": "Campeão da liga",
+    "stayed": "Permaneceu na divisão · {league}",
+    "nextReport": "Próxima temporada",
+    "review": "Rever",
+    "unchanged": "Sem mudança",
     "skip": "Pular resumo",
     "report": "Resumo da temporada",
     "openSeason": "Escolha uma temporada para ver a tabela completa",
@@ -2163,7 +2170,7 @@
     "continue": "Continuar",
     "newCareer": "Começar nova carreira",
     "start": "Começar carreira",
-    "name": "Sobrenome",
+    "name": "Nome",
     "namePlaceholder": "Seu jogador",
     "number": "Número da camisa",
     "foot": "Pé preferido",

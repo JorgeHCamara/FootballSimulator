@@ -33,6 +33,8 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const locale = useLocale();
+  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const sortedCountries = [...countries].sort((a, b) => collator.compare(tc(a.country), tc(b.country)));
   const [saved, setSaved] = useState<CareerState | null>(null);
   const [start, setStart] = useState<CareerStart | null>(null);
   const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST", speed: "normal" });
@@ -109,7 +111,7 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
         <label className={label}>
           {t("country")}
           <select className={field} value={setup.country} onChange={(e) => setSetup({ ...setup, country: e.target.value })} data-testid="career-country">
-            {countries.map((c) => (
+            {sortedCountries.map((c) => (
               <option key={c.country} value={c.country}>
                 {tc(c.country)}
               </option>
