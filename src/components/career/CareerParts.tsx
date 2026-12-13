@@ -5,8 +5,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { neighbourLeague, levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
-import { expectedMinutes, seasons, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
+import { expectedMinutes, seasons, summary, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf } from "../../lib/career/divisions.ts";
+import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
 
@@ -145,7 +146,7 @@ function RatingChange({ before, after }: { before: number; after: number }) {
   );
 }
 
-function PlayerStats({ view, season }: { view: CareerView; season?: SeasonRecord }) {
+function PlayerStats({ view, season }: { view: CareerView; season?: PlayerLine }) {
   const t = useTranslations("Career");
   const stats = season ?? summary(view.state);
   return (
@@ -155,7 +156,7 @@ function PlayerStats({ view, season }: { view: CareerView; season?: SeasonRecord
       <div><dt>{t("end.assists")}</dt><dd>{stats.assists}</dd></div>
       {K.PROFILES[K.PROFILE[view.state.setup.position]].cleanSheets &&
         <div><dt>{t("end.cleanSheets")}</dt><dd>{stats.cleanSheets}</dd></div>}
-      {"titles" in stats && <div><dt>{t("end.titles")}</dt><dd><Icon name="trophy" size={16} />{stats.titles.length}</dd></div>}
+      {"titles" in stats && Array.isArray(stats.titles) && <div><dt>{t("end.titles")}</dt><dd><Icon name="trophy" size={16} />{stats.titles.length}</dd></div>}
     </dl>
   );
 }
@@ -178,10 +179,12 @@ function ClubRecord({ season }: { season: SeasonRecord }) {
 }
 
 /** Fast-forward through actual fixtures in groups, without announcing every score. */
-function SeasonRun({ data, season, games, onDone }: {
-  data: CareerData; season: SeasonRecord; games: MatchResult[]; onDone: () => void;
+function SeasonRun({ view, season, games, onDone }: {
+  view: CareerView; season: SeasonRecord; games: MatchResult[]; onDone: () => void;
 }) {
   const t = useTranslations("Career");
+  const { data, state } = view;
+  const [paused, setPaused] = useState(false);
   const [round, setRound] = useState(0);
   const batches = Math.ceil(games.length / 5);
   const played = Math.round(games.length * (round + 1) / batches);
@@ -189,20 +192,30 @@ function SeasonRun({ data, season, games, onDone }: {
   const wins = recent.filter(m => m.gf > m.ga).length;
   const draws = recent.filter(m => m.gf === m.ga).length;
   useEffect(() => {
+    if (paused) return;
     const timer = window.setTimeout(() => {
       if (round + 1 === batches) onDone();
       else setRound(round + 1);
-    }, 3600 / batches);
+    }, 5200 / batches);
     return () => clearTimeout(timer);
-  }, [round, batches, onDone]);
+  }, [paused, round, batches, onDone]);
   return (
     <div data-testid="career-run">
-      <div data-team="">
-        <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
-        <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
+      <div data-live-player="">
+        <div data-team="">
+          <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
+          <div>
+            <small>{clubName(data, season.club)} · {t(`posShort.${state.setup.position}`)}</small>
+            <h3>{state.setup.name || t("namePlaceholder")}</h3>
+          </div>
+          <button type="button" data-testid="career-pause" onClick={() => setPaused(!paused)}>
+            {t(paused ? "resumeRun" : "pauseRun")}
+          </button>
+        </div>
+        <PlayerStats view={view} season={playerProgress(season, games, played)} />
       </div>
       <div data-ticker="" aria-hidden="true">
-        <div data-run-head=""><span>{t("matchday")} {played} / {games.length}</span><b>{3 * wins + draws} {t("table.pts")}</b></div>
+        <div data-run-head=""><span><small>{data.league.get(season.league)?.name}</small>{t("matchday")} {played} / {games.length}</span><b>{3 * wins + draws} {t("table.pts")}</b></div>
         <div data-track=""><div style={{ transform: `scaleX(${played / games.length})` }} /></div>
         <div data-scoreboard="" key={round}>
           {recent.slice(-5).map(({ opponent, gf, ga }, i) => (
@@ -253,7 +266,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
         <span>{index + 1} / {block.seasons.length}</span>
       </div>
       {games ? (
-        <SeasonRun key={season.age} games={games} season={season} data={data} onDone={showResult} />
+        <SeasonRun key={season.age} games={games} season={season} view={view} onDone={showResult} />
       ) : (
         <>
           <div aria-live="polite" aria-atomic="true">
@@ -448,7 +461,6 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   return (
     <section className="lp-card space-y-3 p-4" aria-labelledby="career-decision-title" data-testid="career-decision" data-kind={decision.kind}>
       <div>
-        {state.blocks.length > 0 && <p data-next="">{t("nextDecision")}</p>}
         <h2 id="career-decision-title" className="lp-h2 text-base">
           {title}
         </h2>
@@ -566,141 +578,75 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
   );
 }
 
-/** A block of the timeline: club, ages, rating, apps, goals, assists, loan and title markers, its tables in a drawer. */
-function BlockRow({ data, block, selection }: { data: CareerData; block: BlockRecord; selection?: { age: number } }) {
+/** One season at a time, even at retirement. The graph always covers the entire career. */
+export function CareerHistory({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
+  const { data, state } = view;
+  const years = seasons(state);
+  const [index, select] = useState(years.length - 1);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (selection !== undefined) setOpen(true);
-  }, [selection]);
   const id = useId();
-  const first = block.seasons[0]!;
-  const last = block.seasons.at(-1)!;
-  const sum = (k: "apps" | "goals" | "assists" | "cleanSheets") => block.seasons.reduce((n, s) => n + s[k], 0);
-  const titles = block.seasons.filter((s) => s.title).length;
-  const ages = first.age === last.age ? String(first.age) : `${first.age}-${last.age}`;
+  const year = years[index]!;
+  const peak = Math.max(...years.map(s => s.ovr));
+  const low = Math.min(...years.map(s => s.ovr)) - 3;
+  const x = (i: number) => (i + 0.5) * 100 / years.length;
+  const y = (s: SeasonRecord) => 88 - 74 * (s.ovr - low) / (peak - low);
+  const line = years.map((s, i) => `${x(i)},${y(s)}`).join(" ");
   return (
-    <li className="py-2.5" data-testid="career-block">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <CrestBadge data={data} id={block.club} size={24} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">{clubName(data, block.club)}</span>
-            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{t("timeline.ages", { ages, seasons: block.seasons.length })}</span>
-          </span>
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-zinc-700 dark:text-zinc-300">
-          <span>
-            {t("ovr")} {last.ovr}
-          </span>
-          <span>{t("stats.apps", { count: sum("apps") })}</span>
-          <span>{t("stats.goals", { count: sum("goals") })}</span>
-          <span>{t("stats.assists", { count: sum("assists") })}</span>
-          {block.loan && (
-            <span className="inline-flex items-center gap-1 font-semibold">
-              <Icon name="shuffle" size={12} />
-              {t("loan")}
-            </span>
-          )}
-          {titles > 0 && (
-            <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
-              <Icon name="trophy" size={12} />
-              {t("timeline.titles", { count: titles })}
-            </span>
-          )}
-          {block.seasons.some((s) => s.promoted) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="trending-up" size={12} />
-              {t("timeline.promoted")}
-            </span>
-          )}
-          {block.seasons.some((s) => s.relegated) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="trending-down" size={12} />
-              {t("timeline.relegated")}
-            </span>
-          )}
-          {block.seasons.some((s) => s.captain) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="shield" size={12} />
-              {t("timeline.captain")}
-            </span>
-          )}
-        </span>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
-          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          data-testid="career-full-table"
-        >
-          <Icon name="table" size={12} />
-          {t("timeline.fullTable")}
-          <Icon name="chevron-down" size={12} className={open ? "rotate-180" : ""} />
+    <section data-history="" aria-label={t("timeline.title")}>
+      <div data-chart="">
+        <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
+        <div data-plot="">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points={`${x(0)},100 ${line} ${x(years.length - 1)},100`} fill="currentColor" opacity=".12" />
+            <polyline points={line} stroke="currentColor" fill="none" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {years.map((s, i) => (
+            <button type="button" key={s.age} data-testid="career-year" aria-pressed={i === index} onClick={() => select(i)}
+              aria-label={`${t("age", { age: s.age })}, ${clubName(data, s.club)}, ${t("ovr")} ${s.ovr}`}>
+              <span style={{ top: y(s) + "%" }} />
+              {(years.length <= 9 || i === 0 || i === years.length - 1 || (i % 5 === 0 && years.length - i > 3)) && <small>{s.age}</small>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div data-season-nav="">
+        <button type="button" data-testid="career-prev" disabled={!index} aria-label={t("previousSeason")} onClick={() => select(index - 1)}>
+          <Icon name="chevron-left" size={20} />
+        </button>
+        <select aria-label={t("history")} value={index} onChange={e => select(Number(e.target.value))}>
+          {years.map((s, i) => <option key={s.age} value={i}>{t("age", { age: s.age })} · {clubName(data, s.club)}</option>)}
+        </select>
+        <button type="button" data-testid="career-forward" disabled={index === years.length - 1} aria-label={t("nextReport")} onClick={() => select(index + 1)}>
+          <Icon name="chevron-right" size={20} />
         </button>
       </div>
-      <div id={id} hidden={!open} className="mt-2 space-y-3 overflow-x-auto">
-        {open && block.seasons.map((s) => <SeasonTable key={s.age} data={data} season={s} />)}
+      <div data-archive="" data-testid="career-block" aria-live="polite">
+        <div data-team="">
+          <div data-emblem=""><CrestBadge data={data} id={year.club} size={32} /></div>
+          <div><small>{data.league.get(year.league)?.name}</small><h3>{clubName(data, year.club)}</h3></div>
+          <div data-archive-ovr="">
+            <small>{t("ovr")}</small><strong>{year.ovr}</strong>
+            <RatingChange before={years[index - 1]?.ovr ?? K.START_OVR} after={year.ovr} />
+          </div>
+        </div>
+        <div data-honours="">
+          {year.title && <b><Icon name="trophy" size={14} />{t("timeline.titles", { count: 1 })}</b>}
+          {year.loan && <b>{t("loan")}</b>}
+          {year.captain && <b>{t("timeline.captain")}</b>}
+          {year.promoted && <b>{t("timeline.promoted")}</b>}
+          {year.relegated && <b data-down="">{t("timeline.relegated")}</b>}
+        </div>
+        <PlayerStats view={view} season={year} />
+        <ClubRecord season={year} />
       </div>
-    </li>
-  );
-}
-
-/** The most recent season is selected until the player explores an earlier year. */
-export function RatingHistory({ view, onSelect }: { view: CareerView; onSelect: (age: number) => void }) {
-  const t = useTranslations("Career");
-  const years = seasons(view.state);
-  const [index, setIndex] = useState(years.length - 1);
-  const bars = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (bars.current) bars.current.scrollLeft = bars.current.scrollWidth;
-  }, []);
-  const year = years[index]!;
-  const low = Math.min(...years.map(y => y.ovr)) - 5;
-  const range = Math.max(...years.map(y => y.ovr)) - low;
-  return (
-    <div data-history="">
-      <div>
-        <strong>{t("history")}</strong>
-        <span>{t("age", { age: year.age })} · {clubName(view.data, year.club)}</span>
+      <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <Icon name="table" size={16} /> {t("timeline.fullTable")}
+        <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
+      </button>
+      <div id={id} hidden={!open} data-standings="">
+        {open && <SeasonTable data={data} season={year} />}
       </div>
-      <div ref={bars} data-bars="">
-        {years.map((y, i) => (
-          <button type="button" key={y.age} data-testid="career-year" aria-pressed={i === index} onClick={() => { setIndex(i); onSelect(y.age); }}
-            aria-label={`${t("age", { age: y.age })}, ${t("ovr")} ${y.ovr}`}>
-            <span style={{ height: `${100 * (y.ovr - low) / range}%` }} />
-            {y.age}
-          </button>
-        ))}
-      </div>
-      <dl aria-live="polite">
-        <div><dt>{t("ovr")}</dt><dd>{year.ovr}</dd></div>
-        <div><dt>{t("finish")}</dt><dd>#{year.place}</dd></div>
-        <div><dt>{t("end.apps")}</dt><dd>{year.apps}</dd></div>
-        <div><dt>{t("end.goals")}</dt><dd>{year.goals}</dd></div>
-        <div><dt>{t("end.assists")}</dt><dd>{year.assists}</dd></div>
-        {K.PROFILES[K.PROFILE[view.state.setup.position]].cleanSheets &&
-          <div><dt>{t("end.cleanSheets")}</dt><dd>{year.cleanSheets}</dd></div>}
-      </dl>
-    </div>
-  );
-}
-
-export function Timeline({ view, selection }: { view: CareerView; selection?: { age: number } }) {
-  const t = useTranslations("Career");
-  const { state, data } = view;
-  if (!state.blocks.length) return null;
-  return (
-    <section className="lp-card p-4" aria-labelledby="career-timeline-title">
-      <h2 id="career-timeline-title" className="lp-h2">
-        {t("timeline.title")}
-      </h2>
-      <ol className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
-        {[...state.blocks].reverse().map((block, i) => (
-          <BlockRow key={state.blocks.length - i} data={data} block={block} selection={block.seasons.some(s => s.age === selection?.age) ? selection : undefined} />
-        ))}
-      </ol>
     </section>
   );
 }

@@ -48,7 +48,7 @@ async function assertPrivate(page) {
 }
 
 async function assertGuides(page, setup) {
-  for (const id of ["career-how", "career-drives", "career-rules"]) {
+  for (const id of ["career-how", "career-drives", "career-rules", "faq-title"]) {
     assert.equal(await page.locator("#" + id).count(), setup ? 1 : 0, id);
   }
 }
@@ -183,23 +183,26 @@ async function playThrough(page, lang) {
       await page.getByTestId(multiple ? "career-skip" : "career-next").click();
       await reveal.waitFor({ state: "detached" });
       assert.equal(await saved(), committed);
-      await page.getByTestId("career-block").first().waitFor();
       assert.match(await page.getByTestId("career-live").innerText(), /^Age(s 16-17| 16) at /);
+      await page.getByTestId("view-report").click();
       const report = page.getByTestId("career-result");
       const years = page.getByTestId("career-year");
-      assert.equal(await report.count(), await years.count());
+      const count = await report.count();
       await report.first().click();
       const resultTable = page.locator("[data-standings]").getByTestId("career-table");
       assert.match(await resultTable.locator("caption").innerText(), /the season at age 16/);
       assert.equal(await resultTable.getByTestId("career-table-own").count(), 1);
       await report.first().click();
       assert.equal(await resultTable.count(), 0);
+      await page.getByTestId("view-history").click();
+      assert.equal(await years.count(), count);
       assert.ok([1, 2].includes(await years.count()));
       assert.equal(await years.last().getAttribute("aria-pressed"), "true");
       await years.first().click();
       assert.equal(await years.first().getAttribute("aria-pressed"), "true");
       assert.match(await page.locator("[data-history]").innerText(), /Age 16/);
       const toggle = page.getByTestId("career-full-table").first();
+      await toggle.click();
       await page.getByTestId("career-table").first().waitFor();
       assert.equal(await toggle.getAttribute("aria-expanded"), "true");
       await toggle.click();
@@ -221,7 +224,7 @@ async function playThrough(page, lang) {
       page.once("dialog", dialog => dialog.dismiss());
       await page.getByTestId("career-start").click();
       await page.getByTestId("career-resume").click();
-      await page.getByTestId("career-block").first().waitFor();
+      await page.getByTestId("view-history").click();
       await assertGuides(page, false);
       assert.equal(await page.getByTestId("career-block").count(), 1);
       await context.close();
@@ -251,7 +254,15 @@ async function playThrough(page, lang) {
       }
       const run = page.getByTestId("career-run");
       await run.waitFor();
+      const pause = run.getByTestId("career-pause");
+      await pause.click();
       const initial = await run.locator("[data-run-head]").innerText();
+      const stats = run.getByTestId("season-stats").locator("dd");
+      const numbers = (await stats.allTextContents()).map(Number);
+      assert.ok(numbers.length === 3 && numbers.every((n, i) => n >= 0 && n <= [first.apps, first.goals, first.assists][i]));
+      await page.waitForTimeout(900);
+      assert.equal(await run.locator("[data-run-head]").innerText(), initial);
+      await pause.click();
       await page.waitForFunction(text => document.querySelector("[data-run-head]")?.innerText !== text, initial);
       await run.waitFor({ state: "detached" });
       await checkSeason(first, 50);
@@ -265,15 +276,21 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-next").click();
       await page.getByTestId("career-decision").waitFor();
       assert.equal(await recap.count(), 0);
+      await page.getByTestId("view-report").click();
       assert.equal(await page.getByTestId("career-result").count(), 2);
+      await page.getByTestId("view-play").click();
+      await page.getByTestId("view-history").click();
       await checkSeason(last, first.ovr);
+      await page.getByTestId("view-play").click();
       assert.equal(await page.getByTestId("career-ovr").innerText(), String(last.ovr));
       await page.getByRole("button", { name: "Career totals" }).click();
       assert.equal(await page.getByTestId("career-totals").locator("dd").first().innerText(), String(first.apps + last.apps));
+      await page.getByTestId("view-report").click();
       await page.locator("[data-review]").click();
       await checkSeason(first, 50);
       await page.getByTestId("career-skip").click();
-      await checkSeason(last, first.ovr);
+      assert.deepEqual(await page.getByTestId("season-stats").locator("dd").allTextContents(),
+        [last.apps, last.goals, last.assists].map(String));
       assert.equal(await saved(), snapshot);
       await page.close();
     });
@@ -286,9 +303,21 @@ async function playThrough(page, lang) {
       assert.match(first, /Career over/);
       assert.match(first, /Peak OVR\s*\d+/);
       const table = page.getByTestId("career-table");
+      await page.getByTestId("view-history").click();
+      const years = page.getByTestId("career-year");
+      assert.equal(await years.count(), 25);
+      assert.equal(await page.getByTestId("career-block").count(), 1);
+      await page.getByTestId("career-prev").click();
+      assert.equal(await years.nth(23).getAttribute("aria-pressed"), "true");
+      await page.locator("[data-season-nav] select").selectOption("0");
+      assert.equal(await years.first().getAttribute("aria-pressed"), "true");
+      await page.setViewportSize({ width: 320, height: 740 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByTestId("career-full-table").first().click();
       const headers = (await table.first().locator("thead th:visible").allInnerTexts()).map((t) => t.trim());
       assert.deepEqual(headers, ["Pos", "Club", "P", "W", "D", "L", "GF", "GA", "GD", "Pts"]);
+      await page.getByTestId("view-play").click();
       for (const lang of ["en", "pt", "es"]) {
         await page.getByTestId("career-play-again").click();
         await page.getByTestId("career-setup").waitFor();

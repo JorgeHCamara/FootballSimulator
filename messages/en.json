@@ -2147,6 +2147,9 @@
   "Career": {
     "matchday": "Matchday",
     "showResult": "Show season results",
+    "previousSeason": "Previous season",
+    "pauseRun": "Pause",
+    "resumeRun": "Resume",
     "seasonNumber": "Season {number}",
     "seasonStats": "Season stats",
     "champions": "League champions",

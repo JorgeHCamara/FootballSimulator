@@ -8,7 +8,8 @@ import { START_OVR } from "../../lib/career/constants.ts";
 import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
-import { BTN, CareerHeader, DecisionCard, EndSummary, RatingHistory, SeasonReveal, SeasonReport, Timeline } from "./CareerParts.tsx";
+import { Icon } from "../Icon.tsx";
+import { BTN, CareerHeader, DecisionCard, EndSummary, CareerHistory, SeasonReveal, SeasonReport } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -45,12 +46,12 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [data, setData] = useState<CareerData | null>(null);
   const [state, setState] = useState<CareerState | null>(null);
   const [error, setError] = useState(false);
-  const [selection, select] = useState<{ age: number }>();
+  const [screen, setScreen] = useState<"play" | "report" | "history">("play");
   const [live, setLive] = useState("");
   const resultRef = useRef<HTMLDivElement>(null);
 
   const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
-  const finish = useCallback(() => setRevealing(null), []);
+  const finish = useCallback(() => { setRevealing(null); setScreen("play"); }, []);
 
   function show(next: CareerState, line: string) {
     setState(next);
@@ -130,18 +131,30 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
   return (
     <div className="space-y-3" data-testid="career-game">
-      <CareerHeader key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
-      <div ref={resultRef} tabIndex={-1} aria-live="polite" className={state.blocks.length && !state.lastEvent ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
-        {live}
-      </div>
-      <div data-matchday="" data-split={state.blocks.length > 0 && !state.retired}>
-        {state.blocks.length > 0 && <SeasonReport onReview={() => setRevealing([])} key={state.blocks.length} view={view} />}
-        {state.retired
-          ? <EndSummary view={view} onPlayAgain={() => onExit()} />
-          : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}
-        {state.blocks.length > 0 && <RatingHistory key={`history-${state.blocks.length}`} view={view} onSelect={(age) => select({ age })} />}
-      </div>
-      <Timeline view={view} selection={selection} />
+      {state.blocks.length > 0 && (
+        <div data-game-nav="">
+          <button type="button" data-testid="view-play" aria-pressed={screen === "play"} onClick={() => setScreen("play")}>
+            <Icon name={state.retired ? "trophy" : "play"} size={16} />{t(state.retired ? "end.title" : "nextDecision")}
+          </button>
+          <button type="button" data-testid="view-report" aria-pressed={screen === "report"} onClick={() => setScreen("report")}>
+            <Icon name="table" size={16} />{t("report")}
+          </button>
+          <button type="button" data-testid="view-history" aria-pressed={screen === "history"} onClick={() => setScreen("history")}>
+            <Icon name="trending-up" size={16} />{t("timeline.title")}
+          </button>
+        </div>
+      )}
+      {screen === "report" ? <SeasonReport view={view} onReview={() => setRevealing([])} />
+        : screen === "history" ? <CareerHistory view={view} />
+        : <>
+          <CareerHeader key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
+          <div ref={resultRef} tabIndex={-1} aria-live="polite" className={state.blocks.length && !state.lastEvent ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
+            {live}
+          </div>
+          {state.retired
+            ? <EndSummary view={view} onPlayAgain={() => onExit()} />
+            : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}
+        </>}
     </div>
   );
 }

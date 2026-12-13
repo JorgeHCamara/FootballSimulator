@@ -13,6 +13,7 @@ import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, trajectory, type MatchResult, minutesShare, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
 import { choose, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
+import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
 
 const body = buildCareerData();
@@ -112,6 +113,22 @@ describe("FootSimu Career's model", () => {
     assert.ok(paths.some(years => years.slice(-4).every(y => y.change === -1)));
   });
 
+  it("paces player counters with the fixtures and finishes on the exact season totals", () => {
+    const games = [
+      { opponent: 1, gf: 0, ga: 1 },
+      { opponent: 2, gf: 2, ga: 0 },
+      { opponent: 3, gf: 0, ga: 0 },
+      { opponent: 4, gf: 2, ga: 1 },
+    ];
+    const totals = { apps: 5, goals: 2, assists: 2, cleanSheets: 2 };
+    assert.deepEqual(playerProgress(totals, games, 1), { apps: 1, goals: 0, assists: 0, cleanSheets: 0 });
+    assert.deepEqual(playerProgress(totals, games, 2), { apps: 3, goals: 1, assists: 1, cleanSheets: 1 });
+    assert.deepEqual(playerProgress(totals, games, 3), { apps: 4, goals: 1, assists: 1, cleanSheets: 2 });
+    assert.deepEqual(playerProgress(totals, games, 4), totals);
+    const empty = { apps: 0, goals: 0, assists: 0, cleanSheets: 0 };
+    assert.deepEqual(playerProgress(empty, games.slice(0, 1), 1), empty);
+  });
+
   it("animates the actual club results without changing a save or consuming extra randomness", () => {
     const start = newCareer(data, { name: "", number: 9, foot: "right", country: "Portugal", position: "ST", speed: "normal", seed: 4 });
     const matches: MatchResult[][] = [];
@@ -122,6 +139,8 @@ describe("FootSimu Career's model", () => {
       const games = matches[i]!;
       const row = s.table.find(r => r[0] === s.club)!;
       assert.equal(games.length, row[1]);
+      const { apps, goals, assists, cleanSheets } = s;
+      assert.deepEqual(playerProgress(s, games, games.length), { apps, goals, assists, cleanSheets });
       assert.equal(games.filter(m => m.gf > m.ga).length, row[2]);
       assert.equal(games.filter(m => m.gf === m.ga).length, row[3]);
       assert.equal(games.reduce((sum, m) => sum + m.gf, 0), row[5]);
