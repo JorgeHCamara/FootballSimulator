@@ -2183,8 +2183,6 @@
     },
     "country": "Country",
     "position": "Position",
-    "seed": "Seed (optional)",
-    "seedPlaceholder": "Random",
     "speed": "Speed",
     "speeds": {
       "intense": "Intense",
@@ -2337,8 +2335,7 @@
       "trophies": "Trophies",
       "trophy": "{league} with {club}, at {age}",
       "noTrophies": "No league titles this time.",
-      "playAgain": "Play again",
-      "seed": "Seed {seed}: the same seed and the same choices replay this career."
+      "playAgain": "Play again"
     }
   },
   "CareerPage": {
@@ -2397,7 +2394,7 @@
       "Clubs only sign you when your rating is close to their level. Until 19, or while your rating is below 72, only clubs from your country call.",
       "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
       "Your career is saved in your browser. Nothing is sent to FootSimu.",
-      "A seed fixes every random draw: the same seed and the same choices play the same career, tables included."
+      "Each new player starts with a randomly drawn potential. Your choices shape how far they go."
     ],
     "faqTitle": "Career mode questions",
     "faq": [
@@ -2407,7 +2404,7 @@
       },
       {
         "q": "Are the clubs real?",
-        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data. The ratings stay the same all season, so a career started today can be replayed with its seed."
+        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data."
       },
       {
         "q": "Why do I play so little at a big club?",
@@ -2422,8 +2419,8 @@
         "a": "How many seasons each decision plays: one in Intense, two in Normal and four in Express. The model is the same in all three."
       },
       {
-        "q": "Can I replay a career?",
-        "a": "Yes. The seed is on the end card. Type it in the set-up and make the same choices to get the same career and the same league tables."
+        "q": "Can I start a new career?",
+        "a": "Yes. Choose Play again when you retire, or start a new career from the setup screen. Starting over replaces your saved career."
       },
       {
         "q": "Which leagues are in the game?",

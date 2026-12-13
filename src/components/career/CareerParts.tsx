@@ -40,7 +40,7 @@ function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16
   const two = src && crestLoader({ src, width: size * 2 });
   return (
     <span aria-hidden style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
-      {(!two || loaded !== two) && <span className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>}
+      <span style={{ opacity: two && loaded === two ? 0 : 1 }} className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>
       {two && (
         // eslint-disable-next-line @next/next/no-img-element -- ESPN resizer or a local crest
         <img key={two} src={two} srcSet={one !== src ? `${one} 1x, ${two} 2x` : undefined} alt="" width={size} height={size}
@@ -325,9 +325,12 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
 }
 
 /** A block of the timeline: club, ages, rating, apps, goals, assists, loan and title markers, its tables in a drawer. */
-function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
+function BlockRow({ data, block, selection }: { data: CareerData; block: BlockRecord; selection?: { age: number } }) {
   const t = useTranslations("Career");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (selection !== undefined) setOpen(true);
+  }, [selection]);
   const id = useId();
   const first = block.seasons[0]!;
   const last = block.seasons.at(-1)!;
@@ -403,7 +406,7 @@ function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
 }
 
 /** The most recent season is selected until the player explores an earlier year. */
-function RatingHistory({ view }: { view: CareerView }) {
+function RatingHistory({ view, onSelect }: { view: CareerView; onSelect: (age: number) => void }) {
   const t = useTranslations("Career");
   const years = seasons(view.state);
   const [index, setIndex] = useState(years.length - 1);
@@ -422,7 +425,7 @@ function RatingHistory({ view }: { view: CareerView }) {
       </div>
       <div ref={bars} data-bars="">
         {years.map((y, i) => (
-          <button type="button" key={y.age} data-testid="career-year" aria-pressed={i === index} onClick={() => setIndex(i)}
+          <button type="button" key={y.age} data-testid="career-year" aria-pressed={i === index} onClick={() => { setIndex(i); onSelect(y.age); }}
             aria-label={`${t("age", { age: y.age })}, ${t("ovr")} ${y.ovr}`}>
             <span style={{ height: `${100 * (y.ovr - low) / range}%` }} />
             {y.age}
@@ -445,23 +448,24 @@ function RatingHistory({ view }: { view: CareerView }) {
 export function Timeline({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
   const { state, data } = view;
+  const [selection, select] = useState<{ age: number }>();
   if (!state.blocks.length) return null;
   return (
     <section className="lp-card p-4" aria-labelledby="career-timeline-title">
       <h2 id="career-timeline-title" className="lp-h2">
         {t("timeline.title")}
       </h2>
-      <RatingHistory key={state.blocks.length} view={view} />
+      <RatingHistory key={state.blocks.length} view={view} onSelect={(age) => select({ age })} />
       <ol className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
         {[...state.blocks].reverse().map((block, i) => (
-          <BlockRow key={state.blocks.length - i} data={data} block={block} />
+          <BlockRow key={state.blocks.length - i} data={data} block={block} selection={block.seasons.some(s => s.age === selection?.age) ? selection : undefined} />
         ))}
       </ol>
     </section>
   );
 }
 
-/** The end card: peaks, totals, clubs, trophies, the seed, and a new game. */
+/** The end card: peaks, totals, clubs, trophies, and a new game. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
   const { state, data } = view;
@@ -527,9 +531,6 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
           <Icon name="rotate-ccw" size={14} />
           {t("end.playAgain")}
         </button>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400" data-testid="career-seed-line">
-          {t("end.seed", { seed: state.setup.seed })}
-        </p>
       </div>
     </section>
   );

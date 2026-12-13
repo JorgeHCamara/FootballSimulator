@@ -2184,8 +2184,6 @@
     },
     "country": "País",
     "position": "Posição",
-    "seed": "Semente (opcional)",
-    "seedPlaceholder": "Aleatória",
     "speed": "Velocidade",
     "speeds": {
       "intense": "Intensa",
@@ -2338,8 +2336,7 @@
       "trophies": "Troféus",
       "trophy": "{league} com {club}, aos {age} anos",
       "noTrophies": "Nenhum título da liga desta vez.",
-      "playAgain": "Jogar de novo",
-      "seed": "Semente {seed}: a mesma semente e as mesmas escolhas repetem esta carreira."
+      "playAgain": "Jogar de novo"
     }
   },
   "CareerPage": {
@@ -2398,7 +2395,7 @@
       "Um clube só contrata você quando seu GER está perto do nível dele. Até os 19 anos, ou com GER abaixo de 72, só clubes do seu país fazem proposta.",
       "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
       "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
-      "Uma semente define todos os sorteios: a mesma semente com as mesmas escolhas joga a mesma carreira, com as mesmas tabelas."
+      "O potencial de cada jogador é sorteado no início da carreira. Suas escolhas influenciam até onde ele pode chegar."
     ],
     "faqTitle": "Perguntas sobre o modo carreira",
     "faq": [
@@ -2408,7 +2405,7 @@
       },
       {
         "q": "Os clubes são reais?",
-        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada. As avaliações não mudam durante a temporada, então uma carreira começada hoje pode ser repetida com a semente."
+        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada."
       },
       {
         "q": "Por que jogo tão pouco num clube grande?",
@@ -2423,8 +2420,8 @@
         "a": "Quantas temporadas cada decisão joga: uma na Intensa, duas na Normal e quatro na Expressa. O modelo é o mesmo nas três."
       },
       {
-        "q": "Posso repetir uma carreira?",
-        "a": "Sim. A semente aparece no resumo final. Digite-a na criação do jogador e faça as mesmas escolhas para ter a mesma carreira e as mesmas tabelas."
+        "q": "Posso começar uma nova carreira?",
+        "a": "Sim. Você pode jogar de novo depois de se aposentar ou criar outro jogador na tela inicial. Ao começar de novo, você substitui a carreira salva."
       },
       {
         "q": "Quais ligas estão no jogo?",

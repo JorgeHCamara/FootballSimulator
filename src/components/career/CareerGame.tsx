@@ -27,7 +27,6 @@ interface Setup {
   country: string;
   position: Position;
   speed: Speed;
-  seed: string;
 }
 
 export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sprite: string; countries: CareerCountry[] }) {
@@ -36,14 +35,13 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
   const locale = useLocale();
   const [saved, setSaved] = useState<CareerState | null>(null);
   const [start, setStart] = useState<CareerStart | null>(null);
-  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST", speed: "normal", seed: "" });
+  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST", speed: "normal" });
 
   useEffect(() => setSaved(loadCareer()), []);
 
   function begin() {
     if (saved && !saved.retired && !window.confirm(t("replaceSave"))) return;
-    const typed = Number.parseInt(setup.seed, 10);
-    const seed = Number.isFinite(typed) && typed >= 0 ? typed % 4294967296 : Math.floor(Math.random() * 4294967296);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const shirt = Number.parseInt(setup.number, 10);
     const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
     setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: setup.speed, seed } });
@@ -132,10 +130,6 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
           <legend className={label}>{t("position")}</legend>
           <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
         </fieldset>
-        <label className={label}>
-          {t("seed")}
-          <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.seed} placeholder={t("seedPlaceholder")} onChange={(e) => setSetup({ ...setup, seed: e.target.value.replace(/\D/g, "").slice(0, 10) })} data-testid="career-seed" />
-        </label>
         <fieldset data-pace="">
           <legend className={label}>{t("speed")}</legend>
           <div className="mt-1 grid grid-cols-3 gap-2">
@@ -168,7 +162,7 @@ const LINES = "M2 2h96v130H2zM2 67h96M34 2v14h32V2M34 132v-14h32v14";
 function PitchMap({ value, onChange }: { value: Position; onChange: (position: Position) => void }) {
   const t = useTranslations("Career");
   return (
-    <div data-map="">
+    <div>
       <div className="relative w-full overflow-hidden rounded-xl" data-testid="career-pitch">
         <svg viewBox="0 0 100 134" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
           <path d={LINES} />
