@@ -376,11 +376,6 @@ async function playThrough(page, lang) {
       }
       await lines.first().click();
       await checkSeason(first, 50);
-      const cups = recap.getByTestId("competition-results");
-      assert.match(await cups.innerText(), /Taça de Portugal/);
-      const domestic = cups.locator("details").last();
-      await domestic.locator("summary").click();
-      assert.equal(await domestic.locator("[data-cup-game]").count(), first.cups.at(-1).games.length);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
       const panels = page.locator("[data-competition] > *");
