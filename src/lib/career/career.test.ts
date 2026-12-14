@@ -481,6 +481,46 @@ describe("FootSimu Career's game", () => {
     assert.ok(offerPool(data, state).includes(named("Real Madrid").id));
   });
 
+  it("keeps serious buyers for a Marseille champion sold for cash and after relegation at Betis", () => {
+    const player = newCareer(data, { name: "", number: 11, foot: "right", country: "Brazil", position: "LW", speed: "intense", seed: 10 });
+    const block = (name: string, age: number, ovr: number, goals: number, assists: number) => {
+      const club = [...data.club.values()].find(c => c.name === name)!;
+      const input = { league: club.league, club: club.id, ovr, minutes: 0.78, position: "LW" as const };
+      const season = { ...input, ...simulateSeason(data, input, createRng(4)), age, loan: false,
+        captain: false, value: 52300000, performance: -0.2, apps: 35, goals, assists,
+        place: age === 23 ? 1 : 19, title: age === 23, relegated: age === 24 };
+      return { club: club.id, league: club.league, q: club.q, loan: false, seasons: [season] };
+    };
+    const champion = block("Marseille", 23, 84, 9, 7);
+    const relegated = block("Betis", 24, 86, 8, 9);
+    const state: CareerState = { ...player, age: 24, club: champion.club, league: champion.league,
+      until: 28, blocks: [champion] };
+    const check = (decision: CareerState["decision"]) => {
+      const bids = decision!.options.filter(o => o.kind === "club").map(o => data.club.get(o.club)!.q);
+      assert.equal(bids.length, 2);
+      assert.ok(bids[0]! >= 82);
+      assert.ok(bids[1]! >= expectedOvr(state) - K.PROVEN_GAP);
+    };
+    let sales = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const window = structuralDecision(data, { ...state, setup: { ...state.setup, seed } });
+      if (window.reason === "finance") {
+        check(window);
+        sales++;
+      }
+    }
+    assert.ok(sales > 0);
+    Object.assign(state, { age: 25, club: relegated.club, league: neighbourLeague(data, relegated.league, "down")!.code });
+    state.blocks.push(relegated);
+    for (let step = 0; step < 30; step++) {
+      const window = structuralDecision(data, { ...state, step });
+      assert.equal(window.kind, "relegation");
+      check(window);
+      assert.ok(window.options.some(o => o.kind === "stay"));
+    }
+    check(reconcile(data, { ...state, decision: { kind: "relegation", options: [{ kind: "stay" }] } }).decision);
+  });
+
   it("keeps a title-winning Flamengo starter in the live top flights, even after other clubs go down", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const club = [...data.club.values()].find(c => c.name === "Flamengo")!;
