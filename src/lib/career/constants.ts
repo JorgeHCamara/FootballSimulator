@@ -96,10 +96,6 @@ export const OFFER_ABOVE = 10;
 export const ABROAD_AGE = 19;
 export const ABROAD_OVR = 72;
 
-/** Seasons a decision plays, by speed. */
-export const SPEEDS = { intense: 1, normal: 2, express: 4 } as const;
-export type Speed = keyof typeof SPEEDS;
-
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;
 export const NUTRITION_GOOD = 0.6;

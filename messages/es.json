@@ -2165,10 +2165,12 @@
     "champions": "Campeón de liga",
     "stayed": "Sigue en la división · {league}",
     "nextReport": "Siguiente temporada",
-    "review": "Repasar",
     "unchanged": "Sin cambios",
-    "skip": "Saltar resumen",
-    "report": "Resumen de temporada",
+    "intense": "Intensa · Una temporada a la vez",
+    "seasonHistory": "Historial de temporadas",
+    "fixtures": "Partidos",
+    "missingFixtures": "Para esta temporada, la partida guardada solo incluye la clasificación final y las estadísticas del jugador.",
+    "noSeasons": "Completa tu primera temporada para ver tu historial.",
     "openSeason": "Elige una temporada para ver la clasificación completa",
     "ageLabel": "Edad",
     "sheets": "PaC",
@@ -2213,13 +2215,6 @@
     },
     "country": "País",
     "position": "Posición",
-    "speed": "Velocidad",
-    "speeds": {
-      "intense": "Intensa",
-      "normal": "Normal",
-      "express": "Exprés"
-    },
-    "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisión",
     "loading": "Cargando los clubes",
     "back": "Volver",
     "loadError": "Los clubes no se han cargado. Revisa tu conexión y vuelve a intentarlo.",
@@ -2391,7 +2386,7 @@
       },
       {
         "title": "Mira cómo pasan las temporadas",
-        "text": "Cada decisión juega una, dos o cuatro temporadas, según la velocidad elegida. La clasificación completa de la liga de tu club se simula partido a partido."
+        "text": "Juega una temporada a la vez. Cada partido de tu liga cuenta para la clasificación final."
       },
       {
         "title": "Retírate y echa la vista atrás",
@@ -2445,8 +2440,8 @@
         "a": "Es una lectura aproximada de tu potencial oculto, de una a cinco estrellas. Suele acertar, pero un jugador de tres estrellas puede acabar siendo una estrella y uno de cinco puede apagarse."
       },
       {
-        "q": "¿Qué cambia con la velocidad?",
-        "a": "Cuántas temporadas juega cada decisión: una en Intensa, dos en Normal y cuatro en Exprés. El modelo es el mismo en las tres."
+        "q": "¿Dónde puedo ver los resultados anteriores?",
+        "a": "Selecciona una temporada completada para ver tus estadísticas, la clasificación final y los partidos. Elige una jornada para ver todos los resultados de la liga de ese día."
       },
       {
         "q": "¿Puedo empezar una carrera nueva?",

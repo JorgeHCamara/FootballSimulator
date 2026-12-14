@@ -2164,10 +2164,12 @@
     "champions": "Campeão da liga",
     "stayed": "Permaneceu na divisão · {league}",
     "nextReport": "Próxima temporada",
-    "review": "Rever",
     "unchanged": "Sem mudança",
-    "skip": "Pular resumo",
-    "report": "Resumo da temporada",
+    "intense": "Intensa · Uma temporada por vez",
+    "seasonHistory": "Histórico de temporadas",
+    "fixtures": "Jogos",
+    "missingFixtures": "Para esta temporada, o jogo salvo só inclui a classificação final e as estatísticas do jogador.",
+    "noSeasons": "Conclua a primeira temporada para ver seu histórico.",
     "openSeason": "Escolha uma temporada para ver a tabela completa",
     "ageLabel": "Idade",
     "sheets": "SG",
@@ -2212,13 +2214,6 @@
     },
     "country": "País",
     "position": "Posição",
-    "speed": "Velocidade",
-    "speeds": {
-      "intense": "Intensa",
-      "normal": "Normal",
-      "express": "Expressa"
-    },
-    "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisão",
     "loading": "Carregando os clubes",
     "back": "Voltar",
     "loadError": "Os clubes não carregaram. Verifique sua conexão e tente de novo.",
@@ -2390,7 +2385,7 @@
       },
       {
         "title": "Veja as temporadas acontecerem",
-        "text": "Cada decisão joga uma, duas ou quatro temporadas, conforme a velocidade escolhida. A tabela completa da liga do seu clube é simulada jogo a jogo."
+        "text": "Jogue uma temporada por vez. Cada partida da sua liga conta para a classificação final."
       },
       {
         "title": "Aposente-se e olhe para trás",
@@ -2444,8 +2439,8 @@
         "a": "É uma leitura aproximada do seu potencial escondido, de uma a cinco estrelas. Costuma acertar, mas um jogador de três estrelas pode virar craque e um de cinco pode se perder."
       },
       {
-        "q": "O que muda com a velocidade?",
-        "a": "Quantas temporadas cada decisão joga: uma na Intensa, duas na Normal e quatro na Expressa. O modelo é o mesmo nas três."
+        "q": "Onde vejo os resultados anteriores?",
+        "a": "Selecione uma temporada concluída para ver suas estatísticas, a classificação final e os jogos. Escolha uma rodada para ver todos os resultados da liga naquela rodada."
       },
       {
         "q": "Posso começar uma nova carreira?",

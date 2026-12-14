@@ -9,7 +9,7 @@ import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
-import { BTN, CareerLedger, CareerHeader, DecisionCard, EndSummary, CareerHistory, SeasonReveal, SeasonReport } from "./CareerParts.tsx";
+import { BTN, CareerLedger, CareerHeader, DecisionCard, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -46,8 +46,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [data, setData] = useState<CareerData | null>(null);
   const [state, setState] = useState<CareerState | null>(null);
   const [error, setError] = useState(false);
-  const [selected, setSelected] = useState<number>();
-  const [screen, setScreen] = useState<"play" | "report" | "history">("play");
+  const [screen, setScreen] = useState<"play" | "seasons" | "history" | number>("play");
   const [live, setLive] = useState("");
   const gameRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -133,31 +132,32 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
   return (
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
-      {state.blocks.length > 0 && (
+      {(state.blocks.length > 0 || screen !== "play") && (
         <div data-game-nav="">
           {(screen !== "play" || state.retired) && <button type="button" data-testid="view-play" aria-pressed={screen === "play"} onClick={() => setScreen("play")}>
             <Icon name={state.retired ? "trophy" : "play"} size={16} />{t(state.retired ? "end.title" : "nextDecision")}
           </button>}
-          <button type="button" data-testid="view-report" aria-pressed={screen === "report"} onClick={() => setScreen("report")}>
-            <Icon name="table" size={16} />{t("report")}
+          <button type="button" data-testid="view-seasons" aria-pressed={screen === "seasons"} onClick={() => setScreen("seasons")}>
+            <Icon name="table" size={16} />{t("seasonHistory")}
           </button>
-          <button type="button" data-testid="view-history" aria-pressed={screen === "history"} onClick={() => { setSelected(undefined); setScreen("history"); }}>
+          <button type="button" data-testid="view-history" aria-pressed={screen === "history"} onClick={() => setScreen("history")}>
             <Icon name="trending-up" size={16} />{t("timeline.title")}
           </button>
         </div>
       )}
-      {screen === "report" ? <SeasonReport view={view} onReview={() => setRevealing([])} />
-        : screen === "history" ? <CareerHistory view={view} selected={selected} />
+      {typeof screen === "number" ? <SeasonDetail view={view} index={screen} />
+        : screen === "seasons" ? <SeasonHistory view={view} onSeason={setScreen} />
+        : screen === "history" ? <CareerHistory view={view} />
         : state.retired ? <EndSummary view={view} onPlayAgain={() => onExit()} />
         : <>
           <div data-side="">
-            <CareerHeader key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
+            <CareerHeader onHistory={() => setScreen("history")} key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
             <div ref={resultRef} tabIndex={-1} aria-live="polite" className={!state.lastEvent ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
               {live}
             </div>
             <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />
           </div>
-          <CareerLedger view={view} onSeason={i => { setSelected(i); setScreen("history"); }} />
+          <CareerLedger view={view} onSeason={setScreen} />
         </>}
     </div>
   );

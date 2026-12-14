@@ -2,11 +2,11 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type Rosters 
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonForm, seasonOvr, simulateSeason, trajectory, type MatchResult, type TableRow } from "./engine.ts";
+import { clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonForm, seasonOvr, simulateSeason, trajectory, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
- * FootSimu Career's game (issue #267): a player from 16, a decision at a time, each playing one, two or four seasons
- * (the speed). Everything random comes from the career's seed S: season s of block b from hash(S, b, s), a decision's
+ * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
+ * Everything random comes from the career's seed S: season s of block b from hash(S, b, s), a decision's
  * offers and events from hash(S, "offers"|"event", step), so the same seed and the same choices give the same career
  * and the same tables. The state is plain data, saved as it is (storage.ts).
  */
@@ -20,7 +20,7 @@ export interface CareerSetup {
   /** The player's country: one of the data's. */
   country: string;
   position: K.Position;
-  speed: K.Speed;
+  speed: "intense";
   seed: number;
 }
 
@@ -61,6 +61,8 @@ export interface SeasonRecord {
   value: number;
   /** The league's final table: club ids with played, won, drawn, lost, goals for, goals against. */
   table: TableRow[];
+  /** Earlier saves stored only the final standings. */
+  fixtures?: LeagueFixture[];
 }
 
 export interface BlockRecord {
@@ -271,7 +273,8 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
   const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost };
-  const out = simulateSeason(world, input, rng, matches);
+  const fixtures: LeagueFixture[] = [];
+  const out = simulateSeason(world, input, rng, matches, fixtures);
   state.dev = develop(state.dev, minutes, club.q, state.age);
   const ovr = seasonOvr(trajectory(state.setup.seed, position), state.potential, state.dev, state.age, input, out);
   const record: SeasonRecord = {
@@ -292,23 +295,20 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     captain: state.effects.captain,
     value: Math.round(marketValue(ovr, state.age)),
     table: out.table,
+    fixtures,
   };
   advanceDivisions(world, state, record);
   state.age++;
   return record;
 }
 
-/** Plays a block of seasons (the speed's), stopping early on relegation or at the last age. */
+/** One season per block. Existing multi-season blocks stay intact. */
 function playBlock(data: CareerData, state: CareerState, highlights?: MatchResult[][]) {
   const block: BlockRecord = { club: state.club!, league: state.league!, q: Math.round(data.club.get(state.club!)!.q * 10) / 10, loan: state.parent !== null, seasons: [] };
   state.blocks.push(block);
-  for (let i = 0; i < K.SPEEDS[state.setup.speed] && state.age <= K.LAST_AGE; i++) {
-    const games: MatchResult[] | undefined = highlights ? [] : undefined;
-    const season = playSeason(data, state, block, i, games);
-    if (games) highlights!.push(games);
-    block.seasons.push(season);
-    if (season.relegated) break;
-  }
+  const games: MatchResult[] = [];
+  block.seasons.push(playSeason(data, state, block, 0, highlights ? games : undefined));
+  highlights?.push(games);
   state.effects = { ...NO_EFFECTS };
 }
 

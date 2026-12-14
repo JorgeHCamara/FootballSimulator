@@ -105,6 +105,8 @@ export function marketValue(ovr: number, age: number): number {
 /** A table row: club id, played, won, drawn, lost, goals for, goals against. */
 export type TableRow = [id: number, p: number, w: number, d: number, l: number, gf: number, ga: number];
 
+export type LeagueFixture = [matchday: number, home: number, away: number, homeGoals: number, awayGoals: number];
+
 /** Transient club results for the season animation. Never part of a save. */
 export type MatchResult = { opponent: number; gf: number; ga: number };
 
@@ -151,15 +153,16 @@ export function seasonClubs(data: CareerData, league: string, club: number): num
  * A season's games, `games` for each club: the double round robin's rounds, again from the start when they run out. With
  * an odd number of clubs (byes) a club can end a game short.
  */
-function seasonGames(ids: number[], games: number): [number, number][] {
+function seasonGames(ids: number[], games: number): [number, number, number][] {
   const fixtures = doubleRoundRobin(ids).sort((a, b) => a.matchday - b.matchday || a.id - b.id);
   const played = new Map(ids.map((id) => [id, 0]));
-  const out: [number, number][] = [];
+  const out: [number, number, number][] = [];
+  const rounds = fixtures.at(-1)?.matchday ?? 0;
   for (let pass = 0; pass < 4 && [...played.values()].some((n) => n < games); pass++)
     for (const f of fixtures) {
       const [h, a] = [f.homeId as number, f.awayId as number];
       if (played.get(h)! >= games || played.get(a)! >= games) continue;
-      out.push([h, a]);
+      out.push([h, a, f.matchday + pass * rounds]);
       played.set(h, played.get(h)! + 1);
       played.set(a, played.get(a)! + 1);
     }
@@ -186,7 +189,7 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
 /** A league season with the player in it. */
-export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[]): SeasonOutput {
+export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[]): SeasonOutput {
   const league = data.league.get(input.league)!;
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
@@ -208,7 +211,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   const rows = new Map<number, TableRow>(ids.map((id) => [id, [id, 0, 0, 0, 0, 0, 0]]));
   let clubGoals = 0;
   let clubCleanSheets = 0;
-  for (const [homeId, awayId] of seasonGames(ids, league.games)) {
+  for (const [homeId, awayId, round] of seasonGames(ids, league.games)) {
     const h = strength.get(homeId)!;
     const a = strength.get(awayId)!;
     const xg = {
@@ -216,6 +219,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
       away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence),
     };
     const score = sampleDixonColes(xg, league.rho, rng);
+    fixtures?.push([round, homeId, awayId, score.home, score.away]);
     for (const [id, gf, ga] of [
       [homeId, score.home, score.away],
       [awayId, score.away, score.home],
