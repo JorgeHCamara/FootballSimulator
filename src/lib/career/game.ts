@@ -1,3 +1,4 @@
+import { academyCountry } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
@@ -17,7 +18,7 @@ export interface CareerSetup {
   /** Shirt number, 1-99, and preferred foot: cosmetic. */
   number: number;
   foot: K.Foot;
-  /** The player's country: one of the data's. */
+  /** Player nationality, independent of the academy country. */
   country: string;
   position: K.Position;
   speed: "intense";
@@ -156,10 +157,10 @@ export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
 
 const pick = <T>(items: readonly T[], rng: Rng): T => items[Math.floor(rng() * items.length)]!;
 
-/** Three academies in his country: a top quarter club, a mid-table one and a small one. */
+/** Three academies in the starting league system: a top quarter club, a mid-table one and a small one. */
 function academyDecision(data: CareerData, state: CareerState): Decision {
   const rng = createRng(hashSeed(state.setup.seed, "offers", state.step));
-  const clubs = countryLeagues(data, state.setup.country)
+  const clubs = countryLeagues(data, academyCountry(state.setup.country))
     .flatMap((l) => l.clubs)
     .sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
   const n = clubs.length;
@@ -168,6 +169,15 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
   for (const slice of slices) {
     const left = slice.filter((id) => !chosen.includes(id));
     if (left.length) chosen.push(pick(left, rng));
+  }
+  if (state.setup.country === "Canada") {
+    const canadian = clubs.filter(id => [9727, 7318, 9720].includes(id)); // Vancouver, Toronto, Montréal
+    if (canadian.length && !chosen.some(id => canadian.includes(id))) {
+      const local = pick(canadian, rng);
+      const distance = (id: number) => Math.abs(data.club.get(id)!.q - data.club.get(local)!.q);
+      const nearest = chosen.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      chosen[chosen.indexOf(nearest)] = local;
+    }
   }
   return { kind: "academy", options: chosen.map((club) => ({ kind: "club", club })) };
 }
@@ -195,7 +205,7 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   const reach = !last || earnedStep ? K.OFFER_ABOVE : form < 0 ? 1 : 4;
   const ceiling = Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
-  for (const country of homeOnly ? [state.setup.country] : data.countries) {
+  for (const country of homeOnly ? [academyCountry(state.setup.country)] : data.countries) {
     const ladder = countryLeagues(data, country);
     const divisions = topOnly ? 1 : ovr >= K.ABROAD_OVR ? 2 : ladder.length;
     for (const league of ladder.slice(highest, Math.max(highest + 1, divisions))) {

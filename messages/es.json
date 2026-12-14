@@ -715,6 +715,14 @@
     ]
   },
   "Countries": {
+    "Canada": "Canadá",
+    "Bolivia": "Bolivia",
+    "Czechia": "Chequia",
+    "Denmark": "Dinamarca",
+    "Hungary": "Hungría",
+    "Luxembourg": "Luxemburgo",
+    "Poland": "Polonia",
+    "Switzerland": "Suiza",
     "England": "Inglaterra",
     "Spain": "España",
     "Germany": "Alemania",
@@ -2147,6 +2155,14 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "findCountry": "Buscar país",
+    "noCountries": "No se encontraron países",
+    "close": "Cerrar",
+    "startingLeague": "Dónde empiezas",
+    "growth": "Progreso",
+    "setbackResult": "Retroceso",
+    "noInjury": "Sin lesión",
+    "showOutcome": "Ver resultado",
     "matchday": "Jornada",
     "showResult": "Ver resultados de la temporada",
     "growthChance": "{percent}% de probabilidad de mejorar",
@@ -2259,7 +2275,7 @@
       "continue": "Siguiente temporada"
     },
     "intro": {
-      "academy": "Tres clubes de {country} te quieren con 16 años. Un club grande da más nivel y menos minutos.",
+      "academy": "A los 16 años recibes tres ofertas. Cuanto más grande sea el club, más difícil será ganarte un puesto.",
       "loan": "Una cesión podría darte más minutos que quedarte en {club}.",
       "return": "Tu cesión ha terminado. Ficha por un club nuevo o vuelve a {club}.",
       "transfer": "Valora tus opciones para la próxima temporada en {club}.",
@@ -2373,11 +2389,11 @@
     "how": [
       {
         "title": "Crea tu jugador",
-        "text": "Elige un nombre, uno de los 24 países y una de las 12 posiciones. Un ojeador valora tu potencial de una a cinco estrellas, aunque los ojeadores también fallan."
+        "text": "Elige un nombre, uno de los 32 países y una de las 12 posiciones. Un ojeador valora tu potencial de una a cinco estrellas, aunque los ojeadores también fallan."
       },
       {
         "title": "Elige cantera",
-        "text": "Tres clubes de tu país te quieren: uno grande, uno de mitad de tabla y uno pequeño. Los grandes juegan a más nivel; los pequeños te dan minutos."
+        "text": "Recibes tres ofertas de cantera. Si tu país no tiene liga en el juego, empiezas en un país vecino. Los canadienses empiezan en la MLS."
       },
       {
         "title": "Toma tus decisiones",
@@ -2415,7 +2431,7 @@
     "rules": [
       "Los clubes y su nivel salen de las valoraciones de FootSimu para las 36 ligas reales de esta temporada, las mismas que usan los simuladores.",
       "Cada temporada, los clubes ascienden y descienden según la clasificación final. Si quedan plazas tras el ascenso directo, suben los siguientes clasificados.",
-      "Un club solo te ficha si tu media está cerca de su nivel. Hasta los 19 años, o con una media por debajo de 72, solo te llaman clubes de tu país.",
+      "Los clubes valoran tu nivel y tu estado de forma. Hasta que cumplas 19 años y alcances 72 de media, solo recibirás ofertas del país en el que empezaste.",
       "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
       "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
       "El potencial de cada jugador se sortea al empezar la carrera. Tus decisiones influyen en lo lejos que puede llegar."

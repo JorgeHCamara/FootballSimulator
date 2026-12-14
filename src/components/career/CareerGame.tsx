@@ -1,8 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, type ReactNode, useEffect, useState } from "react";
+import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from "react";
 import { START_AGE, FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
+import { academyCountry } from "../../lib/career/origins.ts";
 import { clearCareer, loadCareer } from "../../lib/career/save.ts";
 import type { CareerState } from "../../lib/career/game.ts";
 import { Icon } from "../Icon.tsx";
@@ -71,26 +72,13 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
       </Suspense>
     );
 
-  const field = "mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-  const label = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300";
+  const host = academyCountry(setup.country);
   return (
     <div className="space-y-4">
-      <section className="lp-card space-y-4 p-4" aria-labelledby="career-setup-title" data-testid="career-setup">
-        <div data-kit="">
-          <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
-          <div>
-            <h2 id="career-setup-title">{t("setupTitle")}</h2>
-            <p>
-              <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
-                <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
-              </svg>
-              {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
-            </p>
-          </div>
-        </div>
+      <section aria-labelledby="career-setup-title" data-testid="career-setup">
         {saved && !saved.retired && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-pitch-500/30 bg-pitch-50 p-3 text-sm dark:border-pitch-700 dark:bg-pitch-900/40">
-            <span className="text-zinc-800 dark:text-zinc-100">{t("savedCareer", { age: saved.age })}</span>
+          <div data-resume="">
+            <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{t("savedCareer", { age: saved.age })}</span>
             <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
               <Icon name="play" size={14} />
               {t("continue")}
@@ -104,29 +92,35 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             begin();
           }}
         >
-          <label className={label}>
+          <div data-kit="">
+            <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
+            <div>
+              <h2 id="career-setup-title">{t("setupTitle")}</h2>
+              <p>
+                <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
+                  <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
+                </svg>
+                {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
+              </p>
+            </div>
+          </div>
+          <label>
             {t("name")}
-            <input className={field} value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
+            <input value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
           </label>
-          <label className={label}>
-            {t("country")}
-            <select className={field} value={setup.country} onChange={(e) => setSetup({ ...setup, country: e.target.value })} data-testid="career-country">
-              {sortedCountries.map((c) => (
-                <option key={c.country} value={c.country}>
-                  {tc(c.country)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={label}>
+          <div data-origin="">
+            <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
+            {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
+          </div>
+          <label>
             {t("number")}
-            <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
+            <input inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
           </label>
           <fieldset>
-            <legend className={label}>{t("foot")}</legend>
-            <div className="mt-1 grid grid-cols-2 gap-2">
+            <legend>{t("foot")}</legend>
+            <div data-feet="">
               {FEET.map((foot) => (
-                <label key={foot} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-900 dark:text-white ${setup.foot === foot ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
+                <label key={foot}>
                   <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
                   {t(`feet.${foot}`)}
                 </label>
@@ -134,10 +128,10 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             </div>
           </fieldset>
           <fieldset data-field="">
-            <legend className={label}>{t("position")}</legend>
+            <legend>{t("position")}</legend>
             <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
           </fieldset>
-          <div className="flex flex-wrap items-center gap-3" data-submit="">
+          <div data-submit="">
             <button type="submit" className={BTN} data-testid="career-start">
               <Icon name="play" size={14} />
               {saved && !saved.retired ? t("newCareer") : t("start")}
@@ -147,6 +141,59 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
       </section>
       {children}
     </div>
+  );
+}
+
+function CountryPicker({ countries, sprite, value, onChange }: {
+  countries: CareerCountry[]; sprite: string; value: string; onChange: (country: string) => void;
+}) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const normalize = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const matches = countries.filter(c => normalize(tc(c.country)).includes(normalize(query.trim())));
+  function select(country: string) {
+    onChange(country);
+    dialog.current?.close();
+  }
+  const flag = (code: string) => (
+    <svg width="24" height="16" viewBox="0 0 30 20" aria-hidden="true"><use href={`${sprite}#${code}`} /></svg>
+  );
+  return (
+    <>
+      <span id="country-label">{t("country")}</span>
+      <button type="button" aria-haspopup="dialog" aria-labelledby="country-label country-name" data-testid="career-country"
+        onClick={() => { setOpen(true); dialog.current?.showModal(); dialog.current?.querySelector("input")?.focus(); }}>
+        {flag(countries.find(c => c.country === value)!.flag)}<span id="country-name">{tc(value)}</span><Icon name="chevron-down" size={17} />
+      </button>
+      <dialog ref={dialog} aria-label={t("country")} onClose={() => { setOpen(false); setQuery(""); }}
+        onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+        <div>
+          <header>
+            <h2>{t("country")}</h2>
+            <button type="button" aria-label={t("close")} onClick={() => dialog.current?.close()}><Icon name="x" size={18} /></button>
+          </header>
+          <input type="search" aria-label={t("findCountry")} placeholder={t("findCountry")} value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (matches[0]) select(matches[0].country);
+              }
+            }} />
+          <div data-countries="">
+            {open && matches.map(c => (
+              <button key={c.country} type="button" data-country={c.country} aria-pressed={value === c.country} onClick={() => select(c.country)}>
+                {flag(c.flag)}{tc(c.country)}{value === c.country && <Icon name="check" size={17} />}
+              </button>
+            ))}
+            {!matches.length && <p>{t("noCountries")}</p>}
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 

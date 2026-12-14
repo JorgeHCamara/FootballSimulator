@@ -9,7 +9,7 @@ import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
-import { BTN, CareerLedger, CareerHeader, DecisionCard, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
+import { BTN, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -47,6 +47,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [state, setState] = useState<CareerState | null>(null);
   const [error, setError] = useState(false);
   const [screen, setScreen] = useState<"play" | "seasons" | "history" | number>("play");
+  const [outcome, setOutcome] = useState(false);
   const [live, setLive] = useState("");
   const gameRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -61,13 +62,13 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   }
 
   useEffect(() => {
-    if (!state || revealing) return;
+    if (!state || revealing || outcome) return;
     const frame = requestAnimationFrame(() => {
       (resultRef.current ?? gameRef.current)?.focus({ preventScroll: true });
       gameRef.current?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [state, revealing, screen]);
+  }, [state, revealing, screen, outcome]);
 
   useEffect(() => {
     let live = true;
@@ -125,6 +126,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
     setRevealing(played.length ? highlights : null);
+    setOutcome(!!next.lastEvent?.outcome);
     show(next, line);
   }
 
@@ -152,10 +154,12 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
         : <>
           <div data-side="">
             <CareerHeader onHistory={() => setScreen("history")} key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
-            <div ref={resultRef} tabIndex={-1} aria-live="polite" className={!state.lastEvent ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
-              {live}
+            <div ref={resultRef} tabIndex={-1} aria-live="polite" className={!state.lastEvent || state.lastEvent.outcome ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
+              {!state.lastEvent?.outcome && live}
             </div>
-            <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />
+            {outcome && state.lastEvent?.outcome
+              ? <EventReveal event={state.lastEvent.kind} result={state.lastEvent.outcome} onDone={() => setOutcome(false)} />
+              : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}
           </div>
           <CareerLedger view={view} onSeason={setScreen} />
         </>}

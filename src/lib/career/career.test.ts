@@ -1,3 +1,4 @@
+import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -267,6 +268,21 @@ describe("FootSimu Career's game", () => {
         }
       }
       assert.deepEqual([...table.values()], season.table);
+    }
+  });
+
+  it("keeps nationality while academies and early offers use the neighbouring league system", () => {
+    for (const [country, { host }] of Object.entries(ORIGINS)) {
+      for (let seed = 0; seed < 12; seed++) {
+        const player = newCareer(data, { name: "", number: 9, foot: "left", country, position: "ST", speed: "intense", seed });
+        const clubs = player.decision!.options.flatMap(o => o.kind === "club" ? [o.club] : []);
+        assert.equal(new Set(clubs).size, 3);
+        if (country === "Canada") assert.ok(clubs.some(id => [9727, 7318, 9720].includes(id)));
+        const pool = offerPool(data, player, 68);
+        assert.ok(pool.length);
+        for (const id of [...clubs, ...pool]) assert.equal(data.league.get(data.club.get(id)!.league)!.country, host);
+        assert.equal(reconcile(data, { ...player, data: "old" }).setup.country, country);
+      }
     }
   });
 
