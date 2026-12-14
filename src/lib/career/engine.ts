@@ -103,7 +103,10 @@ export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number
   const breakout = breakthroughForm(position, result) * clamp((25 - age) / 5, 0, 1);
   // A breakout is evidence that a late development forecast was too conservative.
   const adjustment = correction < 0 ? correction * (1 - breakout) : correction;
-  return clamp(Math.round(ovr + growth + adjustment + role + 2.2 * form + 4.5 * breakout), 1, 99);
+  // Avoid counting the same leap twice when the curve already predicts rapid growth.
+  const expectedGain = growth + adjustment;
+  const extra = 4.5 * breakout / (1 + Math.max(0, expectedGain - 1) * 0.35);
+  return clamp(Math.round(ovr + expectedGain + role + 2.2 * form + extra), 1, 99);
 }
 
 /** Share of the minutes at a club of level q. */
