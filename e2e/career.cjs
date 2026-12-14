@@ -227,7 +227,7 @@ async function playThrough(page, lang) {
       const header = await page.getByTestId("career-header").innerText();
       assert.match(header, /Silva\s*No\. 10/);
       assert.match(header, /Attacking midfielder · Left-footed · Age 16/);
-      assert.equal(await page.getByTestId("career-ovr").innerText(), "50");
+      assert.match(await page.getByTestId("career-ovr").innerText(), /^5[5-8]$/);
       assert.equal(await page.getByTestId("career-value").innerText(), "€100K");
       assert.equal(await page.getByTestId("career-offer").count(), 3);
       assert.match(await page.getByTestId("career-scout").innerText(), /Scouting note/);
@@ -344,7 +344,7 @@ async function playThrough(page, lang) {
       await pause.click();
       await page.waitForFunction(text => document.querySelector("[data-run-head]")?.innerText !== text, initial);
       await run.waitFor({ state: "detached" });
-      await checkSeason(first, 50);
+      await checkSeason(first, JSON.parse(await saved()).initialOvr);
       const cups = recap.getByTestId("competition-results");
       assert.match(await cups.innerText(), /Taça de Portugal/);
       const domestic = cups.locator("details").last();
@@ -375,7 +375,7 @@ async function playThrough(page, lang) {
         assert.deepEqual([cells[0], ...cells.slice(2)], [season.age, season.ovr, season.apps, season.goals, season.assists].map(String));
       }
       await lines.first().click();
-      await checkSeason(first, 50);
+      await checkSeason(first, JSON.parse(await saved()).initialOvr);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
       const panels = page.locator("[data-competition] > *");
