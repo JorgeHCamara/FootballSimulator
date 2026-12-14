@@ -187,6 +187,8 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
   return { kind: "academy", options: chosen.map((club) => ({ kind: "club", club })) };
 }
 
+const ELITE_QUALITY = 82;
+
 /** Screen the live divisions before sampling. Never widen into an implausible division
  * just to fill the window. League tier measures strength, not domestic division number. */
 export function offerPool(data: CareerData, state: CareerState, ovr = expectedOvr(state)): number[] {
@@ -199,7 +201,8 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   // Overlapping club ratings alone must not take a third-tier player to the top.
   const source = last && data.league.get(last.league);
   const depth = source ? countryLeagues(data, source.country).indexOf(source) : 0;
-  const previous = seasons(state).at(-2)?.ovr ?? K.START_OVR;
+  const history = seasons(state);
+  const previous = history.at(-2)?.ovr ?? K.START_OVR;
   const earnedStep = last && last.minutes >= K.ROTATION && form > 0.12 && (ovr > previous || form > 0.35);
   const highest = Math.max(0, depth - (earnedStep ? 1 : 0));
   const topOnly = ovr >= K.TOP_FLIGHT_OVR || (regular && !data.league.get(last.league)?.up);
@@ -207,17 +210,37 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   // Above the strongest clubs on the scale, compare against the elite club ceiling.
   const market = Math.min(ovr, K.Q_MIN + K.Q_RANGE);
   const floor = proven ? Math.max(market, level) - K.PROVEN_GAP : market - K.OFFER_BELOW;
-  const reach = !last || earnedStep ? K.OFFER_ABOVE : form < 0 ? 1 : 4;
-  const ceiling = Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
+  // A division step and a move to a title contender need different evidence.
+  // Judge the player's actual role in the division played before any promotions.
+  const prospect = state.age <= 22;
+  const established = history.slice(-3, -1).some(s =>
+    s.minutes >= K.STARTER && data.league.has(s.league) && !data.league.get(s.league)!.up &&
+    seasonForm(state.setup.position, s.minutes, s) >= 0);
+  const standout = proven && form >= 0.35;
+  const credentials = depth === 0 && proven && (established || standout || (prospect && earnedStep));
+  const reach = !last || (earnedStep && (regular || prospect)) ? K.OFFER_ABOVE : form < 0 ? 1 : 4;
+  const ceiling = last && !regular && !prospect
+    ? Math.min(ovr + 1, level + (earnedStep ? 2 : 0))
+    : Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
   for (const country of homeOnly ? [academyCountry(state.setup.country)] : data.countries) {
     const ladder = countryLeagues(data, country);
     const divisions = topOnly ? 1 : ovr >= K.ABROAD_OVR ? 2 : ladder.length;
     for (const league of ladder.slice(highest, Math.max(highest + 1, divisions))) {
-      for (const id of state.rosters?.[league.code] ?? league.clubs) {
+      const roster = state.rosters?.[league.code] ?? league.clubs;
+      for (const [index, id] of roster.entries()) {
         if (id === state.club || id === state.parent) continue;
-        const q = data.club.get(id)!.q;
-        if (q >= floor && q <= ceiling) pool.push(id);
+        const candidate = data.club.get(id)!;
+        const q = candidate.q;
+        if (q < floor || q > ceiling) continue;
+        // Domestic leaders can have modest Q in a weaker league. An overseas
+        // move there still requires a track record, even on a free transfer.
+        const foreignLeader = !league.up && country !== source?.country &&
+          (index < 4 || (candidate.league === league.code && candidate.rank <= 4));
+        const elite = q >= ELITE_QUALITY;
+        if (last && (foreignLeader || elite) && !credentials) continue;
+        if (elite && (ovr < q - 3 || form < 0.12)) continue;
+        pool.push(id);
       }
     }
   }
@@ -280,7 +303,7 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
     const league = data.league.get(last.league) ?? data.league.get(state.league ?? "");
     const candidates = league && (state.rosters?.[league.code] ?? league.clubs);
     const distance = (id: number) => Math.abs(data.club.get(id)!.q - last.ovr);
-    pool.push(...(candidates ?? last.table.map(r => r[0])).filter(id => id !== club && data.club.has(id))
+    pool.push(...(candidates ?? last.table.map(r => r[0])).filter(id => id !== club && (data.club.get(id)?.q ?? Infinity) < ELITE_QUALITY)
       .sort((a,b) => distance(a) - distance(b)).slice(0, 3));
   }
   if (!pool.length && reason !== "renew") return null;

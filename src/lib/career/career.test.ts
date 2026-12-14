@@ -449,6 +449,34 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
+  it("screens foreign contenders and elite clubs for a 27-year-old Botafogo rotation player", () => {
+    const player = newCareer(data, { name: "", number: 11, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
+    const club = named("Botafogo");
+    const input = { league: club.league, club: club.id, ovr: 78, minutes: 0.67, position: "ST" as const };
+    const season = { ...input, ...simulateSeason(data, input, createRng(4)), age: 26, loan: false,
+      captain: false, value: 11700000, performance: 0.9, goals: 11, assists: 10, relegated: false, title: false };
+    const records = [{ ...season, age: 25, ovr: 77, goals: 9, assists: 3 }, season];
+    const state: CareerState = { ...player, age: 27, club: club.id, league: club.league, until: 27,
+      blocks: [{ club: club.id, league: club.league, q: club.q, loan: false, seasons: records }] };
+    const rejected = [named("Real Madrid").id, named("Ajax").id];
+    const eligible = offerPool(data, state);
+    assert.ok(eligible.length >= 2);
+    for (const id of rejected) assert.ok(!eligible.includes(id));
+    for (const until of [27, 30]) {
+      const decision = structuralDecision(data, { ...state, until });
+      assert.equal(decision.kind, until === 27 ? "renew" : "transfer");
+      for (const o of decision.options) if (o.kind === "club") assert.ok(eligible.includes(o.club));
+    }
+    const saved: CareerState = { ...state, decision: { kind: "renew", reason: "renew",
+      options: [...rejected.map(id => ({ kind: "club" as const, club: id })), { kind: "stay" }] } };
+    assert.deepEqual(reconcile(data, saved).decision, structuralDecision(data, state));
+    for (const s of records) Object.assign(s, { minutes: 0.85, goals: 25, assists: 12, ovr: 78 });
+    assert.ok(offerPool(data, state).includes(named("Ajax").id));
+    season.ovr = 85;
+    assert.ok(offerPool(data, state).includes(named("Real Madrid").id));
+  });
+
   it("keeps a title-winning Flamengo starter in the live top flights, even after other clubs go down", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const club = [...data.club.values()].find(c => c.name === "Flamengo")!;

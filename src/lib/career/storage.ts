@@ -1,6 +1,6 @@
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
-import { structuralDecision, type CareerState } from "./game.ts";
+import { offerPool, structuralDecision, type CareerState } from "./game.ts";
 
 /*
  * FootSimu Career: a save made with another data file, carried over to this one (the save itself: save.ts).
@@ -19,7 +19,16 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
-  if (saved.data === data.version) return saved;
+  if (saved.data === data.version) {
+    // Refresh obsolete bids without redrawing events or changing completed seasons.
+    if (!saved.retired && saved.decision && ["transfer", "renew", "sale", "free", "relegation"].includes(saved.decision.kind)) {
+      const eligible = offerPool(data, saved);
+      if (saved.decision.options.some(o => o.kind === "club" && !eligible.includes(o.club))) {
+        return { ...saved, decision: structuralDecision(data, saved) };
+      }
+    }
+    return saved;
+  }
   const state = structuredClone(saved);
   // A ratings refresh should not undo promotions. Rebuild only if the new
   // club list no longer fits the saved divisions.
