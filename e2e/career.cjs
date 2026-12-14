@@ -165,6 +165,11 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-start").click();
       const offers = page.getByTestId("career-offer");
       await offers.first().waitFor();
+      const national = page.getByTestId("career-national");
+      assert.equal(await national.locator("strong").innerText(), "Canada");
+      assert.equal(await national.locator('use[href$="#ca"]').count(), 1);
+      assert.equal(await national.getAttribute("data-national"), "false");
+      assert.deepEqual(await national.locator("dd").allTextContents(), ["0", "0", "0"]);
       assert.equal(await offers.filter({ hasText: "MLS" }).count(), 3);
       assert.match((await offers.allTextContents()).join(" "), /Vancouver|Toronto|Montréal/);
       assert.equal(await offers.locator("[data-term]").count(), 3);
@@ -177,11 +182,15 @@ async function playThrough(page, lang) {
       for (const event of ["nutrition", "pain"]) {
         await page.evaluate(event => {
           const state = JSON.parse(localStorage.getItem("footsimu-career"));
+          state.blocks[0].seasons[0].international = { apps: 4, goals: 2, assists: 1, cleanSheets: 0 };
           state.decision = { kind: "event", event, options: [{kind:"accept"}, {kind:"decline"}] };
           localStorage.setItem("footsimu-career", JSON.stringify(state));
         }, event);
         await page.reload();
         await page.getByTestId("career-resume").click();
+        await page.getByTestId("career-option-accept").waitFor();
+        assert.equal(await national.getAttribute("data-national"), "true");
+        assert.deepEqual(await national.locator("dd").allTextContents(), ["4", "2", "1"]);
         await page.getByTestId("career-option-accept").click();
         const card = page.getByTestId("event-reveal");
         await card.waitFor();
@@ -451,6 +460,8 @@ async function playThrough(page, lang) {
       assert.equal(await page.locator("[data-cabinet] li").count(), medals + records.flatMap(s => s.awards).length);
       const totals = rows => ["apps", "goals", "assists"].map(key => String(rows.reduce((sum, row) => sum + row[key], 0)));
       assert.deepEqual(await page.locator("[data-final-player] dd").allTextContents(), totals(records));
+      const caps = records.flatMap(s => s.international ? [s.international] : []);
+      assert.deepEqual(await page.getByTestId("career-national").locator("dd").allTextContents(), totals(caps));
       const clubs = [...new Set(records.map(s => s.club))];
       const cards = page.getByTestId("career-club-card");
       for (let i = 0; i < clubs.length; i++) {

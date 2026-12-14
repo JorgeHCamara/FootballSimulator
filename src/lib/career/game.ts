@@ -1,3 +1,4 @@
+import { internationalSeason } from "./national.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
 import { academyCountry } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueArchive, type Rosters } from "./divisions.ts";
@@ -44,6 +45,7 @@ export interface Decision {
 }
 
 export interface SeasonRecord {
+  international?: import("./progress.ts").PlayerLine;
   leagueStats?: import("./progress.ts").PlayerLine;
   cups?: Cup[];
   awards?: Award[];
@@ -423,6 +425,8 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     performance: out.performance,
   };
   completeSeason(world, state, record, lastSeason(state));
+  const international = internationalSeason(world, state.setup, record);
+  if (international) record.international = international;
   advanceDivisions(world, state, record);
   state.age++;
   return record;

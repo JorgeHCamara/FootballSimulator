@@ -1,3 +1,4 @@
+import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, qualifiers } from "./competitions.ts";
 import { clubForm, leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
@@ -737,5 +738,36 @@ describe("Club continuity", () => {
     assert.ok(avg(high) < avg(places(18)) - 2);
     assert.ok(new Set(high).size > 5);
     assert.equal(data.recentForm, undefined);
+  });
+});
+
+describe("National teams", () => {
+  const player = newCareer(data, { seed: 42, name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense" });
+  const sport = [...data.club.values()].find(c => c.name === "Sport")!;
+  const year = { ...seasons(choose(data, player, 0))[0]!, league: "BSA", club: sport.id, minutes: 0.8, age: 25,
+    leagueStats: { apps: 30, goals: 30, assists: 10, cleanSheets: 0 }, performance: 0.85 };
+  const call = (country: string, ovr: number, season = year) =>
+    internationalSeason(data, { ...player.setup, country }, { ...season, ovr });
+
+  it("covers every nationality and respects its minimum even for an exceptional season", () => {
+    for (const country of [...data.countries, ...Object.keys(ORIGINS)]) {
+      const { floor } = nations[country]!;
+      assert.equal(call(country, floor - 1), undefined);
+      assert.ok(call(country, floor)!.apps > 0);
+    }
+  });
+
+  it("requires a top-flight breakout for Brazil at 77–80 and rewards good Canadian form at 70", () => {
+    const good = { ...year, performance: 0.55, leagueStats: { ...year.leagueStats, goals: 16, assists: 5 } };
+    for (const rating of [77, 78, 79, 80]) {
+      assert.equal(call("Brazil", rating, good), undefined);
+      assert.ok(call("Brazil", rating));
+    }
+    assert.equal(call("Brazil", 90, { ...year, league: "BSB" }), undefined);
+    assert.ok(call("Canada", 70, good));
+    assert.deepEqual(call("Canada", 74, good), call("Canada", 74, JSON.parse(JSON.stringify(good))));
+    const poor = { ...year, club: data.league.get("PL")!.clubs[0]!, performance: -1,
+      leagueStats: { ...year.leagueStats, goals: 2, assists: 1 } };
+    assert.equal(call("Brazil", 95, poor), undefined);
   });
 });

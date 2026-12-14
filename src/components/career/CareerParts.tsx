@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { CSSProperties } from "react";
+import { nations } from "../../lib/career/national.ts";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
@@ -68,6 +70,36 @@ const money = (value: number, locale: string) => new Intl.NumberFormat(locale, {
 /** Keep club colours stable across the player card, the offers and the season list. */
 const tint = (club: number | null) => club === null ? 0 : club % 8;
 const grade = (ovr: number) => ovr >= 80 ? "elite" : ovr >= 70 ? "high" : "base";
+
+export function NationalTeam({ view }: { view: CareerView }) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const { country, position } = view.state.setup;
+  const nation = nations[country];
+  const stats = { apps: 0, goals: 0, assists: 0, cleanSheets: 0 };
+  for (const { international } of seasons(view.state)) {
+    if (!international) continue;
+    stats.apps += international.apps;
+    stats.goals += international.goals;
+    stats.assists += international.assists;
+    stats.cleanSheets += international.cleanSheets;
+  }
+  const active = stats.apps > 0 && !!nation;
+  return (
+    <section data-national={active} data-testid="career-national" aria-label={t("nationalTeam")}
+      style={active ? { "--kit": nation.primary, "--trim": nation.accent } as CSSProperties : undefined}>
+      <SpriteFlag sprite={view.sprite} code={view.flagOf(country)} />
+      <div><small>{t("nationalTeam")}</small><strong>{tc(country)}</strong></div>
+      <dl>
+        <div><dt>{t("end.apps")}</dt><dd>{stats.apps}</dd></div>
+        <div><dt>{t("end.goals")}</dt><dd>{stats.goals}</dd></div>
+        {K.PROFILES[K.PROFILE[position]].cleanSheets
+          ? <div><dt>{t("sheets")}</dt><dd>{stats.cleanSheets}</dd></div>
+          : <div><dt>{t("ast")}</dt><dd>{stats.assists}</dd></div>}
+      </dl>
+    </section>
+  );
+}
 
 export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (index: number) => void }) {
   const t = useTranslations("Career");
@@ -209,7 +241,9 @@ function AwardName({ award, data }: { award: Award; data: CareerData }) {
   return <>{t("topScorer")} · {data.league.get(award.competition)?.name ?? award.competition} · {t("stats.goals", { count: award.goals })}</>;
 }
 
-function CompetitionResults({ year, data }: { year: SeasonRecord; data: CareerData }) {
+function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerView }) {
+  const { data } = view;
+  const tc = useTranslations("Countries");
   const t = useTranslations("Career");
   if (!year.leagueStats) return null;
   const line = (name: string, stats: PlayerLine, outcome: string, won: boolean) => (
@@ -236,6 +270,9 @@ function CompetitionResults({ year, data }: { year: SeasonRecord; data: CareerDa
           <small>{t("champions")} · {clubName(data, c.winner)}</small>
         </details>;
       })}
+      {year.international && <div data-callup="">
+        {line(tc(view.state.setup.country), year.international, t("calledUp"), false)}
+      </div>}
       {year.awards?.map((award, i) => <div data-prize="" key={i}><Icon name="trophy" size={16} /><AwardName data={data} award={award} /></div>)}
     </div>
   );
@@ -349,7 +386,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
               </div>
               <ClubRecord season={season} />
-              <CompetitionResults year={season} data={data} />
+              <CompetitionResults year={season} view={view} />
               <div data-moment="">
                 {season.place === 1 && <strong><Icon name="trophy" size={18} />{t("champions")}</strong>}
                 {direction && <strong>
@@ -423,7 +460,7 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
               <strong aria-live="polite">{t("seasonNumber", { number: index + 1 })} · {clubName(data, selected.club)}</strong>
               <button type="button" onClick={() => onSeason(index)}>{t("fixtures")} <Icon name="arrow-right" size={16} /></button>
             </div>
-            <CompetitionResults year={selected} data={data} />
+            <CompetitionResults year={selected} view={view} />
             <SeasonTable season={selected} data={data} />
           </div>
         </div>
@@ -464,7 +501,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       </div>
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
-      <CompetitionResults year={year} data={data} />
+      <CompetitionResults year={year} view={view} />
       <div data-competition="">
         <div data-standings="">
           {year.leagues && (
@@ -818,7 +855,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         </div>
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
-      <CompetitionResults year={year} data={data} />
+      <CompetitionResults year={year} view={view} />
       </div>
       <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon name="table" size={16} /> {t("timeline.fullTable")}
@@ -869,6 +906,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
           </details>}
         </div>
       </div>
+      <NationalTeam view={view} />
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);

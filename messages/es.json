@@ -2155,6 +2155,8 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "nationalTeam": "Selección",
+    "calledUp": "Convocado",
     "competitions": "Competiciones",
     "topScorer": "Máximo goleador",
     "awards": "Premios individuales",

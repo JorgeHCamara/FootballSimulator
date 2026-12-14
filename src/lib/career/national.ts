@@ -1,0 +1,74 @@
+import { createRng } from "../../engine/rng.ts";
+import { PROFILE, PROFILES } from "./constants.ts";
+import type { CareerData } from "./data.ts";
+import { breakthroughForm, clamp, hashSeed, seasonForm } from "./engine.ts";
+import type { CareerSetup, SeasonRecord } from "./game.ts";
+import type { PlayerLine } from "./progress.ts";
+
+// Career selection floors reflect competition for places, not FIFA rankings.
+export const nations: Readonly<Record<string, { floor: number; primary: string; accent: string }>> = {
+  Brazil: { floor: 77, primary: "#00683e", accent: "#ffdf37" },
+  Argentina: { floor: 77, primary: "#196c9e", accent: "#fff" },
+  England: { floor: 77, primary: "#a21432", accent: "#fff" },
+  France: { floor: 77, primary: "#143d91", accent: "#ef4356" },
+  Spain: { floor: 77, primary: "#a21929", accent: "#ffc631" },
+  Germany: { floor: 77, primary: "#212121", accent: "#ffce32" },
+  Portugal: { floor: 76, primary: "#a91629", accent: "#22b875" },
+  Italy: { floor: 76, primary: "#174ca1", accent: "#fff" },
+  Netherlands: { floor: 76, primary: "#a13e06", accent: "#ff9336" },
+  Belgium: { floor: 75, primary: "#981632", accent: "#ffd348" },
+  Uruguay: { floor: 75, primary: "#27668e", accent: "#96e1ff" },
+  Colombia: { floor: 74, primary: "#163d91", accent: "#ffdb36" },
+  Switzerland: { floor: 73, primary: "#bb1629", accent: "#fff" },
+  Denmark: { floor: 73, primary: "#aa1639", accent: "#fff" },
+  Japan: { floor: 73, primary: "#173e91", accent: "#fff" },
+  Turkey: { floor: 73, primary: "#b41129", accent: "#fff" },
+  Austria: { floor: 72, primary: "#a6112d", accent: "#fff" },
+  Ecuador: { floor: 72, primary: "#163275", accent: "#ffdb25" },
+  Mexico: { floor: 72, primary: "#086146", accent: "#e83b4e" },
+  USA: { floor: 72, primary: "#1c3765", accent: "#fa536b" },
+  Poland: { floor: 71, primary: "#ac1640", accent: "#fff" },
+  Czechia: { floor: 71, primary: "#164078", accent: "#ee4b57" },
+  Scotland: { floor: 70, primary: "#0d3772", accent: "#fff" },
+  Chile: { floor: 70, primary: "#103d89", accent: "#ef4343" },
+  Paraguay: { floor: 70, primary: "#982034", accent: "#a9cfff" },
+  Greece: { floor: 70, primary: "#17549d", accent: "#fff" },
+  Hungary: { floor: 70, primary: "#9f2039", accent: "#4fbd94" },
+  Canada: { floor: 68, primary: "#bd1028", accent: "#fff" },
+  Peru: { floor: 68, primary: "#ac1a32", accent: "#fff" },
+  "Saudi Arabia": { floor: 66, primary: "#00644c", accent: "#fff" },
+  Bolivia: { floor: 65, primary: "#136544", accent: "#ffce32" },
+  Luxembourg: { floor: 61, primary: "#962040", accent: "#70d5ff" },
+};
+
+export function internationalSeason(data: CareerData, setup: CareerSetup, s: SeasonRecord): PlayerLine | undefined {
+  const nation = nations[setup.country];
+  const league = data.league.get(s.league)!;
+  const stats = s.leagueStats ?? s;
+  if (!nation || s.ovr < nation.floor || stats.apps < 8 || s.minutes < 0.3) return;
+  if (nation.floor >= 74 && league.up) return;
+
+  const form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
+  const aboveFloor = s.ovr - nation.floor;
+  if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;
+  const rating = clamp(aboveFloor / 10, 0, 1);
+  const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
+  const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
+  const threshold = (nation.floor >= 74 ? 0.35 : 0.25) + (league.up ? 0.14 : 0);
+  if (score < threshold) return;
+
+  // A separate stream keeps international fixtures independent of club results.
+  const rng = createRng(hashSeed(setup.seed, "international", s.age));
+  const profile = PROFILES[PROFILE[setup.position]];
+  const apps = 1 + Math.floor(10 * (score - threshold) + rng() * 3);
+  const line = { apps, goals: 0, assists: 0, cleanSheets: 0 };
+  for (let i = 0; i < apps; i++) {
+    if (profile.cleanSheets && rng() < 0.3 + score * 0.12) line.cleanSheets++;
+    for (let chance = 0; chance < 2; chance++) {
+      const draw = rng() / (0.55 + score * 0.45);
+      if (draw < profile.goals) line.goals++;
+      else if (draw < profile.goals + profile.assists) line.assists++;
+    }
+  }
+  return line;
+}
