@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
 import { neighbourLeague, levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
-import { divisionOf } from "../../lib/career/divisions.ts";
+import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
@@ -401,10 +401,18 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
   const { state, data } = view;
   const years = seasons(state);
   const year = years[index]!;
+  const tc = useTranslations("Countries");
+  const [code, setCode] = useState(year.league);
   const [round, setRound] = useState("");
-  const rounds = [...new Set(year.fixtures?.map(f => f[0]))];
-  const games = year.fixtures?.filter(([day, home, away]) =>
+  const other = year.leagues?.[code];
+  const table = other?.table ?? year.table;
+  const fixtures = useMemo(() => other ? leagueFixtures(other) : year.fixtures, [other, year]);
+  const rounds = [...new Set(fixtures?.map(f => f[0]))];
+  const games = fixtures?.filter(([day, home, away]) =>
     round ? day === Number(round) : home === year.club || away === year.club);
+  const homeCountry = data.league.get(year.league)?.country;
+  const countries = data.countries.slice().sort((a, b) =>
+    Number(b === homeCountry) - Number(a === homeCountry) || tc(a).localeCompare(tc(b), view.locale));
   return (
     <section data-history="" data-testid="season-detail">
       <div data-team="">
@@ -421,15 +429,34 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
       <div data-competition="">
-        <div data-standings=""><SeasonTable data={data} season={year} /></div>
+        <div data-standings="">
+          {year.leagues && (
+            <label data-league-picker="">
+              <Icon name="globe" size={18} />
+              <select data-testid="season-league" aria-label={t("leaguePicker")} value={code} onChange={e => {
+                setCode(e.target.value);
+                setRound(e.target.value === year.league ? "" : "1");
+              }}>
+                {countries.map(country => (
+                  <optgroup key={country} label={tc(country)}>
+                    {data.leagues.filter(l => l.country === country && (l.code === year.league || year.leagues?.[l.code])).map(l =>
+                      <option key={l.code} value={l.code}>{l.name}{l.code === year.league ? " · " + t("table.you") : ""}</option>
+                    )}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
+          <SeasonTable data={data} season={{ league: code, table, age: year.age, club: year.club }} />
+        </div>
         <section data-fixtures="">
           <h3>{t("fixtures")}</h3>
           {games?.length ? <>
             <select aria-label={t("fixtures")} value={round} onChange={event => setRound(event.target.value)}>
-              <option value="">{clubName(data, year.club)}</option>
+              {!other && <option value="">{clubName(data, year.club)}</option>}
               {rounds.map(day => <option key={day} value={day}>{t("matchday")} {day}</option>)}
             </select>
-            <ol key={round}>
+            <ol key={code + round}>
               {games.map(([day, home, away, hg, ag]) => (
                 <li key={day + "-" + home}>
                   <small aria-label={t("matchday")}>{day}</small>
@@ -610,7 +637,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
 }
 
 /** A season's final table: Pos, Club, P, W, D, L, GF, GA, GD, Pts (phones: Pos, Club, Pts, GD, P). */
-function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord }) {
+function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRecord, "league" | "age" | "table" | "club"> }) {
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
   const cell = "px-1.5 py-1 text-right tabular-nums";

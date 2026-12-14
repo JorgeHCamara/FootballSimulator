@@ -1,5 +1,5 @@
 import { academyCountry } from "./origins.ts";
-import { advanceDivisions, divisionOf, initialRosters, seasonData, type Rosters } from "./divisions.ts";
+import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
@@ -64,6 +64,7 @@ export interface SeasonRecord {
   table: TableRow[];
   /** Earlier saves stored only the final standings. */
   fixtures?: LeagueFixture[];
+  leagues?: Record<string, LeagueArchive>;
   performance?: number;
 }
 
@@ -361,7 +362,9 @@ function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
 
 /** Takes option `index` of the current decision: the new state (the given one is left as it was). */
 export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][]): CareerState {
-  const state = structuredClone(current);
+  // Completed blocks are immutable. Share their archives instead of copying every league on each decision.
+  const state: CareerState = structuredClone({ ...current, blocks: [] });
+  state.blocks = current.blocks.slice();
   const decision = state.decision;
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;

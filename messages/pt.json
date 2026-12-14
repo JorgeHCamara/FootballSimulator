@@ -2154,6 +2154,7 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "leaguePicker": "Escolha uma liga",
     "findCountry": "Buscar país",
     "noCountries": "Nenhum país encontrado",
     "close": "Fechar",
