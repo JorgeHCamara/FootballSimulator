@@ -2154,6 +2154,15 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "competitions": "Competições",
+    "topScorer": "Artilheiro",
+    "awards": "Prêmios individuais",
+    "fifa": "Melhor do Mundo da FIFA",
+    "ballon": "Bola de Ouro",
+    "runnerUp": "Vice-campeão",
+    "lastRound": "Entre os {count} melhores",
+    "pens": "pên.",
+    "titlesCount": "{count, plural, one {# título} other {# títulos}}",
     "leaguePicker": "Escolha uma liga",
     "findCountry": "Buscar país",
     "noCountries": "Nenhum país encontrado",
@@ -2367,12 +2376,12 @@
       "goals": "Gols",
       "assists": "Assistências",
       "cleanSheets": "Jogos sem sofrer gol",
-      "titles": "Títulos da liga",
+      "titles": "Títulos",
       "clubs": "Clubes",
       "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}",
       "trophies": "Troféus",
       "trophy": "{league} com {club}, aos {age} anos",
-      "noTrophies": "Nenhum título da liga desta vez.",
+      "noTrophies": "Nenhum título conquistado.",
       "playAgain": "Jogar de novo"
     },
     "contract": "Contrato",
@@ -2432,7 +2441,7 @@
       },
       {
         "title": "Seu clube",
-        "text": "Quanto mais você joga, mais seu desempenho pode ajudar ou prejudicar o time. O título vem quando seu clube termina em primeiro e você fez a sua parte."
+        "text": "Se o clube terminar em primeiro, todo o elenco ganha o título. As copas nacionais e continentais são disputadas em mata-mata. As vagas continentais vão para os mais bem colocados da primeira divisão na temporada anterior."
       }
     ],
     "rulesTitle": "As regras",

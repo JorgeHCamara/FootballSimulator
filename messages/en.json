@@ -2153,6 +2153,15 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "competitions": "Competitions",
+    "topScorer": "Top scorer",
+    "awards": "Individual awards",
+    "fifa": "FIFA Player of the Year",
+    "ballon": "Ballon d’Or",
+    "runnerUp": "Runner-up",
+    "lastRound": "Last {count}",
+    "pens": "pens",
+    "titlesCount": "{count, plural, one {# title} other {# titles}}",
     "leaguePicker": "Choose a league",
     "findCountry": "Find a country",
     "noCountries": "No countries found",
@@ -2366,12 +2375,12 @@
       "goals": "Goals",
       "assists": "Assists",
       "cleanSheets": "Clean sheets",
-      "titles": "League titles",
+      "titles": "Titles",
       "clubs": "Clubs",
       "clubLine": "{seasons, plural, one {# season} other {# seasons}}, {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}",
       "trophies": "Trophies",
       "trophy": "{league} with {club}, at {age}",
-      "noTrophies": "No league titles this time.",
+      "noTrophies": "No titles yet.",
       "playAgain": "Play again"
     },
     "contract": "Contract",
@@ -2431,7 +2440,7 @@
       },
       {
         "title": "Your club",
-        "text": "The more you play, the more your form can lift the team or hurt its chances. Titles come when your club finishes first and you played your part."
+        "text": "First place earns every squad member a league title. Domestic cups and continental competitions use knockout rounds. Continental places go to the top finishers in the previous season’s top divisions."
       }
     ],
     "rulesTitle": "The rules",

@@ -18,6 +18,13 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  * left as they were played.
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
+  // Old saves withheld medals below 30% playing time. Trust the archived winner.
+  const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
+  if (saved.blocks.some(b => b.seasons.some(missed))) {
+    saved = { ...saved, blocks: saved.blocks.map(b => ({ ...b,
+      seasons: b.seasons.map(s => missed(s) ? { ...s, title: true } : s),
+    })) };
+  }
   if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
   if (saved.data === data.version) {
     // Refresh obsolete bids without redrawing events or changing completed seasons.

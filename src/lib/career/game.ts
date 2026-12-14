@@ -1,3 +1,4 @@
+import { completeSeason, type Cup, type Award } from "./competitions.ts";
 import { academyCountry } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
@@ -43,6 +44,9 @@ export interface Decision {
 }
 
 export interface SeasonRecord {
+  leagueStats?: import("./progress.ts").PlayerLine;
+  cups?: Cup[];
+  awards?: Award[];
   age: number;
   club: number;
   league: string;
@@ -404,6 +408,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
+  completeSeason(world, state, record, lastSeason(state));
   advanceDivisions(world, state, record);
   state.age++;
   return record;
@@ -508,7 +513,7 @@ export function summary(state: CareerState) {
     entry.apps += s.apps;
     entry.goals += s.goals;
     entry.assists += s.assists;
-    entry.titles += s.title ? 1 : 0;
+    entry.titles += (s.title ? 1 : 0) + (s.cups?.filter(c => c.winner === s.club).length ?? 0);
     entry.loan &&= s.loan;
     clubs.set(s.club, entry);
   }
@@ -521,7 +526,11 @@ export function summary(state: CareerState) {
     goals: sum("goals"),
     assists: sum("assists"),
     cleanSheets: sum("cleanSheets"),
-    titles: all.filter((s) => s.title),
+    titles: all.flatMap(s => [
+      ...(s.title ? [{ age: s.age, club: s.club, league: s.league }] : []),
+      ...(s.cups ?? []).filter(c => c.winner === s.club).map(c => ({ age: s.age, club: s.club, league: c.name })),
+    ]),
+    awards: all.flatMap(s => (s.awards ?? []).map(award => ({ award, age: s.age, club: s.club }))),
     clubs: [...clubs.values()],
   };
 }

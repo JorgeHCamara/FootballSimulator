@@ -8,6 +8,7 @@ import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
+import type { Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
@@ -89,7 +90,7 @@ export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (
             <CrestBadge data={data} id={s.club} size={16} />
             <strong>{clubName(data, s.club)}</strong>
             {s.loan && <Icon name="shuffle" size={13} />}
-            {s.title && <Icon name="trophy" size={14} className="text-amber-300" />}
+            {(s.title || s.cups?.some(c => c.winner === s.club)) && <Icon name="trophy" size={14} className="text-amber-300" />}
             {s.promoted && <Icon name="trending-up" size={14} className="text-emerald-300" />}
             {s.relegated && <Icon name="trending-down" size={14} className="text-red-300" />}
           </span>
@@ -153,7 +154,7 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
       {last && <PlayerStats view={view} season={showTotals ? undefined : last} />}
       {last && !showTotals && <div data-honour-row="">
         <span>{data.league.get(last.league)?.name} · #{last.place}</span>
-        <span><Icon name="trophy" size={16} />{t("timeline.titles", { count: years.filter(s => s.title).length })}</span>
+        <span><Icon name="trophy" size={16} />{t("titlesCount", { count: summary(state).titles.length })}</span>
       </div>}
     </section>
   );
@@ -202,6 +203,44 @@ function ClubRecord({ season }: { season: SeasonRecord }) {
   );
 }
 
+function AwardName({ award, data }: { award: Award; data: CareerData }) {
+  const t = useTranslations("Career");
+  if (award.kind !== "scorer") return <>{t(award.kind)}</>;
+  return <>{t("topScorer")} · {data.league.get(award.competition)?.name ?? award.competition} · {t("stats.goals", { count: award.goals })}</>;
+}
+
+function CompetitionResults({ year, data }: { year: SeasonRecord; data: CareerData }) {
+  const t = useTranslations("Career");
+  if (!year.leagueStats) return null;
+  const line = (name: string, stats: PlayerLine, outcome: string, won: boolean) => (
+    <span data-comp-line="">
+      <span><strong>{name}</strong><small data-win={won}>{won && <Icon name="trophy" size={13} />}{outcome}</small></span>
+      <b>{stats.apps}</b><b>{stats.goals}</b><b>{stats.assists}</b>
+    </span>
+  );
+  return (
+    <div data-cups="" data-testid="competition-results">
+      <span data-comp-line=""><strong>{t("competitions")}</strong><span>{t("end.apps")}</span><span>{t("end.goals")}</span><span>{t("ast")}</span></span>
+      {line(data.league.get(year.league)?.name ?? year.league, year.leagueStats, year.title ? t("champions") : "#" + year.place, year.title)}
+      {year.cups?.map(c => {
+        const won = c.winner === year.club;
+        const round = c.games.at(-1)!.round;
+        return <details key={c.name}>
+          <summary>{line(c.name, c, won ? t("champions") : round === 2 ? t("runnerUp") : t("lastRound", { count: round }), won)}</summary>
+          {c.games.map(g => <div key={g.round} data-cup-game="">
+            <b data-win={g.won}>{t(g.won ? "table.w" : "table.l")}</b>
+            <CrestBadge data={data} id={g.opponent} size={16} />
+            {clubName(data, g.opponent)}
+            <strong>{g.gf} – {g.ga} {g.gf === g.ga && t("pens")}</strong>
+          </div>)}
+          <small>{t("champions")} · {clubName(data, c.winner)}</small>
+        </details>;
+      })}
+      {year.awards?.map((award, i) => <div data-prize="" key={i}><Icon name="trophy" size={16} /><AwardName data={data} award={award} /></div>)}
+    </div>
+  );
+}
+
 /** Fast-forward through actual fixtures in groups, without announcing every score. */
 function SeasonRun({ view, season, games, onDone }: {
   view: CareerView; season: SeasonRecord; games: MatchResult[]; onDone: () => void;
@@ -236,7 +275,7 @@ function SeasonRun({ view, season, games, onDone }: {
             {t(paused ? "resumeRun" : "pauseRun")}
           </button>
         </div>
-        <PlayerStats view={view} season={playerProgress(season, games, played)} />
+        <PlayerStats view={view} season={playerProgress(season.leagueStats ?? season, games, played)} />
       </div>
       <div data-ticker="" aria-hidden="true">
         <div data-run-head=""><span><small>{data.league.get(season.league)?.name}</small>{t("matchday")} {played} / {games.length}</span><b>{3 * wins + draws} {t("table.pts")}</b></div>
@@ -310,6 +349,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
               </div>
               <ClubRecord season={season} />
+              <CompetitionResults year={season} data={data} />
               <div data-moment="">
                 {season.place === 1 && <strong><Icon name="trophy" size={18} />{t("champions")}</strong>}
                 {direction && <strong>
@@ -383,6 +423,7 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
               <strong aria-live="polite">{t("seasonNumber", { number: index + 1 })} · {clubName(data, selected.club)}</strong>
               <button type="button" onClick={() => onSeason(index)}>{t("fixtures")} <Icon name="arrow-right" size={16} /></button>
             </div>
+            <CompetitionResults year={selected} data={data} />
             <SeasonTable season={selected} data={data} />
           </div>
         </div>
@@ -423,6 +464,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       </div>
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
+      <CompetitionResults year={year} data={data} />
       <div data-competition="">
         <div data-standings="">
           {year.leagues && (
@@ -774,6 +816,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         </div>
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
+      <CompetitionResults year={year} data={data} />
       </div>
       <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon name="table" size={16} /> {t("timeline.fullTable")}
@@ -817,14 +860,22 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
         <div data-cabinet="">
           <Icon name="trophy" size={32} />
           {career.titles.length ? <details>
-            <summary>{t("timeline.titles", { count: career.titles.length })}</summary>
-            <ul>{career.titles.map(s => <li key={s.age}>{t("end.trophy", { league: data.league.get(s.league)?.name ?? s.league, club: clubName(data, s.club), age: s.age })}</li>)}</ul>
+            <summary>{t("titlesCount", { count: career.titles.length })}</summary>
+            <ul>{career.titles.map(s => <li key={s.age + s.league}>{t("end.trophy", { league: data.league.get(s.league)?.name ?? s.league, club: clubName(data, s.club), age: s.age })}</li>)}</ul>
           </details> : <span>{t("end.noTrophies")}</span>}
+          {career.awards.length > 0 && <details data-testid="career-awards">
+            <summary>{t("awards")} · {career.awards.length}</summary>
+            <ul>{career.awards.map(({ award, age, club }, i) => <li key={i}>
+              <strong><AwardName award={award} data={data} /></strong>
+              <div>{clubName(data, club)} · {t("age", { age })}</div>
+            </li>)}</ul>
+          </details>}
         </div>
       </div>
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);
+          const prizes = career.awards.filter(a => a.club === c.club).length;
           return (
             <article data-tint={tint(c.club)} key={c.club} data-testid="career-club-card">
               <span data-watermark=""><CrestBadge data={data} id={c.club} size={32} /></span>
@@ -832,7 +883,8 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
               <h3>{clubName(data, c.club)}</h3>
               <small>{t("end.seasons")} · {c.seasons}{c.loan ? ` · ${t("loan")}` : ""}</small>
               <PlayerStats view={view} season={{ apps: c.apps, goals: c.goals, assists: c.assists, cleanSheets }} />
-              {c.titles > 0 && <b><Icon name="trophy" size={18} />{t("timeline.titles", { count: c.titles })}</b>}
+              {c.titles > 0 && <b><Icon name="trophy" size={18} />{t("titlesCount", { count: c.titles })}</b>}
+              {prizes > 0 && <b>{t("awards")} · {prizes}</b>}
             </article>
           );
         })}
