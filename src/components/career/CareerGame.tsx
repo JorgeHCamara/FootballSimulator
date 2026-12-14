@@ -39,10 +39,18 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
   const [start, setStart] = useState<CareerStart | null>(null);
   const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST" });
 
+  const replace = useRef<HTMLDialogElement>(null);
+
   useEffect(() => setSaved(loadCareer()), []);
 
+  /** A career in progress is replaced only once the player confirms it in the modal. */
   function begin() {
-    if (saved && !saved.retired && !window.confirm(t("replaceSave"))) return;
+    if (saved && !saved.retired) replace.current?.showModal();
+    else startNew();
+  }
+
+  function startNew() {
+    replace.current?.close();
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const shirt = Number.parseInt(setup.number, 10);
     const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
@@ -138,6 +146,31 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             </button>
           </div>
         </form>
+        {saved && !saved.retired && (
+          <dialog ref={replace} data-replace="" aria-labelledby="career-replace-title" aria-describedby="career-replace-text" data-testid="career-replace"
+            onClick={e => { if (e.target === e.currentTarget) replace.current?.close(); }}>
+            <div>
+              <header>
+                <span data-replace-icon="" aria-hidden="true"><Icon name="rotate-ccw" size={20} /></span>
+                <button type="button" aria-label={t("close")} onClick={() => replace.current?.close()}><Icon name="x" size={18} /></button>
+              </header>
+              <h2 id="career-replace-title">{t("replace.title")}</h2>
+              <p id="career-replace-text">{t("replace.text", { name: saved.setup.name || t("namePlaceholder"), age: saved.age })}</p>
+              <div data-replace-card="" aria-hidden="true">
+                <span>{saved.setup.number}</span>
+                <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{t(`pos.${saved.setup.position}`)} · {t("age", { age: saved.age })}</span>
+              </div>
+              <div data-replace-actions="">
+                <button type="button" data-replace-confirm="" onClick={startNew} data-testid="career-replace-confirm">
+                  <Icon name="play" size={14} />{t("replace.confirm")}
+                </button>
+                <button type="button" onClick={() => { replace.current?.close(); setStart({ saved }); }} data-testid="career-replace-keep">
+                  {t("replace.keep", { name: saved.setup.name || t("namePlaceholder") })}<Icon name="arrow-right" size={16} />
+                </button>
+              </div>
+            </div>
+          </dialog>
+        )}
       </section>
       {children}
     </div>

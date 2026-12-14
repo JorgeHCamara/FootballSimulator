@@ -304,9 +304,18 @@ async function playThrough(page, lang) {
       });
       await page.reload();
       await page.getByTestId("career-resume").waitFor();
-      page.once("dialog", dialog => dialog.dismiss());
+      // Starting over asks in the game's own modal, not a browser dialog: Escape keeps the saved career.
+      page.once("dialog", () => assert.fail("no browser dialog"));
+      const replace = page.getByTestId("career-replace");
       await page.getByTestId("career-start").click();
-      await page.getByTestId("career-resume").click();
+      await replace.waitFor();
+      assert.match(await replace.innerText(), /Start a new career\?[\s\S]*saved at age 17/);
+      const box = await replace.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 390, "the modal fits the phone");
+      await page.keyboard.press("Escape");
+      await replace.waitFor({ state: "hidden" });
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-replace-keep").click();
       await page.getByTestId("career-line").click();
       assert.equal(JSON.parse(await saved()).setup.speed, "intense");
       assert.equal(await page.getByTestId("season-league").count(), 0);
@@ -316,6 +325,29 @@ async function playThrough(page, lang) {
       await assertGuides(page, false);
       assert.equal(await page.getByTestId("career-block").count(), 1);
       await context.close();
+    });
+
+    await step("starting over replaces a saved career only from the modal's confirm button", async () => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await page.goto(`${BASE_URL}/pt/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().click();
+      await page.getByTestId("career-reveal").waitFor();
+      const before = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).setup.seed);
+      await page.reload();
+      await page.getByTestId("career-start").click();
+      const replace = page.getByTestId("career-replace");
+      await replace.waitFor();
+      assert.match(await replace.innerText(), /Começar uma nova carreira\?/);
+      await page.mouse.click(5, 5);
+      await replace.waitFor({ state: "hidden" });
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-replace-confirm").click();
+      await page.getByTestId("career-decision").waitFor();
+      assert.equal(await page.getByTestId("career-decision").getAttribute("data-kind"), "academy");
+      const after = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).setup.seed);
+      assert.notEqual(after, before);
+      await page.close();
     });
 
     await step("the player controls the recap and sees season-specific stats, rating changes and club results", async () => {
@@ -453,8 +485,9 @@ async function playThrough(page, lang) {
       const player = page.locator("[data-final-player]");
       assert.equal(await player.locator("[data-grade] strong").innerText(), String(Math.max(...records.map(s => s.ovr))));
       const peak = Math.max(...records.map(s => s.value));
-      const format = new Intl.NumberFormat("en", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
-      assert.equal(await player.locator("[data-peak-value] strong").innerText(), format.format(peak));
+      // Formatted by the browser's own ICU: Node's can write €3.0M where Chromium writes €3M.
+      const expected = await page.evaluate(value => new Intl.NumberFormat("en", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 }).format(value), peak);
+      assert.equal(await player.locator("[data-peak-value] strong").innerText(), expected);
       assert.equal(await page.locator("[data-final-head] > *").count(), 2);
       const medals = records.reduce((n, s) => n + Number(s.place === 1) + s.cups.filter(c => c.winner === s.club).length, 0);
       assert.equal(await page.locator("[data-cabinet] li").count(), medals + records.flatMap(s => s.awards).length);

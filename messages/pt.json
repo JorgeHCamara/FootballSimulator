@@ -2203,7 +2203,12 @@
     "ast": "Assist.",
     "totals": "Totais da carreira",
     "nextDecision": "Próxima decisão",
-    "replaceSave": "Substituir a carreira salva e começar de novo?",
+    "replace": {
+      "title": "Começar uma nova carreira?",
+      "text": "A carreira de {name} está salva, aos {age} anos. Uma nova carreira substitui essa, e não será possível recuperá-la.",
+      "confirm": "Substituir e começar",
+      "keep": "Continuar com {name}"
+    },
     "minutes": "Minutos previstos",
     "history": "Evolução da nota",
     "finish": "Posição na liga",

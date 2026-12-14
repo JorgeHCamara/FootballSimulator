@@ -2204,7 +2204,12 @@
     "ast": "Asist.",
     "totals": "Totales de carrera",
     "nextDecision": "Próxima decisión",
-    "replaceSave": "¿Reemplazar la carrera guardada y empezar de nuevo?",
+    "replace": {
+      "title": "¿Empezar una nueva carrera?",
+      "text": "La carrera de {name} está guardada, con {age} años. Una nueva carrera la reemplaza y no se podrá recuperar.",
+      "confirm": "Reemplazar y empezar",
+      "keep": "Seguir con {name}"
+    },
     "minutes": "Minutos previstos",
     "history": "Evolución de la media",
     "finish": "Posición en la liga",
