@@ -2202,7 +2202,12 @@
     "ast": "Ast",
     "totals": "Career totals",
     "nextDecision": "Next decision",
-    "replaceSave": "Replace your saved career and start again?",
+    "replace": {
+      "title": "Start a new career?",
+      "text": "{name}'s career is saved at age {age}. A new career replaces it, and it can't be recovered.",
+      "confirm": "Replace and start",
+      "keep": "Continue with {name}"
+    },
     "minutes": "Expected minutes",
     "history": "Rating history",
     "finish": "League finish",

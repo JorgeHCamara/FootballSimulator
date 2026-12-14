@@ -116,6 +116,28 @@
 .page [data-countries] button:hover, .page [data-origin] > button:hover { background: #ffffff16; }
 .page [data-countries] button:focus-visible { outline-offset: -2px; }
 .page [data-countries] button[aria-pressed=true] { color: var(--mint); background: #aafa6218; }
+.page [data-replace] {
+  position: fixed; margin: auto; width: min(400px,92vw); max-height: 90dvh;
+  background: #121d28; color: white; border: 1px solid #ffffff26; border-radius: 20px;
+  box-shadow: 0 24px 90px #0009; padding: 0; color-scheme: dark;
+}
+.page [data-replace]::backdrop { background: #020c16bb; backdrop-filter: blur(5px); }
+.page [data-replace] > div { padding: 18px; display: grid; gap: 12px; }
+.page [data-replace] header { display: flex; align-items: center; justify-content: space-between; }
+.page [data-replace] header button { background: #ffffff10; border-radius: 50%; padding: 10px; }
+.page [data-replace] header button:hover { background: #ffffff1c; }
+.page [data-replace-icon] { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #aafa6218; color: var(--mint); }
+.page [data-replace] h2 { font-size: 21px; font-weight: 800; line-height: 1.2; }
+.page [data-replace] p { color: #c4d5df; font-size: 14px; line-height: 1.5; }
+.page [data-replace-card] { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--lines); border-radius: 14px; background: #ffffff08; color: #c4d5df; font-size: 13px; }
+.page [data-replace-card] > span:first-child { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--green); color: white; font-weight: 800; font-size: 16px; }
+.page [data-replace-card] strong { display: block; color: white; font-size: 15px; overflow-wrap: anywhere; }
+.page [data-replace-actions] { display: grid; gap: 8px; margin-top: 4px; }
+.page [data-replace-actions] button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 12px; font-size: 15px; font-weight: 700; border: 1px solid var(--lines); }
+.page [data-replace-actions] button:hover { background: #ffffff10; }
+.page [data-replace-actions] [data-replace-confirm] { background: var(--mint); color: var(--night); border-color: transparent; }
+.page [data-replace-actions] [data-replace-confirm]:hover { background: var(--mint); filter: brightness(1.08); }
+.page [data-replace] button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 .page [data-resume] {
   display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between;
   gap: 12px; background: #ffffff08; border-bottom: 1px solid var(--lines);
