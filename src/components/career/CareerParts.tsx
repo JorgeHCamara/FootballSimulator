@@ -13,6 +13,7 @@ import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import type { Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
+import { Honour } from "./Honour.tsx";
 import { Icon } from "../Icon.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
@@ -868,6 +869,63 @@ export function CareerHistory({ view }: { view: CareerView }) {
   );
 }
 
+function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; data: CareerData }) {
+  const t = useTranslations("Career");
+  const id = useId();
+  const [active, setActive] = useState<string>();
+  const [pinned, setPinned] = useState<string>();
+  const groups = new Map<string, { name: string; kind: string; wins: string[] }>();
+  const add = (key: string, name: string, kind: string, age: number, club: number, goals?: number) => {
+    const group = groups.get(key) ?? { name, kind, wins: [] as string[] };
+    const year = t("seasonNumber", { number: age - K.START_AGE + 1 });
+    group.wins.push([year, t("age", { age }), clubName(data, club), goals === undefined ? "" : t("stats.goals", { count: goals })].filter(Boolean).join(" · "));
+    groups.set(key, group);
+  };
+  for (const { league, age, club } of career.titles) {
+    const competition = data.league.get(league);
+    const kind = competition && league !== "BL1" && league !== "PL" ? "league" : league;
+    add(league, competition?.name ?? league, kind, age, club);
+  }
+  for (const { award, age, club } of career.awards) {
+    if (award.kind === "scorer") {
+      const name = data.league.get(award.competition)?.name ?? award.competition;
+      add("scorer-" + award.competition, t("topScorer") + " · " + name, award.kind, age, club, award.goals);
+    } else add(award.kind, t(award.kind), award.kind, age, club);
+  }
+  const close = () => { setActive(undefined); setPinned(undefined); };
+  return (
+    <div data-cabinet="" onPointerLeave={() => setActive(pinned)}
+      onKeyDown={e => { if (e.key === "Escape") close(); }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
+      <div data-shelf="">
+        {[...groups].map(([key, { name, kind, wins }], i) => (
+          <button key={key} type="button" data-honour={kind} aria-label={name + " × " + wins.length}
+            aria-controls={id + i} aria-expanded={active === key}
+            onPointerEnter={e => { if (e.pointerType === "mouse") setActive(key); }}
+            onFocus={() => setActive(key)}
+            onClick={() => {
+              if (pinned === key) close();
+              else { setPinned(key); setActive(key); }
+            }}>
+            <Honour kind={kind} />
+            {wins.length > 1 && <b>{wins.length}×</b>}
+          </button>
+        ))}
+      </div>
+      <div data-honours="" hidden={!!active}>
+        <span>{career.titles.length ? t("titlesCount", { count: career.titles.length }) : t("end.noTrophies")}</span>
+        {career.awards.length > 0 && <span>{t("awards")} · {career.awards.length}</span>}
+      </div>
+      {[...groups].map(([key, { name, wins }], i) => (
+        <div key={key} id={id + i} hidden={active !== key} data-wins="">
+          <strong>{name}</strong>
+          <ul>{wins.map(win => <li key={win}>{win}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Club cards combine separate spells at the same club, in order of first appearance. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
@@ -891,20 +949,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
           <b data-grade={grade(career.peakOvr)}>{t("end.peakOvr")}<strong>{career.peakOvr}</strong></b>
           <PlayerStats view={view} season={career} />
         </div>
-        <div data-cabinet="">
-          <Icon name="trophy" size={32} />
-          {career.titles.length ? <details>
-            <summary>{t("titlesCount", { count: career.titles.length })}</summary>
-            <ul>{career.titles.map(s => <li key={s.age + s.league}>{t("end.trophy", { league: data.league.get(s.league)?.name ?? s.league, club: clubName(data, s.club), age: s.age })}</li>)}</ul>
-          </details> : <span>{t("end.noTrophies")}</span>}
-          {career.awards.length > 0 && <details data-testid="career-awards">
-            <summary>{t("awards")} · {career.awards.length}</summary>
-            <ul>{career.awards.map(({ award, age, club }, i) => <li key={i}>
-              <strong><AwardName award={award} data={data} /></strong>
-              <div>{clubName(data, club)} · {t("age", { age })}</div>
-            </li>)}</ul>
-          </details>}
-        </div>
+        <TrophyCabinet career={career} data={data} />
       </div>
       <NationalTeam view={view} />
       <div data-club-grid="" aria-live="polite">
