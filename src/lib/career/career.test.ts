@@ -453,6 +453,31 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
+  it("attracts Brazilian and European contenders after a breakout at Santa Cruz", () => {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
+    const club = named("Santa Cruz");
+    const input = { league: "BSB", club: data.league.get("BSB")!.clubs[0]!, ovr: 84, minutes: 0.85, position: "ST" as const };
+    const season = { ...input, ...simulateSeason(data, input, createRng(4)), club: club.id, age: 22, loan: false,
+      captain: false, value: 37200000, apps: 38, goals: 31, assists: 14, place: 1, promoted: true, title: true, relegated: false };
+    const state: CareerState = { ...player, age: 23, club: club.id, league: "BSA", until: 24,
+      blocks: [{ club: club.id, league: "BSB", q: club.q, loan: false,
+        seasons: [{ ...season, age: 21, ovr: 78, goals: 15, assists: 6, title: false, promoted: false }, season] }] };
+    const pool = offerPool(data, state);
+    for (const name of ["Flamengo", "Palmeiras", "Inter"]) assert.ok(pool.includes(named(name).id), name);
+    for (let step = 0; step < 30; step++) {
+      const window = structuralDecision(data, { ...state, step });
+      const bids = window.options.filter(o => o.kind === "club").map(o => data.club.get(o.club)!);
+      assert.equal(bids.length, 2);
+      assert.ok(bids.some(c => c.league === "BSA" && c.q >= 77));
+      assert.ok(bids.some(c => c.league !== "BSA" && data.league.get(c.league)!.tier <= 1 && c.q >= 79));
+    }
+    const resumed = reconcile(data, { ...state, decision: { kind: "transfer", options: [{ kind: "stay" }] } });
+    assert.equal(resumed.decision!.options.filter(o => o.kind === "club").length, 2);
+    Object.assign(season, { goals: 3, assists: 1, performance: -0.8 });
+    assert.ok(!offerPool(data, state).includes(named("Flamengo").id));
+  });
+
   it("screens foreign contenders and elite clubs for a 27-year-old Botafogo rotation player", () => {
     const player = newCareer(data, { name: "", number: 11, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
