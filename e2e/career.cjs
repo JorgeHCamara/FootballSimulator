@@ -67,6 +67,7 @@ async function playThrough(page, lang) {
   await tapSpot(page, position);
   await page.getByTestId("career-country").selectOption(country);
   assert.equal(await page.locator("[name=career-speed]").count(), 0);
+  assert.doesNotMatch(await page.getByTestId("career-setup").innerText(), /Intens[ae]/i);
   await page.getByTestId("career-start").click();
   await page.getByTestId("career-decision").waitFor();
   await assertGuides(page, false);
@@ -304,17 +305,29 @@ async function playThrough(page, lang) {
       await checkSeason(first, 50);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
+      const panels = page.locator("[data-competition] > *");
+      const sameHeight = async () => {
+        const sizes = await panels.evaluateAll(nodes => nodes.map(n => n.offsetHeight));
+        assert.equal(sizes.length, 2);
+        assert.equal(sizes[0], sizes[1]);
+      };
+      await sameHeight();
       const scores = page.locator("[data-fixtures] li b");
       const score = ([,,, h, a]) => h + " – " + a;
       assert.deepEqual(await scores.allTextContents(), first.fixtures.filter(([,h,a]) => h === first.club || a === first.club).map(score));
       const day = first.fixtures.at(-1)[0];
       await page.locator("[data-fixtures] select").selectOption(String(day));
+      await sameHeight();
       assert.deepEqual(await scores.allTextContents(), first.fixtures.filter(f => f[0] === day).map(score));
+      assert.equal(await page.getByTestId("view-seasons").innerText(), "Season history");
       await page.getByTestId("view-seasons").click();
       const rows = page.getByTestId("career-result");
       assert.equal(await rows.count(), 2);
-      for (const [i, year] of [first, last].entries()) {
+      assert.equal(await rows.first().getAttribute("aria-pressed"), "true");
+      for (const [i, year] of [last, first].entries()) {
         await rows.nth(i).click();
+        assert.equal(await rows.nth(i).getAttribute("aria-pressed"), "true");
+        assert.equal(await page.getByTestId("career-table").count(), 1);
         assert.match(await page.getByTestId("career-table").locator("caption").innerText(), new RegExp("age " + year.age));
       }
       await page.getByTestId("view-play").click();
@@ -355,6 +368,14 @@ async function playThrough(page, lang) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       await page.setViewportSize({ width: 1280, height: 900 });
       const table = page.getByTestId("career-table");
+      await page.getByTestId("view-seasons").click();
+      const cardsByAge = page.getByTestId("career-result");
+      assert.equal(await cardsByAge.count(), 25);
+      await page.setViewportSize({ width: 320, height: 740 });
+      await cardsByAge.last().click();
+      assert.match(await table.locator("caption").innerText(), /age 16/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.setViewportSize({ width: 1280, height: 900 });
       await page.getByTestId("view-history").click();
       const years = page.getByTestId("career-year");
       assert.equal(await years.count(), 25);

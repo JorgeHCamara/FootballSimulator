@@ -2165,7 +2165,6 @@
     "stayed": "Permaneceu na divisão · {league}",
     "nextReport": "Próxima temporada",
     "unchanged": "Sem mudança",
-    "intense": "Intensa · Uma temporada por vez",
     "seasonHistory": "Histórico de temporadas",
     "fixtures": "Jogos",
     "missingFixtures": "Para esta temporada, o jogo salvo só inclui a classificação final e as estatísticas do jogador.",
@@ -2400,7 +2399,7 @@
       },
       {
         "title": "Evolução",
-        "text": "Seus minutos em campo, seu desempenho e os resultados do clube influenciam sua evolução. Você pode despontar cedo, se destacar só depois de vários anos ou ficar aquém do potencial previsto."
+        "text": "Seu tempo em campo e seu desempenho individual influenciam sua evolução. Você pode despontar cedo, se destacar só depois de vários anos ou ficar aquém do potencial previsto."
       },
       {
         "title": "Idade",
@@ -2408,7 +2407,7 @@
       },
       {
         "title": "Seu clube",
-        "text": "Um bom jogador melhora o time, até certo ponto. O título vem quando seu clube termina em primeiro e você fez a sua parte."
+        "text": "Quanto mais você joga, mais seu desempenho pode ajudar ou prejudicar o time. O título vem quando seu clube termina em primeiro e você fez a sua parte."
       }
     ],
     "rulesTitle": "As regras",

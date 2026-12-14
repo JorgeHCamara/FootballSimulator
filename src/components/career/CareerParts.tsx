@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { neighbourLeague, levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
@@ -339,53 +339,58 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
   const t = useTranslations("Career");
   const { state, data } = view;
   const years = seasons(state);
-  const [expanded, setExpanded] = useState<number | null>(null);
-  const id = useId();
+  const [index, select] = useState(years.length - 1);
+  const selected = years[index];
   const defensive = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
+  const id = useId();
   return (
-    <section data-seasons="" className="lp-card" aria-labelledby={id}>
-      <h2 id={id}>{t("seasonHistory")}</h2>
-      <p data-hint=""><Icon name="table" size={14} />{t(years.length ? "openSeason" : "noSeasons")}</p>
-      <div data-results="" data-defensive={defensive}>
-        <div aria-hidden="true">
-          <span>{t("ageLabel")} · {t("club")}</span>
-          <span>{t("table.pos")}</span>
-          <span>{t("end.apps")}</span>
-          {defensive && <span>{t("sheets")}</span>}
-          <span>{t("end.goals")}</span>
-          <span>{t("ast")}</span>
-          <span>{t("ovr")}</span>
+    <section data-history="" data-seasons="" aria-labelledby={id}>
+      <header>
+        <h2 id={id}>{t("seasonHistory")}</h2>
+        <span>{state.setup.name || t("namePlaceholder")} · {t("end.seasons")} {years.length}</span>
+      </header>
+      {!selected ? <p>{t("noSeasons")}</p> : (
+        <div data-browser="">
+          <div data-results="" aria-label={t("openSeason")} role="group">
+            {years.map((s, i) => {
+              const delta = s.ovr - (years[i - 1]?.ovr ?? K.START_OVR);
+              return (
+                <button key={s.age} type="button" data-testid="career-result" data-tint={tint(s.club)}
+                  aria-pressed={i === index} aria-controls={id + "-table"} onClick={() => select(i)}>
+                  <span data-stamp="">
+                    {t("seasonNumber", { number: i + 1 })} · {t("age", { age: s.age })}
+                    <b>{t("ovr")} {s.ovr} <span data-change={Math.sign(delta)}>{delta > 0 ? "+" : ""}{delta || "–"}</span></b>
+                  </span>
+                  <span data-club-line="">
+                    <CrestBadge data={data} id={s.club} size={32} />
+                    <span><strong>{clubName(data, s.club)}</strong><small>{data.league.get(s.league)?.name ?? s.league}</small></span>
+                    <b>#{s.place}</b>
+                  </span>
+                  <span data-season-line="">
+                    <span>{t("end.apps")} <b>{s.apps}</b></span>
+                    <span>{t("end.goals")} <b>{s.goals}</b></span>
+                    <span>{t("ast")} <b>{s.assists}</b></span>
+                    {defensive && <span>{t("sheets")} <b>{s.cleanSheets}</b></span>}
+                  </span>
+                  <span data-badges="">
+                    {s.title && <span><Icon name="trophy" size={14} />{t("champions")}</span>}
+                    {s.promoted && <span><Icon name="trending-up" size={14} />{t("timeline.promoted")}</span>}
+                    {s.relegated && <span data-drop=""><Icon name="trending-down" size={14} />{t("timeline.relegated")}</span>}
+                    {s.captain && <span><Icon name="shield" size={14} />{t("timeline.captain")}</span>}
+                  </span>
+                </button>
+              );
+            }).reverse()}
+          </div>
+          <div data-standings="" id={id + "-table"}>
+            <div data-selected="">
+              <strong aria-live="polite">{t("seasonNumber", { number: index + 1 })} · {clubName(data, selected.club)}</strong>
+              <button type="button" onClick={() => onSeason(index)}>{t("fixtures")} <Icon name="arrow-right" size={16} /></button>
+            </div>
+            <SeasonTable season={selected} data={data} />
+          </div>
         </div>
-        {years.map((s, i) => (
-          <Fragment key={s.age}>
-            <button type="button" data-testid="career-result" aria-expanded={expanded === i}
-              aria-controls={id + i} onClick={() => setExpanded(i === expanded ? null : i)}>
-              <span>{s.age} · {clubName(data, s.club)}<small>{data.league.get(s.league)?.name}</small></span>
-              <span><span className="sr-only">{t("finish")} </span>#{s.place}</span>
-              <span><span className="sr-only">{t("end.apps")} </span>{s.apps}</span>
-              {defensive && <span><span className="sr-only">{t("end.cleanSheets")} </span>{s.cleanSheets}</span>}
-              <span><span className="sr-only">{t("end.goals")} </span>{s.goals}</span>
-              <span><span className="sr-only">{t("end.assists")} </span>{s.assists}</span>
-              <strong><span className="sr-only">{t("ovr")} </span>{s.ovr}</strong>
-              <Icon name="chevron-down" className={expanded === i ? "rotate-180" : ""} size={14} />
-              {(s.title || s.promoted || s.relegated || s.captain) && (
-                <span data-honours="">
-                  {s.title && <b><Icon name="trophy" size={14} />{t("timeline.titles", { count: 1 })}</b>}
-                  {s.promoted && <b><Icon name="trending-up" size={14} />{t("timeline.promoted")}</b>}
-                  {s.relegated && <b data-down=""><Icon name="trending-down" size={14} />{t("timeline.relegated")}</b>}
-                  {s.captain && <b><Icon name="shield" size={14} />{t("timeline.captain")}</b>}
-                </span>
-              )}
-            </button>
-            <section id={id + i} hidden={expanded !== i} data-standings="">
-              {expanded === i && <>
-                <button type="button" className={BTN} onClick={() => onSeason(i)}>{t("fixtures")} <Icon name="arrow-right" size={16} /></button>
-                <SeasonTable season={s} data={data} />
-              </>}
-            </section>
-          </Fragment>
-        ))}
-      </div>
+      )}
     </section>
   );
 }
@@ -423,7 +428,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
               <option value="">{clubName(data, year.club)}</option>
               {rounds.map(day => <option key={day} value={day}>{t("matchday")} {day}</option>)}
             </select>
-            <ol>
+            <ol key={round}>
               {games.map(([day, home, away, hg, ag]) => (
                 <li key={day + "-" + home}>
                   <small aria-label={t("matchday")}>{day}</small>
@@ -573,15 +578,14 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
   const gd = (r: TableRow) => (r[5] - r[6] > 0 ? `+${r[5] - r[6]}` : String(r[5] - r[6]));
   return (
     <table className="w-full text-xs" data-testid="career-table">
-      <caption className="pb-1 text-left text-xs font-bold text-zinc-800 dark:text-zinc-200">
+      <caption className="text-left font-bold">
         {t("table.caption", { league: league?.name ?? season.league, age: season.age })}
-        <span data-line="">{t("ovr")} {season.ovr} · {t("stats.apps", { count: season.apps })} · {t("stats.goals", { count: season.goals })} · {t("stats.assists", { count: season.assists })}</span>
         {league && <span data-zones="">
           {league.up > 0 && <span data-zone="up">{t("timeline.promoted")}</span>}
           {league.down > 0 && <span data-zone="down">{t("timeline.relegated")}</span>}
         </span>}
       </caption>
-      <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
+      <thead className="text-[11px]">
         <tr>
           <th scope="col" className="px-1.5 py-1 text-left">
             {t("table.pos")}
@@ -615,7 +619,7 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
         {season.table.map((r, i) => {
           const own = r[0] === season.club;
           return (
-            <tr key={r[0]} className={`border-t border-zinc-100 dark:border-zinc-800 ${own ? "bg-pitch-50 font-bold dark:bg-pitch-900/40" : ""}`} {...(own ? { "data-testid": "career-table-own" } : {})}>
+            <tr key={r[0]} {...(own ? { "data-testid": "career-table-own" } : {})}>
               <td data-zone={league && i < league.up ? "up" : league && i >= season.table.length - league.down ? "down" : undefined} className="px-1.5 py-1 tabular-nums">{i + 1}</td>
               <td className="px-1.5 py-1">
                 <span className="flex items-center gap-1.5">
