@@ -1,7 +1,7 @@
 import type { FlagCode } from "../config/leagues.ts";
 
 /** Every flag drawn here (the footer's sprite, src/lib/flagSprite.tsx, holds them all). */
-export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "fifa", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at"] as const satisfies readonly FlagCode[];
+export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "fifa", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at", "ca", "bo", "cz", "dk", "hu", "lu", "pl", "ch"] as const satisfies readonly FlagCode[];
 // Every FlagCode is listed above (a code added to the type but not here fails to compile).
 const _allListed: readonly FlagCode[] extends readonly (typeof FLAG_CODES)[number][] ? true : never = true;
 void _allListed;
@@ -12,6 +12,40 @@ void _allListed;
 /** A flag's shapes, on a 30×20 canvas. */
 export function shapes(code: FlagCode) {
   switch (code) {
+    case "ca":
+      return (
+        <>
+          <rect width="30" height="20" fill="#fff" />
+          <path fill="#e00" d="M0 0h7v20H0zM23 0h7v20h-7zM15 2l1.5 3 1.5-1-1 5 2-2 .4 1.3 2.6-.5-1 2.5 1 .5-4 3 .5 1.5-3.2-.5.2 3.2h-1l.2-3.2-3.2.5.5-1.5-4-3 1-.5-1-2.5 2.6.5L11 7l2 2-1-5 1.5 1z" />
+        </>
+      );
+    case "bo":
+    case "hu":
+    case "lu":
+      return (
+        <>
+          <rect width="30" height="20" fill="#ce2034" />
+          <rect y="6.67" width="30" height="6.67" fill={code === "bo" ? "#f9e300" : "#fff"} />
+          <rect y="13.34" width="30" height="6.66" fill={code === "lu" ? "#00a3e0" : "#35734d"} />
+        </>
+      );
+    case "cz":
+    case "pl":
+      return (
+        <>
+          <rect width="30" height="20" fill="#fff" />
+          <rect y="10" width="30" height="10" fill="#dc143c" />
+          {code === "cz" && <path d="M0 0l15 10L0 20z" fill="#11457e" />}
+        </>
+      );
+    case "ch":
+    case "dk":
+      return (
+        <>
+          <rect width="30" height="20" fill={code === "ch" ? "#f00" : "#c60c30"} />
+          <path fill="#fff" d={code === "ch" ? "M13 3h4v5h5v4h-5v5h-4v-5H8V8h5z" : "M9 0h3v8.5h18v3H12V20H9v-8.5H0v-3h9z"} />
+        </>
+      );
     case "gb-eng":
       return (
         <>

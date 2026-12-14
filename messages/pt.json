@@ -713,6 +713,14 @@
     ]
   },
   "Countries": {
+    "Canada": "Canadá",
+    "Bolivia": "Bolívia",
+    "Czechia": "Tchéquia",
+    "Denmark": "Dinamarca",
+    "Hungary": "Hungria",
+    "Luxembourg": "Luxemburgo",
+    "Poland": "Polônia",
+    "Switzerland": "Suíça",
     "England": "Inglaterra",
     "Spain": "Espanha",
     "Germany": "Alemanha",
@@ -2146,6 +2154,14 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "findCountry": "Buscar país",
+    "noCountries": "Nenhum país encontrado",
+    "close": "Fechar",
+    "startingLeague": "Onde você começa",
+    "growth": "Evolução",
+    "setbackResult": "Retrocesso",
+    "noInjury": "Sem lesão",
+    "showOutcome": "Ver resultado",
     "matchday": "Rodada",
     "showResult": "Ver resultados da temporada",
     "growthChance": "{percent}% de chance de evoluir",
@@ -2258,7 +2274,7 @@
       "continue": "Próxima temporada"
     },
     "intro": {
-      "academy": "Três clubes de {country} querem você aos 16 anos. Clube grande tem mais nível e menos minutos.",
+      "academy": "Aos 16 anos, você recebe três propostas. Quanto maior o clube, mais difícil conquistar espaço no time.",
       "loan": "Um empréstimo pode render mais minutos do que ficar no {club}.",
       "return": "O empréstimo acabou. Assine com um novo clube ou volte para {club}.",
       "transfer": "Avalie suas opções para a próxima temporada no {club}.",
@@ -2372,11 +2388,11 @@
     "how": [
       {
         "title": "Crie seu jogador",
-        "text": "Escolha um nome, um dos 24 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
+        "text": "Escolha um nome, um dos 32 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
       },
       {
         "title": "Escolha uma base",
-        "text": "Três clubes do seu país querem você: um grande, um de meio de tabela e um pequeno. Os grandes jogam em nível mais alto, os pequenos dão minutos."
+        "text": "Você recebe três propostas de clubes de base. Se o seu país não tiver liga no jogo, você começa em um país vizinho. Os canadenses começam na MLS."
       },
       {
         "title": "Tome suas decisões",
@@ -2414,7 +2430,7 @@
     "rules": [
       "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
       "A cada temporada, os clubes sobem e descem de divisão conforme a classificação final. Se houver vagas além do acesso direto, elas ficam com os próximos colocados.",
-      "Um clube só contrata você quando seu GER está perto do nível dele. Até os 19 anos, ou com GER abaixo de 72, só clubes do seu país fazem proposta.",
+      "Os clubes avaliam seu nível e sua fase. Até completar 19 anos e chegar a 72 de GER, você só recebe propostas do país onde começou a jogar.",
       "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
       "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
       "O potencial de cada jogador é sorteado no início da carreira. Suas escolhas influenciam até onde ele pode chegar."

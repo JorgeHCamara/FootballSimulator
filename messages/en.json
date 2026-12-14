@@ -713,6 +713,14 @@
     ]
   },
   "Countries": {
+    "Canada": "Canada",
+    "Bolivia": "Bolivia",
+    "Czechia": "Czechia",
+    "Denmark": "Denmark",
+    "Hungary": "Hungary",
+    "Luxembourg": "Luxembourg",
+    "Poland": "Poland",
+    "Switzerland": "Switzerland",
     "England": "England",
     "Spain": "Spain",
     "Germany": "Germany",
@@ -2145,6 +2153,14 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "findCountry": "Find a country",
+    "noCountries": "No countries found",
+    "close": "Close",
+    "startingLeague": "Starting league system",
+    "growth": "Growth",
+    "setbackResult": "Setback",
+    "noInjury": "No injury",
+    "showOutcome": "Show result",
     "matchday": "Matchday",
     "showResult": "Show season results",
     "growthChance": "{percent}% growth chance",
@@ -2257,7 +2273,7 @@
       "continue": "Next season"
     },
     "intro": {
-      "academy": "Three clubs in {country} want you at 16. A big club means a better level and fewer minutes.",
+      "academy": "Three academies are interested in you at 16. A bigger club means tougher competition for minutes.",
       "loan": "A loan could give you more minutes than staying at {club}.",
       "return": "Your loan is over. Sign for a new club or go back to {club}.",
       "transfer": "Review your options for next season at {club}.",
@@ -2371,11 +2387,11 @@
     "how": [
       {
         "title": "Create your player",
-        "text": "Pick a name, one of 24 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
+        "text": "Pick a name, one of 32 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
       },
       {
         "title": "Choose an academy",
-        "text": "Three clubs from your country want you: a big one, a mid-table one and a small one. Big clubs play at a higher level, small ones give you minutes."
+        "text": "You get three academy offers. If your country has no league in the game, you start in a neighbouring league. Canadian players start in MLS."
       },
       {
         "title": "Make your decisions",
@@ -2413,7 +2429,7 @@
     "rules": [
       "The clubs and their strength come from FootSimu's ratings of 36 real leagues for this season, the same ones the simulators use.",
       "Every season, clubs move between divisions based on their final standings. Where promotion spots fall short, the next highest finishers go up too.",
-      "Clubs only sign you when your rating is close to their level. Until 19, or while your rating is below 72, only clubs from your country call.",
+      "Clubs look at your level and form. Until you turn 19 and reach 72 OVR, offers come from your starting league system.",
       "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
       "Your career is saved in your browser. Nothing is sent to FootSimu.",
       "Each new player starts with a randomly drawn potential. Your choices shape how far they go."

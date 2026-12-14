@@ -61,11 +61,16 @@ async function playThrough(page, lang) {
   await assertGuides(page, true);
   const name = { en: "Name", pt: "Nome", es: "Nombre" }[lang];
   assert.equal(await page.getByLabel(name, { exact: true }).getAttribute("data-testid"), "career-name");
-  const countries = await page.getByTestId("career-country").locator("option").allTextContents();
+  await page.getByTestId("career-country").click();
+  const countries = await page.locator("[data-country]").allTextContents();
+  assert.equal(countries.length, 32);
+  assert.equal(await page.locator("[data-country] use").count(), countries.length);
+  await page.keyboard.press("Escape");
   assert.deepEqual(countries, [...countries].sort(new Intl.Collator(lang, { sensitivity: "base" }).compare));
-  const position = "ST", country = "England";
+  const position = "ST";
   await tapSpot(page, position);
-  await page.getByTestId("career-country").selectOption(country);
+  await page.getByTestId("career-country").click();
+  await page.locator('[data-country="England"]').click();
   assert.equal(await page.locator("[name=career-speed]").count(), 0);
   assert.doesNotMatch(await page.getByTestId("career-setup").innerText(), /Intens[ae]/i);
   await page.getByTestId("career-start").click();
@@ -75,6 +80,11 @@ async function playThrough(page, lang) {
     if (await page.getByTestId("career-end").isVisible()) break;
     const first = page.locator('[data-testid="career-decision"] button').first();
     await first.click();
+    const outcome = page.getByTestId("event-reveal");
+    if (await outcome.isVisible()) {
+      assert.notEqual(await outcome.getAttribute("data-event-result"), "pending");
+      await outcome.getByRole("button").click();
+    }
     const recap = page.getByTestId("career-reveal");
     if (await recap.isVisible()) {
       assert.equal(await page.getByTestId("career-run").count(), 0);
@@ -140,6 +150,52 @@ async function playThrough(page, lang) {
       assert.equal(res.status, 200);
       assert.equal(res.headers.get("cache-control"), "public, max-age=31536000, immutable");
       assert.match(await res.text(), /^L\|PL\|Premier League\|England\|gb-eng\|0\|38\|/);
+      await page.close();
+    });
+
+    await step("Canadian nationality, MLS academies and saved decision outcomes", async () => {
+      const page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
+      await watchCrests(page);
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-country").click();
+      await page.getByRole("searchbox").fill("canad");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.getByTestId("career-country").innerText(), "Canada");
+      assert.match(await page.locator("[data-origin]").innerText(), /MLS/);
+      await page.getByTestId("career-start").click();
+      const offers = page.getByTestId("career-offer");
+      await offers.first().waitFor();
+      assert.equal(await offers.filter({ hasText: "MLS" }).count(), 3);
+      assert.match((await offers.allTextContents()).join(" "), /Vancouver|Toronto|Montréal/);
+      await offers.first().click();
+      await page.getByTestId("career-next").click();
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      for (const event of ["nutrition", "pain"]) {
+        await page.evaluate(event => {
+          const state = JSON.parse(localStorage.getItem("footsimu-career"));
+          state.decision = { kind: "event", event, options: [{kind:"accept"}, {kind:"decline"}] };
+          localStorage.setItem("footsimu-career", JSON.stringify(state));
+        }, event);
+        await page.reload();
+        await page.getByTestId("career-resume").click();
+        await page.getByTestId("career-option-accept").click();
+        const card = page.getByTestId("event-reveal");
+        await card.waitFor();
+        assert.ok((await card.boundingBox()).width > 240);
+        const saved = () => page.evaluate(() => localStorage.getItem("footsimu-career"));
+        const committed = await saved();
+        const state = JSON.parse(committed);
+        assert.equal(state.setup.country, "Canada");
+        assert.equal(state.league, "MLS");
+        assert.equal(await card.getAttribute("data-event-result"), "pending");
+        if (event === "pain") await card.getByRole("button").click();
+        await card.locator("h3").waitFor();
+        assert.equal(await card.getAttribute("data-event-result"), state.lastEvent.outcome);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await card.getByRole("button").click();
+        await page.getByTestId("career-decision").waitFor();
+        assert.equal(await saved(), committed);
+      }
       await page.close();
     });
 
@@ -251,7 +307,8 @@ async function playThrough(page, lang) {
       const page = await browser.newPage();
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
-      await page.getByTestId("career-country").selectOption("Portugal");
+      await page.getByTestId("career-country").click();
+      await page.locator('[data-country="Portugal"]').click();
       await page.getByTestId("career-start").click();
       await page.getByTestId("career-offer").first().click();
       const recap = page.getByTestId("career-reveal");
@@ -285,6 +342,11 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-next").click();
       const choice = page.getByTestId("career-decision").locator("button").first();
       await choice.click();
+      const outcome = page.getByTestId("event-reveal");
+      if (await outcome.isVisible()) {
+        await outcome.locator("h3").waitFor();
+        await outcome.getByRole("button").click();
+      }
       if (await choice.isVisible()) await choice.click();
       await recap.getByText(/Age 17/i).waitFor();
       const snapshot = await saved();

@@ -1,3 +1,4 @@
+import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
 import { structuralDecision, type CareerState } from "./game.ts";
 
@@ -43,7 +44,7 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (state.league && !data.league.has(state.league)) state.league = state.club === null ? null : data.club.get(state.club)!.league;
   if (state.parentLeague && !data.league.has(state.parentLeague)) state.parentLeague = state.parent === null ? null : data.club.get(state.parent)!.league;
   if (state.club !== null && state.league === null) state.league = data.club.get(state.club)!.league;
-  if (state.setup.country && !data.countries.includes(state.setup.country)) state.setup.country = data.countries[0]!;
+  if (state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
   if (!state.retired) state.decision = structuralDecision(data, state);
   state.data = data.version;
   return state;

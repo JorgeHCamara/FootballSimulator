@@ -8,6 +8,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LEAGUES } from "../../../config/leagues.ts";
 import { CAREER_SCOPE } from "../../../i18n/clientMessages.ts";
+import { ORIGINS } from "../../../lib/career/origins.ts";
 import { flagSpriteUrl } from "../../../lib/flagSprite.tsx";
 import { CAREER_LISTED, OG_LOCALE, SITE_NAME, alternates, faqJsonLd, type FaqItem } from "../../../lib/site.ts";
 
@@ -40,6 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 function careerCountries(): CareerCountry[] {
   const seen = new Map<string, string>();
   for (const league of LEAGUES) if (!league.continental && !seen.has(league.country)) seen.set(league.country, league.flag);
+  for (const [country, origin] of Object.entries(ORIGINS)) if (seen.has(origin.host)) seen.set(country, origin.flag);
   return [...seen].map(([country, flag]) => ({ country, flag }));
 }
 

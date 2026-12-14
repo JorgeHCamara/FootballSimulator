@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
+import { academyCountry } from "../../lib/career/origins.ts";
 import { neighbourLeague, levelBars, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
@@ -498,6 +499,46 @@ function EventEffects({ event, accept }: { event: EventKind; accept: boolean }) 
 
 const eventIcons = { nutrition: "sparkles", pain: "goal", mentor: "target", captain: "shield" } as const;
 
+/** The choice is committed before the animation starts. The marker only illustrates its result. */
+export function EventReveal({ event, result, onDone }: { event: EventKind; result: "good" | "bad"; onDone: () => void }) {
+  const t = useTranslations("Career");
+  const good = result === "good";
+  const chance = Math.round(100 * (event === "nutrition" ? K.NUTRITION_GOOD : 1 - K.PAIN_RISK));
+  const positive = t(event === "nutrition" ? "growth" : "noInjury");
+  const [settled, setSettled] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <section ref={card} tabIndex={-1} data-testid="event-reveal" data-event-result={settled ? result : "pending"}
+      onKeyDown={e => { if (e.key === "Escape") settled ? onDone() : setSettled(true); }}>
+      <small>{t(`events.${event}.title`)}</small>
+      <div data-medallion="">
+        <Icon name={settled ? good ? event === "pain" ? "check" : "trending-up" : "trending-down" : eventIcons[event]} size={38} />
+      </div>
+      <div data-odds="">
+        <span style={{ width: chance + "%" }}>{positive} · {chance}%</span>
+        <span>{t("setbackResult")} · {100 - chance}%</span>
+      </div>
+      <div data-meter="" aria-hidden="true">
+        <span style={{ width: chance + "%" }} />
+        <i style={{ left: (good ? chance / 2 : (100 + chance) / 2) + "%" }} onAnimationEnd={() => setSettled(true)} />
+      </div>
+      <div role="status" aria-atomic="true">
+        {settled && <>
+          <h3>{good ? positive : t("setbackResult")}</h3>
+          <p>{t(`events.${event}.${result}`)}</p>
+        </>}
+      </div>
+      <button type="button" onClick={() => settled ? onDone() : setSettled(true)}>
+        {t(settled ? "continue" : "showOutcome")} <Icon name="arrow-right" size={16} />
+      </button>
+    </section>
+  );
+}
+
 /** The current decision: its title, a line on it, its options. */
 export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: number) => void }) {
   const t = useTranslations("Career");
@@ -510,7 +551,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const intro =
     decision.kind === "event"
       ? t(`events.${decision.event}.text`)
-      : t(`intro.${decision.kind}`, { country: tc(state.setup.country), club: current, league, age: state.age });
+      : t(`intro.${decision.kind}`, { country: tc(academyCountry(state.setup.country)), club: current, league, age: state.age });
   const label = (option: Option): string => {
     if (option.kind === "retire") return t("option.retire");
     if (option.kind === "accept") return t(`events.${decision.event}.accept`);
