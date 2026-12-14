@@ -74,7 +74,7 @@ export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (
   const { state, data } = view;
   const years = seasons(state);
   const defensive = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
-  const rating = years.at(-1)?.ovr ?? K.START_OVR;
+  const rating = years.at(-1)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
   return (
     <section data-ledger="" data-testid="career-ledger" aria-label={t("timeline.title")}>
       <div data-ledger-head="">
@@ -117,7 +117,7 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
   const last = state.blocks.at(-1)?.seasons.at(-1);
   const [showTotals, setShowTotals] = useState(false);
   const years = seasons(state);
-  const before = years.at(-2)?.ovr ?? K.START_OVR;
+  const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
   return (
     <section aria-label={t("player")} data-testid="career-header" data-tint={tint(state.club)}>
       <button type="button" onClick={onHistory} title={t("timeline.title")} data-rating="" data-grade={grade(ovr)}>
@@ -308,7 +308,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
   const [seen, setSeen] = useState(false);
   const games = seen ? undefined : highlights[0];
   const season = years.at(-1)!;
-  const before = years.at(-2)?.ovr ?? K.START_OVR;
+  const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
   const direction = season.promoted ? "up" : season.relegated ? "down" : null;
   const destination = direction && neighbourLeague(data, season.league, direction);
   const panel = useRef<HTMLElement>(null);
@@ -389,7 +389,7 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
         <div data-browser="">
           <div data-results="" aria-label={t("openSeason")} role="group">
             {years.map((s, i) => {
-              const delta = s.ovr - (years[i - 1]?.ovr ?? K.START_OVR);
+              const delta = s.ovr - (years[i - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR);
               return (
                 <button key={s.age} type="button" data-testid="career-result" data-tint={tint(s.club)}
                   aria-pressed={i === index} aria-controls={id + "-table"} onClick={() => select(i)}>
@@ -459,7 +459,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
         </div>
         <div data-archive-ovr="">
           <small>{t("ovr")}</small><strong>{year.ovr}</strong>
-          <RatingChange before={years[index - 1]?.ovr ?? K.START_OVR} after={year.ovr} />
+          <RatingChange before={years[index - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR} after={year.ovr} />
         </div>
       </div>
       <PlayerStats view={view} season={year} />
@@ -625,6 +625,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
     }
     return "";
   };
+  const stayClub = decision.kind === "return" ? state.parent : state.club;
   const clubs = decision.options.flatMap((o, i) => (o.kind === "club" ? [{ o, i }] : []));
   const others = decision.options.flatMap((o, i) => (o.kind === "club" ? [] : [{ o, i }]));
   return (
@@ -659,7 +660,8 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
             {decision.event && <span data-event-art="">
               <Icon name={o.kind === "decline" ? "undo-2" : eventIcons[decision.event]} size={42} />
             </span>}
-            <strong>{label(o)}</strong>
+            <strong>{label(o)}{o.kind === "stay" && stayClub !== null &&
+              <> · {t(`role.${roleOf(expectedMinutes(data, state, stayClub))}`)}</>}</strong>
             {decision.event && <EventEffects event={decision.event} accept={o.kind === "accept"} />}
             {o.kind === "stay" && <Icon name="arrow-right" size={16} />}
           </button>
@@ -804,7 +806,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
           <div><small>{data.league.get(year.league)?.name}</small><h3>{clubName(data, year.club)}</h3></div>
           <div data-archive-ovr="">
             <small>{t("ovr")}</small><strong>{year.ovr}</strong>
-            <RatingChange before={years[index - 1]?.ovr ?? K.START_OVR} after={year.ovr} />
+            <RatingChange before={years[index - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR} after={year.ovr} />
           </div>
         </div>
         <div data-honours="">

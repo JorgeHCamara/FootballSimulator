@@ -34,12 +34,12 @@ export function trajectory(seed: number, position: K.Position) {
   return { breakthrough, width, fulfilment, decline, wear };
 }
 
-export function careerTarget(path: ReturnType<typeof trajectory>, potential: number, age: number) {
+export function careerTarget(path: ReturnType<typeof trajectory>, potential: number, age: number, initial = K.LEGACY_START_OVR) {
   const { breakthrough, width, fulfilment, decline, wear } = path;
   const growth = (year: number) => 1 / (1 + Math.exp((breakthrough - year) / width));
   const start = growth(K.START_AGE);
   const progress = (growth(age) - start) / (1 - start);
-  const developed = K.START_OVR + (potential - K.START_OVR) * fulfilment * progress;
+  const developed = initial + (potential - initial) * fulfilment * progress;
   return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
 
@@ -75,18 +75,38 @@ export function playerImpact(position: K.Position, minutes: number, performance:
   return { attack: Math.exp(influence * attack), defence: Math.exp(-influence * (1 - attack)) };
 }
 
+/** Sustained output above the role's normal rate. A couple of cameos cannot
+ * earn a starting spot, and cup minutes do not inflate the league sample. */
+export function breakthroughForm(position: K.Position, result: SeasonOutput): number {
+  const stats = result.leagueStats ?? result;
+  if (stats.apps < 8) return 0;
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const expected = (profile.goals + profile.assists) * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
+  const attack = (stats.goals + stats.assists) / stats.apps - expected;
+  const defence = stats.cleanSheets / stats.apps - K.CLEAN_SHEET_RATE;
+  const excess = profile.cleanSheets ? defence + attack * 0.5 : attack;
+  const threshold = profile.cleanSheets ? 0.12 : 0.2;
+  return Math.min(1, stats.apps / 16) * Math.tanh(Math.max(0, excess - threshold) * 4);
+}
+
 /** Blend the year's development with a gradual correction towards the personal curve.
  * Large gaps (including migrated saves) close more slowly. Form can move the player
  * above or below their trajectory. Only the rating scale itself has endpoints. */
-export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput): number {
+export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput, initial = K.LEGACY_START_OVR): number {
   const { position, minutes, ovr } = input;
-  const opening = careerTarget(path, potential, age);
-  const growth = careerTarget(path, potential, age + 1) - opening;
+  const opening = careerTarget(path, potential, age, initial);
+  const growth = careerTarget(path, potential, age + 1, initial) - opening;
   const gap = opening + dev - ovr;
   const correction = 1.8 * Math.asinh(gap / 5);
   const form = seasonForm(position, minutes, result);
   const role = (minutes - K.ROTATION) * (age <= K.DEV_AGE ? 0.5 : 1);
-  return clamp(Math.round(ovr + growth + correction + role + 2.2 * form), 1, 99);
+  const breakout = breakthroughForm(position, result) * clamp((25 - age) / 5, 0, 1);
+  // A breakout is evidence that a late development forecast was too conservative.
+  const adjustment = correction < 0 ? correction * (1 - breakout) : correction;
+  // Avoid counting the same leap twice when the curve already predicts rapid growth.
+  const expectedGain = growth + adjustment;
+  const extra = 4.5 * breakout / (1 + Math.max(0, expectedGain - 1) * 0.35);
+  return clamp(Math.round(ovr + expectedGain + role + 2.2 * form + extra), 1, 99);
 }
 
 /** Share of the minutes at a club of level q. */

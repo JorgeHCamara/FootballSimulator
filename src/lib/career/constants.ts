@@ -71,11 +71,11 @@ export const VALUE_AGE: readonly (readonly [number, number])[] = [
   [99, 0.25],
 ];
 
-/** The game's ages: starts at 16, a loan from 18 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
+/** The game's ages: starts at 16, a loan from 17 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
 export const START_AGE = 16;
-/** What the header shows before his first season: OVR 50, worth VALUE_BASE. */
-export const START_OVR = 50;
-export const LOAN_AGE = 18;
+/** Baseline for saves made before starting ratings varied. */
+export const LEGACY_START_OVR = 50;
+export const LOAN_AGE = 17;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
 export const RETIRE_AGE = 34;

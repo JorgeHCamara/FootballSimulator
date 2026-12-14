@@ -14,7 +14,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -195,7 +195,7 @@ describe("FootSimu Career's model", () => {
 });
 
 describe("FootSimu Career's game", () => {
-  it("sets up a player as the issue asks: 12 positions with a spot each on the pitch, shirt and foot kept, OVR 50 and 100K to start", () => {
+  it("sets up a player as the issue asks: 12 positions with a spot each on the pitch, shirt and foot kept, a variable starting rating", () => {
     assert.equal(K.POSITIONS.length, 12);
     const spots = K.POSITIONS.map((p) => K.PITCH[p].join(","));
     assert.equal(new Set(spots).size, 12);
@@ -204,7 +204,7 @@ describe("FootSimu Career's game", () => {
     assert.ok(K.PITCH.LB[0] < K.PITCH.CB[0] && K.PITCH.CB[0] < K.PITCH.RB[0], "left on the left");
     const state = newCareer(data, { name: "Silva", number: 10, foot: "left", country: "Portugal", position: "CAM", speed: "intense", seed: 1 });
     assert.deepEqual([state.setup.number, state.setup.foot, state.age], [10, "left", 16]);
-    assert.deepEqual([K.START_OVR, K.VALUE_BASE], [50, 100_000]);
+    assert.ok(state.initialOvr! >= 55 && state.initialOvr! <= 58);
   });
 
   it("honours the advertised loan term and preserves the parent contract", () => {
@@ -642,5 +642,64 @@ describe("Career competitions", () => {
     s.cups![0]!.winner = s.club;
     assert.ok(summary(saved).titles.length >= 2);
     assert.equal(summary(saved).awards.length, s.awards!.length);
+  });
+});
+
+describe("Early opportunities", () => {
+  const player = (seed: number) => newCareer(data, { seed, name: "", country: "Brazil",
+    number: 11, foot: "right", position: "ST", speed: "intense" });
+  const flamengo = [...data.club.values()].find(c => c.name === "Flamengo")!;
+  const caxias = [...data.club.values()].find(c => c.name === "Caxias")!;
+
+  it("draws 55 through 58 and preserves the old baseline on resume", () => {
+    const ratings = new Set(Array.from({ length: 50 }, (_, seed) => expectedOvr(player(seed))));
+    assert.deepEqual(ratings, new Set([55, 56, 57, 58]));
+    const old = player(5);
+    delete old.initialOvr;
+    assert.equal(expectedOvr(reconcile(data, old)), 50);
+  });
+
+  it("offers first-team minutes after a quiet debut at Flamengo and retries a declined loan", () => {
+    const start = player(5);
+    start.decision = { kind: "academy", options: [{ kind: "club", club: flamengo.id }] };
+    let state = choose(data, start, 0);
+    for (const age of [17, 18]) {
+      if (state.decision?.kind === "event") state = choose(data, state, loyal(state));
+      assert.equal(state.age, age);
+      assert.equal(state.decision!.kind, "loan");
+      const option = state.decision!.options[0]!;
+      assert.ok(option.kind === "club" && option.loan);
+      const projected = expectedMinutes(data, state, option.club);
+      assert.ok(projected >= K.ROTATION);
+      const loan = choose(data, state, 0);
+      assert.equal(seasons(loan).at(-1)!.minutes, Math.round(projected * 100) / 100);
+      state = choose(data, state, loyal(state));
+    }
+  });
+
+  it("rewards 17 goals and 3 assists in 17 Série B games with growth and a Caxias starting role", () => {
+    const state = player(7);
+    const input = { league: "BSB", club: caxias.id, minutes: 17 / 38, ovr: 54, position: "ST" as const };
+    state.club = caxias.id;
+    state.league = "BSB";
+    state.age = 20;
+    state.until = 23;
+    const leagueStats = { apps: 17, goals: 17, assists: 3, cleanSheets: 0 };
+    const season = { ...input, ...simulateSeason(data, { ...input, club: data.league.get("BSB")!.clubs[0]! }, createRng(7)),
+      ...leagueStats, leagueStats, apps: 18, performance: 0, age: 19, loan: true, captain: false, value: 500000 };
+    const path = { breakthrough: 25, width: 1.5, fulfilment: 1, decline: 32, wear: 0.02 };
+    const rate = () => seasonOvr(path, 75, 0, 19, input, season);
+    const breakout = rate();
+    assert.ok(breakout >= 59);
+    state.blocks = [{ league: "BSB", club: caxias.id, loan: true, q: caxias.q, seasons: [season] }];
+    // Even a legacy +3 rating must not hide a breakout from the manager.
+    season.ovr = 57;
+    state.decision = { kind: "continue", options: [{ kind: "stay" }] };
+    assert.equal(roleOf(expectedMinutes(data, state, caxias.id)), "starter");
+    assert.equal(roleOf(expectedMinutes(data, state, flamengo.id)), "bench");
+    assert.equal(roleOf(seasons(choose(data, state, 0)).at(-1)!.minutes), "starter");
+    leagueStats.goals = 3;
+    assert.ok(rate() <= breakout - 4);
+    assert.equal(roleOf(expectedMinutes(data, state, caxias.id)), "rotation");
   });
 });

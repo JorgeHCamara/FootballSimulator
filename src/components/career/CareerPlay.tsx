@@ -4,8 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
-import { START_OVR } from "../../lib/career/constants.ts";
-import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { choose, expectedOvr, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
@@ -153,7 +152,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
         : state.retired ? <EndSummary view={view} onPlayAgain={() => onExit()} />
         : <>
           <div data-side="">
-            <CareerHeader onHistory={() => setScreen("history")} key={state.blocks.length} view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
+            <CareerHeader onHistory={() => setScreen("history")} key={state.blocks.length} view={view} ovr={expectedOvr(state)} />
             <div ref={resultRef} tabIndex={-1} aria-live="polite" className={!state.lastEvent || state.lastEvent.outcome ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
               {!state.lastEvent?.outcome && live}
             </div>
