@@ -1,3 +1,4 @@
+import { leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
-import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
+import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
 import { choose, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
@@ -158,6 +159,26 @@ describe("FootSimu Career's model", () => {
     assert.equal(roleOf(0.39), "bench");
   });
 
+  it("balances every club and never schedules three consecutive home or away games", () => {
+    for (const league of data.leagues) {
+      const venues = new Map(league.clubs.map(id => [id, ""]));
+      const booked = new Set<string>();
+      for (const [home, away, day] of seasonGames(league.clubs, league.games)) {
+        for (const id of [home, away]) {
+          const key = day + "/" + id;
+          assert.ok(!booked.has(key), league.code);
+          booked.add(key);
+          venues.set(id, venues.get(id)! + (id === home ? "H" : "A"));
+        }
+      }
+      for (const run of venues.values()) {
+        assert.equal(run.length, league.games, league.code);
+        assert.equal(run.split("H").length - 1, league.games / 2, league.code);
+        assert.doesNotMatch(run, /HHH|AAA/, league.code);
+      }
+    }
+  });
+
   it("simulates a whole league: every club plays its games, the table sorted, the place and title its own", () => {
     for (const code of ["PL", "ARG", "MX", "BSC"]) {
       const league = data.league.get(code)!;
@@ -247,6 +268,7 @@ describe("FootSimu Career's game", () => {
     const state = play(42, "ST", loyal);
     const saved = JSON.parse(JSON.stringify(state)) as CareerState;
     assert.deepEqual(saved, state);
+    assert.ok(JSON.stringify(saved).length < 2400000);
     for (const s of seasons(saved)) {
       const league = data.league.get(s.league)!;
       assert.equal(s.table.length, league.clubs.length);
@@ -255,19 +277,24 @@ describe("FootSimu Career's game", () => {
       assert.equal(s.title, s.place === 1 && s.minutes >= K.TITLE_MINUTES);
       for (let i = 1; i < s.table.length; i++) assert.ok(points(s.table[i - 1]!) >= points(s.table[i]!));
     }
-    for (const season of seasons(saved)) {
-      const table = new Map(season.table.map(([id]) => [id, [id, 0, 0, 0, 0, 0, 0]]));
-      for (const [round, home, away, h, a] of season.fixtures!) {
-        assert.ok(round >= 1);
-        for (const [id, gf, ga] of [[home, h, a], [away, a, h]] as const) {
-          const row = table.get(id)!;
-          row[1]!++;
-          row[gf > ga ? 2 : gf === ga ? 3 : 4]!++;
-          row[5]! += gf;
-          row[6]! += ga;
+    for (const year of seasons(saved)) {
+      const archives = Object.values(year.leagues!);
+      assert.equal(archives.length, data.leagues.length - 1);
+      const leagues = [year, ...archives.map(a => ({ table: a.table, fixtures: leagueFixtures(a) }))];
+      for (const season of leagues) {
+        const table = new Map(season.table.map(([id]) => [id, [id, 0, 0, 0, 0, 0, 0]]));
+        for (const [round, home, away, h, a] of season.fixtures!) {
+          assert.ok(round >= 1);
+          for (const [id, gf, ga] of [[home, h, a], [away, a, h]] as const) {
+            const row = table.get(id)!;
+            row[1]!++;
+            row[gf > ga ? 2 : gf === ga ? 3 : 4]!++;
+            row[5]! += gf;
+            row[6]! += ga;
+          }
         }
+        assert.deepEqual([...table.values()], season.table);
       }
-      assert.deepEqual([...table.values()], season.table);
     }
   });
 

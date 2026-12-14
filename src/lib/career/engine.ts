@@ -1,6 +1,5 @@
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
-import { doubleRoundRobin } from "../../engine/schedule.ts";
 import * as K from "./constants.ts";
 import { strengthIn, type CareerData } from "./data.ts";
 
@@ -160,23 +159,42 @@ export function seasonClubs(data: CareerData, league: string, club: number): num
   return ids;
 }
 
-/**
- * A season's games, `games` for each club: the double round robin's rounds, again from the start when they run out. With
- * an odd number of clubs (byes) a club can end a game short.
- */
-function seasonGames(ids: number[], games: number): [number, number, number][] {
-  const fixtures = doubleRoundRobin(ids).sort((a, b) => a.matchday - b.matchday || a.id - b.id);
-  const played = new Map(ids.map((id) => [id, 0]));
+/** Circle rotation. Alternate the home side by distance from the rotating
+ * centre, with the fixed club alternating separately. Odd fields have a bye. */
+export function seasonGames(ids: number[], games: number): [number, number, number][] {
+  const odd = ids.length % 2;
+  const rounds = ids.length - 1 + odd;
   const out: [number, number, number][] = [];
-  const rounds = fixtures.at(-1)?.matchday ?? 0;
-  for (let pass = 0; pass < 4 && [...played.values()].some((n) => n < games); pass++)
-    for (const f of fixtures) {
-      const [h, a] = [f.homeId as number, f.awayId as number];
-      if (played.get(h)! >= games || played.get(a)! >= games) continue;
-      out.push([h, a, f.matchday + pass * rounds]);
-      played.set(h, played.get(h)! + 1);
-      played.set(a, played.get(a)! + 1);
+  let day = 0;
+  function round(r: number, reverse: boolean) {
+    day++;
+    for (let k = odd; k <= Math.floor(rounds / 2); k++) {
+      const a = ids[(r + k) % rounds]!;
+      const b = ids[k ? (r - k + rounds) % rounds : rounds]!;
+      const flip = (k ? k % 2 === 1 : r % 2 === 1) !== reverse;
+      out.push(flip ? [b, a, day] : [a, b, day]);
     }
+  }
+  const leg = ids.length - 1;
+  const legs = Math.floor(games / leg);
+  const extra = games % leg;
+  // Offset the reverse leg so venue streaks don't span the turn.
+  const offset = odd ? 0 : legs % 2 === 0 && extra ? 3 : 1;
+  for (let pass = 0; pass < legs; pass++) {
+    const reverse = pass % 2 === 1;
+    for (let r = 0; r < rounds; r++) round((r + (reverse ? offset : 0)) % rounds, reverse);
+  }
+  if (odd && extra === 2) {
+    // Série C: complete a cycle with one home and one away game per team.
+    for (let i = 0; i < ids.length; i++)
+      out.push([ids[i]!, ids[(i + 1) % ids.length]!, day + (i === ids.length - 1 ? 3 : 1 + i % 2)]);
+    out.sort((a, b) => a[2] - b[2]);
+  } else {
+    // An odd leg leaves a one-game imbalance, cancelled by the reversed
+    // suffix. After complete pairs of legs use balanced rounds from round 2.
+    const reverse = legs % 2 === 1;
+    for (let i = 0; i < extra; i++) round(((reverse ? rounds - extra : 0) + 1 + i) % rounds, reverse);
+  }
   return out;
 }
 

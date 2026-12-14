@@ -2155,6 +2155,7 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "leaguePicker": "Elige una liga",
     "findCountry": "Buscar país",
     "noCountries": "No se encontraron países",
     "close": "Cerrar",

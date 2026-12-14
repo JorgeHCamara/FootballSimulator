@@ -286,6 +286,7 @@ async function playThrough(page, lang) {
         const legacy = JSON.parse(localStorage.getItem("footsimu-career"));
         legacy.setup.speed = "express";
         delete legacy.blocks[0].seasons[0].fixtures;
+        delete legacy.blocks[0].seasons[0].leagues;
         localStorage.setItem("footsimu-career", JSON.stringify(legacy));
       });
       await page.reload();
@@ -295,6 +296,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-resume").click();
       await page.getByTestId("career-line").click();
       assert.equal(JSON.parse(await saved()).setup.speed, "intense");
+      assert.equal(await page.getByTestId("season-league").count(), 0);
       assert.match(await page.locator("[data-fixtures]").innerText(), /final standings/);
       assert.equal(await resultTable.count(), 1);
       await page.getByTestId("view-history").click();
@@ -381,6 +383,20 @@ async function playThrough(page, lang) {
       await page.locator("[data-fixtures] select").selectOption(String(day));
       await sameHeight();
       assert.deepEqual(await scores.allTextContents(), first.fixtures.filter(f => f[0] === day).map(score));
+      const picker = page.getByTestId("season-league");
+      assert.equal(await picker.locator("option").count(), 36);
+      for (const code of ["EL2", "EL1", "ELC", "PL", "BSA"]) {
+        await picker.selectOption(code);
+        const league = first.leagues[code];
+        assert.equal(await page.getByTestId("career-table-own").count(), 0);
+        assert.equal(await page.locator("[data-standings] tbody tr").count(), league.table.length);
+        assert.equal(await scores.count(), league.table.length / 2);
+        assert.equal(await page.locator("[data-fixtures] select").inputValue(), "1");
+        await sameHeight();
+      }
+      await picker.selectOption(first.league);
+      assert.equal(await page.getByTestId("career-table-own").count(), 1);
+      assert.equal(await saved(), snapshot);
       assert.equal(await page.getByTestId("view-seasons").innerText(), "Season history");
       await page.getByTestId("view-seasons").click();
       const rows = page.getByTestId("career-result");

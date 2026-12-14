@@ -2153,6 +2153,7 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "leaguePicker": "Choose a league",
     "findCountry": "Find a country",
     "noCountries": "No countries found",
     "close": "Close",

@@ -1,6 +1,6 @@
 import { createRng } from "../../engine/rng.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { hashSeed, simulateSeason, type TableRow } from "./engine.ts";
+import { hashSeed, simulateSeason, type LeagueFixture, type TableRow } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 
 export type Rosters = Record<string, number[]>;
@@ -32,19 +32,41 @@ export function seasonData(data: CareerData, state: CareerState): CareerData {
   return { ...data, leagues, league: new Map(leagues.map(l => [l.code, l])) };
 }
 
+/** Keep the full career under localStorage quotas. Each game uses three
+ * printable characters: day, two table indexes and two scores (base 64). */
+export interface LeagueArchive { table: TableRow[]; results: string }
+
+function archive(table: TableRow[], fixtures: LeagueFixture[]): LeagueArchive {
+  const index = new Map(table.map(([id], i) => [id, i]));
+  let results = "";
+  for (const [day, home, away, h, a] of fixtures)
+    results += String.fromCharCode(256 + day, 256 + index.get(home)! * 64 + index.get(away)!, 256 + h * 64 + a);
+  return { table, results };
+}
+
+export function leagueFixtures({ table, results }: LeagueArchive): LeagueFixture[] {
+  const games: LeagueFixture[] = [];
+  for (let i = 0; i < results.length; i += 3) {
+    const teams = results.charCodeAt(i + 1) - 256;
+    const score = results.charCodeAt(i + 2) - 256;
+    games.push([results.charCodeAt(i) - 256, table[teams >> 6]![0], table[teams % 64]![0], score >> 6, score % 64]);
+  }
+  return games;
+}
+
 /** Resolve all boundaries from the same season. Incoming clubs cannot move twice. */
 export function advanceDivisions(data: CareerData, state: CareerState, played: SeasonRecord) {
   const next: Rosters = {};
+  played.leagues = {};
   for (const league of data.leagues) {
     let table: TableRow[];
     if (league.code === played.league) table = played.table;
-    else if (league.up || league.down) {
+    else {
       // No player contribution in other divisions. Their draws never advance the player's RNG.
       const rng = createRng(hashSeed(state.setup.seed, "league", league.code, played.age));
-      table = simulateSeason(data, { league: league.code, club: league.clubs[0]!, minutes: 0, position: "ST", ovr: 50 }, rng).table;
-    } else {
-      next[league.code] = league.clubs;
-      continue;
+      const fixtures: LeagueFixture[] = [];
+      table = simulateSeason(data, { league: league.code, club: league.clubs[0]!, minutes: 0, position: "ST", ovr: 50 }, rng, undefined, fixtures).table;
+      played.leagues[league.code] = archive(table, fixtures);
     }
     next[league.code] = table.map(row => row[0]);
   }

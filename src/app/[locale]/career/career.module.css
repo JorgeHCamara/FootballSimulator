@@ -710,3 +710,12 @@
   .page [data-event-result=pending] [data-meter] i { animation: sweep 1.6s ease-in-out; }
   .page [data-event-result]:not([data-event-result=pending]) :is([data-medallion],h3) { animation: settle .4s ease-out; }
 }
+
+.page [data-league-picker] {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; margin-bottom: 12px;
+  color: var(--mint); background: var(--night); border-radius: 10px;
+}
+.page [data-league-picker] select {
+  flex: 1; min-width: 0; min-height: 44px; color: white; background: var(--night);
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
