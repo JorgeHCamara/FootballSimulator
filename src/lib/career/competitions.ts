@@ -27,6 +27,19 @@ const slots: Record<string, number[]> = {
   URU: [4,4], PAR: [4,4], PER: [4,4],
 };
 
+/** A top flight's continental places as table zones (1-based, inclusive), in competition order, toned as on league pages (Sudamericana green): none elsewhere. */
+export function continentalZones(code: string) {
+  const sizes = slots[code];
+  if (!sizes) return [];
+  const names = sizes.length === 3 ? europe : america;
+  let start = 0;
+  return sizes.map((count, i) => {
+    const zone = { name: names[i]!, tone: names === america && i === 1 ? 2 : i, from: start + 1, to: start + count };
+    start += count;
+    return zone;
+  });
+}
+
 export function qualifiers(previous?: SeasonRecord) {
   const fields = new Map<string, number[]>();
   if (!previous) return fields;
