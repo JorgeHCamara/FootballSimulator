@@ -209,6 +209,8 @@ describe("FootSimu Career's game", () => {
 
   it("honours the advertised loan term and preserves the parent contract", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    // Use a strong parent club so a relegation decision does not supersede the loan window.
+    player.decision = { kind: "academy", options: [{ kind: "club", club: data.league.get("PL")!.clubs[0]! }] };
     let state = choose(data, player, 0);
     assert.equal(state.until, 21);
     while (state.age < 18) state = choose(data, state, loyal(state));
