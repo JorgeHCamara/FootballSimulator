@@ -2163,10 +2163,12 @@
     "champions": "League champions",
     "stayed": "Stayed in {league}",
     "nextReport": "Next season",
-    "review": "Review",
     "unchanged": "No change",
-    "skip": "Skip recap",
-    "report": "Season report",
+    "intense": "Intense · One season at a time",
+    "seasonHistory": "Season History",
+    "fixtures": "Fixtures",
+    "missingFixtures": "This save only includes the final standings and player stats for this season.",
+    "noSeasons": "Finish your first season to see your history.",
     "openSeason": "Select a season for the full table",
     "ageLabel": "Age",
     "sheets": "CS",
@@ -2211,13 +2213,6 @@
     },
     "country": "Country",
     "position": "Position",
-    "speed": "Speed",
-    "speeds": {
-      "intense": "Intense",
-      "normal": "Normal",
-      "express": "Express"
-    },
-    "speedSeasons": "{count, plural, one {# season} other {# seasons}} per decision",
     "loading": "Loading the clubs",
     "back": "Back",
     "loadError": "The clubs didn't load. Check your connection and try again.",
@@ -2389,7 +2384,7 @@
       },
       {
         "title": "Watch the seasons play out",
-        "text": "Each decision plays one, two or four seasons, by the speed you chose. Your club's full league table is simulated game by game."
+        "text": "Play one season at a time. Every match in your league counts towards the final table."
       },
       {
         "title": "Retire and look back",
@@ -2443,8 +2438,8 @@
         "a": "It is a rough read of your hidden potential, from one to five stars. It is right more often than not, but a three-star player can become a star, and a five-star one can fade."
       },
       {
-        "q": "What do the speed modes change?",
-        "a": "How many seasons each decision plays: one in Intense, two in Normal and four in Express. The model is the same in all three."
+        "q": "Where can I find past results?",
+        "a": "Select a completed season to see your stats, the final table and fixtures. Pick a matchday to see every league result that round."
       },
       {
         "q": "Can I start a new career?",

@@ -28,7 +28,7 @@ if (process.argv.includes("--clubs"))
 
 /** A career played with a policy: which option of each decision. */
 function play(seed: number, position: Position, policy: (state: CareerState) => number): CareerState {
-  let state = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position, speed: "normal", seed });
+  let state = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position, speed: "intense", seed });
   while (state.decision) state = choose(data, state, policy(state));
   return state;
 }
@@ -47,7 +47,7 @@ const ambitious = (s: CareerState) => {
 };
 
 const N = 200;
-console.log(`\nCareers (${N} seeds each, England, normal speed, loyal: the middle academy, no moves, events declined): peak OVR and apps`);
+console.log(`\nCareers (${N} seeds each, England, one season per decision, loyal: the middle academy, no moves, events declined): peak OVR and apps`);
 for (const position of POSITIONS) {
   const peaks = Array.from({ length: N }, (_, i) => summary(play(i + 1, position, loyal)).peakOvr);
   console.log(`  ${position.padEnd(4)} peak OVR ${fmt(avg(peaks))}`);

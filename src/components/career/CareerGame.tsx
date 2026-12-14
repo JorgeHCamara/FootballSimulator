@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, type ReactNode, useEffect, useState } from "react";
-import { START_AGE, FEET, PITCH, POSITIONS, SPEEDS, type Foot, type Position, type Speed } from "../../lib/career/constants.ts";
+import { START_AGE, FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
 import { clearCareer, loadCareer } from "../../lib/career/save.ts";
 import type { CareerState } from "../../lib/career/game.ts";
 import { Icon } from "../Icon.tsx";
@@ -26,7 +26,6 @@ interface Setup {
   foot: Foot;
   country: string;
   position: Position;
-  speed: Speed;
 }
 
 export function CareerGame({ dataUrl, sprite, countries, children }: { children: ReactNode; dataUrl: string; sprite: string; countries: CareerCountry[] }) {
@@ -37,7 +36,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
   const sortedCountries = [...countries].sort((a, b) => collator.compare(tc(a.country), tc(b.country)));
   const [saved, setSaved] = useState<CareerState | null>(null);
   const [start, setStart] = useState<CareerStart | null>(null);
-  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST", speed: "normal" });
+  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST" });
 
   useEffect(() => setSaved(loadCareer()), []);
 
@@ -46,7 +45,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const shirt = Number.parseInt(setup.number, 10);
     const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
-    setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: setup.speed, seed } });
+    setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: "intense", seed } });
   }
 
   function exit(failed = false) {
@@ -138,20 +137,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             <legend className={label}>{t("position")}</legend>
             <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
           </fieldset>
-          <fieldset data-pace="">
-            <legend className={label}>{t("speed")}</legend>
-            <div className="mt-1 grid grid-cols-3 gap-2">
-              {(Object.keys(SPEEDS) as Speed[]).map((speed) => (
-                <label key={speed} className={`flex cursor-pointer flex-col rounded-lg border p-2.5 text-xs ${setup.speed === speed ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
-                  <span className="flex items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
-                    <input type="radio" name="career-speed" value={speed} checked={setup.speed === speed} onChange={() => setSetup({ ...setup, speed })} data-testid={`career-speed-${speed}`} />
-                    {t(`speeds.${speed}`)}
-                  </span>
-                  <span className="mt-0.5 text-zinc-500 dark:text-zinc-400">{t("speedSeasons", { count: SPEEDS[speed] })}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <p data-pace="" className="text-sm font-semibold">{t("intense")}</p>
           <div className="flex flex-wrap items-center gap-3" data-submit="">
             <button type="submit" className={BTN} data-testid="career-start">
               <Icon name="play" size={14} />

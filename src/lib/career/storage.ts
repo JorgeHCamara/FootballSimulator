@@ -17,6 +17,7 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  * left as they were played.
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
+  if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
   if (saved.data === data.version) return saved;
   const state = structuredClone(saved);
   // A ratings refresh should not undo promotions. Rebuild only if the new
