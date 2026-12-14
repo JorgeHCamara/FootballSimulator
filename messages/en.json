@@ -2393,7 +2393,10 @@
       "released": "{club} released you after a run of poor form or limited minutes. Sign for free.",
       "renew": "{club} offered a new deal. Renew or leave on a free transfer.",
       "finance": "{club} must sell you to cover a financial shortfall.",
-      "youth": "{club} want a younger squad and have decided to sell you."
+      "youth": "{club} want a younger squad and have decided to sell you.",
+      "bench": "{club} want you to play regularly after a season with very few minutes. On loan, your contract keeps running.",
+      "form": "{club} were unhappy with your form last season and want you to play elsewhere on loan. Your contract keeps running.",
+      "settling": "{club} signed you on a long deal a season ago and won't take offers yet. Only a forced sale or relegation would change that."
     }
   },
   "CareerPage": {
@@ -2486,7 +2489,7 @@
       },
       {
         "q": "How do contracts work?",
-        "a": "The role estimates playing time. Loans last one or two seasons and permanent deals last one to five. Renew to stay. If your club lets you go, you can sign elsewhere for free."
+        "a": "The role estimates playing time. Loans last one or two seasons and permanent deals last one to five. Renew to stay. If your club lets you go, you can sign elsewhere for free. After a deal of three seasons or more, your club won't sell you after just one season, unless it is forced to sell or goes down. If you barely play or have a poor season, it may loan you out instead."
       },
       {
         "q": "Does my player help the club win?",

@@ -15,7 +15,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -769,5 +769,117 @@ describe("National teams", () => {
     const poor = { ...year, club: data.league.get("PL")!.clubs[0]!, performance: -1,
       leagueStats: { ...year.leagueStats, goals: 2, assists: 1 } };
     assert.equal(call("Brazil", 95, poor), undefined);
+  });
+});
+
+describe("Long contracts and loans", () => {
+  const top = (code: string) => data.league.get(code)!.clubs[0]!;
+  /** A player at a club after one season, the season set to these numbers. */
+  function after(club: number, age: number, season: Partial<CareerState["blocks"][number]["seasons"][number]>, country = "England") {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country, position: "ST", speed: "intense", seed: 17 });
+    player.decision = { kind: "academy", options: [{ kind: "club", club }] };
+    const state = choose(data, player, 0);
+    const year = seasons(state)[0]!;
+    Object.assign(year, { relegated: false, performance: 0.3, leagueStats: { apps: 30, goals: 12, assists: 6, cleanSheets: 0 } }, season);
+    state.age = age;
+    return state;
+  }
+  const kinds = (state: CareerState) => {
+    const found = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      const d = structuralDecision(data, { ...state, setup: { ...state.setup, seed } });
+      found.add(d.reason ? `${d.kind}:${d.reason}` : d.kind);
+    }
+    return found;
+  };
+
+  it("keeps a player one season into a deal of three seasons or more: no bids, a forced sale or a relegation aside", () => {
+    const state = after(top("ELC"), 24, { minutes: 0.8, ovr: 66 });
+    Object.assign(state, { signed: 23, until: 26 });
+    assert.equal(served(state), 1);
+    assert.ok(settling(state));
+    assert.deepEqual(kinds(state), new Set(["continue:settling", "sale:finance"]));
+    const decision = structuralDecision(data, state);
+    assert.deepEqual(decision.options, [{ kind: "stay" }]);
+    // Two seasons in, or a two-season deal one season in: the window opens.
+    assert.equal(structuralDecision(data, { ...state, signed: 22 }).kind, "transfer");
+    assert.equal(structuralDecision(data, { ...state, until: 25 }).kind, "transfer");
+    // A relegation still lets him leave.
+    seasons(state)[0]!.relegated = true;
+    assert.equal(structuralDecision(data, state).kind, "relegation");
+    seasons(state)[0]!.relegated = false;
+    // A save from before the start was kept counts the seasons at the club.
+    const legacy = { ...state };
+    delete legacy.signed;
+    assert.ok(settling(legacy));
+    legacy.blocks = [state.blocks[0]!, state.blocks[0]!];
+    assert.ok(!settling(legacy));
+    // A window saved in a long deal's first season is drawn again on resume.
+    const saved = { ...state, decision: { kind: "transfer" as const, options: [{ kind: "stay" as const }] } };
+    assert.equal(reconcile(data, saved).decision!.reason, "settling");
+    // A veteran can still retire, and isn't sold for a younger squad straight after signing.
+    Object.assign(state, { age: 35, signed: 34, until: 37 });
+    seasons(state)[0]!.minutes = 0.45;
+    assert.ok(structuralDecision(data, state).options.some(o => o.kind === "retire"));
+    assert.ok(!kinds(state).has("sale:youth"));
+    assert.ok(kinds({ ...state, signed: 33 }).has("sale:youth"));
+  });
+
+  it("loans out a senior who hardly played or played badly, even one season into a long deal", () => {
+    const club = top("PL");
+    const bench = after(club, 24, { minutes: 0.1, ovr: 72 });
+    Object.assign(bench, { signed: 23, until: 28 });
+    const decision = structuralDecision(data, bench);
+    assert.equal(decision.kind, "loan");
+    assert.equal(decision.reason, "bench");
+    const current = expectedMinutes(data, bench, club);
+    for (const option of decision.options) {
+      if (option.kind !== "club") continue;
+      assert.ok(option.loan);
+      assert.ok(expectedMinutes(data, { ...bench, decision }, option.club) > current);
+      assert.ok(bench.age + contractTerm({ ...bench, decision }, option.club, true) < bench.until!);
+    }
+    const loaned = choose(data, { ...bench, decision }, 0);
+    assert.equal(loaned.parent, club);
+    assert.equal(loaned.until, 28);
+    const poor = after(club, 24, { minutes: 0.6, ovr: 72, performance: -1, leagueStats: { apps: 23, goals: 0, assists: 0, cleanSheets: 0 } });
+    Object.assign(poor, { signed: 23, until: 28 });
+    assert.equal(structuralDecision(data, poor).reason, "form");
+    // Not once his deal is nearly over, nor from 31, nor after a decent season.
+    assert.notEqual(structuralDecision(data, { ...bench, until: 25 }).kind, "loan");
+    assert.equal(structuralDecision(data, { ...bench, age: 31, signed: 30, until: 35 }).reason, "settling");
+    const fine = after(club, 24, { minutes: 0.5, ovr: 72 });
+    Object.assign(fine, { signed: 23, until: 28 });
+    assert.equal(structuralDecision(data, fine).reason, "settling");
+  });
+
+  it("loans out a 17-year-old who didn't get much time, even when his club went down, in Spain one division down", () => {
+    const quiet = after(top("PL"), 17, { minutes: 0.3, ovr: 58, relegated: true });
+    const loan = structuralDecision(data, quiet);
+    assert.equal(loan.kind, "loan");
+    assert.equal(loan.reason, undefined);
+    assert.equal(structuralDecision(data, after(top("PL"), 17, { minutes: 0.45, ovr: 58 })).kind, "continue");
+    const madrid = after(top("PD"), 17, { minutes: 0.02, ovr: 57 }, "Spain");
+    const spain = structuralDecision(data, madrid);
+    assert.equal(spain.kind, "loan");
+    const current = expectedMinutes(data, madrid, top("PD"));
+    for (const option of spain.options) {
+      if (option.kind !== "club") continue;
+      assert.equal(data.club.get(option.club)!.league, "SD");
+      assert.ok(expectedMinutes(data, { ...madrid, decision: spain }, option.club) > current);
+    }
+  });
+
+  it("never opens a transfer window one season into a long deal over whole careers", () => {
+    let settled = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      let state = newCareer(data, { name: "", number: 9, foot: "right", country: seed % 2 ? "England" : "Brazil", position: "CM", speed: "intense", seed });
+      while (state.decision) {
+        if (state.decision.kind === "transfer") assert.ok(!settling(state), `seed ${seed} at ${state.age}`);
+        if (state.decision.reason === "settling") settled++;
+        state = choose(data, state, ambitious(state));
+      }
+    }
+    assert.ok(settled > 0);
   });
 });

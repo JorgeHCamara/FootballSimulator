@@ -2394,7 +2394,10 @@
       "released": "{club} dispensou você após uma fase ruim ou poucas partidas. Você está livre para assinar.",
       "renew": "{club} ofereceu um novo contrato. Renove ou saia de graça.",
       "finance": "{club} precisa vender você para cobrir dívidas.",
-      "youth": "{club} decidiu vender você para renovar o elenco."
+      "youth": "{club} decidiu vender você para renovar o elenco.",
+      "bench": "{club} quer que você jogue com regularidade depois de uma temporada com poucos minutos. No empréstimo, seu contrato continua valendo.",
+      "form": "{club} não gostou da sua última temporada e quer emprestar você a outro clube. Seu contrato continua valendo.",
+      "settling": "{club} contratou você há uma temporada com um contrato longo e ainda não aceita propostas. Só uma venda forçada ou um rebaixamento mudaria isso."
     }
   },
   "CareerPage": {
@@ -2487,7 +2490,7 @@
       },
       {
         "q": "Como funcionam os contratos?",
-        "a": "A função indica quanto você deve jogar. Empréstimos duram uma ou duas temporadas e contratos definitivos, de uma a cinco. Para ficar, é preciso renovar. Se for dispensado, você pode assinar de graça."
+        "a": "A função indica quanto você deve jogar. Empréstimos duram uma ou duas temporadas e contratos definitivos, de uma a cinco. Para ficar, é preciso renovar. Se for dispensado, você pode assinar de graça. Depois de assinar por três temporadas ou mais, seu clube não vende você após só uma temporada, a não ser que seja obrigado a vender ou caia de divisão. Se você jogar pouco ou tiver uma temporada ruim, ele pode emprestar você."
       },
       {
         "q": "Meu jogador ajuda o clube a vencer?",

@@ -78,6 +78,16 @@ export const LEGACY_START_OVR = 50;
 export const LOAN_AGE = 17;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
+/** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
+export const LONG_DEAL = 3;
+/**
+ * After LOAN_LAST and up to LOAN_SENIOR_LAST, a club loans out a player who hardly played for it last season (minutes
+ * under LOAN_BENCH) or played badly (season form at most LOAN_FORM). Before, a youngster who didn't get much time
+ * (minutes under ROTATION) is offered loans, from his first season on.
+ */
+export const LOAN_SENIOR_LAST = 30;
+export const LOAN_BENCH = 0.25;
+export const LOAN_FORM = -0.35;
 export const RETIRE_AGE = 34;
 export const LAST_AGE = 40;
 /** Offers: clubs with Q within OVR − OFFER_BELOW..OVR + OFFER_ABOVE. */

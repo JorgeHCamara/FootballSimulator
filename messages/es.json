@@ -2395,7 +2395,10 @@
       "released": "{club} te ha dejado libre por bajo rendimiento o falta de minutos. Puedes fichar gratis.",
       "renew": "{club} te ofrece renovar. Acepta o sal libre.",
       "finance": "{club} necesita venderte para cubrir deudas.",
-      "youth": "{club} ha decidido venderte para rejuvenecer la plantilla."
+      "youth": "{club} ha decidido venderte para rejuvenecer la plantilla.",
+      "bench": "{club} quiere que juegues con regularidad tras una temporada con muy pocos minutos. Durante la cesión, tu contrato sigue en vigor.",
+      "form": "{club} no quedó contento con tu última temporada y quiere cederte a otro club. Tu contrato sigue en vigor.",
+      "settling": "{club} te fichó hace una temporada con un contrato largo y todavía no acepta ofertas. Solo una venta forzada o un descenso cambiarían eso."
     }
   },
   "CareerPage": {
@@ -2488,7 +2491,7 @@
       },
       {
         "q": "¿Cómo funcionan los contratos?",
-        "a": "El rol indica cuánto jugarás. Las cesiones duran una o dos temporadas y los contratos definitivos, de una a cinco. Para quedarte debes renovar. Si te dejan libre, puedes fichar gratis."
+        "a": "El rol indica cuánto jugarás. Las cesiones duran una o dos temporadas y los contratos definitivos, de una a cinco. Para quedarte debes renovar. Si te dejan libre, puedes fichar gratis. Si firmas por tres temporadas o más, tu club no te venderá tras una sola temporada, salvo que se vea obligado a vender o descienda. Si apenas juegas o tienes una mala temporada, puede cederte."
       },
       {
         "q": "¿Mi jugador ayuda al club a ganar?",
