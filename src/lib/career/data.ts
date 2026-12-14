@@ -45,6 +45,8 @@ export interface CareerClub {
 }
 
 export interface CareerData {
+  /** Log-strength adjustments for the current career season only. */
+  recentForm?: ReadonlyMap<number, number>;
   /** The file's content hash: a save remembers it. */
   version: string;
   leagues: CareerLeague[];

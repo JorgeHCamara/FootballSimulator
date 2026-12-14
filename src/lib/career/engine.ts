@@ -247,9 +247,12 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   const strength = new Map<number, { attack: number; defence: number }>();
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
+    const form = data.recentForm?.get(id);
+    // With prior results available, less of the season is an independent shock.
+    const noise = form === undefined ? K.SEASON_NOISE : 0.07;
     strength.set(id, {
-      attack: base.attack * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
-      defence: base.defence * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
+      attack: base.attack * Math.exp((form ?? 0) + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-(form ?? 0) + noise * sampleNormal(rng)),
     });
   }
   // Draw individual form before any results. A weaker team does not automatically

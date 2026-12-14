@@ -1,6 +1,7 @@
 import { createRng } from "../../engine/rng.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { hashSeed, simulateSeason, type LeagueFixture, type TableRow } from "./engine.ts";
+import { TIER_FACTOR } from "./constants.ts";
+import { clamp, hashSeed, simulateSeason, type LeagueFixture, type TableRow } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 
 export type Rosters = Record<string, number[]>;
@@ -26,10 +27,38 @@ export function initialRosters(data: CareerData, state: CareerState): Rosters {
   return rosters;
 }
 
+/** Estimate each club's recent level on the same log scale as its base rating.
+ * Use the division actually played, so winning a lower league does not confer
+ * top-flight title strength. Missing archives contribute no evidence. */
+export function clubForm(data: CareerData, history: SeasonRecord[]) {
+  const form = new Map<number, number>();
+  const weights = [0.5, 0.16, 0.06];
+  for (const [offset, weight] of weights.entries()) {
+    const year = history.at(-1 - offset);
+    if (!year) break;
+    for (const league of data.leagues) {
+      const table = year.league === league.code ? year.table : year.leagues?.[league.code]?.table;
+      if (!table || table.length < 2) continue;
+      const level = league.tier * Math.log(TIER_FACTOR);
+      for (const [index, row] of table.entries()) {
+        const [id, games, , , , gf, ga] = row;
+        const club = data.club.get(id);
+        if (!club || !games) continue;
+        const finish = 1 - 2 * index / (table.length - 1);
+        const margin = clamp((gf - ga) / games, -1.5, 1.5);
+        const observed = level + 0.18 * finish + 0.08 * margin;
+        form.set(id, (form.get(id) ?? 0) + weight * (observed - club.c));
+      }
+    }
+  }
+  return form;
+}
+
 export function seasonData(data: CareerData, state: CareerState): CareerData {
   const rosters = state.rosters!;
   const leagues = data.leagues.map(l => ({ ...l, clubs: rosters[l.code]! }));
-  return { ...data, leagues, league: new Map(leagues.map(l => [l.code, l])) };
+  const recentForm = clubForm(data, state.blocks.flatMap(b => b.seasons));
+  return { ...data, recentForm, leagues, league: new Map(leagues.map(l => [l.code, l])) };
 }
 
 /** Keep the full career under localStorage quotas. Each game uses three
