@@ -99,7 +99,8 @@ export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number
   const gap = opening + dev - ovr;
   const correction = 1.8 * Math.asinh(gap / 5);
   const form = seasonForm(position, minutes, result);
-  const role = (minutes - K.ROTATION) * (age <= K.DEV_AGE ? 0.5 : 1);
+  // Once established, regular minutes alone carry less development value.
+  const role = (minutes - K.ROTATION) * (age > K.DEV_AGE && minutes < K.ROTATION ? 1 : 0.5);
   const breakout = breakthroughForm(position, result) * clamp((25 - age) / 5, 0, 1);
   // A breakout is evidence that a late development forecast was too conservative.
   const adjustment = correction < 0 ? correction * (1 - breakout) : correction;

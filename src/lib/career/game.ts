@@ -113,6 +113,8 @@ export interface CareerState {
   data: string;
   setup: CareerSetup;
   initialOvr?: number;
+  /** Ability demonstrated after the academy development years. */
+  lateDevelopment?: number;
   potential: number;
   dev: number;
   /** The scouting note at 16, 1-5 stars. */

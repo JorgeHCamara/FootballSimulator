@@ -1,5 +1,5 @@
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, qualifiers } from "./competitions.ts";
+import { completeSeason, finishRating, qualifiers } from "./competitions.ts";
 import { clubForm, leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -911,5 +911,41 @@ describe("Prime-age decline", () => {
     const full = { ...out, apps: 30, goals: 21, assists: 7 };
     assert.ok(rating(full) > rating(out));
     assert.ok(rating({ ...out, awards: [{ kind: "scorer", competition: "BSA", goals: 15 }] }) >= 77);
+  });
+});
+
+describe("Late development", () => {
+  const setup = { seed: 18, name: "", country: "England", number: 9, foot: "right" as const, position: "ST" as const, speed: "intense" as const };
+  const start = newCareer(data, setup);
+  const template = seasons(choose(data, start, 0))[0]!;
+  const club = [...data.club.values()].find(c => c.name === "Man United")!.id;
+  function year(age: number, apps: number, goals: number, assists: number, leagueApps: number, leagueGoals: number, leagueAssists: number) {
+    return { ...template, club, league: "PL", age, apps, goals, assists, title: true, performance: -0.2,
+      minutes: leagueApps / 38, awards: [], leagueStats: { apps: leagueApps, goals: leagueGoals, assists: leagueAssists, cleanSheets: 0 } };
+  }
+  const rate = (state: CareerState, s: typeof template, opening: number, previous?: typeof template) => {
+    finishRating(data, state, s, { league: s.league, club, position: "ST", ovr: opening, minutes: s.minutes }, previous);
+    return s.ovr;
+  };
+
+  it("recognises two title-winning seasons at 27 and 28 even after a modest early career", () => {
+    const state = { ...start, potential: 76 };
+    const first = year(27, 28, 17, 10, 19, 13, 8);
+    const second = year(28, 41, 20, 10, 29, 15, 9);
+    assert.equal(rate(state, first, 78), 82);
+    const resumed = JSON.parse(JSON.stringify(state));
+    assert.equal(rate(resumed, second, first.ovr, first), 84);
+    const single = rate({ ...state }, { ...second }, first.ovr);
+    assert.ok(second.ovr > single);
+    const next = year(29, 38, 16, 7, 32, 14, 6);
+    assert.ok(rate(resumed, next, second.ovr, second) >= second.ovr - 1);
+  });
+
+  it("does not award late development for medals or short scoring streaks alone", () => {
+    for (const s of [year(27, 38, 6, 2, 30, 5, 2), year(27, 8, 9, 2, 6, 6, 1)]) {
+      const state = { ...start };
+      rate(state, s, 78);
+      assert.equal(state.lateDevelopment, undefined);
+    }
   });
 });
