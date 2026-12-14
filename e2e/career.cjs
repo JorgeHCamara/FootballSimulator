@@ -64,7 +64,7 @@ async function playThrough(page, lang) {
   await page.getByTestId("career-country").click();
   const countries = await page.locator("[data-country]").allTextContents();
   assert.equal(countries.length, 32);
-  assert.equal(await page.locator("[data-country] use").count(), countries.length);
+  assert.equal(await page.locator('[data-country] svg:first-child use[href*="flags.svg"]').count(), countries.length);
   await page.keyboard.press("Escape");
   assert.deepEqual(countries, [...countries].sort(new Intl.Collator(lang, { sensitivity: "base" }).compare));
   const position = "ST";
