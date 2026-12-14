@@ -2,7 +2,7 @@ import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import { FULL_SHARE, PROFILE, PROFILES } from "./constants.ts";
 import type { CareerData } from "./data.ts";
-import { clamp, hashSeed, seasonForm } from "./engine.ts";
+import { clamp, hashSeed, marketValue, seasonForm, seasonOvr, trajectory, type SeasonInput } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 import type { PlayerLine } from "./progress.ts";
 
@@ -108,7 +108,7 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
   return cup;
 }
 
-export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, previous?: SeasonRecord) {
+export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, previous?: SeasonRecord, input?: SeasonInput) {
   const country = data.league.get(s.league)!.country;
   const clubs = data.leagues.filter(l => l.country === country).flatMap(l => l.clubs);
   const fields = qualifiers(previous);
@@ -134,11 +134,17 @@ export function completeSeason(data: CareerData, state: CareerState, s: SeasonRe
     if (cup.winner === s.club) prestige += name === europe[0] || name === america[0] ? 4 : 1;
     if (cup.topScorer) awards.push({ kind: "scorer", competition: name, goals: cup.goals });
   }
+  // Finish the player rating once all club appearances and scoring races are known.
+  s.awards = awards;
+  if (input) {
+    const path = trajectory(state.setup.seed, input.position);
+    s.ovr = seasonOvr(path, state.potential, state.dev, s.age, input, s, state.initialOvr);
+    s.value = Math.round(marketValue(s.ovr, s.age));
+  }
   // Independent international voting benchmarks. Role-relative form includes keepers.
   if (!data.league.get(s.league)!.up && s.minutes >= 0.7 && form > 0) {
     const quality = s.ovr + Math.min(0, data.club.get(s.club)!.q - 75) * 0.4;
     if (quality + form * 10 + prestige > 93 + rng() * 6) awards.push({ kind: "ballon" });
     if (quality + form * 13 + prestige / 2 > 92 + rng() * 7) awards.push({ kind: "fifa" });
   }
-  s.awards = awards;
 }

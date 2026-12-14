@@ -883,3 +883,33 @@ describe("Long contracts and loans", () => {
     assert.ok(settled > 0);
   });
 });
+
+describe("Prime-age decline", () => {
+  const path = { breakthrough: 19, width: 1.5, fulfilment: 1, decline: 26, wear: 0.057 };
+  const club = data.league.get("BSA")!.clubs[0]!;
+  const input = { league: "BSA", club, position: "ST" as const, ovr: 77, minutes: 0.85 };
+  const season = simulateSeason(data, input, createRng(14));
+  const rate = (age: number, ovr: number, apps: number, goals: number, assists: number, performance: number) =>
+    seasonOvr(path, 80, 0, age, { ...input, ovr, minutes: apps / 43 },
+      { ...season, apps, goals, assists, performance }, 56);
+
+  it("keeps Grêmio's 21-goal rebound ahead of an early, steep aging curve", () => {
+    const first = rate(27, 77, 38, 13, 6, -0.3);
+    const rebound = rate(28, first, 30, 21, 7, 0.6);
+    const slump = rate(29, rebound, 28, 5, 1, -0.75);
+    assert.ok(first >= 75);
+    assert.ok(rebound > first);
+    assert.ok(slump < rebound && slump > rebound - 5);
+    assert.ok(rate(28, 72, 30, 21, 7, -0.5) >= 72);
+    assert.ok(rate(35, rebound, 28, 5, 1, -0.75) < slump);
+  });
+
+  it("uses cup production and a league scoring award even when the hidden form draw is low", () => {
+    const leagueStats = { apps: 26, goals: 15, assists: 4, cleanSheets: 0 };
+    const out = { ...season, ...leagueStats, leagueStats, performance: -0.7 };
+    const rating = (r: typeof season) => seasonOvr(path, 80, 0, 28, input, r, 56);
+    const full = { ...out, apps: 30, goals: 21, assists: 7 };
+    assert.ok(rating(full) > rating(out));
+    assert.ok(rating({ ...out, awards: [{ kind: "scorer", competition: "BSA", goals: 15 }] }) >= 77);
+  });
+});

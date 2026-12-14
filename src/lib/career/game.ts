@@ -5,7 +5,7 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueAr
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { breakthroughForm, clamp, develop, drawPotential, hashSeed, marketValue, minutesShare, scoutStars, seasonForm, seasonOvr, simulateSeason, trajectory, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
+import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, scoutStars, seasonForm, simulateSeason, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
@@ -466,12 +466,11 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const fixtures: LeagueFixture[] = [];
   const out = simulateSeason(world, input, rng, matches, fixtures);
   state.dev = develop(state.dev, minutes, club.q, state.age);
-  const ovr = seasonOvr(trajectory(state.setup.seed, position), state.potential, state.dev, state.age, input, out, state.initialOvr);
   const record: SeasonRecord = {
     age: state.age,
     club: club.id,
     league: state.league!,
-    ovr,
+    ovr: opening,
     minutes: Math.round(minutes * 100) / 100,
     apps: out.apps,
     goals: out.goals,
@@ -483,12 +482,12 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     relegated: out.relegated,
     loan: block.loan,
     captain: state.effects.captain,
-    value: Math.round(marketValue(ovr, state.age)),
+    value: K.VALUE_BASE,
     table: out.table,
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, lastSeason(state));
+  completeSeason(world, state, record, lastSeason(state), input);
   const international = internationalSeason(world, state.setup, record);
   if (international) record.international = international;
   advanceDivisions(world, state, record);

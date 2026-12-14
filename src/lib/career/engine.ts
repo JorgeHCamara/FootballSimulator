@@ -106,7 +106,33 @@ export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number
   // Avoid counting the same leap twice when the curve already predicts rapid growth.
   const expectedGain = growth + adjustment;
   const extra = 4.5 * breakout / (1 + Math.max(0, expectedGain - 1) * 0.35);
-  return clamp(Math.round(ovr + expectedGain + role + 2.2 * form + extra), 1, 99);
+  let change = expectedGain + role + 2.2 * form + extra;
+  if (growth < 0 && change < 0) {
+    // The forecast already includes accumulated wear. A player outperforming
+    // it should not pay for every missed year of decline in the next season.
+    const veteran = clamp((age - 30) / 5, 0, 1);
+    const profile = K.PROFILES[K.PROFILE[position]];
+    const expected = result.apps * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
+    const contributions = expected * (profile.goals + profile.assists);
+    const attack = (result.goals + result.assists - contributions) / Math.max(3, contributions);
+    const sheets = result.apps * K.CLEAN_SHEET_RATE;
+    const defence = (result.cleanSheets - sheets) / Math.max(3, sheets);
+    const output = position === "GK" ? defence : profile.cleanSheets ? (attack + defence) / 2 : attack;
+    const sample = Math.min(1, result.apps / 20);
+    const scorer = result.awards?.some(a => a.kind === "scorer" && a.competition === input.league);
+    const evidence = Math.max(scorer ? 0.55 : -1, clamp(output, -1, 1) * sample);
+    const currentForm = form + (evidence - form) * 0.6 * sample;
+    const struggle = clamp(-currentForm, 0, 1);
+    const pressure = 0.18 + 0.6 * struggle;
+    const resilience = clamp(evidence * 1.5, 0, 1);
+    const primeLoss = change * pressure * (1 - resilience);
+    const veteranLoss = change * (1 - 0.45 * resilience);
+    // Strong seasons can reverse a forecast loss, without stacking another
+    // growth bonus on players who are already improving.
+    const rebound = Math.max(0, currentForm) * resilience;
+    change = (primeLoss + rebound) * (1 - veteran) + veteranLoss * veteran;
+  }
+  return clamp(Math.round(ovr + change), 1, 99);
 }
 
 /** Share of the minutes at a club of level q. */
@@ -150,6 +176,7 @@ export interface SeasonInput {
 }
 
 export interface SeasonOutput {
+  awards?: import("./competitions.ts").Award[];
   leagueStats?: import("./progress.ts").PlayerLine;
   /** Individual form before the league is played. */
   performance?: number;
