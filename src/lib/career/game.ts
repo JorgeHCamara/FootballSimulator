@@ -221,13 +221,23 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   const homeOnly = state.age < K.ABROAD_AGE || ovr < K.ABROAD_OVR;
   const last = lastSeason(state);
   const form = last ? seasonForm(state.setup.position, last.minutes, last) : 0;
-  const regular = last && last.minutes >= K.STARTER && !last.relegated;
-  const proven = regular && form >= 0;
+  const regular = last && last.minutes >= K.STARTER;
+
   // Measure the jump from the division actually played, even after promotion.
   // Overlapping club ratings alone must not take a third-tier player to the top.
   const source = last && data.league.get(last.league);
   const depth = source ? countryLeagues(data, source.country).indexOf(source) : 0;
   const history = seasons(state);
+  // A proven top-flight player retains a market even when the selling club
+  // collapses. Include cup output when league form understates his season.
+  const profile = K.PROFILES[K.PROFILE[state.setup.position]];
+  const expected = (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (profile.goals + profile.assists);
+  const productive = last && !profile.cleanSheets && last.goals + last.assists >= last.apps * expected;
+  const pedigree = last && source && depth === 0 && ovr >= ELITE_QUALITY &&
+    last.apps >= 24 && last.minutes >= K.ROTATION && (form >= 0 || productive) &&
+    (last.title || history.slice(-3, -1).some(s => s.ovr >= 80 && s.apps >= 20 &&
+      data.league.has(s.league) && !data.league.get(s.league)!.up));
+  const proven = pedigree || (regular && form >= 0);
   const previous = history.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
   const earnedStep = last && last.minutes >= K.ROTATION && form > 0.12 && (ovr > previous || form > 0.35);
   const highest = Math.max(0, depth - (earnedStep ? 1 : 0));
@@ -243,9 +253,9 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
     s.minutes >= K.STARTER && data.league.has(s.league) && !data.league.get(s.league)!.up &&
     seasonForm(state.setup.position, s.minutes, s) >= 0);
   const standout = proven && form >= 0.35;
-  const credentials = depth === 0 && proven && (established || standout || (prospect && earnedStep));
+  const credentials = pedigree || depth === 0 && proven && (established || standout || (prospect && earnedStep));
   const reach = !last || (earnedStep && (regular || prospect)) ? K.OFFER_ABOVE : form < 0 ? 1 : 4;
-  const ceiling = last && !regular && !prospect
+  const ceiling = pedigree ? ovr + 2 : last && !regular && !prospect
     ? Math.min(ovr + 1, level + (earnedStep ? 2 : 0))
     : Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
@@ -265,7 +275,7 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
           (index < 4 || (candidate.league === league.code && candidate.rank <= 4));
         const elite = q >= ELITE_QUALITY;
         if (last && (foreignLeader || elite) && !credentials) continue;
-        if (elite && (ovr < q - 3 || form < 0.12)) continue;
+        if (elite && (ovr < q - 3 || (!pedigree && form < 0.12))) continue;
         pool.push(id);
       }
     }
@@ -276,7 +286,14 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
 /** n offers from a pool: one ambitious (Q above his OVR) and one safe if there are, then any, best first. */
 function pickOffers(data: CareerData, pool: number[], n: number, ovr: number, rng: Rng): number[] {
   const chosen: number[] = [];
-  const groups = [pool.filter((id) => data.club.get(id)!.q > ovr), pool.filter((id) => data.club.get(id)!.q <= ovr), pool];
+  // At the top of the rating scale there may be no stronger club left.
+  // Still draw the ambitious bid from the strongest eligible buyers.
+  const ambitious = pool.filter(id => data.club.get(id)!.q > ovr);
+  if (!ambitious.length && ovr >= ELITE_QUALITY) {
+    const best = Math.max(...pool.map(id => data.club.get(id)!.q));
+    ambitious.push(...pool.filter(id => data.club.get(id)!.q >= best - 2));
+  }
+  const groups = [ambitious, pool.filter((id) => data.club.get(id)!.q <= ovr), pool];
   for (let i = 0; chosen.length < n && i < 8; i++) {
     const left = groups[Math.min(i, 2)]!.filter((id) => !chosen.includes(id));
     if (left.length) chosen.push(pick(left, rng));

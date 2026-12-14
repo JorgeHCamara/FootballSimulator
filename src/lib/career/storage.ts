@@ -32,7 +32,8 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     // Refresh obsolete bids without redrawing events or changing completed seasons.
     if (!saved.retired && saved.decision && ["transfer", "renew", "sale", "free", "relegation"].includes(saved.decision.kind)) {
       const eligible = offerPool(data, saved);
-      if (saved.decision.options.some(o => o.kind === "club" && !eligible.includes(o.club))) {
+      const bids = saved.decision.options.filter(o => o.kind === "club");
+      if (bids.length < Math.min(2, eligible.length) || bids.some(o => !eligible.includes(o.club))) {
         return { ...saved, decision: structuralDecision(data, saved) };
       }
     }
