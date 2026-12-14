@@ -167,8 +167,12 @@ async function playThrough(page, lang) {
       await offers.first().waitFor();
       assert.equal(await offers.filter({ hasText: "MLS" }).count(), 3);
       assert.match((await offers.allTextContents()).join(" "), /Vancouver|Toronto|Montréal/);
+      assert.equal(await offers.locator("[data-term]").count(), 3);
+      assert.doesNotMatch((await offers.allTextContents()).join(" "), /%/);
+      assert.match(await offers.first().innerText(), /5 seasons/);
       await offers.first().click();
       await page.getByTestId("career-next").click();
+      assert.match(await page.locator("[data-deal]").innerText(), /4 seasons/);
       await page.emulateMedia({ reducedMotion: "no-preference" });
       for (const event of ["nutrition", "pain"]) {
         await page.evaluate(event => {

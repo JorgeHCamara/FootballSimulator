@@ -482,8 +482,6 @@
 .page [data-badge] > span { transform: scale(1.75); filter: drop-shadow(0 4px 5px #0003); }
 .page [data-league], .page [data-fit] { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; color: #deedf5; }
 .page [data-fit] { flex-wrap: wrap; font-size: 12px; font-weight: 700; }
-.page [data-fit] > span:first-child span { width: 3px; background: var(--accent); }
-.page [data-fit] > span:first-child span[data-empty=true] { opacity: .2; }
 .page [data-actions]:empty { display: none; }
 .page [data-actions] button { border-radius: 14px; gap: 10px; min-height: 48px; }
 .page [data-actions] button:not([data-option=stay]) { background: #ffffff08; border: 1px solid var(--lines); }
@@ -719,3 +717,10 @@
   flex: 1; min-width: 0; min-height: 44px; color: white; background: var(--night);
   font-size: 14px; font-weight: 700; cursor: pointer;
 }
+
+.page [data-deal], .page [data-term] {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--mint);
+}
+.page [data-deal] { grid-column: 1/-1; flex-wrap: wrap; justify-content: space-between; color: var(--muted); }
+.page [data-term] { padding: 5px 8px; border-radius: 8px; background: #0003; }

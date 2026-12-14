@@ -26,7 +26,7 @@ export interface CareerSetup {
 }
 
 export type EventKind = "nutrition" | "mentor" | "pain" | "captain";
-export type DecisionKind = "academy" | "loan" | "return" | "transfer" | "relegation" | "continue" | "event";
+export type DecisionKind = "free" | "renew" | "sale" | "academy" | "loan" | "return" | "transfer" | "relegation" | "continue" | "event";
 
 export type Option =
   | { kind: "club"; club: number; loan?: boolean }
@@ -38,6 +38,7 @@ export type Option =
 export interface Decision {
   kind: DecisionKind;
   event?: EventKind;
+  reason?: "expired" | "released" | "renew" | "finance" | "youth";
   options: Option[];
 }
 
@@ -91,6 +92,9 @@ export interface EventResult {
 }
 
 export interface CareerState {
+  /** Exclusive end ages. The parent deal keeps running on loan. */
+  until?: number;
+  loanUntil?: number;
   rosters?: Rosters;
   v: number;
   /** The data file's version the career was played with. */
@@ -240,11 +244,61 @@ function loanOffers(data: CareerData, state: CareerState, rng: Rng): number[] {
   return pickOffers(data, rotation.length ? rotation : options, 3, expectedOvr(state), rng);
 }
 
+/** Terms are stable while browsing, including across an intervening event. */
+export function contractTerm(state: CareerState, club: number, loan = false): number {
+  if (state.decision?.kind === "academy") return 5;
+  const draw = createRng(hashSeed(state.setup.seed, "term", state.age, club))();
+  if (loan) return Math.min(1 + Math.floor(draw * 2), Math.max(1, (state.until ?? state.age + 3) - state.age - 1));
+  const max = state.age >= 35 ? 2 : state.age >= 31 ? 3 : 5;
+  return Math.min(K.LAST_AGE + 1 - state.age, 1 + Math.floor(draw * max));
+}
+
+function contractDecision(data: CareerData, state: CareerState): Decision | null {
+  const last = lastSeason(state);
+  if (!last || state.parent !== null) return null;
+  const club = state.club ?? last.club;
+  const expired = state.age >= (state.until ?? Infinity);
+  const rng = createRng(hashSeed(state.setup.seed, "contract", state.age, club));
+  const recent = seasons(state).slice(-3).reverse();
+  const struggling = (s: SeasonRecord) => s.club === club && !s.loan &&
+    (s.minutes < 0.15 || seasonForm(state.setup.position, s.minutes, s) < -0.35);
+  const slump = recent.findIndex(s => !struggling(s));
+  const streak = slump < 0 ? recent.length : slump;
+  const surplus = state.age >= 35 && last.minutes < K.STARTER;
+  const release = state.age >= 20 && (streak >= 3 || (streak === 2 && rng() < 0.45));
+  const reason = state.club === null ? state.decision?.reason :
+    expired ? release || last.minutes < 0.2 || (surplus && rng() < 0.65) ? "expired" : "renew" :
+    release ? "released" : surplus && rng() < 0.45 ? "youth" :
+    state.age >= 20 && rng() < 0.035 ? "finance" : undefined;
+  if (!reason) return null;
+  const free = reason === "expired" || reason === "released";
+  const market = { ...state, club };
+  const pool = offerPool(data, market);
+  if ((free || reason === "renew") && !pool.length) {
+    // Out-of-contract players can approach the closest available clubs
+    // in the division just played. Never jump a division to fill the list.
+    const league = data.league.get(last.league) ?? data.league.get(state.league ?? "");
+    const candidates = league && (state.rosters?.[league.code] ?? league.clubs);
+    const distance = (id: number) => Math.abs(data.club.get(id)!.q - last.ovr);
+    pool.push(...(candidates ?? last.table.map(r => r[0])).filter(id => id !== club && data.club.has(id))
+      .sort((a,b) => distance(a) - distance(b)).slice(0, 3));
+  }
+  if (!pool.length && reason !== "renew") return null;
+  const options: Option[] = pickOffers(data, pool, 2, last.ovr, rng).map(id => ({ kind: "club", club: id }));
+  if (reason === "renew") options.push({ kind: "stay" });
+  if (state.age >= K.RETIRE_AGE) options.push({ kind: "retire" });
+  return { kind: free ? "free" : reason === "renew" ? "renew" : "sale", reason, options };
+}
+
 /** The decision after a block (no event). */
 export function structuralDecision(data: CareerData, state: CareerState): Decision {
   const rng = createRng(hashSeed(state.setup.seed, "offers", state.step));
   const ovr = expectedOvr(state);
   const clubs = (ids: number[]): Option[] => ids.map((club) => ({ kind: "club", club }));
+  const contract = contractDecision(data, state);
+  if (contract) return contract;
+  if (state.parent !== null && state.age < (state.loanUntil ?? 0))
+    return { kind: "continue", options: [{ kind: "stay" }] };
   if (!state.club) return academyDecision(data, state);
   if (lastSeason(state)?.relegated && state.parent === null)
     return { kind: "relegation", options: [...clubs(pickOffers(data, offerPool(data, state, ovr), 2, ovr, rng)), { kind: "stay" }] };
@@ -253,7 +307,7 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
     const others = pickOffers(data, offerPool(data, state, ovr), loanClub === state.parent ? 2 : 1, ovr, rng);
     return { kind: "return", options: [...clubs(loanClub === state.parent ? others : [loanClub, ...others]), { kind: "stay" }] };
   }
-  if (!state.loaned && state.age >= K.LOAN_AGE && state.age <= K.LOAN_LAST) {
+  if ((state.until ?? Infinity) > state.age + 1 && !state.loaned && state.age >= K.LOAN_AGE && state.age <= K.LOAN_LAST) {
     const loans = loanOffers(data, state, rng);
     if (loans.length) return { kind: "loan", options: [...loans.map((club): Option => ({ kind: "club", club, loan: true })), { kind: "stay" }] };
   }
@@ -276,6 +330,15 @@ function eligibleEvents(state: CareerState): EventKind[] {
 
 /** The next decision: sometimes an event first. */
 function nextDecision(data: CareerData, state: CareerState): Decision {
+  const contract = contractDecision(data, state);
+  if (contract) {
+    if (contract.kind === "free") {
+      delete state.until;
+      state.club = null;
+      state.league = null;
+    }
+    return contract;
+  }
   const rng = createRng(hashSeed(state.setup.seed, "event", state.step));
   if (rng() < K.EVENT_CHANCE) return { kind: "event", event: pick(eligibleEvents(state), rng), options: [{ kind: "accept" }, { kind: "decline" }] };
   return structuralDecision(data, state);
@@ -368,6 +431,7 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   const decision = state.decision;
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;
+  if (state.club !== null) state.until ??= state.age + 3;
   state.step++;
   if (decision.kind === "event") {
     applyEvent(state, decision.event!, option.kind === "accept");
@@ -384,20 +448,25 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   state.rosters ??= initialRosters(data, state);
   if (option.kind === "club") {
     if (option.loan) {
+      state.loanUntil = state.age + contractTerm(state, option.club, true);
       state.parent = state.club;
       state.parentLeague = state.league;
     } else {
+      state.until = state.age + contractTerm(state, option.club);
+      delete state.loanUntil;
       state.parent = null;
       state.parentLeague = null;
     }
     state.club = option.club;
     state.league = divisionOf(data, state, option.club);
   } else if (option.kind === "stay" && decision.kind === "return") {
+    delete state.loanUntil;
     state.club = state.parent;
     state.league = state.parentLeague;
     state.parent = null;
     state.parentLeague = null;
   }
+  if (decision.kind === "renew" && option.kind === "stay") state.until = state.age + contractTerm(state, state.club!);
   playBlock(data, state, highlights);
   if (state.age > K.LAST_AGE) {
     state.retired = true;

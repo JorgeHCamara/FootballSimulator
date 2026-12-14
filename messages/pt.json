@@ -2259,11 +2259,6 @@
       "rotation": "Rodízio",
       "bench": "Banco"
     },
-    "offer": {
-      "level": "Nível {bars} de 5",
-      "rank": "{rank}º de {count} na liga",
-      "odds": "Chance de título {odds}%"
-    },
     "scoutStars": "{stars} de 5 estrelas",
     "scoutNote": "Avaliação do olheiro. Olheiros também erram.",
     "decision": {
@@ -2272,7 +2267,10 @@
       "return": "Fim do empréstimo",
       "transfer": "Janela de transferências",
       "relegation": "Seu clube caiu",
-      "continue": "Próxima temporada"
+      "continue": "Próxima temporada",
+      "free": "Sem clube",
+      "renew": "Renovação de contrato",
+      "sale": "À venda"
     },
     "intro": {
       "academy": "Aos 16 anos, você recebe três propostas. Quanto maior o clube, mais difícil conquistar espaço no time.",
@@ -2376,6 +2374,16 @@
       "trophy": "{league} com {club}, aos {age} anos",
       "noTrophies": "Nenhum título da liga desta vez.",
       "playAgain": "Jogar de novo"
+    },
+    "contract": "Contrato",
+    "term": "{count, plural, =0 {Encerrado} one {# temporada} other {# temporadas}}",
+    "extend": "Renovar por {term}",
+    "contractReason": {
+      "expired": "{club} não renovou. Você pode assinar sem custo.",
+      "released": "{club} dispensou você após uma fase ruim ou poucas partidas. Você está livre para assinar.",
+      "renew": "{club} ofereceu um novo contrato. Renove ou saia de graça.",
+      "finance": "{club} precisa vender você para cobrir dívidas.",
+      "youth": "{club} decidiu vender você para renovar o elenco."
     }
   },
   "CareerPage": {
@@ -2467,8 +2475,8 @@
         "a": "As 36 ligas nacionais que o FootSimu simula, da Premier League, LaLiga e Bundesliga ao Brasileirão Série C, à J1 League e à Saudi Pro League. Países com mais de uma divisão, como Inglaterra, Brasil ou Argentina, têm acesso e rebaixamento entre elas."
       },
       {
-        "q": "O que significam as barras de nível e a função numa proposta?",
-        "a": "As barras mostram o nível do clube de um a cinco, com a posição dele na própria liga ao lado. A função é quanto você jogaria lá com o GER de hoje: titular, rodízio ou banco."
+        "q": "Como funcionam os contratos?",
+        "a": "A função indica quanto você deve jogar. Empréstimos duram uma ou duas temporadas e contratos definitivos, de uma a cinco. Para ficar, é preciso renovar. Se for dispensado, você pode assinar de graça."
       },
       {
         "q": "Meu jogador ajuda o clube a vencer?",

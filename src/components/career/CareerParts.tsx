@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
-import { neighbourLeague, levelBars, type CareerData } from "../../lib/career/data.ts";
+import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
-import { expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
+import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
@@ -63,17 +63,6 @@ function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
 }
 
 const money = (value: number, locale: string) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 }).format(value);
-
-/** 1-5 filled bars, with the level said in words. */
-function Bars({ count, label }: { count: number; label: string }) {
-  return (
-    <span className="inline-flex items-end gap-0.5" role="img" aria-label={label}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className="rounded-sm" data-empty={i > count} style={{ height: 4 + i * 2 }} />
-      ))}
-    </span>
-  );
-}
 
 /** Keep club colours stable across the player card, the offers and the season list. */
 const tint = (club: number | null) => club === null ? 0 : club % 8;
@@ -138,7 +127,7 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
       <button type="button" onClick={onHistory} title={t("timeline.title")} data-id-card="">
         <span>
           <small><SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />{state.setup.name || t("namePlaceholder")} {state.setup.number ? t("shirt", { number: state.setup.number }) : ""}</small>
-          <strong>{state.club !== null ? <><CrestBadge data={data} id={state.club} size={24} />{clubName(data, state.club)}</> : tc(state.setup.country)}</strong>
+          <strong>{state.club !== null ? <><CrestBadge data={data} id={state.club} size={24} />{clubName(data, state.club)}</> : state.decision?.kind === "free" ? t("decision.free") : tc(state.setup.country)}</strong>
           <small>{t(`pos.${state.setup.position}`)}{state.setup.foot ? ` · ${t(`footed.${state.setup.foot}`)}` : ""} · {t("age", { age: state.retired ? (last?.age ?? state.age) : state.age })}</small>
         </span>
         <span>
@@ -147,6 +136,12 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
           <b data-testid="career-value">{money(last?.value ?? K.VALUE_BASE, view.locale)}</b>
         </span>
       </button>
+      {state.club !== null && state.until !== undefined && (
+        <div data-deal="">
+          {state.parent !== null && state.loanUntil !== undefined && <span>{t("loan")} · {t("term", { count: Math.max(0, state.loanUntil - state.age) })}</span>}
+          <span>{state.parent !== null ? clubName(data, state.parent) : t("contract")} · {t("term", { count: Math.max(0, state.until - state.age) })}</span>
+        </div>
+      )}
       {last && (
         <div data-scope="">
           <button type="button" aria-pressed={!showTotals} onClick={() => setShowTotals(false)}>
@@ -473,15 +468,13 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
   );
 }
 
-/** A club offer: crest, club, league and country, level and rank, the role he'd expect, the title odds (the opening offers). */
+/** The role is projected. The term is the deal signed when selected. */
 function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club: number; loan: boolean; onPick: (i: number) => void; index: number }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const { data, state } = view;
   const c = data.club.get(club)!;
   const league = data.league.get(divisionOf(data, state, club))!;
-  const rank = state.rosters ? state.rosters[league.code]!.indexOf(club) + 1 : c.rank;
-  const bars = levelBars(c.q);
   const minutes = expectedMinutes(data, state, club);
   const role = roleOf(minutes);
   return (
@@ -491,12 +484,8 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
         <strong>{c.name}</strong>
         <span data-badge=""><CrestBadge data={data} id={club} size={32} /></span>
         <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
-        <span data-fit="" title={t("offer.rank", { rank, count: league.clubs.length })}>
-          <Bars count={bars} label={t("offer.level", { bars })} />
-          <span className="sr-only">{t("offer.rank", { rank, count: league.clubs.length })}</span>
-          {t(`role.${role}`)} · {Math.round(minutes * 100)}% <span className="sr-only">{t("minutes")}</span>
-        </span>
-        {state.decision?.kind === "academy" && c.odds !== undefined && <small>{t("offer.odds", { odds: c.odds })}</small>}
+        <span data-fit="">{t(`role.${role}`)}</span>
+        <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
       </button>
     </li>
   );
@@ -575,8 +564,9 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const current = state.club === null ? "" : clubName(data, state.club);
   const league = state.league ? data.league.get(state.league)!.name : "";
   const title = decision.kind === "event" ? t(`events.${decision.event}.title`) : t(`decision.${decision.kind}`);
-  const intro =
-    decision.kind === "event"
+  const intro = decision.reason
+    ? t(`contractReason.${decision.reason}`, { club: clubName(data, seasons(state).at(-1)!.club) })
+    : decision.kind === "event"
       ? t(`events.${decision.event}.text`)
       : t(`intro.${decision.kind}`, { country: tc(academyCountry(state.setup.country)), club: current, league, age: state.age });
   const label = (option: Option): string => {
@@ -584,6 +574,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
     if (option.kind === "accept") return t(`events.${decision.event}.accept`);
     if (option.kind === "decline") return t(`events.${decision.event}.decline`);
     if (option.kind === "stay") {
+      if (decision.kind === "renew") return t("extend", { term: t("term", { count: contractTerm(state, state.club!) }) });
       if (decision.kind === "return") return t("option.return", { club: clubName(data, state.parent!) });
       if (decision.kind === "relegation") return t("option.stayDown", { club: current, league });
       if (decision.kind === "loan") return t("option.noLoan", { club: current });

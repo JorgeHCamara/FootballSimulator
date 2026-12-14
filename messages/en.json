@@ -2258,11 +2258,6 @@
       "rotation": "Rotation",
       "bench": "Bench"
     },
-    "offer": {
-      "level": "Level {bars} of 5",
-      "rank": "{rank} of {count} in its league",
-      "odds": "Title odds {odds}%"
-    },
     "scoutStars": "{stars} of 5 stars",
     "scoutNote": "Scouting note. Scouts can be wrong.",
     "decision": {
@@ -2271,7 +2266,10 @@
       "return": "Back from your loan",
       "transfer": "Transfer window",
       "relegation": "Your club went down",
-      "continue": "Next season"
+      "continue": "Next season",
+      "free": "Free agent",
+      "renew": "Contract renewal",
+      "sale": "Transfer listed"
     },
     "intro": {
       "academy": "Three academies are interested in you at 16. A bigger club means tougher competition for minutes.",
@@ -2375,6 +2373,16 @@
       "trophy": "{league} with {club}, at {age}",
       "noTrophies": "No league titles this time.",
       "playAgain": "Play again"
+    },
+    "contract": "Contract",
+    "term": "{count, plural, =0 {Expired} one {# season} other {# seasons}}",
+    "extend": "Extend for {term}",
+    "contractReason": {
+      "expired": "{club} did not renew. Sign for free.",
+      "released": "{club} released you after a run of poor form or limited minutes. Sign for free.",
+      "renew": "{club} offered a new deal. Renew or leave on a free transfer.",
+      "finance": "{club} must sell you to cover a financial shortfall.",
+      "youth": "{club} want a younger squad and have decided to sell you."
     }
   },
   "CareerPage": {
@@ -2466,8 +2474,8 @@
         "a": "The 36 domestic leagues FootSimu simulates, from the Premier League, LaLiga and the Bundesliga to the Brasileirão Série C, the J1 League and the Saudi Pro League. Countries with more than one division, like England, Brazil or Argentina, have promotion and relegation between them."
       },
       {
-        "q": "What do the level bars and the role on an offer mean?",
-        "a": "The bars show the club's level from one to five, with its rank in its own league beside them. The role is how much you would play there with your rating today: starter, rotation or bench."
+        "q": "How do contracts work?",
+        "a": "The role estimates playing time. Loans last one or two seasons and permanent deals last one to five. Renew to stay. If your club lets you go, you can sign elsewhere for free."
       },
       {
         "q": "Does my player help the club win?",

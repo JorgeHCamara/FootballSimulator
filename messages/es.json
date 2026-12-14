@@ -2260,11 +2260,6 @@
       "rotation": "Rotación",
       "bench": "Banquillo"
     },
-    "offer": {
-      "level": "Nivel {bars} de 5",
-      "rank": "{rank}.º de {count} en su liga",
-      "odds": "Opciones de título {odds}%"
-    },
     "scoutStars": "{stars} de 5 estrellas",
     "scoutNote": "Informe del ojeador. Los ojeadores también fallan.",
     "decision": {
@@ -2273,7 +2268,10 @@
       "return": "Vuelta de la cesión",
       "transfer": "Mercado de fichajes",
       "relegation": "Tu club ha descendido",
-      "continue": "Siguiente temporada"
+      "continue": "Siguiente temporada",
+      "free": "Agente libre",
+      "renew": "Renovación de contrato",
+      "sale": "En venta"
     },
     "intro": {
       "academy": "A los 16 años recibes tres ofertas. Cuanto más grande sea el club, más difícil será ganarte un puesto.",
@@ -2377,6 +2375,16 @@
       "trophy": "{league} con {club}, con {age} años",
       "noTrophies": "Esta vez no ha caído ninguna liga.",
       "playAgain": "Jugar otra vez"
+    },
+    "contract": "Contrato",
+    "term": "{count, plural, =0 {Finalizado} one {# temporada} other {# temporadas}}",
+    "extend": "Renovar por {term}",
+    "contractReason": {
+      "expired": "{club} no te renovó. Puedes fichar gratis.",
+      "released": "{club} te ha dejado libre por bajo rendimiento o falta de minutos. Puedes fichar gratis.",
+      "renew": "{club} te ofrece renovar. Acepta o sal libre.",
+      "finance": "{club} necesita venderte para cubrir deudas.",
+      "youth": "{club} ha decidido venderte para rejuvenecer la plantilla."
     }
   },
   "CareerPage": {
@@ -2468,8 +2476,8 @@
         "a": "Las 36 ligas nacionales que simula FootSimu, de la Premier League, LaLiga y la Bundesliga al Brasileirão Série C, la J1 League y la Saudi Pro League. Los países con más de una categoría, como Inglaterra, Brasil o Argentina, tienen ascensos y descensos entre ellas."
       },
       {
-        "q": "¿Qué significan las barras de nivel y el rol de una oferta?",
-        "a": "Las barras muestran el nivel del club de una a cinco, con su puesto en su propia liga al lado. El rol es cuánto jugarías allí con tu media de hoy: titular, rotación o banquillo."
+        "q": "¿Cómo funcionan los contratos?",
+        "a": "El rol indica cuánto jugarás. Las cesiones duran una o dos temporadas y los contratos definitivos, de una a cinco. Para quedarte debes renovar. Si te dejan libre, puedes fichar gratis."
       },
       {
         "q": "¿Mi jugador ayuda al club a ganar?",
