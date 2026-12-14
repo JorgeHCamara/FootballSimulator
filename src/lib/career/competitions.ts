@@ -1,8 +1,8 @@
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
-import { FULL_SHARE, PROFILE, PROFILES } from "./constants.ts";
+import { AVG_HOME_GOALS, AVG_AWAY_GOALS, CLEAN_SHEET_RATE, DEV_AGE, FULL_SHARE, PROFILE, PROFILES, type Position } from "./constants.ts";
 import type { CareerData } from "./data.ts";
-import { clamp, hashSeed, seasonForm } from "./engine.ts";
+import { clamp, hashSeed, marketValue, seasonForm, seasonOvr, trajectory, type SeasonInput } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 import type { PlayerLine } from "./progress.ts";
 
@@ -108,7 +108,51 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
   return cup;
 }
 
-export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, previous?: SeasonRecord) {
+/** Require both league and overall production so a short cup run or a medal
+ * alone cannot turn a fringe player into a late developer. */
+function sustainedOutput(position: Position, season: SeasonRecord) {
+  const league = season.leagueStats;
+  if (!league || league.apps < 14 || season.apps < 20) return 0;
+  const profile = PROFILES[PROFILE[position]];
+  const expected = (profile.goals + profile.assists) * (AVG_HOME_GOALS + AVG_AWAY_GOALS) / (2 * FULL_SHARE);
+  function output(line: PlayerLine) {
+    const attack = (line.goals + line.assists) / line.apps - expected;
+    if (!profile.cleanSheets) return attack;
+    return line.cleanSheets / line.apps - CLEAN_SHEET_RATE + attack * 0.5;
+  }
+  const excess = Math.min(output(league), output(season));
+  return clamp((excess - 0.1) / 0.26, 0, 1);
+}
+
+export function finishRating(data: CareerData, state: CareerState, s: SeasonRecord, input: SeasonInput, previous?: SeasonRecord) {
+  const path = trajectory(state.setup.seed, input.position);
+  const retained = (state.lateDevelopment ?? 0) * (s.age > 30 ? 0.8 : 1);
+  const projected = seasonOvr(path, state.potential, state.dev + retained, s.age, input, s, state.initialOvr);
+  const output = sustainedOutput(input.position, s);
+  const league = data.league.get(s.league)!;
+  const maturity = clamp((34 - s.age) / 4, 0, 1);
+  let earned = 0;
+  if (s.age > DEV_AGE && maturity && output) {
+    const prior = previous && previous.age === s.age - 1 ? sustainedOutput(input.position, previous) : 0;
+    // A second strong year needs less spectacular per-game numbers.
+    const breakout = clamp((output - 0.75) * 4, 0, 1);
+    const repeat = clamp((prior - 0.75) * 4, 0, 1) * Math.sqrt(output);
+    const recognised = s.title || s.awards?.some(a => a.kind === "scorer" && a.competition === s.league);
+    const proof = Math.max(breakout, repeat * 1.5) * (recognised ? 1 : 0.5);
+    const level = 87 - 6 * league.tier;
+    // Diminishing returns prevent a low opening rating from magnifying a single year.
+    const gap = Math.max(0, level - input.ovr);
+    const progress = 4 * Math.asinh(gap / 8);
+    earned = Math.round(progress * proof * maturity * Math.exp(-league.tier));
+  }
+  // Credit the better estimate once. Keep the earned improvement in the
+  // trajectory so the old potential does not immediately undo it.
+  s.ovr = earned ? Math.max(projected, input.ovr + earned) : projected;
+  if (retained || earned) state.lateDevelopment = retained + Math.min(earned, s.ovr - projected);
+  s.value = Math.round(marketValue(s.ovr, s.age));
+}
+
+export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, previous?: SeasonRecord, input?: SeasonInput) {
   const country = data.league.get(s.league)!.country;
   const clubs = data.leagues.filter(l => l.country === country).flatMap(l => l.clubs);
   const fields = qualifiers(previous);
@@ -134,11 +178,13 @@ export function completeSeason(data: CareerData, state: CareerState, s: SeasonRe
     if (cup.winner === s.club) prestige += name === europe[0] || name === america[0] ? 4 : 1;
     if (cup.topScorer) awards.push({ kind: "scorer", competition: name, goals: cup.goals });
   }
+  // Finish the player rating once all club appearances and scoring races are known.
+  s.awards = awards;
+  if (input) finishRating(data, state, s, input, previous);
   // Independent international voting benchmarks. Role-relative form includes keepers.
   if (!data.league.get(s.league)!.up && s.minutes >= 0.7 && form > 0) {
     const quality = s.ovr + Math.min(0, data.club.get(s.club)!.q - 75) * 0.4;
     if (quality + form * 10 + prestige > 93 + rng() * 6) awards.push({ kind: "ballon" });
     if (quality + form * 13 + prestige / 2 > 92 + rng() * 7) awards.push({ kind: "fifa" });
   }
-  s.awards = awards;
 }

@@ -1,5 +1,5 @@
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, qualifiers } from "./competitions.ts";
+import { completeSeason, finishRating, qualifiers } from "./competitions.ts";
 import { clubForm, leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -881,5 +881,71 @@ describe("Long contracts and loans", () => {
       }
     }
     assert.ok(settled > 0);
+  });
+});
+
+describe("Prime-age decline", () => {
+  const path = { breakthrough: 19, width: 1.5, fulfilment: 1, decline: 26, wear: 0.057 };
+  const club = data.league.get("BSA")!.clubs[0]!;
+  const input = { league: "BSA", club, position: "ST" as const, ovr: 77, minutes: 0.85 };
+  const season = simulateSeason(data, input, createRng(14));
+  const rate = (age: number, ovr: number, apps: number, goals: number, assists: number, performance: number) =>
+    seasonOvr(path, 80, 0, age, { ...input, ovr, minutes: apps / 43 },
+      { ...season, apps, goals, assists, performance }, 56);
+
+  it("keeps Grêmio's 21-goal rebound ahead of an early, steep aging curve", () => {
+    const first = rate(27, 77, 38, 13, 6, -0.3);
+    const rebound = rate(28, first, 30, 21, 7, 0.6);
+    const slump = rate(29, rebound, 28, 5, 1, -0.75);
+    assert.ok(first >= 75);
+    assert.ok(rebound > first);
+    assert.ok(slump < rebound && slump > rebound - 5);
+    assert.ok(rate(28, 72, 30, 21, 7, -0.5) >= 72);
+    assert.ok(rate(35, rebound, 28, 5, 1, -0.75) < slump);
+  });
+
+  it("uses cup production and a league scoring award even when the hidden form draw is low", () => {
+    const leagueStats = { apps: 26, goals: 15, assists: 4, cleanSheets: 0 };
+    const out = { ...season, ...leagueStats, leagueStats, performance: -0.7 };
+    const rating = (r: typeof season) => seasonOvr(path, 80, 0, 28, input, r, 56);
+    const full = { ...out, apps: 30, goals: 21, assists: 7 };
+    assert.ok(rating(full) > rating(out));
+    assert.ok(rating({ ...out, awards: [{ kind: "scorer", competition: "BSA", goals: 15 }] }) >= 77);
+  });
+});
+
+describe("Late development", () => {
+  const setup = { seed: 18, name: "", country: "England", number: 9, foot: "right" as const, position: "ST" as const, speed: "intense" as const };
+  const start = newCareer(data, setup);
+  const template = seasons(choose(data, start, 0))[0]!;
+  const club = [...data.club.values()].find(c => c.name === "Man United")!.id;
+  function year(age: number, apps: number, goals: number, assists: number, leagueApps: number, leagueGoals: number, leagueAssists: number) {
+    return { ...template, club, league: "PL", age, apps, goals, assists, title: true, performance: -0.2,
+      minutes: leagueApps / 38, awards: [], leagueStats: { apps: leagueApps, goals: leagueGoals, assists: leagueAssists, cleanSheets: 0 } };
+  }
+  const rate = (state: CareerState, s: typeof template, opening: number, previous?: typeof template) => {
+    finishRating(data, state, s, { league: s.league, club, position: "ST", ovr: opening, minutes: s.minutes }, previous);
+    return s.ovr;
+  };
+
+  it("recognises two title-winning seasons at 27 and 28 even after a modest early career", () => {
+    const state = { ...start, potential: 76 };
+    const first = year(27, 28, 17, 10, 19, 13, 8);
+    const second = year(28, 41, 20, 10, 29, 15, 9);
+    assert.equal(rate(state, first, 78), 82);
+    const resumed = JSON.parse(JSON.stringify(state));
+    assert.equal(rate(resumed, second, first.ovr, first), 84);
+    const single = rate({ ...state }, { ...second }, first.ovr);
+    assert.ok(second.ovr > single);
+    const next = year(29, 38, 16, 7, 32, 14, 6);
+    assert.ok(rate(resumed, next, second.ovr, second) >= second.ovr - 1);
+  });
+
+  it("does not award late development for medals or short scoring streaks alone", () => {
+    for (const s of [year(27, 38, 6, 2, 30, 5, 2), year(27, 8, 9, 2, 6, 6, 1)]) {
+      const state = { ...start };
+      rate(state, s, 78);
+      assert.equal(state.lateDevelopment, undefined);
+    }
   });
 });
