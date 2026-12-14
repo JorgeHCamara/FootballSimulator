@@ -10,7 +10,7 @@ import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
-import { careerTarget, trajectory, type MatchResult, minutesShare, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
+import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonOvr, simulateSeason } from "./engine.ts";
 import { choose, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
@@ -287,24 +287,50 @@ describe("FootSimu Career's game", () => {
     const club = data.league.get("BSA")!.clubs[0]!;
     const input = { league: "BSA", club, ovr: 82, minutes: 0.85, position: "ST" as const };
     const season = simulateSeason(data, input, createRng(34));
-    const great = { ...season, place: 1, title: true, relegated: false, goals: 24, assists: 10 };
-    const poor = { ...season, place: 20, title: false, relegated: true, goals: 1, assists: 0 };
+    const great = { ...season, performance: 0, place: 1, title: true, relegated: false, goals: 24, assists: 10 };
+    const poor = { ...season, performance: 0, place: 20, title: false, relegated: true, goals: 1, assists: 0 };
     const path = { breakthrough: 18, width: 1.3, fulfilment: 1, decline: 32, wear: 0.02 };
     const rate = (out: typeof season) => seasonOvr(path, 82, 0, 25, input, out);
     assert.ok(rate(great) > input.ovr);
     assert.ok(rate(poor) < input.ovr);
     assert.ok(rate(great) > rate({ ...great, goals: 0, assists: 0 }));
-    assert.ok(rate(great) > rate({ ...great, title: false, place: 20, relegated: true }));
+    assert.equal(rate(great), rate({ ...great, title: false, place: 20, relegated: true }));
     const keeper = { ...input, position: "GK" as const };
     const sheets = (cleanSheets: number) => seasonOvr(path, 82, 0, 29, keeper, { ...great, cleanSheets });
     assert.ok(sheets(18) > sheets(2));
+  });
+
+  it("scales good and bad form with playing time and position", () => {
+    for (const sign of [-1, 1]) {
+      const effect = (minutes: number) => sign * Math.log(playerImpact("ST", minutes, sign).attack);
+      assert.ok(effect(0.85) > effect(0.45) && effect(0.45) > effect(0.05));
+      assert.ok(effect(0.05) < 0.005);
+      assert.ok(sign * Math.log(playerImpact("GK", 0.85, sign).defence) < 0);
+    }
+    assert.equal(playerImpact("ST", 0.85, 0).attack, 1);
+  });
+
+  it("requires a strong season for a step up and never skips from Série C to A", () => {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
+    const league = data.league.get("BSC")!;
+    const club = data.club.get(league.clubs[0]!)!;
+    const input = { league: league.code, club: club.id, ovr: 60, minutes: 0.85, position: "ST" as const };
+    const season = { ...input, ...simulateSeason(data, input, createRng(4)), age: 23, loan: false,
+      captain: false, value: 500000, performance: -0.8, goals: 1, assists: 0 };
+    const state: CareerState = { ...player, age: 24, club: club.id, league: league.code,
+      blocks: [{ club: club.id, league: league.code, q: club.q, loan: false, seasons: [season] }] };
+    const destinations = () => new Set(offerPool(data, state).map(id => data.club.get(id)!.league));
+    assert.deepEqual(destinations(), new Set(["BSC"]));
+    Object.assign(season, { performance: 0.9, goals: 22, assists: 8 });
+    assert.ok(destinations().has("BSB"));
+    assert.ok(!destinations().has("BSA"));
   });
 
   it("keeps a title-winning Flamengo starter in the live top flights, even after other clubs go down", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const club = [...data.club.values()].find(c => c.name === "Flamengo")!;
     const input = { league: club.league, club: club.id, ovr: 86, minutes: 0.8, position: "ST" as const };
-    const result = simulateSeason(data, input, createRng(3));
+    const result = simulateSeason(data, input, createRng(4));
     assert.ok(result.title && result.goals + result.assists >= 20);
     const season = { ...input, ...result, age: 26,
       loan: false, captain: false, value: 10000000 };
@@ -344,7 +370,7 @@ describe("FootSimu Career's game", () => {
     assert.ok(new Set(pool.map((id) => data.league.get(data.club.get(id)!.league)!.country)).size > 1);
   });
 
-  it("is balanced: a striker peaks about 75, a goalkeeper about 73, and ambitious careers play far less than loyal ones", () => {
+  it("is balanced: a striker peaks about 75, a goalkeeper about 73, and ambitious careers play less than loyal ones", () => {
     const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
     const st = avg(seeds.map((s) => summary(play(s, "ST", loyal)).peakOvr));
     const gk = avg(seeds.map((s) => summary(play(s, "GK", loyal)).peakOvr));
@@ -353,7 +379,8 @@ describe("FootSimu Career's game", () => {
     assert.ok(gk < st);
     const loyalApps = avg(seeds.map((s) => summary(play(s, "ST", loyal)).apps));
     const ambitiousApps = avg(seeds.map((s) => summary(play(s, "ST", ambitious)).apps));
-    assert.ok(ambitiousApps < 0.7 * loyalApps, `ambitious ${ambitiousApps}, loyal ${loyalApps}`);
+    // Earned moves prevent repeated jumps to clubs where the player would sit on the bench.
+    assert.ok(ambitiousApps < 0.9 * loyalApps, `ambitious ${ambitiousApps}, loyal ${loyalApps}`);
   });
 
   it("carries a save over to a new data file, a vanished club replaced by one of a similar level", () => {

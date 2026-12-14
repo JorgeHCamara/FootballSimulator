@@ -137,7 +137,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             <legend className={label}>{t("position")}</legend>
             <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
           </fieldset>
-          <p data-pace="" className="text-sm font-semibold">{t("intense")}</p>
           <div className="flex flex-wrap items-center gap-3" data-submit="">
             <button type="submit" className={BTN} data-testid="career-start">
               <Icon name="play" size={14} />

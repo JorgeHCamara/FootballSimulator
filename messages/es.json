@@ -2166,7 +2166,6 @@
     "stayed": "Sigue en la división · {league}",
     "nextReport": "Siguiente temporada",
     "unchanged": "Sin cambios",
-    "intense": "Intensa · Una temporada a la vez",
     "seasonHistory": "Historial de temporadas",
     "fixtures": "Partidos",
     "missingFixtures": "Para esta temporada, la partida guardada solo incluye la clasificación final y las estadísticas del jugador.",
@@ -2401,7 +2400,7 @@
       },
       {
         "title": "Progresión",
-        "text": "Los minutos, tu rendimiento y los resultados del club influyen en tu progresión. Puedes despuntar pronto, dar el salto tras varios años o quedarte por debajo de las expectativas."
+        "text": "Tus minutos en el campo y tu rendimiento individual influyen en tu progresión. Puedes despuntar pronto, dar el salto tras varios años o quedarte por debajo de las expectativas."
       },
       {
         "title": "Edad",
@@ -2409,7 +2408,7 @@
       },
       {
         "title": "Tu club",
-        "text": "Un buen jugador mejora al equipo, hasta cierto punto. El título llega cuando tu club termina primero y tú has puesto tu parte."
+        "text": "Cuanto más juegas, más puede tu rendimiento ayudar o perjudicar al equipo. El título llega cuando tu club termina primero y tú has puesto tu parte."
       }
     ],
     "rulesTitle": "Las reglas",

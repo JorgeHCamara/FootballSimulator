@@ -2164,8 +2164,7 @@
     "stayed": "Stayed in {league}",
     "nextReport": "Next season",
     "unchanged": "No change",
-    "intense": "Intense · One season at a time",
-    "seasonHistory": "Season History",
+    "seasonHistory": "Season history",
     "fixtures": "Fixtures",
     "missingFixtures": "This save only includes the final standings and player stats for this season.",
     "noSeasons": "Finish your first season to see your history.",
@@ -2399,7 +2398,7 @@
       },
       {
         "title": "Development",
-        "text": "Your minutes, performances and club results shape your development. A breakout season can come early or after years of waiting. Some players never reach their projected potential."
+        "text": "Your playing time and individual performances shape your development. A breakout season can come early or after years of waiting. Some players never reach their projected potential."
       },
       {
         "title": "Age",
@@ -2407,7 +2406,7 @@
       },
       {
         "title": "Your club",
-        "text": "A strong player lifts the team, up to a point. Titles come when your club finishes first and you played your part."
+        "text": "The more you play, the more your form can lift the team or hurt its chances. Titles come when your club finishes first and you played your part."
       }
     ],
     "rulesTitle": "The rules",

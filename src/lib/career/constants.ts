@@ -21,10 +21,8 @@ export const AVG_HOME_GOALS = 1.5;
 export const AVG_AWAY_GOALS = 1.2;
 /** Each club's form for a season: attack and defence × e^N(0, this). */
 export const SEASON_NOISE = 0.15;
-/** The player's pull on his club: × e^(PULL·(OVR − Q)), at most PULL_MIN..PULL_MAX, in full for a starter. */
-export const PULL = 0.012;
-export const PULL_MIN = 0.94;
-export const PULL_MAX = 1.12;
+/** Maximum log change in the club's scoring and conceding rates combined. */
+export const FORM_IMPACT = 0.24;
 
 /** Minutes: a logistic of (OVR − Q)/MINUTES_SCALE, within MINUTES_MIN..MINUTES_MAX, halved under YOUTH_AGE. */
 export const MINUTES_SCALE = 4;

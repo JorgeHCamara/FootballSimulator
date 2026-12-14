@@ -63,6 +63,7 @@ export interface SeasonRecord {
   table: TableRow[];
   /** Earlier saves stored only the final standings. */
   fixtures?: LeagueFixture[];
+  performance?: number;
 }
 
 export interface BlockRecord {
@@ -178,18 +179,26 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   const last = lastSeason(state);
   const form = last ? seasonForm(state.setup.position, last.minutes, last) : 0;
   const regular = last && last.minutes >= K.STARTER && !last.relegated;
-  const proven = regular && (last.title || last.promoted || form > 0);
+  const proven = regular && form >= 0;
+  // Measure the jump from the division actually played, even after promotion.
+  // Overlapping club ratings alone must not take a third-tier player to the top.
+  const source = last && data.league.get(last.league);
+  const depth = source ? countryLeagues(data, source.country).indexOf(source) : 0;
+  const previous = seasons(state).at(-2)?.ovr ?? K.START_OVR;
+  const earnedStep = last && last.minutes >= K.ROTATION && form > 0.12 && (ovr > previous || form > 0.35);
+  const highest = Math.max(0, depth - (earnedStep ? 1 : 0));
   const topOnly = ovr >= K.TOP_FLIGHT_OVR || (regular && !data.league.get(last.league)?.up);
   const level = state.club === null ? ovr : data.club.get(state.club)!.q;
   // Above the strongest clubs on the scale, compare against the elite club ceiling.
   const market = Math.min(ovr, K.Q_MIN + K.Q_RANGE);
   const floor = proven ? Math.max(market, level) - K.PROVEN_GAP : market - K.OFFER_BELOW;
-  const ceiling = ovr + K.OFFER_ABOVE + Math.min(0, form * 3);
+  const reach = !last || earnedStep ? K.OFFER_ABOVE : form < 0 ? 1 : 4;
+  const ceiling = Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
   for (const country of homeOnly ? [state.setup.country] : data.countries) {
     const ladder = countryLeagues(data, country);
     const divisions = topOnly ? 1 : ovr >= K.ABROAD_OVR ? 2 : ladder.length;
-    for (const league of ladder.slice(0, divisions)) {
+    for (const league of ladder.slice(highest, Math.max(highest + 1, divisions))) {
       for (const id of state.rosters?.[league.code] ?? league.clubs) {
         if (id === state.club || id === state.parent) continue;
         const q = data.club.get(id)!.q;
@@ -296,6 +305,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     value: Math.round(marketValue(ovr, state.age)),
     table: out.table,
     fixtures,
+    performance: out.performance,
   };
   advanceDivisions(world, state, record);
   state.age++;
