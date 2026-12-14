@@ -850,15 +850,10 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
             <strong>{state.setup.name || t("namePlaceholder")}</strong>
             <small><SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />{tc(state.setup.country)} · {t(`posShort.${state.setup.position}`)} · {t("age", { age: last.age })}</small>
           </div>
-          <b data-grade={grade(last.ovr)}>{t("ovr")}<strong>{last.ovr}</strong></b>
+          <span data-peak-value="">{t("end.peakValue")}<strong>{money(career.peakValue, view.locale)}</strong></span>
+          <b data-grade={grade(career.peakOvr)}>{t("end.peakOvr")}<strong>{career.peakOvr}</strong></b>
           <PlayerStats view={view} season={career} />
         </div>
-        <dl data-peaks="">
-          <div><dt>{t("end.peakOvr")}</dt><dd>{career.peakOvr}</dd></div>
-          <div><dt>{t("end.peakValue")}</dt><dd>{money(career.peakValue, view.locale)}</dd></div>
-          <div><dt>{t("end.seasons")}</dt><dd>{career.seasons}</dd></div>
-          <div><dt>{t("end.clubs")}</dt><dd>{career.clubs.length}</dd></div>
-        </dl>
         <div data-cabinet="">
           <Icon name="trophy" size={32} />
           {career.titles.length ? <details>
