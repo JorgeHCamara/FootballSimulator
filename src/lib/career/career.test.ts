@@ -1,3 +1,4 @@
+import { completeSeason, qualifiers } from "./competitions.ts";
 import { leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -141,8 +142,8 @@ describe("FootSimu Career's model", () => {
       const games = matches[i]!;
       const row = s.table.find(r => r[0] === s.club)!;
       assert.equal(games.length, row[1]);
-      const { apps, goals, assists, cleanSheets } = s;
-      assert.deepEqual(playerProgress(s, games, games.length), { apps, goals, assists, cleanSheets });
+      const { apps, goals, assists, cleanSheets } = s.leagueStats ?? s;
+      assert.deepEqual(playerProgress(s.leagueStats ?? s, games, games.length), { apps, goals, assists, cleanSheets });
       assert.equal(games.filter(m => m.gf > m.ga).length, row[2]);
       assert.equal(games.filter(m => m.gf === m.ga).length, row[3]);
       assert.equal(games.reduce((sum, m) => sum + m.gf, 0), row[5]);
@@ -354,7 +355,7 @@ describe("FootSimu Career's game", () => {
       assert.equal(s.table.length, league.clubs.length);
       assert.ok(s.table.every((row) => row.length === 7 && row[1] >= league.games - (league.clubs.length % 2)));
       assert.equal(s.table[s.place - 1]![0], s.club);
-      assert.equal(s.title, s.place === 1 && s.minutes >= K.TITLE_MINUTES);
+      assert.equal(s.title, s.place === 1);
       for (let i = 1; i < s.table.length; i++) assert.ok(points(s.table[i - 1]!) >= points(s.table[i]!));
     }
     for (const year of seasons(saved)) {
@@ -566,5 +567,80 @@ describe("FootSimu Career while it is unlisted", () => {
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
     assert.deepEqual(linking, []);
+  });
+});
+
+describe("Career competitions", () => {
+  const start = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 56 });
+  const state = choose(data, start, 0);
+  const year = seasons(state)[0]!;
+
+  it("restores a missing medal on retirement even for a seven-game Dortmund season", () => {
+    const saved = structuredClone(state);
+    const s = seasons(saved)[0]!;
+    const club = [...data.club.values()].find(c => c.name === "Dortmund")!;
+    Object.assign(s, { club: club.id, league: "BL1", place: 1, minutes: 0.17, apps: 7, title: false, cups: [] });
+    s.table[0]![0] = club.id;
+    saved.retired = true;
+    const fixed = reconcile(data, saved);
+    assert.equal(summary(fixed).titles.length, 1);
+    assert.equal(summary(fixed).clubs[0]!.titles, 1);
+    assert.deepEqual(reconcile(data, fixed), fixed);
+    assert.equal(s.title, false);
+  });
+
+  it("counts actual cup games and keeps the first year domestic", () => {
+    assert.deepEqual(year.cups!.map(c => c.name), ["FA Cup", "EFL Cup"]);
+    for (const c of year.cups!) {
+      assert.ok(c.games.length && c.apps <= c.games.length);
+      assert.ok(c.games.slice(0, -1).every(g => g.won));
+      assert.equal(c.games.at(-1)!.won, c.winner === year.club);
+    }
+    for (const k of ["apps", "goals", "assists", "cleanSheets"] as const)
+      assert.equal(year[k], year.leagueStats![k] + year.cups!.reduce((n, c) => n + c[k], 0));
+  });
+
+  it("uses archived finishes across transfers, with one continental place per club", () => {
+    const fields = qualifiers(year);
+    assert.equal(fields.size, 5);
+    const ids = [...fields.values()].flat();
+    assert.equal(new Set(ids).size, ids.length);
+    for (const [code, places] of [["BL1", [0, 4, 6]], ["BSA", [0, 6]]] as const) {
+      const table = year.leagues![code]!.table;
+      for (const i of places) {
+        const club = table[i]![0];
+        const s = { ...year, ...year.leagueStats!, club, league: code, table, age: 17 };
+        completeSeason(data, state, s, year);
+        const expected = [...fields].find(([, clubs]) => clubs.includes(club))![0];
+        assert.deepEqual(s.cups!.map(c => c.name), [expected, code === "BL1" ? "DFB-Pokal" : "Copa do Brasil"]);
+      }
+    }
+  });
+
+  it("awards a cup scoring lead from actual knockout goals", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = { ...year, ...year.leagueStats!, minutes: 0.9 };
+      completeSeason(data, { ...state, setup: { ...state.setup, seed } }, s);
+      const cup = s.cups!.find(c => c.topScorer);
+      if (!cup) continue;
+      assert.ok(cup.goals > 0 && cup.goals <= cup.games.reduce((n, g) => n + g.gf, 0));
+      assert.ok(s.awards!.some(a => a.kind === "scorer" && a.competition === cup.name && a.goals === cup.goals));
+      return;
+    }
+    assert.fail("No cup scoring award in the sample");
+  });
+
+  it("credits league scoring leads, world honours and multiple titles at the same age", () => {
+    const saved = structuredClone(state);
+    const s = seasons(saved)[0]!;
+    Object.assign(s, { league: "PL", table: s.leagues!.PL?.table ?? s.table, leagueStats: undefined,
+      minutes: 0.9, ovr: 99, goals: 65, assists: 20, performance: 1, title: true });
+    s.club = s.table[0]![0];
+    s.table[0]![5] = 100;
+    completeSeason(data, saved, s);
+    for (const kind of ["scorer", "fifa", "ballon"]) assert.ok(s.awards!.some(a => a.kind === kind));
+    s.cups![0]!.winner = s.club;
+    assert.ok(summary(saved).titles.length >= 2);
+    assert.equal(summary(saved).awards.length, s.awards!.length);
   });
 });

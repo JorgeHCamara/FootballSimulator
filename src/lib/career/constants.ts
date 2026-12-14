@@ -34,14 +34,10 @@ export const STARTER = 0.7;
 export const ROTATION = 0.4;
 /** A starter's share of the minutes (goals, assists and clean sheets scale with minutes / this). */
 export const FULL_SHARE = 0.85;
-/** Appearances: (league games + CUP_GAMES) × minutes. */
-export const CUP_GAMES = 8;
 /** Goals: × min(GOALS_CAP, e^(GOALS_SKILL·(OVR − Q))); assists the same with ASSISTS_CAP. */
 export const GOALS_SKILL = 0.025;
 export const GOALS_CAP = 1.6;
 export const ASSISTS_CAP = 1.5;
-/** A title counts as the player's when his club won the league and he played at least this share. */
-export const TITLE_MINUTES = 0.3;
 
 /** Hidden potential: N(POTENTIAL_MEAN, POTENTIAL_SD), within POTENTIAL_MIN..POTENTIAL_MAX. */
 export const POTENTIAL_MEAN = 74;

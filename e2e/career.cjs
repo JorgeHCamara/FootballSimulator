@@ -345,6 +345,11 @@ async function playThrough(page, lang) {
       await page.waitForFunction(text => document.querySelector("[data-run-head]")?.innerText !== text, initial);
       await run.waitFor({ state: "detached" });
       await checkSeason(first, 50);
+      const cups = recap.getByTestId("competition-results");
+      assert.match(await cups.innerText(), /Taça de Portugal/);
+      const domestic = cups.locator("details").last();
+      await domestic.locator("summary").click();
+      assert.equal(await domestic.locator("[data-cup-game]").count(), first.cups.at(-1).games.length);
       await page.getByTestId("career-next").click();
       const choice = page.getByTestId("career-decision").locator("button").first();
       await choice.click();
@@ -371,6 +376,11 @@ async function playThrough(page, lang) {
       }
       await lines.first().click();
       await checkSeason(first, 50);
+      const cups = recap.getByTestId("competition-results");
+      assert.match(await cups.innerText(), /Taça de Portugal/);
+      const domestic = cups.locator("details").last();
+      await domestic.locator("summary").click();
+      assert.equal(await domestic.locator("[data-cup-game]").count(), first.cups.at(-1).games.length);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
       const panels = page.locator("[data-competition] > *");
@@ -433,6 +443,11 @@ async function playThrough(page, lang) {
       assert.match(first, /Career over/);
       assert.match(first, /Peak OVR\s*\d+/);
       const records = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).blocks.flatMap(b => b.seasons));
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      await page.getByTestId("career-end").waitFor();
+      const medals = records.reduce((n, s) => n + Number(s.place === 1) + s.cups.filter(c => c.winner === s.club).length, 0);
+      assert.equal(await page.locator("[data-cabinet] li").count(), medals + records.flatMap(s => s.awards).length);
       const totals = rows => ["apps", "goals", "assists"].map(key => String(rows.reduce((sum, row) => sum + row[key], 0)));
       assert.deepEqual(await page.locator("[data-final-player] dd").allTextContents(), totals(records));
       const clubs = [...new Set(records.map(s => s.club))];

@@ -2155,6 +2155,15 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "competitions": "Competiciones",
+    "topScorer": "Máximo goleador",
+    "awards": "Premios individuales",
+    "fifa": "Jugador del Año de la FIFA",
+    "ballon": "Balón de Oro",
+    "runnerUp": "Subcampeón",
+    "lastRound": "Entre los {count} mejores",
+    "pens": "pen.",
+    "titlesCount": "{count, plural, one {# título} other {# títulos}}",
     "leaguePicker": "Elige una liga",
     "findCountry": "Buscar país",
     "noCountries": "No se encontraron países",
@@ -2368,12 +2377,12 @@
       "goals": "Goles",
       "assists": "Asistencias",
       "cleanSheets": "Porterías a cero",
-      "titles": "Ligas ganadas",
+      "titles": "Títulos",
       "clubs": "Clubes",
       "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}",
       "trophies": "Trofeos",
       "trophy": "{league} con {club}, con {age} años",
-      "noTrophies": "Esta vez no ha caído ninguna liga.",
+      "noTrophies": "Sin títulos.",
       "playAgain": "Jugar otra vez"
     },
     "contract": "Contrato",
@@ -2433,7 +2442,7 @@
       },
       {
         "title": "Tu club",
-        "text": "Cuanto más juegas, más puede tu rendimiento ayudar o perjudicar al equipo. El título llega cuando tu club termina primero y tú has puesto tu parte."
+        "text": "Si el club termina primero, toda la plantilla gana la liga. Las copas nacionales y continentales se juegan por eliminatorias. Las plazas continentales se reparten según la clasificación de primera división de la temporada anterior."
       }
     ],
     "rulesTitle": "Las reglas",

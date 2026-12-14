@@ -3,7 +3,7 @@ import type { SeasonRecord } from "./game.ts";
 
 export type PlayerLine = Pick<SeasonRecord, "apps" | "goals" | "assists" | "cleanSheets">;
 
-/** The simulation awards player stats for the season as a whole, including cup appearances.
+/** The league simulation awards player stats for the season as a whole.
  * Reveal them against the schedule, team goals and shutouts without inventing match events. */
 export function playerProgress(total: PlayerLine, games: MatchResult[], played: number): PlayerLine {
   let goals = 0, sheets = 0, goalsSoFar = 0, sheetsSoFar = 0;

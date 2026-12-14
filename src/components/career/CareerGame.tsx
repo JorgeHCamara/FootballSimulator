@@ -76,12 +76,12 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
   return (
     <div className="space-y-4">
       <section aria-labelledby="career-setup-title" data-testid="career-setup">
-        {saved && !saved.retired && (
+        {saved && (
           <div data-resume="">
-            <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{t("savedCareer", { age: saved.age })}</span>
+            <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}</span>
             <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
               <Icon name="play" size={14} />
-              {t("continue")}
+              {saved.retired ? t("history") : t("continue")}
             </button>
           </div>
         )}

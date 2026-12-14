@@ -56,9 +56,10 @@ export function seasonForm(position: K.Position, minutes: number, result: Season
   const games = result.table[0]![1];
   const share = minutes / K.FULL_SHARE;
   const expected = games * share * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (profile.goals + profile.assists);
-  const attack = (result.goals + result.assists - expected) / Math.max(3, expected);
+  const stats = result.leagueStats ?? result;
+  const attack = (stats.goals + stats.assists - expected) / Math.max(3, expected);
   const sheets = games * Math.min(1, share) * K.CLEAN_SHEET_RATE;
-  const defence = (result.cleanSheets - sheets) / Math.max(3, sheets);
+  const defence = (stats.cleanSheets - sheets) / Math.max(3, sheets);
   const output = position === "GK" ? defence : profile.cleanSheets ? (attack + defence) / 2 : attack;
   const weight = profile.cleanSheets ? 0.7 : 0.35;
   const individual = result.performance === undefined ? output : weight * result.performance + (1 - weight) * output;
@@ -129,6 +130,7 @@ export interface SeasonInput {
 }
 
 export interface SeasonOutput {
+  leagueStats?: import("./progress.ts").PlayerLine;
   /** Individual form before the league is played. */
   performance?: number;
   /** The final table, first to last. */
@@ -139,7 +141,7 @@ export interface SeasonOutput {
   goals: number;
   assists: number;
   cleanSheets: number;
-  /** The club won the league and the player played enough of it. */
+  /** The club finished first. */
   title: boolean;
   promoted: boolean;
   relegated: boolean;
@@ -283,11 +285,11 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     performance,
     table,
     place,
-    apps: Math.round((league.games + K.CUP_GAMES) * input.minutes),
+    apps: Math.round(league.games * input.minutes),
     goals,
     assists,
     cleanSheets: profile.cleanSheets ? Math.round(clubCleanSheets * share) : 0,
-    title: place === 1 && input.minutes >= K.TITLE_MINUTES,
+    title: place === 1,
     promoted: place <= league.up,
     relegated: league.down > 0 && place > table.length - league.down,
   };
