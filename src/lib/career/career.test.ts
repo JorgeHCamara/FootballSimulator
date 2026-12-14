@@ -13,7 +13,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, newCareer, offerPool, seasons, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -204,6 +204,86 @@ describe("FootSimu Career's game", () => {
     const state = newCareer(data, { name: "Silva", number: 10, foot: "left", country: "Portugal", position: "CAM", speed: "intense", seed: 1 });
     assert.deepEqual([state.setup.number, state.setup.foot, state.age], [10, "left", 16]);
     assert.deepEqual([K.START_OVR, K.VALUE_BASE], [50, 100_000]);
+  });
+
+  it("honours the advertised loan term and preserves the parent contract", () => {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    let state = choose(data, player, 0);
+    assert.equal(state.until, 21);
+    while (state.age < 18) state = choose(data, state, loyal(state));
+    const parent = state.club;
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 30 && seen.size < 2; seed++) {
+      const start = { ...state, setup: { ...state.setup, seed } };
+      start.decision = structuralDecision(data, start);
+      const offer = start.decision.options[0]!;
+      assert.ok(offer.kind === "club" && offer.loan);
+      const term = contractTerm(start, offer.club, true);
+      seen.add(term);
+      let loan = choose(data, start, 0);
+      assert.equal(loan.loanUntil, 18 + term);
+      while (loan.age < 18 + term || loan.decision?.kind === "event") {
+        assert.ok(["continue", "event"].includes(loan.decision!.kind));
+        loan = choose(data, JSON.parse(JSON.stringify(loan)), loyal(loan));
+      }
+      assert.equal(loan.decision?.kind, "return");
+      const back = choose(data, loan, loyal(loan));
+      assert.equal(back.blocks.at(-1)!.club, parent);
+      assert.equal(back.parent, null);
+      assert.equal(back.loanUntil, undefined);
+    }
+    assert.deepEqual(seen, new Set([1, 2]));
+  });
+
+  it("lets a released player sign for free after reloading", () => {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    const state = choose(data, player, 0);
+    state.until = state.age + 1;
+    state.decision = { kind: "continue", options: [{ kind: "stay" }] };
+    const free = choose(data, state, 0);
+    assert.equal(free.club, null);
+    assert.equal(free.decision?.kind, "free");
+    assert.ok(!free.decision.options.some(o => o.kind === "stay"));
+    const offer = free.decision.options[0]!;
+    assert.ok(offer.kind === "club" && offer.club !== state.club);
+    const term = contractTerm(free, offer.club);
+    assert.ok(term >= 1 && term <= 5);
+    const signed = choose(data, reconcile(data, JSON.parse(JSON.stringify(free))), 0);
+    assert.equal(signed.blocks.at(-1)!.club, offer.club);
+    assert.equal(signed.until, free.age + term);
+  });
+
+  it("requires a renewal, releases struggling players and forces sales without a stay option", () => {
+    const player = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    const state = choose(data, player, 0);
+    const year = seasons(state)[0]!;
+    state.age = 25;
+    state.until = 25;
+    year.minutes = 0.9;
+    year.ovr = 75;
+    state.decision = structuralDecision(data, state);
+    assert.equal(state.decision.kind, "renew");
+    const term = contractTerm(state, state.club!);
+    const renewed = choose(data, state, loyal(state));
+    assert.equal(renewed.until, 25 + term);
+    year.minutes = 0.05;
+    assert.equal(structuralDecision(data, state).reason, "expired");
+    state.until = 29;
+    state.blocks[0]!.seasons = [year, year, year];
+    assert.equal(structuralDecision(data, state).reason, "released");
+    state.blocks[0]!.seasons = [year];
+    year.minutes = 0.45;
+    state.age = 35;
+    state.until = 38;
+    const reasons = new Set<string>();
+    for (let seed = 1; seed <= 500; seed++) {
+      state.setup.seed = seed;
+      const decision = structuralDecision(data, state);
+      if (decision.kind !== "sale") continue;
+      assert.ok(!decision.options.some(o => o.kind === "stay"));
+      reasons.add(decision.reason!);
+    }
+    assert.deepEqual(reasons, new Set(["finance", "youth"]));
   });
 
   it("moves every club in the table zones and keeps each division full across saves and loans", () => {
