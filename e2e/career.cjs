@@ -441,6 +441,12 @@ async function playThrough(page, lang) {
       await page.reload();
       await page.getByTestId("career-resume").click();
       await page.getByTestId("career-end").waitFor();
+      const player = page.locator("[data-final-player]");
+      assert.equal(await player.locator("[data-grade] strong").innerText(), String(Math.max(...records.map(s => s.ovr))));
+      const peak = Math.max(...records.map(s => s.value));
+      const format = new Intl.NumberFormat("en", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
+      assert.equal(await player.locator("[data-peak-value] strong").innerText(), format.format(peak));
+      assert.equal(await page.locator("[data-final-head] > *").count(), 2);
       const medals = records.reduce((n, s) => n + Number(s.place === 1) + s.cups.filter(c => c.winner === s.club).length, 0);
       assert.equal(await page.locator("[data-cabinet] li").count(), medals + records.flatMap(s => s.awards).length);
       const totals = rows => ["apps", "goals", "assists"].map(key => String(rows.reduce((sum, row) => sum + row[key], 0)));
