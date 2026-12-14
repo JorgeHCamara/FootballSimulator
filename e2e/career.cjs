@@ -533,6 +533,31 @@ async function playThrough(page, lang) {
       const headers = (await table.first().locator("thead th:visible").allInnerTexts()).map((t) => t.trim());
       assert.deepEqual(headers, ["Pos", "Club", "P", "W", "D", "L", "GF", "GA", "GD", "Pts"]);
       await page.getByTestId("view-play").click();
+      // A fixed retirement record covers repeat wins even in a trophyless random run.
+      await page.evaluate(() => {
+        const state = JSON.parse(localStorage.getItem("footsimu-career"));
+        state.blocks.flatMap(b => b.seasons).forEach((season, i) => {
+          season.title = i < 3;
+          if (season.title) season.league = "BL1";
+          season.awards = i === 2 ? [{ kind: "ballon" }, { kind: "scorer", competition: "BL1", goals: 24 }] : [];
+        });
+        localStorage.setItem("footsimu-career", JSON.stringify(state));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const plate = page.locator('[data-honour="BL1"]');
+      await plate.hover();
+      assert.equal(await plate.innerText(), "3×");
+      const panel = page.locator("[data-wins]:visible");
+      assert.equal(await panel.locator("strong").innerText(), "Bundesliga");
+      assert.equal(await panel.locator("li").count(), 3);
+      assert.match(await panel.innerText(), /Season 3 · Age 18 · .+/);
+      await page.locator('[data-honour="ballon"]').focus();
+      assert.match(await panel.innerText(), /Ballon/);
+      await page.keyboard.press("Escape");
+      assert.equal(await panel.count(), 0);
+      await page.locator('[data-honour="scorer"]').click();
+      assert.match(await panel.innerText(), /24 goals/);
       for (const lang of ["en", "pt", "es"]) {
         await page.getByTestId("career-play-again").click();
         await page.getByTestId("career-setup").waitFor();
