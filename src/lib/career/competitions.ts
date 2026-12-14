@@ -82,7 +82,8 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
     const next = field.slice(0, byes);
     for (let i = byes; i < field.length; i += 2) {
       const a = field[i]!, b = field[i + 1]!;
-      const gap = clamp((data.club.get(a)!.q - data.club.get(b)!.q) / 32, -1, 1);
+      const recentGap = (data.recentForm?.get(a) ?? 0) - (data.recentForm?.get(b) ?? 0);
+      const gap = clamp((data.club.get(a)!.q - data.club.get(b)!.q) / 32 + recentGap, -1, 1);
       const { home, away } = sampleDixonColes({ home: 1.4 * Math.exp(gap), away: 1.25 * Math.exp(-gap) }, 0, rng);
       const winner = home === away ? (rng() < 0.5 ? a : b) : home > away ? a : b;
       next.push(winner);

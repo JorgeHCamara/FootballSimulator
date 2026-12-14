@@ -1,5 +1,5 @@
 import { completeSeason, qualifiers } from "./competitions.ts";
-import { leagueFixtures } from "./divisions.ts";
+import { clubForm, leagueFixtures } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -209,6 +209,8 @@ describe("FootSimu Career's game", () => {
 
   it("honours the advertised loan term and preserves the parent contract", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 17 });
+    // Use a strong parent club so a relegation decision does not supersede the loan window.
+    player.decision = { kind: "academy", options: [{ kind: "club", club: data.league.get("PL")!.clubs[0]! }] };
     let state = choose(data, player, 0);
     assert.equal(state.until, 21);
     while (state.age < 18) state = choose(data, state, loyal(state));
@@ -701,5 +703,39 @@ describe("Early opportunities", () => {
     leagueStats.goals = 3;
     assert.ok(rate() <= breakout - 4);
     assert.equal(roleOf(expectedMinutes(data, state, caxias.id)), "rotation");
+  });
+});
+
+describe("Club continuity", () => {
+  const player = newCareer(data, { seed: 33, name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense" });
+  const year = seasons(choose(data, player, 0))[0]!;
+  const saints = [...data.club.values()].find(c => c.name === "Southampton")!;
+  function finish(place: number) {
+    const table = year.leagues!.PL!.table.filter(row => row[0] !== saints.id).slice(0, 19);
+    table.splice(place - 1, 0, [saints.id, 38, 20, 10, 8, 65, 40]);
+    return { ...year, leagues: { PL: { table, results: "" } } };
+  }
+
+  it("remembers archived results by club across divisions and fades older seasons", () => {
+    const high = finish(3), low = finish(18);
+    const form = (...years: typeof year[]) => clubForm(data, years).get(saints.id)!;
+    assert.ok(form(low, high) > form(high, low));
+    assert.ok(form(high, low) > form(low, low));
+    assert.equal(form(high, low, low, low), form(low, low, low));
+    assert.ok(form(high) > form({ ...high, league: "ELC", table: high.leagues.PL.table, leagues: {} }));
+    assert.equal(form(high), clubForm(data, JSON.parse(JSON.stringify([high]))).get(saints.id));
+    assert.equal(clubForm(data, [{ ...year, leagues: undefined }]).has(saints.id), false);
+  });
+
+  it("makes a recent third-place finish matter in the next Premier League simulation", () => {
+    const input = { league: "PL", club: saints.id, position: "ST" as const, minutes: 0, ovr: 77 };
+    const places = (place: number) => {
+      const world = { ...data, recentForm: clubForm(data, [finish(place)]) };
+      return Array.from({ length: 128 }, (_, seed) => simulateSeason(world, input, createRng(seed)).place);
+    };
+    const high = places(3);
+    assert.ok(avg(high) < avg(places(18)) - 2);
+    assert.ok(new Set(high).size > 5);
+    assert.equal(data.recentForm, undefined);
   });
 });
