@@ -2153,6 +2153,8 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "nationalTeam": "National team",
+    "calledUp": "Called up",
     "competitions": "Competitions",
     "topScorer": "Top scorer",
     "awards": "Individual awards",

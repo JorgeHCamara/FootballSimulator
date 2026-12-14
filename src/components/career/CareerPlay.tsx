@@ -8,7 +8,7 @@ import { choose, expectedOvr, newCareer, seasons, type CareerSetup, type CareerS
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
-import { BTN, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
+import { BTN, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -159,6 +159,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
             {outcome && state.lastEvent?.outcome
               ? <EventReveal event={state.lastEvent.kind} result={state.lastEvent.outcome} onDone={() => setOutcome(false)} />
               : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}
+            <NationalTeam view={view} />
           </div>
           <CareerLedger view={view} onSeason={setScreen} />
         </>}

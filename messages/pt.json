@@ -2154,6 +2154,8 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "nationalTeam": "Seleção",
+    "calledUp": "Convocado",
     "competitions": "Competições",
     "topScorer": "Artilheiro",
     "awards": "Prêmios individuais",
