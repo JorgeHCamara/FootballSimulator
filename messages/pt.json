@@ -1501,7 +1501,7 @@
     "metaDescription": "Seis perguntas por dia sobre campeões e rebaixados do passado e as chances desta temporada, em 10.000 temporadas simuladas. Grátis, em três idiomas.",
     "eyebrow": "Quiz diário · {date}",
     "title": "O quiz de futebol de hoje",
-    "intro": "{count} perguntas: campeões, vice-campeões e rebaixados dos campeonatos europeus e do Brasileirão, e quem tem mais chances nesta temporada segundo as nossas 10.000 temporadas simuladas. Perguntas novas todos os dias.",
+    "intro": "{count} perguntas. Dos campeões do passado às chances desta temporada. Um novo desafio por dia.",
     "champion": "{league} {season}: quem foi campeão?",
     "runnerUp": "{league} {season}: quem foi vice-campeão?",
     "relegated": "{league} {season}: qual destes clubes foi rebaixado?",
@@ -1686,6 +1686,7 @@
     }
   },
   "World": {
+    "slogan": "Suas regras.",
     "metaTitle": "Meu mundo: leve seu clube ao topo da pirâmide",
     "metaDescription": "Escolha um clube da Inglaterra, Espanha, Alemanha, Itália, Brasil ou Argentina e jogue várias temporadas de ligas e copas, com acesso e rebaixamento.",
     "hero": {
@@ -1711,7 +1712,7 @@
       }
     },
     "title": "Meu mundo",
-    "intro": "Escolha seus países e um clube e jogue temporada após temporada de suas ligas e copas, cada resultado do seu jeito, como nas páginas das ligas: com os playoffs, o acesso e o rebaixamento. Até onde você leva o seu clube?",
+    "intro": "Escolha um clube e leve-o aonde quiser, temporada após temporada. Você decide cada resultado.",
     "savedNote": "Seu mundo fica salvo só neste navegador.",
     "notSaved": "Este navegador não está salvando seu mundo (navegação privada ou armazenamento cheio): ele será perdido quando você sair da página.",
     "reset": {
@@ -1878,6 +1879,12 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "countriesTab": "Países",
+      "leaguesTab": "Ligas",
+      "clubsTab": "Clubes",
+      "back": "Voltar",
+      "next": "Continuar",
+      "surprise": "Surpreenda-me",
       "title": "Crie seu mundo",
       "countries": "Escolha seus países",
       "countriesHint": "Cada país escolhido é jogado por inteiro, com suas ligas e copas, temporada após temporada.",
@@ -2179,6 +2186,10 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "debut": "Você tem 16 anos.",
+    "future": "Quem você vai ser?",
+    "randomize": "Sortear",
+    "localSave": "Grátis · Sem cadastro · Salvo neste navegador",
     "nationalTeam": "Seleção",
     "calledUp": "Convocado",
     "competitions": "Competições",
@@ -2443,95 +2454,20 @@
     "howTitle": "Como funciona",
     "how": [
       {
-        "title": "Crie seu jogador",
-        "text": "Escolha um nome, um dos 32 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
+        "title": "Comece aos 16",
+        "text": "Escolha seu país e sua posição. Um olheiro vai avaliar seu potencial."
       },
       {
-        "title": "Escolha uma base",
-        "text": "Você recebe três propostas de clubes de base. Se o seu país não tiver liga no jogo, você começa em um país vizinho. Os canadenses começam na MLS."
+        "title": "Escolha a base",
+        "text": "Compare três propostas e escolha o clube onde você vai estrear."
       },
       {
-        "title": "Tome suas decisões",
-        "text": "Empréstimos a partir dos 17, janelas de transferência a partir dos 20 e alguns imprevistos pelo caminho: um plano de nutrição, uma pancada para encarar, a braçadeira de capitão."
+        "title": "Decida seu futuro",
+        "text": "Jogue uma temporada por vez. Dispute uma vaga, saia por empréstimo ou assine com outro clube."
       },
       {
-        "title": "Veja as temporadas acontecerem",
-        "text": "Jogue uma temporada por vez. Cada partida da sua liga conta para a classificação final."
-      },
-      {
-        "title": "Aposente-se e olhe para trás",
-        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu OVR máximo, valor máximo, números, clubes e troféus."
-      }
-    ],
-    "drivesTitle": "O que move uma carreira",
-    "drives": [
-      {
-        "title": "Minutos",
-        "text": "Seu OVR e seu desempenho recente no clube definem seu espaço no time. Uma grande temporada pode garantir a titularidade. Se jogar pouco aos 16 anos, você pode receber propostas de empréstimo aos 17."
-      },
-      {
-        "title": "Evolução",
-        "text": "Seu tempo em campo e seu desempenho individual influenciam sua evolução. Você pode despontar cedo, se destacar só depois de vários anos ou ficar aquém do potencial previsto."
-      },
-      {
-        "title": "Idade",
-        "text": "Cada jogador tem seu ritmo. Alguns começam a perder rendimento antes dos 30, outros seguem no auge aos 35. Goleiros costumam atingir o auge mais tarde."
-      },
-      {
-        "title": "Seu clube",
-        "text": "Se o clube terminar em primeiro, todo o elenco ganha o título. As copas nacionais e continentais são disputadas em mata-mata. As vagas continentais vão para os mais bem colocados da primeira divisão na temporada anterior."
-      }
-    ],
-    "rulesTitle": "As regras",
-    "rules": [
-      "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
-      "A cada temporada, os clubes sobem e descem de divisão conforme a classificação final. Se houver vagas além do acesso direto, elas ficam com os próximos colocados.",
-      "Os clubes avaliam seu nível e sua fase. Até completar 19 anos e chegar a 72 de OVR, você só recebe propostas do país onde começou a jogar.",
-      "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
-      "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
-      "O potencial de cada jogador é sorteado no início da carreira. Suas escolhas influenciam até onde ele pode chegar."
-    ],
-    "faqTitle": "Perguntas sobre o modo carreira",
-    "faq": [
-      {
-        "q": "Como ser convocado para a seleção?",
-        "a": "O desempenho em campo pesa mais, seguido pelo seu OVR e pelo nível do clube. Cada seleção tem seus próprios critérios."
-      },
-      {
-        "q": "O FootSimu Carreira é grátis?",
-        "a": "Sim. Ele roda no seu navegador, sem cadastro, e sua carreira fica salva no seu aparelho."
-      },
-      {
-        "q": "Os clubes são reais?",
-        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada."
-      },
-      {
-        "q": "Por que jogo tão pouco num clube grande?",
-        "a": "Os minutos dependem do seu OVR comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
-      },
-      {
-        "q": "O que significa a avaliação do olheiro?",
-        "a": "É uma leitura aproximada do seu potencial escondido, de uma a cinco estrelas. Costuma acertar, mas um jogador de três estrelas pode virar craque e um de cinco pode se perder."
-      },
-      {
-        "q": "Onde vejo os resultados anteriores?",
-        "a": "Selecione uma temporada concluída para ver suas estatísticas, a classificação final e os jogos. Escolha uma rodada para ver todos os resultados da liga naquela rodada."
-      },
-      {
-        "q": "Posso começar uma nova carreira?",
-        "a": "Sim. Você pode jogar de novo depois de se aposentar ou criar outro jogador na tela inicial. Ao começar de novo, você substitui a carreira salva."
-      },
-      {
-        "q": "Quais ligas estão no jogo?",
-        "a": "As 36 ligas nacionais que o FootSimu simula, da Premier League, LaLiga e Bundesliga ao Brasileirão Série C, à J1 League e à Saudi Pro League. Países com mais de uma divisão, como Inglaterra, Brasil ou Argentina, têm acesso e rebaixamento entre elas."
-      },
-      {
-        "q": "Como funcionam os contratos?",
-        "a": "A função indica quanto você deve jogar. Empréstimos duram uma ou duas temporadas e contratos definitivos, de uma a cinco. Para ficar, é preciso renovar. Se for dispensado, você pode assinar de graça. Depois de assinar por três temporadas ou mais, seu clube não vende você após só uma temporada, a não ser que seja obrigado a vender ou caia de divisão. Se você jogar pouco ou tiver uma temporada ruim, ele pode emprestar você."
-      },
-      {
-        "q": "Meu jogador ajuda o clube a vencer?",
-        "a": "Um pouco. Um jogador acima do nível do clube deixa o time alguns por cento mais forte, mais ainda como titular, e ser capitão ou mentor soma mais um pouco. A liga continua sendo decidida pelo elenco inteiro."
+        "title": "Reveja sua carreira",
+        "text": "Aposente-se a partir dos 34 anos e confira seu maior OVR, suas estatísticas e seus troféus."
       }
     ]
   }

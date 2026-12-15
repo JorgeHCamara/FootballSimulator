@@ -1500,7 +1500,7 @@
     "metaDescription": "Six questions a day on past champions and relegations, and on this season's chances from 10,000 simulated seasons. Free, in three languages.",
     "eyebrow": "Daily quiz · {date}",
     "title": "Today's football quiz",
-    "intro": "{count} questions: past champions, runners-up and relegations of Europe's and Brazil's leagues, and who is likelier this season from our 10,000 simulated seasons. A new set every day.",
+    "intro": "{count} questions. From past champions to this season’s odds. A new challenge every day.",
     "champion": "{league} {season}: who won it?",
     "runnerUp": "{league} {season}: who finished second?",
     "relegated": "{league} {season}: which of these clubs went down?",
@@ -1685,6 +1685,7 @@
     }
   },
   "World": {
+    "slogan": "Your rules.",
     "metaTitle": "My World: take your club up the pyramid",
     "metaDescription": "Pick a club in England, Spain, Germany, Italy, Brazil or Argentina and play season after season of leagues and cups, with promotion and relegation.",
     "hero": {
@@ -1710,7 +1711,7 @@
       }
     },
     "title": "My World",
-    "intro": "Pick your countries and a club, then play season after season of their leagues and cups, every result your way, as on the league pages: play-offs, promotion and relegation included. How far can you take your club?",
+    "intro": "Pick a club. Take it wherever you want, season after season. Every result is yours to decide.",
     "savedNote": "Your world is saved in this browser only.",
     "notSaved": "This browser isn't saving your world (private browsing, or storage full): it will be lost when you leave the page.",
     "reset": {
@@ -1877,6 +1878,12 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "countriesTab": "Countries",
+      "leaguesTab": "Leagues",
+      "clubsTab": "Clubs",
+      "back": "Back",
+      "next": "Continue",
+      "surprise": "Surprise me",
       "title": "Create your world",
       "countries": "Pick your countries",
       "countriesHint": "Every country you pick is played in full, its leagues and cups, season after season.",
@@ -2178,6 +2185,10 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "debut": "You're 16.",
+    "future": "Who will you be?",
+    "randomize": "Randomize",
+    "localSave": "Free to play · No sign-up · Saved in this browser",
     "nationalTeam": "National team",
     "calledUp": "Called up",
     "competitions": "Competitions",
@@ -2442,95 +2453,20 @@
     "howTitle": "How it works",
     "how": [
       {
-        "title": "Create your player",
-        "text": "Pick a name, one of 32 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
+        "title": "Start at 16",
+        "text": "Choose your country and position. A scout will give you an early estimate of your potential."
       },
       {
-        "title": "Choose an academy",
-        "text": "You get three academy offers. If your country has no league in the game, you start in a neighbouring league. Canadian players start in MLS."
+        "title": "Pick an academy",
+        "text": "Compare three offers and choose the club where you’ll make your debut."
       },
       {
-        "title": "Make your decisions",
-        "text": "Loans from 17, transfer windows from 20, and the odd event along the way: a nutrition plan, a knock to play through, the captain's armband."
+        "title": "Shape your career",
+        "text": "Play one season at a time. Stay and fight for a place, go on loan or sign for a new club."
       },
       {
-        "title": "Watch the seasons play out",
-        "text": "Play one season at a time. Every match in your league counts towards the final table."
-      },
-      {
-        "title": "Retire and look back",
-        "text": "From 34 you can retire, and at 40 you must. The end card shows your peak rating, peak value, totals, clubs and trophies."
-      }
-    ],
-    "drivesTitle": "What drives a career",
-    "drives": [
-      {
-        "title": "Minutes",
-        "text": "Your rating and recent performances at the club shape your role. A breakout season can earn you a starting spot. If you barely play at 16, you may get loan offers at 17."
-      },
-      {
-        "title": "Development",
-        "text": "Your playing time and individual performances shape your development. A breakout season can come early or after years of waiting. Some players never reach their projected potential."
-      },
-      {
-        "title": "Age",
-        "text": "Players age at different rates. Some slow down in their twenties, while others stay at their best into their mid-thirties. Goalkeepers tend to peak later."
-      },
-      {
-        "title": "Your club",
-        "text": "First place earns every squad member a league title. Domestic cups and continental competitions use knockout rounds. Continental places go to the top finishers in the previous season’s top divisions."
-      }
-    ],
-    "rulesTitle": "The rules",
-    "rules": [
-      "The clubs and their strength come from FootSimu's ratings of 36 real leagues for this season, the same ones the simulators use.",
-      "Every season, clubs move between divisions based on their final standings. Where promotion spots fall short, the next highest finishers go up too.",
-      "Clubs look at your level and form. Until you turn 19 and reach 72 OVR, offers come from your starting league system.",
-      "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
-      "Your career is saved in your browser. Nothing is sent to FootSimu.",
-      "Each new player starts with a randomly drawn potential. Your choices shape how far they go."
-    ],
-    "faqTitle": "Career mode questions",
-    "faq": [
-      {
-        "q": "How do I get called up to the national team?",
-        "a": "Your performances matter most, followed by your overall rating and club level. Each country has its own selection standards."
-      },
-      {
-        "q": "Is FootSimu Career free?",
-        "a": "Yes. It runs in your browser with no sign-up, and your career is saved on your device."
-      },
-      {
-        "q": "Are the clubs real?",
-        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data."
-      },
-      {
-        "q": "Why do I play so little at a big club?",
-        "a": "Minutes depend on your rating against your club's level. At 16 or 17 nobody starts at Bayern or Arsenal. A loan or a smaller club gets you games, and games make you better."
-      },
-      {
-        "q": "What does the scouting note mean?",
-        "a": "It is a rough read of your hidden potential, from one to five stars. It is right more often than not, but a three-star player can become a star, and a five-star one can fade."
-      },
-      {
-        "q": "Where can I find past results?",
-        "a": "Select a completed season to see your stats, the final table and fixtures. Pick a matchday to see every league result that round."
-      },
-      {
-        "q": "Can I start a new career?",
-        "a": "Yes. Choose Play again when you retire, or start a new career from the setup screen. Starting over replaces your saved career."
-      },
-      {
-        "q": "Which leagues are in the game?",
-        "a": "The 36 domestic leagues FootSimu simulates, from the Premier League, LaLiga and the Bundesliga to the Brasileirão Série C, the J1 League and the Saudi Pro League. Countries with more than one division, like England, Brazil or Argentina, have promotion and relegation between them."
-      },
-      {
-        "q": "How do contracts work?",
-        "a": "The role estimates playing time. Loans last one or two seasons and permanent deals last one to five. Renew to stay. If your club lets you go, you can sign elsewhere for free. After a deal of three seasons or more, your club won't sell you after just one season, unless it is forced to sell or goes down. If you barely play or have a poor season, it may loan you out instead."
-      },
-      {
-        "q": "Does my player help the club win?",
-        "a": "A little. A player rated above the club's level makes it a few per cent stronger, more so as a starter, and a captain or a mentor adds a touch more. The league is still decided by the whole squad."
+        "title": "Look back",
+        "text": "Retire from age 34 and see your peak rating, career stats and trophy collection."
       }
     ]
   }

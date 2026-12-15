@@ -1,5 +1,5 @@
 // FootSimu Career (issue #267), on a sample build:
-// - /career in EN/PT/ES: one H1, the FAQ with its FAQPage markup, indexable, in the
+// - /career in EN/PT/ES: one H1, the career guide, indexable, in the
 //   sitemap and linked from the navigation;
 // - the clubs' data file: fetched only once a game starts, kept for a year (immutable);
 // - a whole career on phones and desktops: set-up, academy offers, the timeline's full tables (a button with
@@ -48,9 +48,9 @@ async function assertPrivate(page) {
 }
 
 async function assertGuides(page, setup) {
-  for (const id of ["career-how", "career-drives", "career-rules", "faq-title"]) {
-    assert.equal(await page.locator("#" + id).count(), setup ? 1 : 0, id);
-  }
+  assert.equal(await page.locator("#career-how").count(), setup ? 1 : 0);
+  assert.equal(await page.locator('[aria-labelledby="career-how"] ol > li').count(), setup ? 4 : 0);
+  assert.equal(await page.locator("#career-drives, #career-rules, #faq-title").count(), 0);
 }
 
 async function playThrough(page, lang) {
@@ -104,7 +104,7 @@ async function playThrough(page, lang) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    await step("/career in EN/PT/ES: one H1, FAQ and game markup, indexable, no dashes in its copy", async () => {
+    await step("/career in EN/PT/ES: one H1, career guide and game markup, indexable, no dashes in its copy", async () => {
       for (const lang of ["en", "pt", "es"]) {
         const res = await fetch(`${BASE_URL}/${lang}/career`);
         assert.equal(res.status, 200, lang);
@@ -123,14 +123,11 @@ async function playThrough(page, lang) {
           const target = code === "x-default" ? "en" : code.slice(0, 2);
           assert.ok(html.toLowerCase().includes(`hreflang="${code.toLowerCase()}" href="${new URL(game.url).origin}/${target}/career"`));
         }
-        assert.match(html, /"@type":"FAQPage"/, `${lang}: FAQPage`);
+        assert.doesNotMatch(html, /"@type":"FAQPage"/, `${lang}: no stale FAQ markup`);
         assert.match(html, new RegExp(`<link rel="canonical" href="[^"]*/${lang}/career"`), `${lang}: canonical`);
-        const words = html
-          .replace(/<script[\s\S]*?<\/script>/g, " ")
-          .replace(/<[^>]+>/g, " ")
-          .split(/\s+/)
-          .filter(Boolean).length;
-        assert.ok(words > 650, `${lang}: ${words} words`);
+        const guide = html.match(/<section[^>]*aria-labelledby="career-how"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+        assert.ok(guide, `${lang}: server-rendered guide`);
+        assert.equal((guide.match(/<h3>/g) ?? []).length, 4);
         assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /[—]/, `${lang}: no em dash`);
       }
     });
@@ -230,7 +227,16 @@ async function playThrough(page, lang) {
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-name").fill("Silva");
-      await page.getByTestId("career-number").fill("10");
+      const shirtNumber = page.getByTestId("career-number");
+      assert.equal(await shirtNumber.getAttribute("maxlength"), "2");
+      await shirtNumber.fill("");
+      await shirtNumber.pressSequentially("a999");
+      assert.equal(await shirtNumber.inputValue(), "99");
+      await page.locator("[data-shirt] button").last().click();
+      assert.equal(await shirtNumber.inputValue(), "1");
+      await page.locator("[data-shirt] button").first().click();
+      assert.equal(await shirtNumber.inputValue(), "99");
+      await shirtNumber.fill("10");
       await page.getByTestId("career-foot-left").check();
       // The pitch map: 12 spots, a radio group, each named in full.
       assert.equal(await page.getByTestId("career-pitch").getByRole("radio").count(), 12);

@@ -1,3 +1,4 @@
+import "./quiz.css";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Icon } from "../../../components/Icon.tsx";
@@ -97,7 +98,7 @@ export default async function Page({ params }: { params: Params }) {
   const labels = Object.fromEntries(keys.map((k) => [k, t.raw(k) as unknown])) as unknown as QuizLabels;
   const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
   return (
-    <div className="mx-auto max-w-2xl space-y-6" data-testid="quiz" data-date={date}>
+    <div className="daily-arena" data-testid="quiz" data-date={date}>
       <header className="space-y-2">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-pitch-700 dark:text-pitch-100">
           <Icon name="circle-help" size={16} />
