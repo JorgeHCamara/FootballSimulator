@@ -230,7 +230,6 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
   const { shown, body, controls } = useStandings(rows, league.zones, (row) => teams.get(row.teamId)!, comparison, jump);
   const tiebreaks = [...new Set(league.tiebreakers.map((x) => TIEBREAK_KEYS[x]).filter((x) => x !== undefined))].slice(0, 3);
   const num = "desk-num";
-  const baseline = new Map(comparison?.rows.map(r => [r.teamId, r]));
   const [expanded, setExpanded] = useState<TeamId>();
   return (
     <div className="lp-card" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
@@ -261,20 +260,16 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
               const team = teams.get(row.teamId)!;
               const { zone, reserve, isQualified } = zoneOf(league, row, { zonePositions, qualified, zoneByTeam });
               const gd = row.goalDifference;
-              const places = (baseline.get(row.teamId)?.position ?? row.position) - row.position;
               return (
                 <tr
                   key={row.teamId}
                   data-testid="standings-row"
                   data-zone={zone?.kind ?? ""}
                   title={zone ? tz(zone.kind) : undefined}
-                  className="lp-row"
-                  data-change={places ? Math.sign(places) : undefined}
+                  className="lp-row desk-standing"
                   {...(zone ? { style: { borderLeftColor: zoneHex(zone.kind) } } : {})}
                 >
-                  <td className="desk-rank">{row.position}
-                    {!!places && <small className="desk-move">{places > 0 ? "↑" : "↓"}{Math.abs(places)}</small>}
-                  </td>
+                  <td className="desk-rank">{row.position}</td>
                   <td className="max-w-0 px-2 py-1.5 sm:max-w-none">
                     <span className="flex min-w-0 items-center gap-2">
                       <TeamBadge team={team} size={22} />

@@ -11,26 +11,18 @@ import { cardRows, legendKinds, type ScenarioOutcome } from "./scenario.ts";
 
 const PITCH_700 = "#166534";
 
-const PITCH_900 = "#0b3b20";
-
-
 /** The card's text, already translated for the link's language. */
 export interface ShareCardText {
   pill: string;
   myPrediction: string;
   headline: string;
   badge?: string;
-  /** "Based on 10,000 simulated seasons": only on a card whose chances were simulated (the share card's aren't: see scenarioTable). */
-  basedOn?: string;
   cta: string;
   columns: { position: string; team: string; points: string };
   zones: Partial<Record<ZoneKind, string>>;
 }
 
 const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
-
-/** A long headline gets a smaller size so it stays on two lines. */
-const headlineSize = (text: string) => (text.length <= 18 ? 64 : text.length <= 26 ? 54 : text.length <= 34 ? 46 : 40);
 
 export async function renderShareCard({
   league,
@@ -51,87 +43,70 @@ export async function renderShareCard({
 }) {
   const rows = cardRows(outcome.rows);
   const legend = legendKinds(outcome.places, !league.playoff?.title);
-  const compact = rows.length > 10;
-  const rowHeight = compact ? 38 : 34;
+  const featured = outcome.headline.teamId;
+  const name = teams.get(featured)?.shortName ?? "";
+  const split = name && text.headline.startsWith(name);
+  const result = split ? text.headline.slice(name.length).trim() : text.headline;
+  const accent = outcome.headline.kind === "relegated" ? "#ff978d" : "#59f5bb";
+  const badge = (id: TeamId, size: number) => {
+    const team = teams.get(id);
+    const image = crests?.get(id);
+    return crest({ name: team?.name ?? "", tla: team?.tla || team?.shortName.slice(0, 3) || "", ...(image ? { crest: image } : {}) }, size);
+  };
+  const rowHeight = Math.min(48, Math.floor(438 / rows.filter(row => row !== "gap").length));
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
-        {/* Left: the prediction. */}
-        <div style={{ width: 560, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "48px 40px 48px 56px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <BrandMark size={52} />
-            <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: -0.5 }}>FootSimu</span>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(125deg, #083f40, #071624 51%, #0c2934)", fontFamily: "Inter", color: "#fff" }}>
+        {[420, 350, 280].map(size => (
+          <div key={size} style={{ position: "absolute", left: 115 - size / 2, top: 211 - size / 2, width: size, height: size, borderRadius: size / 2, border: "2px solid rgba(97,255,197,0.08)" }} />
+        ))}
+        <div style={{ display: "flex", flexDirection: "column", width: 560, padding: "42px 24px 42px 48px", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800 }}>
+            <BrandMark size={44} />FootSimu
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5, padding: "8px 16px", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#dcfce7" }}>
-                {text.pill}
-              </span>
-            </div>
-            <span style={{ fontSize: 28, fontWeight: 600, color: "#bbf7d0" }}>{text.myPrediction}</span>
-            <span style={{ fontSize: headlineSize(text.headline), fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5, maxWidth: 470 }}>{text.headline}</span>
-            {text.badge && (
-              <div style={{ display: "flex" }}>
-                <span style={{ fontSize: 24, fontWeight: 700, padding: "8px 18px", borderRadius: 12, background: "#facc15", color: PITCH_900 }}>{text.badge}</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 16 }}>
+              <div style={{ display: "flex", width: 134, height: 134, borderRadius: 67, background: crests?.has(featured) ? "#fff" : "#154655", alignItems: "center", justifyContent: "center", border: "6px solid #69e8c2" }}>
+                {badge(featured, 98)}
               </div>
-            )}
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {text.basedOn && <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>}
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 24, fontWeight: 700, padding: "14px 24px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
+              <div style={{ display: "flex", flexDirection: "column", width: 324, gap: 8 }}>
+                <span style={{ fontSize: 17, letterSpacing: 2, fontWeight: 800, color: accent }}>{text.myPrediction.toUpperCase()}</span>
+                <span style={{ fontSize: text.pill.length > 25 ? 20 : 24, fontWeight: 800 }}>{text.pill}</span>
+              </div>
             </div>
+            {split && <span style={{ fontSize: name.length > 30 ? 36 : name.length > 20 ? 46 : 56, letterSpacing: -2, fontWeight: 800, lineHeight: 1.04 }}>{name}</span>}
+            <span style={{ color: accent, fontSize: result.length > 22 ? 32 : 44, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5 }}>{result}</span>
+            {text.badge && <span style={{ color: "#ffce60", fontSize: 20 }}>{text.badge}</span>}
+          </div>
+          <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 16, background: "#59f5bb", color: "#052428", padding: "15px 20px", borderRadius: 14, fontWeight: 800, fontSize: text.cta.length > 34 ? 18 : 22 }}>
+            <span>{text.cta}</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#052428" strokeWidth="3"><path d="M3 12h17M13 5l7 7-7 7" /></svg>
           </div>
         </div>
-        {/* Right: the table. */}
-        <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "36px 48px 36px 8px" }}>
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", background: "#ffffff", borderRadius: 24, padding: "22px 26px 18px", color: "#18181b", boxShadow: "0 20px 40px rgba(0,0,0,0.25)" }}>
-            <div style={{ display: "flex", fontSize: 16, fontWeight: 700, color: "#71717a", paddingBottom: 8, borderBottom: "2px solid #e4e4e7" }}>
-              <span style={{ width: 52 }}>{text.columns.position}</span>
-              <span style={{ flex: 1 }}>{text.columns.team}</span>
-              <span style={{ width: 72, textAlign: "right", justifyContent: "flex-end" }}>{text.columns.points}</span>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", margin: "24px 24px 24px 0", width: 616, borderRadius: 28, background: "#0e1e2d", border: "2px solid #294151", padding: "0 22px" }}>
+          <div style={{ display: "flex", padding: "0 16px 12px", color: "#a4bed0", fontSize: 16, letterSpacing: 1, fontWeight: 800 }}>
+            <span style={{ width: 48 }}>{text.columns.position}</span>
+            <span style={{ flex: 1 }}>{text.columns.team.toUpperCase()}</span>
+            <span>{text.columns.points.toUpperCase()}</span>
+          </div>
+          {rows.map(row => row === "gap" ? (
+            <div key="gap" style={{ display: "flex", height: 22, justifyContent: "center", alignItems: "center", color: "#7393a6", letterSpacing: 8 }}>•••</div>
+          ) : (
+            <div key={row.teamId} style={{ display: "flex", alignItems: "center", height: rowHeight, paddingRight: 16, background: row.teamId === featured ? "#174545" : "transparent", borderBottom: "1px solid #233747", fontSize: 22, fontWeight: 700 }}>
+              <span style={{ width: 5, height: rowHeight - 12, borderRadius: 3, marginRight: 11, background: row.zone ? zoneHex(row.zone.kind) : "transparent" }} />
+              <span style={{ width: 48, color: "#b5cbd9", fontSize: 19 }}>{row.position}</span>
+              {badge(row.teamId, 28)}
+              <span style={{ flex: 1, marginLeft: 14 }}>{truncate(teams.get(row.teamId)?.shortName ?? "", 26)}</span>
+              <span style={{ fontWeight: 800, fontSize: 24, color: row.teamId === featured ? accent : "#fff" }}>{row.points}</span>
             </div>
-            {rows.map((row, i) =>
-              row === "gap" ? (
-                <div key="gap" style={{ display: "flex", justifyContent: "center", height: 26, alignItems: "center", fontSize: 18, color: "#a1a1aa", letterSpacing: 6 }}>
-                  • • •
-                </div>
-              ) : (
-                <div
-                  key={row.teamId}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    height: rowHeight,
-                    fontSize: 21,
-                    borderBottom: i < rows.length - 1 && rows[i + 1] !== "gap" ? "1px solid #f4f4f5" : "none",
-                    background: row.zone?.kind === "title" ? "#fef9c3" : "transparent",
-                    fontWeight: row.zone?.kind === "title" ? 800 : 600,
-                  }}
-                >
-                  <span style={{ width: 6, height: rowHeight - 10, borderRadius: 3, marginRight: 12, background: row.zone ? zoneHex(row.zone.kind) : "transparent" }} />
-                  <span style={{ width: 34, color: "#52525b" }}>{row.position}</span>
-                  {crests && (
-                    <div style={{ width: 26, height: 26, marginRight: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      {crests.get(row.teamId) && (
-                        // eslint-disable-next-line @next/next/no-img-element -- next/og renders plain img elements
-                        <img src={crests.get(row.teamId)} width={26} height={26} style={{ objectFit: "contain" }} alt="" />
-                      )}
-                    </div>
-                  )}
-                  <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap" }}>{truncate(teams.get(row.teamId)?.shortName ?? "", crests ? 20 : 22)}</span>
-                  <span style={{ width: 72, justifyContent: "flex-end", fontWeight: 800 }}>{row.points}</span>
-                </div>
-              ),
-            )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 14, fontSize: 15, color: "#52525b" }}>
-              {legend.map((kind) => (
-                <div key={kind} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 12, height: 12, borderRadius: 3, background: zoneHex(kind) }} />
-                  <span>{text.zones[kind] ?? kind}</span>
-                </div>
-              ))}
-            </div>
+          ))}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 16, fontSize: 15, color: "#c1d2df" }}>
+            {legend.map(kind => (
+              <div key={kind} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: zoneHex(kind) }} />
+                <span>{text.zones[kind] ?? kind}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
