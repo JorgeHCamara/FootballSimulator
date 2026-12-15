@@ -23,14 +23,8 @@
 }
 .page [data-portrait] {
   position:absolute; z-index:-2; top:50%; left:50%; transform:translate(-50%,-50%);
-  width:max(100cqw,66.67cqh); aspect-ratio:2/3; background:url(/career-cover.webp) center/cover;
+  width:max(100cqw,66.67cqh); aspect-ratio:2/3;
   container-type:inline-size;
-}
-.page [data-portrait] span {
-  position:absolute; top:66.3%; left:50%; transform:translate(-50%,-50%); width:20%; height:15.5%;
-  display:grid; place-items:center; background:linear-gradient(115deg,#06292e,#001b1e 45%,#00151b);
-  box-shadow:0 0 1cqw 1cqw #01191d; color:#e7f1dc; border-radius:6%;
-  font:900 20cqw/1 Impact, sans-serif; letter-spacing:-.04em;
 }
 .page [data-kit]::after {
   content:""; position:absolute; inset:0; z-index:-1;

@@ -7,6 +7,7 @@ import { academyCountry } from "../../lib/career/origins.ts";
 import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { crestLoader, isEspnCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
+import { ShirtPrint } from "./ShirtPrint.tsx";
 import type { CareerCountry, CareerStart } from "./CareerPlay.tsx";
 
 /*
@@ -131,7 +132,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           }}
         >
           <div data-kit="">
-            <div data-portrait="" aria-hidden="true"><span>{shirt}</span></div>
+            <ShirtPrint name={setup.name.trim() || t("namePlaceholder")} number={shirt} />
             <div data-headline="">
               <small>FootSimu / Career</small>
               <strong>{t("debut")}<br /><em>{t("future")}</em></strong>
