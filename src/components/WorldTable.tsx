@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { useStandings } from "./useStandings.tsx";
 import { useTranslations } from "next-intl";
 import type { Zone } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
@@ -27,6 +29,7 @@ const RELEGATION = new Set(["relegation", "relegationPlayoff"]);
  */
 export function WorldTable({
   rows,
+  comparison,
   code,
   clubs,
   highlight,
@@ -38,6 +41,7 @@ export function WorldTable({
   qualifiedNote,
 }: {
   rows: TableRow[];
+  comparison?: { active: boolean; toggle: (real: boolean) => void };
   code: DivisionCode;
   clubs: Record<number, WorldClub>;
   highlight: TeamId;
@@ -54,7 +58,11 @@ export function WorldTable({
 }) {
   const t = useTranslations("World");
   const tz = useTranslations("Zones");
+  const sim = useTranslations("Simulator");
   const zones = ownZones ?? divisionConfig(code).zones;
+  const [expanded, setExpanded] = useState<TeamId>();
+  const main = testId === "world-table" || testId === "world-past-table";
+  const { shown, body, controls } = useStandings(rows, zones, (row) => clubs[row.clubId]!, comparison);
   // The country's bottom division: relegation is out of the pyramid, into the league below.
   const bottom = !neighbours(code).below;
   const zoneAt = (position: number) => zones.find((z) => position >= z.from && position <= z.to)?.kind;
@@ -77,8 +85,9 @@ export function WorldTable({
           {title}
         </h3>
       )}
-      <div className="lp-card">
-        <div className="overflow-x-auto">
+      <div className="lp-card" data-testid="standings-card">
+        {main && controls}
+        <div className="overflow-x-auto" data-testid="standings">
           <table className="lp-table" data-testid={testId} data-league={code}>
             <thead>
               <tr>
@@ -100,6 +109,8 @@ export function WorldTable({
                 <th scope="col" className={`${cell} w-9 max-sm:hidden`}>
                   {t("columns.lost")}
                 </th>
+                <th scope="col" className={`${cell} w-9 max-sm:hidden`}>{sim("goalsFor")}</th>
+                <th scope="col" className={`${cell} w-9 max-sm:hidden`}>{sim("goalsAgainst")}</th>
                 <th scope="col" className={`${cell} w-10`}>
                   {t("columns.goalDifference")}
                 </th>
@@ -109,8 +120,9 @@ export function WorldTable({
                 {final && <th scope="col" className="w-8 pr-3" aria-label={t("columns.note")} />}
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row) => {
+            <tbody ref={body}>
+              {!shown.length && <tr><td colSpan={final ? 11 : 10} className="p-5 text-center">{sim("noClubsMatch")}</td></tr>}
+              {shown.map((row) => {
                 const club = clubs[row.clubId]!;
                 const zone = zoneOf(row);
                 const isQualified = qualified?.has(row.clubId) ?? false;
@@ -146,12 +158,20 @@ export function WorldTable({
                             {t("newClub")}
                           </span>
                         )}
+                        <button type="button" className="desk-expand sm:hidden" aria-label={club.name} aria-expanded={expanded === row.clubId} onClick={() => setExpanded(expanded === row.clubId ? undefined : row.clubId)}>
+                          <Icon name="chevron-down" size={14} />
+                        </button>
                       </span>
+                      {expanded === row.clubId && (
+                        <span className="desk-stats sm:hidden">{sim("won")} {row.won} · {sim("drawn")} {row.drawn} · {sim("lost")} {row.lost} · {sim("goalsFor")} {row.goalsFor} · {sim("goalsAgainst")} {row.goalsAgainst}</span>
+                      )}
                     </td>
                     <td className={`${cell} text-zinc-500 dark:text-zinc-400`}>{row.played}</td>
                     <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.won}</td>
                     <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.drawn}</td>
                     <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.lost}</td>
+                    <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.goalsFor}</td>
+                    <td className={`${cell} text-zinc-600 max-sm:hidden dark:text-zinc-300`}>{row.goalsAgainst}</td>
                     <td className={`${cell} font-medium ${gd > 0 ? "text-pitch-600 dark:text-pitch-500" : gd < 0 ? "text-red-500 dark:text-red-400" : "text-zinc-400"}`}>{gd > 0 ? `+${gd}` : gd}</td>
                     <td className="py-1.5 pl-1.5 pr-3 text-right font-extrabold tabular-nums text-zinc-900 dark:text-white">{row.points}</td>
                     {final && (

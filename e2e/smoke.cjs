@@ -3429,6 +3429,15 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-round").count(), 0);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       const before = await left();
+      const tableCard = p.getByTestId("standings-card");
+      assert.equal((await tableCard.boundingBox()).height, (await p.getByTestId("world-fixtures").boundingBox()).height);
+      await tableCard.getByTestId("zone-filter").getByRole("button").last().click();
+      assert.equal(await rows.count(), 6);
+      await tableCard.getByTestId("zone-filter").getByRole("button").first().click();
+      await tableCard.getByTestId("club-filter").fill("no such club");
+      assert.equal(await rows.count(), 0);
+      await tableCard.getByTestId("club-filter").clear();
+      assert.equal(await rows.count(), 20);
       assert.deepEqual(Object.keys(before), ["PL", "ELC", "EL1", "EL2", "FAC", "EFC"], "the four leagues and the two cups, part of the same season");
       assert.ok(Object.values(before).every((n) => n > 0));
       assert.deepEqual([before.FAC, before.EFC], [123, 93], "the FA Cup's 123 games (40 first-round ties to the final), the EFL Cup's 93 (two-legged semi-finals)");
