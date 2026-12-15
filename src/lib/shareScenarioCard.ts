@@ -45,7 +45,7 @@ export async function shareScenarioCard(locale: string, leagueSlug: string, code
   const season = shared.data.season;
   const teams = new Map(shared.data.teams.map((team) => [team.id, team]));
   const { headline } = outcome;
-  const team = teams.get(headline.teamId)?.name ?? "";
+  const team = teams.get(headline.teamId)?.shortName ?? "";
   const zones = Object.fromEntries((["title", ...outcome.places.map((z) => z.kind)] as ZoneKind[]).map((kind) => [kind, tz(kind)])) as Partial<Record<ZoneKind, string>>;
   // Each row's crest beside its name (one that fails or takes too long: none; crestDataUri never throws).
   const crests = new Map<TeamId, string>();

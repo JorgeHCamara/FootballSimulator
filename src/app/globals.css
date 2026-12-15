@@ -1735,6 +1735,19 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .desk-num { @apply px-1.5 py-1.5 text-center tabular-nums; }
   .desk-detail { @apply text-zinc-600 max-sm:hidden dark:text-zinc-300; }
   .desk-muted { @apply text-zinc-500 dark:text-zinc-400; }
+  /* Keep zone strips inside the rank cell, independent of collapsed row borders. */
+  .desk-standing { border-left-width: 0; }
+  .desk-standing > .desk-rank {
+    position: relative;
+    border-left-color: inherit;
+  }
+  .desk-standing:not([data-zone=""]) > .desk-rank::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-left: 4px solid;
+    border-left-color: inherit;
+  }
   .desk-rank { @apply py-1.5 pl-2.5 pr-1.5 font-bold tabular-nums text-zinc-500 dark:text-zinc-400; }
   .desk-points { @apply px-2 py-1.5 text-center font-extrabold tabular-nums text-zinc-900 dark:text-white; }
 }
@@ -1778,9 +1791,7 @@ main:has(.league-desk) {max-width:1280px;padding-top:12px}
 .league-desk .lp-row {height:34px}
 .league-desk .lp-row td {padding-block:5px}
 .league-desk .lp-row td:nth-child(2) {max-width:0;width:38%}
-.league-desk .lp-row td:first-child {white-space:nowrap;color:var(--muted)}
-.desk-move {display:inline-block;font-weight:800;font-size:10px;margin-left:3px;color:var(--accent)}
-[data-change="-1"] .desk-move {color:#ea5269}
+.league-desk .lp-row td:first-child {white-space:nowrap;color:var(--muted);padding-left:10px}
 .league-desk #fixtures header>button {padding:6px}
 .league-desk #fixtures select {min-width:0;max-width:60%;background:var(--panel);font-weight:800;font-size:17px}
 .league-desk #fixtures header {justify-content:flex-start}
@@ -1858,7 +1869,6 @@ main:has(.league-desk) {max-width:1280px;padding-top:12px}
   .desk-expand {flex:none;margin-left:auto;color:var(--muted);padding:4px}
   .desk-expand[aria-expanded=true] {transform:rotate(180deg)}
   .desk-stats {display:block;font-size:11px;white-space:normal;color:var(--accent);font-weight:700}
-  .desk-move {display:block;width:fit-content;margin:auto}
   .league-desk .desk-game .grid {gap:4px;font-size:12px}
   .league-desk li[data-fixture]:has(.desk-game) {padding-inline:9px}
   .league-desk .fixture-chip {width:44px;height:44px}
