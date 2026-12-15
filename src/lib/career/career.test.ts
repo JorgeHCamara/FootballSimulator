@@ -10,6 +10,7 @@ import { describe, it } from "node:test";
 import { LEAGUES } from "../../config/leagues.ts";
 import { createRng } from "../../engine/rng.ts";
 import { LEAGUE_TIERS } from "../continental.ts";
+import { careerClubId } from "../clubRegistry.ts";
 import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
@@ -51,7 +52,7 @@ describe("FootSimu Career's data file", () => {
   it("has all 36 leagues and every club of their committed copies, once", () => {
     assert.equal(data.leagues.length, 36);
     assert.deepEqual(data.leagues.map((l) => l.code), domestic.map((l) => l.code));
-    const ids = new Set(domestic.flatMap((l) => leagueClubs(l, false).map((c) => c.id)));
+    const ids = new Set(domestic.flatMap((l) => leagueClubs(l, false).map((c) => careerClubId(l.code, c.id))));
     assert.equal(data.club.size, ids.size);
     for (const id of ids) assert.ok(data.club.has(id), `club ${id}`);
     assert.equal(data.countries.length, 24);

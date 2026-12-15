@@ -7,6 +7,6 @@
  * so on (src/lib/myWorld.ts).
  */
 export const NATIONAL_LEAGUE_CLUBS = [
-  { espnId: 2595, name: "Boreham Wood", shortName: "Boreham Wood", tla: "BOR", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/2595.png" },
-  { espnId: 19262, name: "Harrogate Town", shortName: "Harrogate", tla: "HAR", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/19262.png" },
+  { espnId: 2595, name: "Boreham Wood", shortName: "Boreham Wood", tla: "BOR", crest: "/badges/v1/64/2595.webp" },
+  { espnId: 19262, name: "Harrogate Town", shortName: "Harrogate", tla: "HAR", crest: "/badges/v1/64/19262.webp" },
 ] as const;

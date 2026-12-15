@@ -1,3 +1,5 @@
+import { localCrest } from "./crestImage.ts";
+import { espnClubId } from "./providerIds.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { refuseWork } from "./cacheOnly.ts";
 import { perfLog, since } from "./perfLog.ts";
@@ -187,7 +189,7 @@ export function espnDeductions(data: EspnStandings): Record<number, number> {
   for (const group of data.children ?? []) {
     for (const entry of group.standings?.entries ?? []) {
       const value = entry.stats?.find((s) => s.name === "deductions")?.value;
-      if (value && value > 0) deductions[Number(entry.team.id)] = value;
+      if (value && value > 0) deductions[espnClubId(entry.team.id)] = value;
     }
   }
   return deductions;
@@ -211,7 +213,7 @@ export async function fetchEspnGroups(
   const data = (await res.json()) as EspnStandings;
   return (data.children ?? []).map((group) => ({
     name: group.name,
-    teamIds: (group.standings?.entries ?? []).map((e) => Number(e.team.id)),
+    teamIds: (group.standings?.entries ?? []).map((e) => espnClubId(e.team.id)),
   }));
 }
 
@@ -256,7 +258,7 @@ export function espnOpenGames(events: readonly EspnEvent[]): EspnOpenGame[] {
     const competitors = event.competitions[0]?.competitors ?? [];
     if (competitors.length !== 2 || !competitors.some(isPlaceholder) || event.status.type.state !== "pre") return [];
     if (Number.isNaN(Date.parse(event.date))) return [];
-    return [{ id: Number(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => Number(c.team.id)) }];
+    return [{ id: Number(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => espnClubId(c.team.id)) }];
   });
 }
 
@@ -293,16 +295,17 @@ export function espnTeams(events: readonly EspnEvent[], { knownSides = false }: 
     ? events.flatMap((event) => (event.competitions[0]?.competitors ?? []).filter((c) => !isPlaceholder(c)))
     : leagueMatches(events).flatMap(({ home, away }) => [home, away]);
   for (const { team } of sides) {
-    const id = Number(team.id);
+    const id = espnClubId(team.id);
     if (teams.has(id)) continue;
     // Some names come with a trailing space ("Boca ").
     const name = team.displayName.trim();
+    const crest = localCrest(String(id));
     teams.set(id, {
       id,
       name,
       shortName: team.shortDisplayName?.trim() || name,
       tla: team.abbreviation?.trim() || name.slice(0, 3).toUpperCase(),
-      ...(team.logo ? { crest: team.logo } : {}),
+      ...(crest ? { crest } : {}),
     });
   }
   return [...teams.values()];
@@ -464,8 +467,8 @@ export function espnFixtures(events: readonly EspnEvent[], { roundCount, weekly 
     (a, b) => a.event.date.localeCompare(b.event.date) || Number(a.event.id) - Number(b.event.id),
   );
   const games = matches.map(({ event, home, away }) => ({
-    home: Number(home.team.id),
-    away: Number(away.team.id),
+    home: espnClubId(home.team.id),
+    away: espnClubId(away.team.id),
     time: Date.parse(event.date),
   }));
   const rounds = weekly ? weeklyRounds(games) : roundCount ? assignRounds(games, roundCount) : greedyRounds(games);

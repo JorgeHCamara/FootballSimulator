@@ -1,9 +1,9 @@
+import { registeredTeams } from "./clubRegistry.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { domesticModelOptions } from "./priors.ts";
 import { cupForSeason, fixedClubs, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 import { LEAGUES, type CompetitionCode } from "../config/leagues.ts";
-import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import { buildCupStrengths, type FeederModel } from "../engine/cupModel.ts";
@@ -321,7 +321,7 @@ export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: {
       year,
       real,
       roundDates,
-      teams: withFallbackCrests(applyTeamOverrides(espnTeams(all, { knownSides }))),
+      teams: registeredTeams(cup.code, applyTeamOverrides(espnTeams(all, { knownSides }))),
       ...(Object.keys(venues).length ? { venues } : {}),
       ...(Object.keys(open).length ? { open } : {}),
     };

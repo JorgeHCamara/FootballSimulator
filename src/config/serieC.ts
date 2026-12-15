@@ -9,8 +9,8 @@
  * its own (World.cupPool).
  */
 export const SERIE_C_CLUBS = [
-  { espnId: 106, name: "Bari", shortName: "Bari", tla: "BAR", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/106.png" },
-  { espnId: 3942, name: "Reggiana", shortName: "Reggiana", tla: "REG", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/3942.png" },
-  { espnId: 4056, name: "Spezia", shortName: "Spezia", tla: "SPE", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/4056.png" },
-  { espnId: 3290, name: "Pescara", shortName: "Pescara", tla: "PES", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/3290.png" },
+  { espnId: 106, name: "Bari", shortName: "Bari", tla: "BAR", crest: "/badges/v1/64/106.webp" },
+  { espnId: 3942, name: "Reggiana", shortName: "Reggiana", tla: "REG", crest: "/badges/v1/64/3942.webp" },
+  { espnId: 4056, name: "Spezia", shortName: "Spezia", tla: "SPE", crest: "/badges/v1/64/4056.webp" },
+  { espnId: 3290, name: "Pescara", shortName: "Pescara", tla: "PES", crest: "/badges/v1/64/3290.webp" },
 ] as const;

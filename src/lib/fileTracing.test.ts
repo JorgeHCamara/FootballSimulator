@@ -101,16 +101,16 @@ describe("files traced into the server functions", () => {
     assert.ok(withCards.every((route) => /(opengraph-image|twitter-image|movers-image)\/route$/.test(route)));
   });
 
-  it("the fonts are excluded only from routes that don't draw a card; the site's own crests from every listed route", () => {
+  it("only card routes carry fonts and share badges, no route carries browser badges", () => {
     const excludes = tracingExcludes();
     for (const [route, groups] of Object.entries(ROUTE_FILES)) {
       const excluded = excludes[routeGlob(route)] ?? [];
-      // A card fetches the crest it draws (ownCrest in cardCrests.ts): no function carries public/crests.
+      // Card images read from src/assets. Public assets stay out of the traces.
       for (const files of NEVER_TRACED) assert.ok(excluded.includes(files), `${route} carries ${files}`);
       assert.equal(TRACED_FILES.cards.every((files) => excluded.includes(files)), !groups.includes("cards"), `${route}: the fonts`);
     }
     assert.ok(!Object.values(tracingIncludes()).flat().some((files) => files.includes("public/crests")), "no route is given the crests");
-    // Every route that draws a card is listed, so its crests are excluded too.
+    // Every route that draws a card is listed, so its card assets are included.
     for (const { route, file } of entries) if (groupsRead(file).has("cards") && !/\/page$/.test(route)) assert.ok(ROUTE_FILES[route]?.includes("cards"), `${route} draws a card`);
   });
 });

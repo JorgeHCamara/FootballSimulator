@@ -31,13 +31,13 @@ let loaded = 0;
 
 async function watchCrests(page) {
   if (blockCrests) {
-    await page.route("https://a.espncdn.com/**", route => {
+    await page.route("**/badges/**", route => {
       blocked++;
       return route.abort();
     });
   }
   page.on("response", response => {
-    if (response.url().startsWith("https://a.espncdn.com/") && response.ok()) loaded++;
+    if (new URL(response.url()).pathname.startsWith("/badges/") && response.ok()) loaded++;
   });
 }
 
@@ -587,7 +587,7 @@ async function playThrough(page, lang) {
         await assertGuides(page, true);
         assert.notEqual(await playThrough(page, lang), firstSeed);
       }
-      const badges = page.getByTestId("career-end").locator('img[src*="a.espncdn.com"]');
+      const badges = page.getByTestId("career-end").locator('img[src^="/badges/"]');
       const badge = badges.first();
       await badge.scrollIntoViewIfNeeded();
       await badge.evaluate(img => img.decode().catch(() => {}));

@@ -9,6 +9,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import badgeIds from "../src/data/registry/badges.json" with { type: "json" };
 import { ROUTE_FILES, TRACED_FILES, type TracedGroup } from "../src/config/fileTracing.ts";
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
@@ -21,8 +22,8 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
 };
-/** In no function at all (NEVER_TRACED in src/config/fileTracing.ts): a card fetches the crest it draws. */
-const NEVER = /\/public\/crests\//;
+/** In no function at all (NEVER_TRACED in src/config/fileTracing.ts): browser badges stay static. */
+const NEVER = /\/public\/(?:crests|badges)\//;
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : name.endsWith(".nft.json") ? [join(dir, name)] : []));
 
@@ -47,7 +48,10 @@ for (const trace of walk(app)) {
   const missing = wanted.filter((g) => !carried.includes(g));
   const extra = carried.filter((g) => !wanted.includes(g));
   const crests = paths.filter((p) => NEVER.test(p)).length;
-  const failed = missing.length > 0 || extra.length > 0 || crests > 0;
+  const images = paths.filter(p => p.includes("/src/assets/card-badges/")).length;
+  const expected = wanted.includes("cards") ? badgeIds.length : 0;
+  if (images !== expected) console.error(entry, "card badges", images, "expected", expected);
+  const failed = images !== expected || missing.length > 0 || extra.length > 0 || crests > 0;
   if (failed) failures++;
   rows.push(`${failed ? "FAIL" : "ok  "} ${entry.padEnd(62)} ${(bytes / 1048576).toFixed(1).padStart(6)} MB  ${carried.join(",") || "-"}${missing.length ? `  missing: ${missing.join(",")}` : ""}${extra.length ? `  extra: ${extra.join(",")}` : ""}${crests ? `  carries ${crests} of public/crests` : ""}`);
 }

@@ -67,6 +67,7 @@ const nextConfig: NextConfig = {
     return [
       ...settled.headers,
       ...noindex.headers,
+      { source: "/badges/:version/:size/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/search/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/career/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];

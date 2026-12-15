@@ -15,7 +15,7 @@
   ],
   "retrievedAt": "2026-11-07T02:07:34+00:00",
   "fieldNotes": {
-    "footsimuId": "ESPN team id (the id FootSimu uses)",
+    "footsimuId": "Permanent FootSimu club ID",
     "footsimuSlug": "club page slug on footsimu.com, only for clubs in a FootSimu league in 2026-27",
     "footsimuPath": "club page path under the league the club plays in now, without locale",
     "points": "final points (2 per win until 1994-95, 3 from 1995-96); final-group points for the \"playoff\" seasons",
@@ -859,7 +859,7 @@
       "runnerUp": {
         "name": "Logroñés",
         "currentName": "CD Logroñés (defunct 2009)",
-        "footsimuId": 7206,
+        "footsimuId": 900000001,
         "footsimuSlug": null,
         "footsimuPath": null,
         "points": 36
@@ -2682,7 +2682,7 @@
       "runnerUp": {
         "name": "Logroñés",
         "currentName": "CD Logroñés (defunct 2009)",
-        "footsimuId": 7206,
+        "footsimuId": 900000001,
         "footsimuSlug": null,
         "footsimuPath": null,
         "points": 54
@@ -2998,7 +2998,7 @@
       "runnerUp": {
         "name": "Logroñés",
         "currentName": "CD Logroñés (defunct 2009)",
-        "footsimuId": 7206,
+        "footsimuId": 900000001,
         "footsimuSlug": null,
         "footsimuPath": null,
         "points": 69

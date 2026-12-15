@@ -98,12 +98,12 @@ test("the index: every club with a page once, each to the page withClubPages giv
 test("the index's lines: short fields, crests rebuilt, the site's own crests kept", () => {
   const arsenal = clubs.find((c) => c.name === "Arsenal")!;
   assert.equal(arsenal.href, "/premier-league/team/arsenal");
-  assert.equal(arsenal.team?.crest, "https://a.espncdn.com/i/teamlogos/soccer/500/359.png");
-  assert.equal(crestUrl("359"), "https://a.espncdn.com/i/teamlogos/soccer/500/359.png");
-  assert.equal(crestUrl("/crests/serie-c/64052.png"), "/crests/serie-c/64052.png");
+  assert.equal(arsenal.team?.crest, "/badges/v1/64/359.webp");
+  assert.equal(crestUrl("359"), "/badges/v1/64/359.webp");
+  assert.equal(crestUrl("/crests/serie-c/64052.png"), "/badges/v1/64/21888.webp");
   assert.equal(crestUrl(""), undefined);
   const serieC = clubs.find((c) => c.href.startsWith("/brasileirao-serie-c/"))!;
-  assert.match(serieC.team!.crest!, /^\/crests\/serie-c\/\d+\.png$/);
+  assert.match(serieC.team!.crest!, /^\/badges\/v1\/64\/\d+\.webp$/);
   const league = getLeagueByCode("PL")!;
   assert.equal(clubLine({ id: 1, name: "Arsenal", shortName: "Arsenal", tla: "ARS", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/359.png", slug: "arsenal" }, league), "Arsenal||ARS||359");
   assert.equal(clubLine({ id: 2, name: "Wolverhampton Wanderers", shortName: "Wolves", tla: "WOL", slug: "wolverhampton-wanderers" }, league), "Wolverhampton Wanderers|Wolves|WOL");

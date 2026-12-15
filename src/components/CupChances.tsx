@@ -79,7 +79,7 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
     </span>
   );
   const header = (value: number | "win", label: string, title: string, className: string) => (
-    <th className={className} title={title} aria-sort={result && sortKey === value ? "descending" : undefined}>
+    <th key={value} className={className} title={title} aria-sort={result && sortKey === value ? "descending" : undefined}>
       <button type="button" className={`uppercase tracking-wider hover:text-zinc-700 dark:hover:text-zinc-200 ${sortKey === value ? "text-zinc-700 dark:text-zinc-200" : ""}`} onClick={() => setSortBy(value)}>
         {label}
       </button>

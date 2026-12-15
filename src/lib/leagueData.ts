@@ -1,8 +1,9 @@
+import { espnClubId } from "./providerIds.ts";
+import { footballDataTeams, registeredTeams } from "./clubRegistry.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import type { BerthHolder } from "./berthHolders.ts";
 import { gamesPerTeam, isStage, seasonsOf, type EspnStages, type LeagueConfig } from "../config/leagues.ts";
-import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { EspnError, espnFixtures, espnSplitSeason, espnTeams, espnVenues, fetchEspnDeductions, fetchEspnGroups, fetchEspnSeason, ESPN_TIMEOUT_MS, type EspnEvent, type EspnInit } from "./espn.ts";
@@ -191,7 +192,8 @@ async function loadLive(league: LeagueConfig, apiKey: string): Promise<LeagueDat
     endDate: fixtures.at(-1)!.utcDate,
   };
   return {
-    teams: applyTeamOverrides(teamsFromMatches(matches.filter(isLeague)), { league: league.code }),
+    teams: footballDataTeams(league.code, Number(season.startDate.slice(0, 4)),
+      applyTeamOverrides(teamsFromMatches(matches.filter(isLeague)), { league: league.code })),
     fixtures,
     season: seasonLabel(season),
     seasonKey: `${league.code}:${season.id || season.startDate.slice(0, 4)}`,
@@ -244,7 +246,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
       // With stages, only the tables': knockout games can bring in clubs from
       // another competition (Sudamericana: the Libertadores third-placed clubs).
       const members = new Set(groups.flatMap((g) => g.teamIds));
-      const isMember = (id: string | undefined) => members.has(Number(id));
+      const isMember = (id: string | undefined) => id !== undefined && members.has(espnClubId(id));
       const isTable = (slug: string | undefined) => stageSets.length === 0 || stageSets.some((set) => isStage(slug, set.table));
       all = all.filter((e) => !isTable(e.season?.slug) || (e.competitions[0]?.competitors ?? []).every((c) => isMember(c.team.id)));
     }
@@ -309,7 +311,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
     const firstPhaseIds = splitStage ? events.filter((e) => e.season?.slug === splitStage).map((e) => Number(e.id)) : [];
     return {
       // Knockout games can bring in clubs from outside the table (see above), which need names too.
-      teams: withFallbackCrests(
+      teams: registeredTeams(league.code,
         applyTeamOverrides(espnTeams(stages ? [...events, ...postseason, ...tournamentEvents] : events), { league: league.code }),
       ),
       fixtures,

@@ -1,5 +1,6 @@
 "use client";
 
+import { localCrest } from "../lib/crestImage.ts";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { decadeOf, decades, eras, filterRows, fold, inEra, mostTitles, recentSeasons, type Era, type TitleCount, type WinnerClub, type WinnerRow } from "../lib/winners.ts";
@@ -13,10 +14,11 @@ type BadgeClub = Pick<WinnerClub, "id" | "crest" | "tla"> & { name: string };
 /** A club's badge: its crest; the site's disc for a My World club without one; a shield for a historic club that has none. */
 function Badge({ club, size = 20 }: { club: BadgeClub; size?: number }) {
   const [failed, setFailed] = useState<string>();
-  if (club.crest && failed !== club.crest) {
+  const src = localCrest(club.crest, size);
+  if (src && failed !== src) {
     // A size class (src/app/globals.css: .crest-N) rather than an inline style: a season list draws dozens.
     const sizing = size === 20 ? { className: `crest-${size}` } : { className: "shrink-0 object-contain", style: { width: size, height: size } };
-    return <img src={club.crest} onError={() => setFailed(club.crest ?? undefined)} alt="" width={size} height={size} loading="lazy" {...sizing} />;
+    return <img src={src} onError={() => setFailed(src)} alt="" width={size} height={size} loading="lazy" {...sizing} />;
   }
   if (club.tla && club.id !== null) return <TeamBadge team={{ id: club.id, name: club.name, shortName: club.name, tla: club.tla }} size={size} textless />;
   return (

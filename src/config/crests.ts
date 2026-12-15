@@ -1,6 +1,3 @@
-import type { Team } from "../engine/types.ts";
-import { CREST_CUTOUTS } from "./crestCutouts.ts";
-
 // Crests for clubs ESPN has none for, from TheSportsDB (thesportsdb.com,
 // community-uploaded artwork), matched by hand-checked script and saved under
 // public/crests. Regenerate: NODE_USE_ENV_PROXY=1 node scripts/fetch-crests.mjs --download
@@ -287,18 +284,3 @@ export const CREST_FALLBACKS: Readonly<Record<number, string>> = {
   134152: "/crests/134152.png", // Saint Sebastien
   134153: "/crests/134153.png", // Rhone Crussol Foot
 };
-
-/**
- * Gives clubs without a crest the saved one, keyed by ESPN team id; ESPN's own
- * crests stay, cut out where they come with a background (src/config/crestCutouts.ts).
- */
-export function withFallbackCrests(teams: readonly Team[]): Team[] {
-  return teams.map((team) => {
-    const crest = team.crest || CREST_FALLBACKS[team.id];
-    if (!crest) return team;
-    // A crest that comes with a background shows cut out, while it's still the one the cut-out was made from.
-    const cutout = CREST_CUTOUTS[team.id];
-    const shown = cutout && cutout.from === crest ? cutout.crest : crest;
-    return shown === team.crest ? team : { ...team, crest: shown };
-  });
-}

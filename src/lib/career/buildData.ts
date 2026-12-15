@@ -1,3 +1,5 @@
+import { badgeId } from "../crestImage.ts";
+import { careerClubId, clubById, registryId } from "../clubRegistry.ts";
 import { clubHistory } from "../clubHistory.ts";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -15,7 +17,7 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *
  * Only committed files, and only what doesn't move with the daily odds snapshots, so the file (and its hash) stays the
  * same all season:
- * - the clubs: each league's committed copy (src/data/drift/<code>.json's input.teams, the first-party leagues' season),
+ * - the clubs: the registry season memberships,
  *   as the header search has them (leagueClubs), always the real ones, even in a sample build;
  * - their strengths: the season's priors (src/data/priors/2026.ts), relative to their league's average; a club with
  *   none (the first-party leagues) starts at its league's average;
@@ -26,88 +28,12 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
- * difference, f goals for), in order. `crest`: empty for ESPN's crest of the club's own id, else ESPN's number or the
- * site's own file. `title odds`: the chance in %, one decimal, when the snapshot has one.
+ * difference, f goals for), in order. `crest`: empty for the club's own badge, otherwise its badge ID or 0 for none.
+ * `title odds`: the chance in %, one decimal, when the snapshot has one.
  */
 
-// Editorial starting ratings for 2026, keyed by club ID. Review with the
-// next season's priors. These reflect sustained squad depth where one
-// season's scoring and conceding rates give a misleading recruitment level.
-const STARTING_QUALITY: Readonly<Record<number, number>> = {
-  364: 83.5, // Liverpool
-  363: 80.5, // Chelsea
-  367: 77.5, // Tottenham
-  361: 76, // Newcastle
-  124: 83, // Dortmund
-  131: 80, // Leverkusen
-  11420: 79, // RB Leipzig
-  2572: 75, // Como
-  111: 81, // Juventus
-  103: 80, // Milan
-  114: 80, // Napoli
-  160: 86, // PSG
-  175: 75, // Lens
-  176: 77, // Marseille
-  174: 76, // Monaco
-  5807: 75, // Union Saint-Gilloise
-
-  // La Liga
-  86: 87, // Real Madrid
-  1068: 81, // Atlético Madrid
-  93: 77, // Athletic Bilbao
-  89: 76, // Real Sociedad
-  243: 73, // Sevilla
-  94: 73, // Valencia
-
-  // Primeira Liga
-  2250: 80, // Sporting
-  437: 80, // Porto
-  1929: 80, // Benfica
-  2994: 76, // Braga
-  5309: 71, // Vitória de Guimarães
-  12698: 69, // Famalicão
-  3699: 68, // Gil Vicente
-  3822: 65, // Rio Ave
-
-  // Eredivisie
-  148: 79, // PSV
-  142: 77, // Feyenoord
-  139: 77, // Ajax
-  140: 74, // AZ Alkmaar
-  147: 70, // NEC
-  151: 66, // Sparta Rotterdam
-  156: 63, // Willem II
-
-  // Liga Profesional
-  16: 78, // River Plate
-  15: 75, // Racing Club
-  17: 73, // Rosario Central
-  3: 72, // Argentinos Juniors
-  8: 73, // Estudiantes
-  12: 71, // Lanús
-  18: 71, // San Lorenzo
-  21: 71, // Vélez
-  19: 70, // Talleres
-  14: 68, // Newell's
-  17702: 65, // Riestra
-
-  // Brasileirão
-  2029: 80, // Palmeiras
-  3445: 74, // Fluminense
-  7632: 74, // Atlético-MG
-  2026: 73, // São Paulo
-  874: 73, // Corinthians
-  6273: 72, // Grêmio
-  1936: 72, // Internacional
-  9967: 72, // Bahia
-  2674: 70, // Santos
-  3458: 70, // Athletico-PR
-  3454: 69, // Vasco
-  9169: 68, // Mirassol
-};
-
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../data");
-const ESPN_CREST = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/(\d+)\.png$/;
+
 const TIEBREAKERS: Record<string, string> = { points: "p", wins: "w", goalDifference: "d", goalsFor: "f" };
 
 /** The domestic leagues, in the site's order. */
@@ -164,16 +90,20 @@ export function buildCareerData(): string {
     const tiebreakers = league.tiebreakers.map((t) => TIEBREAKERS[t] ?? "").join("");
     const priors = (PRIORS as Record<string, { rho?: number; clubs: Record<string, readonly [number, number]> } | undefined>)[league.code];
     const odds = openingTitleOdds(league.code);
-    const clubs = leagueClubs(league, false).filter((c) => !seen.has(c.id) && seen.add(c.id));
+    const clubs = leagueClubs(league, false);
     if (!clubs.length) throw new Error(`${league.code}: no committed clubs`);
     const fields = [league.code, league.name, league.country, league.flag, num(tier.tier, 2), careerGames(league), up, down, tiebreakers, num(priors?.rho ?? 0, 3)];
     lines.push(`L|${fields.join("|")}`);
     for (const club of clubs) {
+      const canonical = registryId(league.code, club.id);
+      const id = careerClubId(league.code, club.id);
+      if (seen.has(id)) throw new Error(`Duplicate Career club ${id}`);
+      seen.add(id);
       const [attack, defence] = priors?.clubs[String(club.id)] ?? [1, 1];
-      const espn = club.crest ? ESPN_CREST.exec(club.crest)?.[1] : undefined;
-      const crest = espn === String(club.id) ? "" : (espn ?? club.crest ?? "");
+      const badge = badgeId(club.crest);
+      const crest = badge === id ? "" : String(badge ?? 0);
       const title = odds.get(club.id);
-      const row = [club.id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(club.id) || "", STARTING_QUALITY[club.id] ?? ""];
+      const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? ""];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);
       lines.push(row.join("|").replace(/\|+$/, ""));
     }

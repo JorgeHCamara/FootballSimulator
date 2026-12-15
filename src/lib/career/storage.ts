@@ -26,6 +26,18 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     })) };
   }
   if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
+  // The original roster had 19 Série C clubs. Preserve the user's actual
+  // divisions (including promoted clubs) and pending window across this update.
+  const maranhao = 9303;
+  const bsc = data.league.get("BSC")?.clubs;
+  if (saved.data !== data.version && bsc?.includes(maranhao)) {
+    const brazil = saved.rosters?.BSC;
+    if (brazil && brazil.length + 1 === bsc.length && !Object.values(saved.rosters!).some(ids => ids.includes(maranhao))) {
+      saved = { ...saved, rosters: { ...saved.rosters, BSC: [...brazil, maranhao] } };
+    }
+    // The badge-only refresh changed the packed file hash but no squad or rating.
+    if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c") return { ...saved, data: data.version };
+  }
   if (saved.data === data.version) {
     // A window saved before long deals settled a season: no bids in its first season.
     if (!saved.retired && saved.decision?.kind === "transfer" && settling(saved)) return { ...saved, decision: structuralDecision(data, saved) };

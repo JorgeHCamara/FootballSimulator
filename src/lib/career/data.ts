@@ -1,3 +1,4 @@
+import { localCrest } from "../crestImage.ts";
 import { Q_MIN, Q_RANGE, STAR_BANDS, TIER_FACTOR } from "./constants.ts";
 
 /*
@@ -58,7 +59,7 @@ export interface CareerData {
   countries: string[];
 }
 
-const ESPN = (n: string) => `https://a.espncdn.com/i/teamlogos/soccer/500/${n}.png`;
+
 
 /** The data file's version, from its address (/career/career.<hash>.txt). */
 export const versionOfUrl = (url: string) => /career\.([0-9a-f]+)\.txt$/.exec(url)?.[1] ?? "dev";
@@ -86,7 +87,7 @@ export function parseCareerData(text: string, version: string): CareerData {
       tla,
       attack: Number(attack),
       defence: Number(defence),
-      crest: crest === "" ? ESPN(String(id)) : /^\d+$/.test(crest) ? ESPN(crest) : crest,
+      crest: localCrest(crest || String(id)),
       ...(odds === "" ? {} : { odds: Number(odds) }),
       league: current.code,
       c,
