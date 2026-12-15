@@ -62,9 +62,7 @@ export function registeredTeams(code: Code, teams: readonly Team[]): Team[] {
   return teams.map(team => {
     const club = clubById(registryId(code, team.id));
     if (!club) return team;
-    const named = teamOf(club, team.id);
-    if (!named.crest && team.crest) named.crest = team.crest;
-    return named;
+    return teamOf(club, team.id);
   });
 }
 

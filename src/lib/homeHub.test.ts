@@ -7,7 +7,7 @@ import { createRng } from "../engine/rng.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { leagueOutlook } from "./clubOutlook.ts";
 import { withClubPages } from "./clubs.ts";
-import { crestLoader, isEspnCrest } from "./crestImage.ts";
+import { localCrest } from "./crestImage.ts";
 import { tabOf } from "./homeAnchors.ts";
 import {
   competitionRegions,
@@ -300,12 +300,12 @@ describe("home hub: the tab bar and the crests", () => {
     assert.equal(tabOf("/privacy"), undefined);
   });
 
-  it("ESPN's crests come from ESPN's resizer at the size asked; the site's own crests as they are", () => {
-    const espn = "https://a.espncdn.com/i/teamlogos/soccer/500/359.png";
-    assert.ok(isEspnCrest(espn));
-    assert.equal(crestLoader({ src: espn, width: 48 }), "https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/359.png&w=48&h=48");
-    assert.equal(crestLoader({ src: "/crests/168.png", width: 48 }), "/crests/168.png");
-    assert.ok(!isEspnCrest("https://crests.football-data.org/57.png"));
-    assert.ok(!isEspnCrest("https://a.espncdn.com/i/teamlogos/soccer/500/359.png?x=1"));
+  it("maps legacy badge addresses locally, including the Série C ID collision", () => {
+    assert.equal(localCrest("https://a.espncdn.com/i/teamlogos/soccer/500/359.png"), "/badges/v1/64/359.webp");
+    assert.equal(localCrest("/crests/168.png", 48), "/badges/v1/160/168.webp");
+    assert.equal(localCrest("/crests/serie-c/20043.png"), "/badges/v1/64/9303.webp");
+    assert.equal(localCrest("20043"), "/badges/v1/64/20043.webp");
+    assert.equal(localCrest("https://example.com/359.png"), undefined);
+    assert.equal(localCrest("/crests/../359.png"), undefined);
   });
 });

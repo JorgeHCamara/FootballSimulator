@@ -69,7 +69,7 @@ const thirdParty = (hosts) => [...new Set(hosts)].filter((h) => /espn|wiki|twimg
         assert.equal(clubs.length, 16, locale);
         const crests = await page.locator('[data-testid="standings-row"] img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
         assert.equal(new Set(crests).size, 16, locale);
-        for (const src of crests) assert.match(src, /^\/crests\/primera-b\/\d+\.png$/, locale);
+        for (const src of crests) assert.match(src, /^\/badges\/v1\/(64|160)\/\d+\.webp$/, locale);
         assert.deepEqual(thirdParty(outside), [], `${locale}: requests to ${[...new Set(outside)].join(", ")}`);
         await page.close();
       }
@@ -150,7 +150,7 @@ const thirdParty = (hosts) => [...new Set(hosts)].filter((h) => /espn|wiki|twimg
         assert.equal(res.status(), 200, slug);
         assert.match(await page.locator("h1").innerText(), new RegExp(name));
         assert.match(await page.locator("main").innerText(), /promotion in \d+%|promotion in [<>]\d+%|Promotion/);
-        assert.ok((await page.locator(`main img[src^="/crests/primera-b/"]`).count()) > 0, slug);
+        assert.ok((await page.locator(`main img[src^="/badges/"]`).count()) > 0, slug);
       }
       assert.deepEqual(thirdParty(outside), []);
       await page.close();

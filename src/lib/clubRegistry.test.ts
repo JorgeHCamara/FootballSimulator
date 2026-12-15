@@ -82,6 +82,8 @@ test("the pre-registry Career save resumes without resetting divisions or a pend
   const body = buildCareerData();
   const data = parseCareerData(body, careerDataVersion(body));
   const old = newCareer(data, { name: "Test", number: 9, foot: "right", country: "Brazil", position: "ST", seed: 7, speed: "intense" });
+  old.data = "aaf30de0cd";
+  assert.deepEqual(reconcile(data, structuredClone(old)), { ...old, data: data.version });
   old.data = "1e1ea45fee";
   const teams = initialRosters(data, old);
   teams.BSC = teams.BSC!.filter(id => id !== 9303);

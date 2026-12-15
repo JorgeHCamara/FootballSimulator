@@ -1,3 +1,4 @@
+import { badgeId } from "../crestImage.ts";
 import { careerClubId, clubById, registryId } from "../clubRegistry.ts";
 import { clubHistory } from "../clubHistory.ts";
 import { createHash } from "node:crypto";
@@ -27,12 +28,12 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
- * difference, f goals for), in order. `crest`: empty for ESPN's crest of the club's own id, else ESPN's number or the
- * site's own file. `title odds`: the chance in %, one decimal, when the snapshot has one.
+ * difference, f goals for), in order. `crest`: empty for the club's own badge, otherwise its badge ID or 0 for none.
+ * `title odds`: the chance in %, one decimal, when the snapshot has one.
  */
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../data");
-const ESPN_CREST = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/(\d+)\.png$/;
+
 const TIEBREAKERS: Record<string, string> = { points: "p", wins: "w", goalDifference: "d", goalsFor: "f" };
 
 /** The domestic leagues, in the site's order. */
@@ -99,8 +100,8 @@ export function buildCareerData(): string {
       if (seen.has(id)) throw new Error(`Duplicate Career club ${id}`);
       seen.add(id);
       const [attack, defence] = priors?.clubs[String(club.id)] ?? [1, 1];
-      const espn = club.crest ? ESPN_CREST.exec(club.crest)?.[1] : undefined;
-      const crest = espn === String(club.id) ? "" : (espn ?? club.crest ?? "");
+      const badge = badgeId(club.crest);
+      const crest = badge === id ? "" : String(badge ?? 0);
       const title = odds.get(club.id);
       const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? ""];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);

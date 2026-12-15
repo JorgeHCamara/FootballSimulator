@@ -55,7 +55,7 @@ describe("Primera B 2026 (first-party data)", () => {
   it("has all 16 clubs, each with its own local crest", () => {
     assert.equal(data.teams.length, 16);
     for (const team of data.teams) {
-      assert.match(team.crest!, /^\/crests\/primera-b\/\d+\.png$/);
+      assert.match(team.crest!, /^\/badges\/v1\/64\/\d+\.webp$/);
       assert.ok(existsSync(join(ROOT, "public", team.crest!)), team.name);
     }
     // The club renamed in July: one club over the season, by its new name.

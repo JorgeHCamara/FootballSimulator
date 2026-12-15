@@ -3,32 +3,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import sharp from "sharp";
-import type { Team } from "../engine/types.ts";
 import { cornerAlphas, seeThrough } from "../lib/testdata/crests.ts";
-import { CREST_FALLBACKS, withFallbackCrests } from "./crests.ts";
+import { localCrest } from "../lib/crestImage.ts";
 import { CREST_CUTOUTS } from "./crestCutouts.ts";
 
 const ROOT = join(import.meta.dirname, "../..");
 const rochdale = CREST_CUTOUTS[303]!;
 
 describe("crests that come with a background", () => {
-  it("shows Rochdale's crest cut out of its white square", () => {
-    const [team] = withFallbackCrests([{ id: 303, name: "Rochdale", shortName: "Rochdale", tla: "ROC", crest: rochdale.from }]);
-    assert.equal(team!.crest, "/crests/cutout/303.png");
-  });
-
-  it("keeps a club's new crest from the feed, and leaves every other club's alone", () => {
-    const changed = "https://a.espncdn.com/i/teamlogos/soccer/500/303-new.png";
-    const fallback = Number(Object.keys(CREST_FALLBACKS)[0]);
-    const teams: Team[] = [
-      { id: 303, name: "Rochdale", shortName: "Rochdale", tla: "ROC", crest: changed },
-      { id: 359, name: "Arsenal", shortName: "Arsenal", tla: "ARS", crest: "https://a.espncdn.com/i/teamlogos/soccer/500/359.png" },
-      { id: fallback, name: "Fallback", shortName: "Fallback", tla: "FAL" },
-    ];
-    assert.deepEqual(
-      withFallbackCrests(teams).map((t) => t.crest),
-      [changed, "https://a.espncdn.com/i/teamlogos/soccer/500/359.png", CREST_FALLBACKS[fallback]],
-    );
+  it("resolves the original and cut-out to the same optimized badge", () => {
+    assert.equal(localCrest(rochdale.from), "/badges/v1/64/303.webp");
+    assert.equal(localCrest(rochdale.crest), localCrest(rochdale.from));
   });
 
   it("has every cut-out saved: a transparent PNG, nothing see-through inside the crest", async () => {

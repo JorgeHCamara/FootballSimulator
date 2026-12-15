@@ -4,7 +4,6 @@ import { footballDataTeams, registeredTeams } from "./clubRegistry.ts";
 import { unstable_cache } from "next/cache.js";
 import type { BerthHolder } from "./berthHolders.ts";
 import { gamesPerTeam, isStage, seasonsOf, type EspnStages, type LeagueConfig } from "../config/leagues.ts";
-import { withFallbackCrests } from "../config/crests.ts";
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { EspnError, espnFixtures, espnSplitSeason, espnTeams, espnVenues, fetchEspnDeductions, fetchEspnGroups, fetchEspnSeason, ESPN_TIMEOUT_MS, type EspnEvent, type EspnInit } from "./espn.ts";
@@ -312,9 +311,9 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
     const firstPhaseIds = splitStage ? events.filter((e) => e.season?.slug === splitStage).map((e) => Number(e.id)) : [];
     return {
       // Knockout games can bring in clubs from outside the table (see above), which need names too.
-      teams: registeredTeams(league.code, withFallbackCrests(
+      teams: registeredTeams(league.code,
         applyTeamOverrides(espnTeams(stages ? [...events, ...postseason, ...tournamentEvents] : events), { league: league.code }),
-      )),
+      ),
       fixtures,
       season: stages?.name ? `${stages.name} ${stages.yearOffset !== undefined ? year + stages.yearOffset : yearLabel}` : yearLabel,
       // Each tournament of a season (Apertura, Clausura) keeps its own predictions.

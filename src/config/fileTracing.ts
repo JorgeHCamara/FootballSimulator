@@ -14,18 +14,13 @@
  *   history, chance pages, the sitemap);
  * - xg: src/lib/xgStore.ts and src/lib/impactCache.ts (every league model
  *   with xG in its ratings);
- * - cards: src/lib/cardFonts.ts (the card images' fonts).
+ * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
  * these when it can't, or when they're the newer.
  *
- * The site's own crests (public/crests, 11 MB) are in no function: each of
- * the 11 card functions carried them all to draw the one or two a card shows.
- * A card fetches the crest it draws from the site's static files instead
- * (ownCrest in src/lib/cardCrests.ts), so they're excluded from every entry
- * (NEVER_TRACED), the card functions included: Turbopack's own tracing would
- * otherwise still find them through the card's read from public/.
+ * Only card routes carry the offline PNG export. Browser assets stay on the CDN.
  */
 
 export const TRACED_FILES = {
@@ -35,11 +30,11 @@ export const TRACED_FILES = {
   honours: ["./src/data/honours/**/*"],
   snapshots: ["./src/data/snapshots/**/*"],
   xg: ["./src/data/xg/**/*"],
-  cards: ["./src/assets/fonts/**/*"],
+  cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
 } as const;
 
 /** Files no function carries, though a function's code names their folder: the site's own crests (see above). */
-export const NEVER_TRACED = ["./public/crests/**/*"] as const;
+export const NEVER_TRACED = ["./public/crests/**/*", "./public/badges/**/*"] as const;
 
 export type TracedGroup = keyof typeof TRACED_FILES;
 
@@ -102,7 +97,7 @@ export function tracingIncludes(): Record<string, string[]> {
 
 /**
  * outputFileTracingExcludes: the site's own crests out of every listed entry
- * (NEVER_TRACED), and the card files (fonts) out of every listed entry that
+ * (NEVER_TRACED), and the card files (fonts and PNGs) out of every listed entry that
  * doesn't draw a card. A page imports its own card's module for the card's
  * size and alt text in its metadata, so Turbopack's tracing finds the card's
  * file reads in the page too; the page never draws it. My World start only

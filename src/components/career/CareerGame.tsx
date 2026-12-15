@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
 import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
-import { crestLoader, isEspnCrest } from "../../lib/crestImage.ts";
+import { localCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
 import { ShirtPrint } from "./ShirtPrint.tsx";
 import type { CareerCountry, CareerStart } from "./CareerPlay.tsx";
@@ -92,8 +92,9 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
 
   const shirt = Number(setup.number) || 9;
   const preview = saved?.preview;
-  const crest = preview?.crest;
-  const showCrest = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && typeof crest === "string" && (isEspnCrest(crest) || crest.startsWith("/crests/"));
+  const crest = localCrest(preview?.crest, 40);
+  const showCrest = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && crest;
+
   return (
     <div className="space-y-4">
       <section aria-labelledby="career-setup-title" data-testid="career-setup">
@@ -101,8 +102,8 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           <div data-resume="">
             <div data-saved-player="">
               {showCrest && (
-                // eslint-disable-next-line @next/next/no-img-element -- Same crest resizer as the in-game club badge.
-                <img src={crestLoader({ src: crest, width: 80 })} alt="" width="40" height="40" />
+                // eslint-disable-next-line @next/next/no-img-element -- Pre-sized static badge.
+                <img src={crest} alt="" width="40" height="40" />
               )}
               <span>
                 <strong>{saved.setup.name || t("namePlaceholder")}{preview && ` · ${preview.ovr} OVR`}</strong>

@@ -9,8 +9,7 @@ import { HISTORY, HISTORY_LEAGUES, type HistoryLeague } from "./history.ts";
 import { decades, eras, filterRows, mostTitles, parseLeagueHistory, recentSeasons, rowClubs, winnerRows, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { HISTORY_DIR, crestFor, historySlugs, leagueHistory, leagueWinners } from "./winnersData.ts";
 
-const ESPN = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/\d+\.png$/;
-const LOCAL = /^\/crests\/(?:(?:serie-c|cutout)\/)?\d+\.png$/;
+const LOCAL = /^\/badges\/v1\/64\/\d+\.webp$/;
 
 describe("the Past Winners files", () => {
   const slugs = historySlugs();
@@ -56,24 +55,24 @@ describe("the Past Winners files", () => {
     }
   });
 
-  it("gives every club a badge: the site's own file or ESPN's crest for a club with an id, none (the shield) without", () => {
+  it("uses local badges and leaves unregistered historical clubs with the shield", () => {
     for (const slug of slugs) {
       for (const row of leagueWinners(slug)!) {
         for (const club of rowClubs(row)) {
-          if (club.id === null) assert.ok(club.crest === null || club.crest.startsWith("/crests/serie-c/"), `${slug} ${row.season}: ${club.name} has no id, so a shield or its Série C crest`);
+          if (club.id === null) assert.ok(club.crest === null || LOCAL.test(club.crest), `${slug} ${row.season}: ${club.name} has no id, so a shield or its Série C crest`);
           else if (club.id === 900000001) {
             assert.equal(club.currentName, "CD Logroñés (defunct 2009)");
             assert.equal(club.crest, null, "the former club must not borrow UD Logroñés’s crest");
-          } else assert.ok(club.crest && (LOCAL.test(club.crest) || ESPN.test(club.crest)), `${slug} ${row.season}: ${club.name}'s badge`);
+          } else assert.ok(club.crest === null || LOCAL.test(club.crest), `${slug} ${row.season}: ${club.name}'s badge`);
         }
       }
     }
     assert.equal(crestFor(null, "Leeds City"), null);
     // No ESPN id, but a club of the site's own Série C: its crest there.
-    assert.equal(crestFor(null, "Paysandu"), "/crests/serie-c/20017.png");
-    assert.equal(crestFor(null, "Santa Cruz"), "/crests/serie-c/20039.png");
-    assert.match(crestFor(364, "Liverpool")!, ESPN);
-    assert.equal(crestFor(319, "Kidderminster Harriers"), "/crests/319.png");
+    assert.equal(crestFor(null, "Paysandu"), "/badges/v1/64/15424.webp");
+    assert.equal(crestFor(null, "Santa Cruz"), "/badges/v1/64/4929.webp");
+    assert.match(crestFor(364, "Liverpool")!, LOCAL);
+    assert.equal(crestFor(319, "Kidderminster Harriers"), "/badges/v1/64/319.webp");
   });
 
   it("agrees with the quiz's history on the seasons both have (the top three, by club id)", () => {

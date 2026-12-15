@@ -76,7 +76,7 @@ function watchRequests(page) {
         assert.equal(crests.length, 20, locale);
         assert.equal(new Set(crests.map((c) => c.src)).size, 20, locale);
         for (const c of crests) {
-          assert.match(c.src, /^\/crests\/serie-c\/\d+\.png$/, locale);
+          assert.match(c.src, /^\/badges\/v1\/(64|160)\/\d+\.webp$/, locale);
           if (!c.ok) {
             await page.locator(`img[src="${c.src}"]`).first().scrollIntoViewIfNeeded();
             await page.waitForFunction((src) => [...document.querySelectorAll(`img[src="${src}"]`)].some((i) => i.complete && i.naturalWidth > 0), c.src);
@@ -196,7 +196,7 @@ function watchRequests(page) {
         assert.equal(res.status(), 200, slug);
         assert.match(await page.locator("h1").innerText(), new RegExp(name));
         assert.match(await page.locator("main").innerText(), text);
-        assert.ok((await page.locator(`main img[src^="/crests/serie-c/"]`).count()) > 0, slug);
+        assert.ok((await page.locator(`main img[src^="/badges/"]`).count()) > 0, slug);
       }
       assert.deepEqual([...new Set(outside)].filter((h) => /cbf|espn/.test(h)), []);
       await page.close();

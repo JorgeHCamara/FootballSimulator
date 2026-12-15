@@ -4,7 +4,6 @@ import { espnGameState, fetchEspnDays, fetchEspnGameState, monthsBetween, type E
 import { canBeOver, isSettled, MATCH_DAY_REVALIDATE, SETTLED_KEEP_SECONDS, settledGameState, settledKeepSeconds, settledKey } from "./matchPreview.ts";
 import { LONG_SAFETY_NET_SECONDS, SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
 import { QUIZ_KEEP_SECONDS, QUIZ_ROLLOVER_SECONDS, quizDate, quizKeepSeconds } from "./quizPage.ts";
-import { ownCrestOrigins } from "./cardCache.ts";
 
 /*
  * How long pages are kept once nothing more can change in them: a match page
@@ -127,13 +126,5 @@ describe("the quiz page's clock", () => {
     assert.equal(quizKeepSeconds(new Date("2026-11-12T00:00:00Z"), LONG_SAFETY_NET_SECONDS), LONG_SAFETY_NET_SECONDS, "a day, never more than the net");
     assert.equal(quizKeepSeconds(new Date("2026-11-11T08:00:00Z"), SAFETY_NET_SECONDS), SAFETY_NET_SECONDS, "without the job, as before");
     assert.equal(quizKeepSeconds(new Date("2026-11-11T08:00:00Z")), safetyNetSeconds(), "the default is the net in force");
-  });
-});
-
-describe("where a card fetches the site's own crests", () => {
-  it("production: the site's own address; a preview: its own, then the site's", () => {
-    assert.deepEqual(ownCrestOrigins({ VERCEL_ENV: "production", VERCEL_URL: "footsimu-abc.vercel.app", VERCEL_PROJECT_PRODUCTION_URL: "footsimu.com" }).slice(0, 1), ["https://footsimu.com"]);
-    assert.deepEqual(ownCrestOrigins({ VERCEL_ENV: "preview", VERCEL_URL: "footsimu-git-uat.vercel.app", VERCEL_PROJECT_PRODUCTION_URL: "footsimu.com" }).slice(0, 2), ["https://footsimu-git-uat.vercel.app", "https://footsimu.com"]);
-    assert.ok(ownCrestOrigins({}).length >= 1, "a local server: the configured site address");
   });
 });

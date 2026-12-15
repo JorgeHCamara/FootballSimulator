@@ -12,7 +12,7 @@ import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import { continentalZones, leagueFinish, type Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
-import { crestLoader } from "../../lib/crestImage.ts";
+import { localCrest } from "../../lib/crestImage.ts";
 import { Honour } from "./Honour.tsx";
 import { Icon } from "../Icon.tsx";
 
@@ -31,25 +31,20 @@ export const BTN = "inline-flex items-center justify-center gap-1.5 rounded-xl b
 const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
 
 /**
- * A club's crest at the size drawn (ESPN's resizer, as TeamBadge asks it, src/lib/crestImage.ts), or TeamBadge's disc
- * with its code when it has none or its crest doesn't load. Its own, not TeamBadge: next/image's props would join the
- * header search's lazy chunk to this page's and split it anew on every page.
+ * Show the club code until the local badge has loaded.
  */
 function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
   const [loaded, setLoaded] = useState("");
-  const src = SHOW_CRESTS && club?.crest;
-  const width = size === 32 ? 50 : size;
-  const one = src && crestLoader({ src, width });
-  const two = src && crestLoader({ src, width: width * 2 });
+  const badge = SHOW_CRESTS && localCrest(club?.crest, size);
   return (
     <span aria-hidden style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
-      <span style={{ opacity: two && loaded === two ? 0 : 1 }} className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>
-      {two && (
-        // eslint-disable-next-line @next/next/no-img-element -- ESPN resizer or a local crest
-        <img key={two} src={two} srcSet={one !== src ? `${one} 1x, ${two} 2x` : undefined} alt="" width={size} height={size}
-          loading="lazy" className={`crest-${size}`} style={{ position: "absolute", inset: 0, opacity: loaded === two ? 1 : 0 }}
-          onLoad={() => setLoaded(two)} onError={() => setLoaded("")} />
+      <span style={{ opacity: badge && loaded === badge ? 0 : 1 }} className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>
+      {badge && (
+        // eslint-disable-next-line @next/next/no-img-element -- pre-sized static badge
+        <img key={badge} src={badge} alt="" width={size} height={size}
+          loading="lazy" className={`crest-${size}`} style={{ position: "absolute", inset: 0, opacity: loaded === badge ? 1 : 0 }}
+          onLoad={() => setLoaded(badge)} onError={() => setLoaded("")} />
       )}
     </span>
   );

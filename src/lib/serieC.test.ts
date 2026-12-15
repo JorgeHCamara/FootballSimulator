@@ -1,3 +1,4 @@
+import { localCrest } from "./crestImage.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -62,8 +63,8 @@ describe("Série C 2026 (first-party data)", () => {
     );
     const hashes = new Set<string>();
     for (const team of data.teams) {
-      assert.equal(team.crest, `/crests/serie-c/${team.id}.png`, team.name);
-      const file = join(ROOT, "public", team.crest!);
+      assert.equal(team.crest, localCrest(`/crests/serie-c/${team.id}.png`), team.name);
+      const file = join(ROOT, "public", `crests/serie-c/${team.id}.png`);
       assert.ok(existsSync(file), `${team.name}: ${file}`);
       const bytes = readFileSync(file);
       // A real PNG with transparency (no square background: its corners are clear), not a placeholder, and every club's its own.
@@ -240,7 +241,7 @@ describe("Série C 2026 (first-party data)", () => {
         const loaded = await getLeagueData(league);
         assert.equal(loaded.provider, "first-party");
         assert.equal(loaded.teams.length, 20);
-        assert.ok(loaded.teams.every((t) => t.crest?.startsWith("/crests/serie-c/") && t.page?.startsWith("/brasileirao-serie-c/team/")));
+        assert.ok(loaded.teams.every((t) => t.crest?.startsWith("/badges/v1/64/") && t.page?.startsWith("/brasileirao-serie-c/team/")));
       }
     } finally {
       globalThis.fetch = realFetch;
