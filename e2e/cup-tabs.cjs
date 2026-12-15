@@ -290,10 +290,14 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
     await step("phones: no sideways scroll in any tab", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
       for (const slug of CUPS) {
-        for (const hash of ["", "#chances", "#winners", "#info"]) {
-          await p.goto(`${BASE_URL}/es/${slug}${hash}`);
-          await p.waitForLoadState("networkidle");
-          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, `${slug}${hash}`);
+        await p.goto(`${BASE_URL}/es/${slug}`);
+        for (const view of ["fixtures", "chances", "winners", "info"]) {
+          await p.locator("#tab-" + view).click();
+          // A worker can keep the network busy after layout has settled.
+          await p.locator("#view-" + view).waitFor();
+          if (view === "chances") await p.getByTestId("cup-chances").waitFor({ timeout: 90000 });
+          await p.evaluate(async () => { await document.fonts.ready; });
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, `${slug}#${view}`);
         }
       }
       await p.close();
