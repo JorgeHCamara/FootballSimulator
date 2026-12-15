@@ -104,8 +104,9 @@ export function tracingIncludes(): Record<string, string[]> {
  * (NEVER_TRACED), and the card files (fonts) out of every listed entry that
  * doesn't draw a card. A page imports its own card's module for the card's
  * size and alt text in its metadata, so Turbopack's tracing finds the card's
- * file reads in the page too; the page never draws it.
+ * file reads in the page too; the page never draws it. My World start only
+ * reads published xG, but the shared reader also traces odds snapshots.
  */
 export function tracingExcludes(): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
 }
