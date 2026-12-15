@@ -16,25 +16,50 @@ export function adaptation(data: CareerData, history: SeasonRecord[], club: numb
   return 0.09 * distance * (20 - adaptability) / 19;
 }
 
-export type ManagerMessage = "settling" | "breakthrough" | "training" | "trust" | "struggle" | "veteran";
+export type ManagerMessage =
+  | "settling" | "breakthrough" | "training" | "trust" | "struggle" | "veteran"
+  | "debut" | "academy" | "promotion" | "champions" | "loan" | "captain" | "rebound"
+  | "finishing" | "creator" | "defence" | "progress" | "rotation" | "bench" | "form";
 
 export function managerMessage(state: CareerState, history: SeasonRecord[], year: SeasonRecord, adjustment: number): ManagerMessage | undefined {
   const previous = history.at(-1);
-  if (!previous || previous.manager) return;
+  if (!previous) return year.apps ? "debut" : "academy";
+  if (previous.manager) return;
+
   const form = (s: SeasonRecord) => seasonForm(state.setup.position, s.minutes, s);
   const current = form(year);
   const sameClub = previous.club === year.club;
-  const recentMessages = history.slice(-5).map(s => s.manager);
-  let message: ManagerMessage | undefined;
-  if (adjustment >= 0.15 && current < -0.18) message = "settling";
-  else if (sameClub && current < -0.3 && form(previous) < -0.2) message = "struggle";
-  else if (year.minutes >= STARTER && current > 0.1) {
-    if (year.age >= 34) message = "veteran";
-    else if (sameClub && previous.minutes < ROTATION) message = "breakthrough";
-    else if (sameClub && previous.minutes >= STARTER && form(previous) > 0.1) message = "trust";
-    else if (state.traits.professionalism >= 14 && year.ovr > previous.ovr) message = "training";
+  const regular = year.minutes >= ROTATION;
+  const strong = regular && current > 0.1;
+  const starter = year.minutes >= STARTER;
+  const prior = form(previous);
+
+  // Prefer specific milestones. If a line was used recently, try the next
+  // matching observation without drawing randomness from the simulation.
+  const candidates: ManagerMessage[] = [];
+  if (adjustment >= 0.15 && current < -0.18) candidates.push("settling");
+  if (sameClub && current < -0.3 && prior < -0.2) candidates.push("struggle");
+  if (strong && starter && sameClub && previous.minutes < ROTATION) candidates.push("breakthrough");
+  if (regular && current >= 0 && year.promoted) candidates.push("promotion");
+  if (regular && current >= 0 && year.title) candidates.push("champions");
+  if (strong) {
+    if (year.loan) candidates.push("loan");
+    if (year.captain) candidates.push("captain");
+    if (sameClub && prior < -0.2) candidates.push("rebound");
+    if (year.age >= 34) candidates.push("veteran");
+    if (sameClub && previous.minutes >= ROTATION && prior > 0.1) candidates.push("trust");
+    if (state.traits.professionalism >= 14 && year.ovr > previous.ovr) candidates.push("training");
+    if (year.goals >= 15) candidates.push("finishing");
+    if (year.assists >= 8) candidates.push("creator");
+    if (year.cleanSheets >= 10) candidates.push("defence");
   }
-  return message && !recentMessages.includes(message) ? message : undefined;
+  if (year.ovr >= previous.ovr + 3 && current >= 0) candidates.push("progress");
+  if (regular && !starter && current >= 0) candidates.push("rotation");
+  if (!regular && year.minutes < 0.2 && !year.loan) candidates.push("bench");
+  if (regular && current < -0.2) candidates.push("form");
+
+  const recent = history.slice(-5).map(s => s.manager);
+  return candidates.find(message => !recent.includes(message));
 }
 
 /** Re-evaluate only after the whole season, including cups and voting. No
