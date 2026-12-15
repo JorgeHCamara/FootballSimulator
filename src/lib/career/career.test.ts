@@ -1,3 +1,4 @@
+import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
@@ -15,7 +16,7 @@ import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
-import { careerTarget, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
+import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
 import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
@@ -132,8 +133,9 @@ describe("FootSimu Career's model", () => {
     assert.ok(paths.some(years => years.some(y => y.age < 22 && y.change > 4)));
     assert.ok(paths.some(years => years[5]!.ovr < 60 && years[12]!.ovr > 75));
     assert.ok(paths.some(years => years.every(y => y.ovr < 65)));
-    assert.ok(paths.some(years => years.some(y => y.age >= 26 && y.age < 30 && y.change < -2)));
-    assert.ok(paths.some(years => years.every(y => y.age >= 35 || y.change >= 0) && years.at(-1)!.change < 0));
+    assert.ok(paths.every(years => years.every(y => y.age >= 29 || y.change >= -1)));
+    assert.ok(paths.some(years => years.some(y => y.age >= 32 && y.change < -2)));
+    assert.ok(paths.some(years => years.every(y => y.age >= 31 || y.change >= 0) && years.at(-1)!.change < 0));
     assert.ok(paths.some(years => years.slice(-4).every(y => y.change === -1)));
   });
 
@@ -421,7 +423,7 @@ describe("FootSimu Career's game", () => {
     const state = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 9 });
     assert.equal(state.age, K.START_AGE);
     assert.ok(state.potential >= K.POTENTIAL_MIN && state.potential <= K.POTENTIAL_MAX);
-    assert.ok(state.scout >= 1 && state.scout <= 5);
+    assert.equal(state.dynamicPotential, state.potential);
     assert.equal(state.decision!.kind, "academy");
     assert.equal(state.decision!.options.length, 3);
     for (const o of state.decision!.options) assert.equal(data.league.get(data.club.get((o as { club: number }).club)!.league)!.country, "Brazil");
@@ -1124,5 +1126,90 @@ describe("Late development", () => {
       rate(state, s, 78);
       assert.equal(state.lateDevelopment, undefined);
     }
+  });
+});
+
+describe("Hidden characteristics and dynamic potential", () => {
+  const setup = { seed: 47, name: "", country: "England", number: 9, foot: "right", position: "ST", speed: "intense" } as const;
+  const start = newCareer(data, setup);
+  const debut = choose(data, start, 0);
+  const template = seasons(debut)[0]!;
+  const input = { position: setup.position, ovr: 85, minutes: 0.85, club: template.club, league: template.league };
+  function year(age: number, goals = 36) {
+    const stats = { goals, assists: 0, apps: 32, cleanSheets: 0 };
+    return { ...template, ...input, ...stats, age, leagueStats: stats, performance: goals ? 0.9 : -0.9,
+      title: true, cups: [], awards: [] };
+  }
+
+  it("keeps timing independent of wear and maintains the opening rating", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const traits = playerTraits(seed);
+      for (const n of Object.values(traits)) assert.ok(Number.isInteger(n) && n >= 1 && n <= 20);
+      const early = trajectory(seed, "ST", { ...traits, timing: 1 });
+      const late = trajectory(seed, "ST", { ...traits, timing: 20 });
+      assert.equal(early.decline, late.decline);
+      assert.equal(early.wear, late.wear);
+      assert.equal(careerTarget(early, 85, 16, 56), 56);
+      assert.ok(careerTarget(early, 85, 21, 56) > careerTarget(late, 85, 21, 56));
+      assert.ok(careerTarget(early, 85, 25, 56) >= careerTarget(early, 85, 22, 56));
+      assert.ok(trajectory(seed, "GK", traits).decline > early.decline);
+    }
+  });
+
+  it("varies training and form without changing the sign of a form draw", () => {
+    assert.ok(develop(0, 0.8, 75, 20, 20) > develop(0, 0.8, 75, 20, 1));
+    const draw = (consistency: number, adaptation = 0) =>
+      simulateSeason(data, { ...input, consistency, adaptation }, createRng(77)).performance!;
+    assert.equal(Math.sign(draw(1)), Math.sign(draw(20)));
+    assert.ok(Math.abs(draw(1)) > Math.abs(draw(20)));
+    assert.ok(draw(10, 0.3) < draw(10));
+    assert.equal(adaptation(data, [template], template.club, template.league, 1), 0);
+    const abroad = data.league.get("BSA")!.clubs[0]!;
+    assert.ok(adaptation(data, [template], abroad, "BSA", 1) > adaptation(data, [template], abroad, "BSA", 20));
+  });
+
+  it("lets an early developer outgrow natural potential with diminishing returns and no relative cap", () => {
+    const state = { ...start, potential: 85, dynamicPotential: 85, traits: { ...start.traits, timing: 1 } };
+    const gain = (current: number) => nextPotential({ ...state, dynamicPotential: current }, year(22), year(21), 0) - current;
+    assert.ok(gain(85) > gain(92) && gain(92) > 0);
+    assert.equal(gain(99), 0);
+    assert.ok(nextPotential(state, year(22), undefined, 0) > nextPotential(state, { ...year(22), title: false }, undefined, 0));
+    let rating = 85;
+    for (let age = 22; age <= 28; age++) {
+      const season = year(age);
+      finishRating(data, state, season, { ...input, ovr: rating }, year(age - 1));
+      assert.ok(season.ovr >= rating);
+      rating = season.ovr;
+      state.dynamicPotential = nextPotential(state, season, year(age - 1), 0);
+    }
+    assert.ok(rating >= 90 && state.dynamicPotential > state.potential);
+  });
+
+  it("distinguishes temporary slumps and bench medals from repeated poor performances", () => {
+    const poor = year(24, 0);
+    const state = { ...start, potential: 85, dynamicPotential: 85 };
+    assert.equal(nextPotential(state, { ...year(24), minutes: 0.1 }, undefined, 0), 85);
+    assert.equal(nextPotential(state, poor, year(23), 0), 85);
+    assert.ok(nextPotential(state, poor, year(23, 0), 0) < 85);
+    finishRating(data, state, poor, input, year(23));
+    assert.ok(poor.ovr >= 85);
+    finishRating(data, state, poor, input, year(23, 0));
+    assert.ok(poor.ovr < 85);
+    assert.equal(managerMessage(state, [year(23)], year(24), 0), "trust");
+    assert.equal(managerMessage(state, [{ ...year(23), manager: "trust" }], year(24), 0), undefined);
+  });
+
+  it("migrates the old scouting save deterministically without rewriting the decision or history", () => {
+    const old = JSON.parse(JSON.stringify(debut));
+    delete old.traits;
+    delete old.dynamicPotential;
+    old.scout = 4;
+    const resumed = reconcile(data, old);
+    assert.equal(resumed.dynamicPotential, old.potential);
+    assert.deepEqual(resumed.traits, start.traits);
+    assert.ok(!("scout" in resumed));
+    assert.deepEqual(resumed.blocks, old.blocks);
+    assert.deepEqual(resumed.decision, old.decision);
+    assert.deepEqual(choose(data, resumed, 0), choose(data, reconcile(data, old), 0));
   });
 });

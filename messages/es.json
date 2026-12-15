@@ -2313,8 +2313,15 @@
       "rotation": "Rotación",
       "bench": "Banquillo"
     },
-    "scoutStars": "{stars} de 5 estrellas",
-    "scoutNote": "Informe del ojeador. Los ojeadores también fallan.",
+    "manager": {
+      "label": "Tu entrenador",
+      "settling": "«Adaptarse lleva tiempo. Sé lo que puedes hacer. Sigue pidiendo el balón».",
+      "breakthrough": "«Aprovechaste tu oportunidad. Te has ganado un puesto en el once».",
+      "training": "«Veo cómo trabajas después de entrenar. Se nota en el campo».",
+      "trust": "«Llevas dos grandes temporadas seguidas. Sé que puedo contar contigo».",
+      "struggle": "«Llevas una mala racha. Hablemos de cómo recuperar tu mejor nivel».",
+      "veteran": "«Los jóvenes se fijan en cómo te preparas. Sigues siendo un ejemplo en el campo»."
+    },
     "decision": {
       "academy": "Elige tu cantera",
       "loan": "Ofertas de cesión",
@@ -2379,7 +2386,7 @@
       }
     },
     "live": {
-      "start": "Informe del ojeador: {stars} de 5 estrellas. Elige tu cantera.",
+      "start": "Elige tu cantera.",
       "resume": "Bienvenido de nuevo. Tu carrera sigue donde la dejaste.",
       "block": "{ages} en {club}: {apps, plural, one {# partido} other {# partidos}}, {goals, plural, one {# gol} other {# goles}}, {assists, plural, one {# asistencia} other {# asistencias}}, terminó {place}.º. {titles, plural, =0 {} one {¡Campeón de liga!} other {¡# ligas!}}",
       "retired": "Te has retirado."
@@ -2455,7 +2462,7 @@
     "how": [
       {
         "title": "Empieza a los 16",
-        "text": "Elige tu país y tu posición. Un ojeador hará una primera valoración de tu potencial."
+        "text": "Elige tu nacionalidad, tu posición y tu pierna buena."
       },
       {
         "title": "Elige una cantera",

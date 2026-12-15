@@ -2312,8 +2312,15 @@
       "rotation": "Rodízio",
       "bench": "Banco"
     },
-    "scoutStars": "{stars} de 5 estrelas",
-    "scoutNote": "Avaliação do olheiro. Olheiros também erram.",
+    "manager": {
+      "label": "Seu treinador",
+      "settling": "“A adaptação leva tempo. Sei do que você é capaz. Continue pedindo a bola.”",
+      "breakthrough": "“Você aproveitou sua chance. Merece a vaga no time titular.”",
+      "training": "“Vejo o esforço extra que você faz depois dos treinos. Está dando resultado em campo.”",
+      "trust": "“Você fez duas grandes temporadas seguidas. Sei que posso contar com você.”",
+      "struggle": "“A fase está difícil. Vamos conversar sobre como recuperar seu melhor futebol.”",
+      "veteran": "“Os mais jovens observam como você se prepara. Você continua dando o exemplo em campo.”"
+    },
     "decision": {
       "academy": "Escolha sua base",
       "loan": "Propostas de empréstimo",
@@ -2378,7 +2385,7 @@
       }
     },
     "live": {
-      "start": "Avaliação do olheiro: {stars} de 5 estrelas. Escolha sua base.",
+      "start": "Escolha sua base.",
       "resume": "Bem-vindo de volta. Sua carreira está onde você parou.",
       "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
       "retired": "Você se aposentou."
@@ -2454,7 +2461,7 @@
     "how": [
       {
         "title": "Comece aos 16",
-        "text": "Escolha seu país e sua posição. Um olheiro vai avaliar seu potencial."
+        "text": "Escolha sua nacionalidade, posição e pé preferido."
       },
       {
         "title": "Escolha a base",

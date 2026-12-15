@@ -1,3 +1,4 @@
+import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason } from "./national.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
@@ -6,7 +7,7 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueAr
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, scoutStars, seasonForm, simulateSeason, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
+import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, playerTraits, type PlayerTraits, seasonForm, simulateSeason, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
@@ -78,6 +79,7 @@ export interface SeasonRecord {
   fixtures?: LeagueFixture[];
   leagues?: Record<string, LeagueArchive>;
   performance?: number;
+  manager?: ManagerMessage;
 }
 
 export interface BlockRecord {
@@ -116,10 +118,11 @@ export interface CareerState {
   initialOvr?: number;
   /** Ability demonstrated after the academy development years. */
   lateDevelopment?: number;
+  /** Immutable natural talent and the evolving forecast, both private to the simulation. */
   potential: number;
+  dynamicPotential: number;
+  traits: PlayerTraits;
   dev: number;
-  /** The scouting note at 16, 1-5 stars. */
-  scout: number;
   /** The next season's age. */
   age: number;
   club: number | null;
@@ -169,7 +172,8 @@ export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
     initialOvr: 55 + Math.floor(createRng(hashSeed(setup.seed, "initial"))() * 4),
     potential,
     dev: 0,
-    scout: scoutStars(potential, rng),
+    traits: playerTraits(setup.seed),
+    dynamicPotential: potential,
     age: K.START_AGE,
     club: null,
     league: null,
@@ -529,10 +533,14 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   if (state.effects.captain) minutes = Math.max(minutes, K.STARTER);
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
-  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost };
+  const history = seasons(state);
+  const previous = history.at(-1);
+  const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
+  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost,
+    consistency: state.traits.consistency, adaptation: adjustment };
   const fixtures: LeagueFixture[] = [];
   const out = simulateSeason(world, input, rng, matches, fixtures);
-  state.dev = develop(state.dev, minutes, club.q, state.age);
+  state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
   const record: SeasonRecord = {
     age: state.age,
     club: club.id,
@@ -554,7 +562,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, lastSeason(state), input);
+  completeSeason(world, state, record, previous, input);
+  state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
+  const message = managerMessage(state, history, record, adjustment);
+  if (message) record.manager = message;
   const international = internationalSeason(world, state.setup, record);
   if (international) record.international = international;
   advanceDivisions(world, state, record);

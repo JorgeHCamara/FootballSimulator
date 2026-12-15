@@ -83,7 +83,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
         if ("saved" in start) show(reconcile(d, start.saved), t("live.resume"), d);
         else {
           const career = newCareer(d, start.setup);
-          show(career, t("live.start", { stars: career.scout }), d);
+          show(career, t("live.start"), d);
         }
       },
       () => live && setError(true),

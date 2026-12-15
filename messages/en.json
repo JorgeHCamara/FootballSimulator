@@ -2311,8 +2311,15 @@
       "rotation": "Rotation",
       "bench": "Bench"
     },
-    "scoutStars": "{stars} of 5 stars",
-    "scoutNote": "Scouting note. Scouts can be wrong.",
+    "manager": {
+      "label": "Your manager",
+      "settling": "“It takes time to settle in. I’ve seen what you can do. Keep asking for the ball.”",
+      "breakthrough": "“You took your chance. You’ve earned that place in the starting eleven.”",
+      "training": "“I see the extra work you put in after training. It’s paying off on the pitch.”",
+      "trust": "“You’ve given me two strong seasons in a row. I know I can count on you.”",
+      "struggle": "“You’ve had a tough run. Let’s sit down and work out how to get you back to your best.”",
+      "veteran": "“The younger players watch how you prepare. You’re still setting the standard out there.”"
+    },
     "decision": {
       "academy": "Choose your academy",
       "loan": "Loan offers",
@@ -2377,7 +2384,7 @@
       }
     },
     "live": {
-      "start": "Your scouting note: {stars} of 5 stars. Choose your academy.",
+      "start": "Choose your academy.",
       "resume": "Welcome back. Your career is where you left it.",
       "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
       "retired": "You retired."
@@ -2453,7 +2460,7 @@
     "how": [
       {
         "title": "Start at 16",
-        "text": "Choose your country and position. A scout will give you an early estimate of your potential."
+        "text": "Choose your nationality, position and preferred foot."
       },
       {
         "title": "Pick an academy",
