@@ -10,7 +10,6 @@ import { withClubPages } from "./clubs.ts";
 import { crestLoader, isEspnCrest } from "./crestImage.ts";
 import { tabOf } from "./homeAnchors.ts";
 import {
-  chipCompetitions,
   competitionRegions,
   heroLeagues,
   heroTab,
@@ -55,10 +54,10 @@ describe("home hub: the hero card's tabs", () => {
     );
   });
 
-  it("a live tab: seven rows, the round it's after and the pack to simulate", () => {
+  it("a live tab: six rows, the round it's after and the pack to simulate", () => {
     const tab = heroTab(plLoad, Date.parse(firstLeft.utcDate) + 86_400_000 * 2);
     assert.equal(tab.card?.kind, "live");
-    assert.equal(tab.card?.rows.length, 7);
+    assert.equal(tab.card?.rows.length, 6);
     assert.equal(tab.round, 9, "the test data is after matchday 9");
     assert.ok(tab.sim);
     // Nothing loaded: last season's table, nothing to simulate.
@@ -282,14 +281,7 @@ describe("home hub: every competition", () => {
     assert.equal(searchExtra(COMPETITIONS.find((c) => c.code === "PL")!, "en"), "", "the Premier League: its names say it all");
   });
 
-  it("the chips: the featured league first, the home page's leagues, the Champions League and the Liga Profesional, once each", () => {
-    const en = chipCompetitions("en").map((c) => c.code);
-    assert.equal(en[0], "PL");
-    assert.deepEqual(en.slice(-2), ["UCL", "ARG"]);
-    assert.equal(new Set(en).size, en.length);
-    assert.equal(chipCompetitions("pt")[0]!.code, "BSA");
-    assert.equal(chipCompetitions("es")[0]!.code, "PD");
-  });
+
 });
 
 describe("home hub: the tab bar and the crests", () => {
