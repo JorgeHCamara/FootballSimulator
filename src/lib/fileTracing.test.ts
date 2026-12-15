@@ -15,11 +15,12 @@ import { NEVER_TRACED, ROUTE_FILES, routeGlob, TRACED_FILES, tracingExcludes, tr
 const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
 
 /** The modules that read files from disk, and which group they read. */
-const READERS: Record<string, TracedGroup> = {
-  "src/lib/winnersData.ts": "history",
-  "src/lib/oddsReports.ts": "snapshots",
-  "src/lib/xgStore.ts": "xg",
-  "src/lib/cardFonts.ts": "cards",
+const READERS: Record<string, TracedGroup[]> = {
+  "src/lib/clubHistory.ts": ["leagueTables", "history", "honours"],
+  "src/lib/winnersData.ts": ["history"],
+  "src/lib/oddsReports.ts": ["snapshots"],
+  "src/lib/xgStore.ts": ["xg"],
+  "src/lib/cardFonts.ts": ["cards"],
 };
 
 const importsOf = new Map<string, string[]>();
@@ -44,7 +45,7 @@ function groupsRead(entry: string): Set<TracedGroup> {
   const groups = new Set<TracedGroup>();
   while (stack.length) {
     const file = stack.pop()!;
-    if (READERS[file]) groups.add(READERS[file]);
+    for (const group of READERS[file] ?? []) groups.add(group);
     for (const next of imports(file)) if (!seen.has(next)) (seen.add(next), stack.push(next));
   }
   return groups;

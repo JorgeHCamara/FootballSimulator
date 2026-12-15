@@ -170,6 +170,8 @@ export interface WorldClub {
   country?: WorldCountry;
   /** A real club's id in the site's data. */
   realId?: number;
+  /** Historical strength, 0–100, independent of the simulated division. */
+  heritage?: number;
   /** A new club: the season it joined the pyramid. */
   joined?: number;
   /** The season it dropped out of the bottom division (it stays in the save, for a lower league later). */
@@ -415,6 +417,7 @@ export interface StartCup {
 
 /** Everything a new world starts from (every country's leagues and cups); `missing`: those whose live data didn't load (their country can't be played then). */
 export interface StartPack {
+  heritage?: Record<number, number>;
   leagues: StartLeague[];
   cups: StartCup[];
   missing: (DivisionCode | WorldCupCode)[];
@@ -429,6 +432,14 @@ export interface StartPack {
  */
 export function upgradeWorld(world: World, pack?: StartPack): World {
   let upgraded = world;
+  if (pack?.heritage) {
+    for (const club of Object.values(world.clubs)) {
+      const value = club.realId && pack.heritage[club.realId];
+      if (!value || club.heritage !== undefined) continue;
+      if (upgraded === world) upgraded = { ...world, clubs: { ...world.clubs } };
+      upgraded.clubs[club.id] = { ...club, heritage: value };
+    }
+  }
   if (world.divisions.some((d) => !d.games && d.calendar !== 2 && !d.scores)) {
     upgraded = { ...upgraded, divisions: upgraded.divisions.map((d) => (!d.games && d.calendar !== 2 && !d.scores ? { ...d, calendar: 2 as const } : d)) };
   }
@@ -652,7 +663,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
     for (const team of league.teams) {
       const id = next++;
       ids.set(team.id, id);
-      clubs[id] = { id, name: team.name, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crest: team.crest } : {}), origin: "real", country: divisionCountry(code), realId: team.id };
+      clubs[id] = { id, name: team.name, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crest: team.crest } : {}), origin: "real", country: divisionCountry(code), realId: team.id, ...(pack.heritage?.[team.id] ? { heritage: pack.heritage[team.id] } : {}) };
       const s = league.model.strengths[team.id];
       ratings[id] = s ? [s[0], s[1]] : [1, 1];
       if (code === user.league && team.id === user.club) userClub = id;
@@ -1093,7 +1104,7 @@ function stateOf(world: World, index: number, picks: ResultMap = seasonScores(wo
   if (zones) return zoneStateOf(world, index, { d, league, teams, fixtures, results, rows, leagueComplete, zones }, picks);
   const eligibleRows = promotionRows(league, rows, (id) => world.clubs[id]!.name);
   const playoff = playoffConfigOf(d.code);
-  let model = divisionForm(world, d, index).model;
+  let model = divisionForm(world, d, index, fixtures, results).model;
   // A pyramid play-off (the 2. Bundesliga's 3rd v the Bundesliga's 16th): its clubs are known once both leagues are complete.
   const tie = pyramidPlayoffOf(d.code);
   const upperIndex = tie?.lower === d.code ? world.divisions.findIndex((x) => x.code === tie.upper) : -1;
@@ -1105,7 +1116,7 @@ function stateOf(world: World, index: number, picks: ResultMap = seasonScores(wo
     const upper = tableOf(world, upperIndex);
     playoffKnown = leagueComplete && upper.complete;
     playoffRows = pyramidRows(tie, upper.rows, eligibleRows);
-    if (playoffKnown) model = tieModel(model, divisionForm(world, upper.d, upperIndex).model, playoffRows.find((r) => r.position === tie.upperPlace)?.teamId);
+    if (playoffKnown) model = tieModel(model, divisionForm(world, upper.d, upperIndex, upper.fixtures, upper.results).model, playoffRows.find((r) => r.position === tie.upperPlace)?.teamId);
   }
   const options = playoffOptions(world, d, lastMatchday(fixtures));
   const bracket = playoff ? buildBracket(playoffRows, playoff, picks, { ...options, seasonComplete: playoffKnown }) : [];
@@ -1197,7 +1208,7 @@ function zoneStateOf(
     zones,
     done,
     nextRound,
-    model: divisionForm(world, d, index).model,
+    model: divisionForm(world, d, index, fixtures, results).model,
   };
 }
 
@@ -1363,7 +1374,7 @@ export function setScore(world: World, code: DivisionCode, fixture: Fixture, sco
 export function rollScore(world: World, code: DivisionCode, fixture: Fixture, rng: Rng = createRng(randomSeed())): World {
   const index = indexOf(world, code);
   const d = world.divisions[index]!;
-  const { model } = divisionForm(world, d, index);
+  const { model } = divisionState(world, code);
   const xg = () => (fixture.neutral ? expectedGoalsNeutral(model, fixture.homeId, fixture.awayId) : expectedGoals(model, fixture.homeId, fixture.awayId));
   const score = isShootoutId(fixture.id) ? simulatePenalties(rng) : sampleLikelyScore(xg(), rng, model.rho ?? 0, seasonScores(d)[fixture.id]);
   return putScore(world, index, fixture.id, score);
@@ -1490,8 +1501,8 @@ function playLeague(world: World, d: DivisionSeason, index: number): PlayedDivis
   const teams = d.clubs.map((id) => teamOf(world, id));
   const { fixtures } = divisionFixtures(world, d);
   const picks = seasonScores(d);
-  const { model, rng } = divisionForm(world, d, index);
   const all = effectiveResults(fixtures, picks);
+  const { model, rng } = divisionForm(world, d, index, fixtures, all);
   for (const f of fixtures) if (!all[f.id]) all[f.id] = sampleDixonColes(expectedGoals(model, f.homeId, f.awayId), model.rho ?? 0, rng);
   const rows = standingsOf(league, d, teams, fixtures, all);
   // Promotion and the play-off pass over the reserve sides (none can go up); relegation is the table's.
@@ -1519,15 +1530,16 @@ function playSplit(world: World, d: DivisionSeason, index: number): PlayedDivisi
   const league = divisionConfig(d.code);
   const teams = d.clubs.map((id) => teamOf(world, id));
   const picks = seasonScores(d);
-  const { model, rng } = divisionForm(world, d, index);
+  let split = splitPhaseOf(world, d, teams, picks);
+  const knownFixtures = serieCLeagueFixtures(split);
+  const results: ResultMap = { ...picks, ...effectiveResults(knownFixtures, picks) };
+  const { model, rng } = divisionForm(world, d, index, knownFixtures, results);
   const fill = (phase: SerieCPhase, results: ResultMap) => {
     for (const f of serieCLeagueFixtures(phase)) {
       if (results[f.id] || f.homeId < 0 || f.awayId < 0) continue;
       results[f.id] = sampleDixonColes(expectedGoals(model, f.homeId, f.awayId), model.rho ?? 0, rng);
     }
   };
-  let split = splitPhaseOf(world, d, teams, picks);
-  const results: ResultMap = { ...picks, ...effectiveResults(serieCLeagueFixtures(split), picks) };
   fill(split, results);
   split = serieCPhase({ ...splitInput(world, d, teams), results });
   fill(split, results);
@@ -1555,9 +1567,9 @@ function playZones(world: World, d: DivisionSeason, index: number): PlayedDivisi
   const league = divisionConfig(d.code);
   const teams = d.clubs.map((id) => teamOf(world, id));
   const picks = seasonScores(d);
-  const { model, rng } = divisionForm(world, d, index);
   const fixtures = sortFixtures(divisionFixtures(world, d).fixtures);
   const all = effectiveResults(fixtures, picks);
+  const { model, rng } = divisionForm(world, d, index, fixtures, all);
   for (const f of fixtures) if (!all[f.id]) all[f.id] = sampleDixonColes(expectedGoals(model, f.homeId, f.awayId), model.rho ?? 0, rng);
   const scores: ResultMap = { ...picks };
   for (const stage of zoneSeasonOf(world, d, teams, fixtures, all, scores).stages) {
