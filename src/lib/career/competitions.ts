@@ -148,9 +148,14 @@ function sustainedOutput(position: Position, season: SeasonRecord) {
 }
 
 export function finishRating(data: CareerData, state: CareerState, s: SeasonRecord, input: SeasonInput, previous?: SeasonRecord) {
-  const path = trajectory(state.setup.seed, input.position);
+  const path = trajectory(state.setup.seed, input.position, state.traits);
   const retained = (state.lateDevelopment ?? 0) * (s.age > 30 ? 0.8 : 1);
-  const projected = seasonOvr(path, state.potential, state.dev + retained, s.age, input, s, state.initialOvr);
+  // Late breakthroughs and rising potential may describe the same improvement.
+  // Keep the stronger signal instead of adding both to the target.
+  const forecast = retained ? Math.max(state.dynamicPotential, state.potential + retained) : state.dynamicPotential;
+  // Training and the dynamic forecast overlap most for strong regulars.
+  const training = state.dev > 0 ? state.dev * 0.65 : state.dev;
+  const projected = seasonOvr(path, forecast, training, s.age, input, s, state.initialOvr);
   const output = sustainedOutput(input.position, s);
   const league = data.league.get(s.league)!;
   const maturity = clamp((34 - s.age) / 4, 0, 1);
@@ -171,6 +176,13 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   // Credit the better estimate once. Keep the earned improvement in the
   // trajectory so the old potential does not immediately undo it.
   s.ovr = earned ? Math.max(projected, input.ovr + earned) : projected;
+  // Form still affects selection and bids immediately. Before physical decline
+  // require sustained struggles for a lasting loss of ability.
+  if (s.age < path.decline && s.ovr < input.ovr) {
+    const struggling = (y: SeasonRecord) => y.minutes < 0.2 || seasonForm(input.position, y.minutes, y) < -0.25;
+    const loss = previous && struggling(previous) && struggling(s) ? 2 : 0;
+    s.ovr = Math.max(s.ovr, input.ovr - loss);
+  }
   if (retained || earned) state.lateDevelopment = retained + Math.min(earned, s.ovr - projected);
   s.value = Math.round(marketValue(s.ovr, s.age));
 }

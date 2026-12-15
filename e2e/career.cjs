@@ -76,6 +76,7 @@ async function playThrough(page, lang) {
   await page.getByTestId("career-start").click();
   await page.getByTestId("career-decision").waitFor();
   await assertGuides(page, false);
+  assert.doesNotMatch(await page.getByTestId("career-game").textContent(), /scout|olheiro|ojeador|poten[ct]ial/i);
   for (let i = 0; i < 60; i++) {
     if (await page.getByTestId("career-end").isVisible()) break;
     const first = page.locator('[data-testid="career-decision"] button').first();
@@ -88,6 +89,13 @@ async function playThrough(page, lang) {
     const recap = page.getByTestId("career-reveal");
     if (await recap.isVisible()) {
       assert.equal(await page.getByTestId("career-run").count(), 0);
+      const message = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).blocks.at(-1).seasons[0].manager);
+      const feedback = recap.getByTestId("manager-feedback");
+      assert.equal(await feedback.count(), message ? 1 : 0);
+      if (message) {
+        assert.match(await feedback.innerText(), /Your manager|Seu treinador|Tu entrenador/i);
+        assert.doesNotMatch(await feedback.innerText(), /Career\.manager|poten[ct]ial/i);
+      }
       assert.equal(await recap.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       await page.keyboard.press("Escape");
       await recap.waitFor({ state: "detached" });
@@ -262,7 +270,8 @@ async function playThrough(page, lang) {
       assert.match(await page.getByTestId("career-ovr").innerText(), /^5[5-8]$/);
       assert.equal(await page.getByTestId("career-value").innerText(), "€100K");
       assert.equal(await page.getByTestId("career-offer").count(), 3);
-      assert.match(await page.getByTestId("career-scout").innerText(), /Scouting note/);
+      assert.equal(await page.getByTestId("career-scout").count(), 0);
+      assert.doesNotMatch(await page.getByTestId("career-game").textContent(), /scout|potential/i);
       await page.getByTestId("career-offer").nth(2).click();
       const reveal = page.getByTestId("career-reveal");
       await reveal.waitFor();

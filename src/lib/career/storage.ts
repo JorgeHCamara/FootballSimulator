@@ -1,3 +1,4 @@
+import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
 import { offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
@@ -18,6 +19,12 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  * left as they were played.
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
+  // Upgrade in place in the existing save format, before any fast return.
+  if (!saved.traits || saved.dynamicPotential === undefined) {
+    saved = { ...saved, traits: saved.traits ?? playerTraits(saved.setup.seed),
+      dynamicPotential: saved.dynamicPotential ?? saved.potential };
+    Reflect.deleteProperty(saved, "scout");
+  }
   // Old saves withheld medals below 30% playing time. Trust the archived winner.
   const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
   if (saved.blocks.some(b => b.seasons.some(missed))) {

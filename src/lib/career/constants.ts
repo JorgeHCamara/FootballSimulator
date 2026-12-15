@@ -44,10 +44,6 @@ export const POTENTIAL_MEAN = 74;
 export const POTENTIAL_SD = 7;
 export const POTENTIAL_MIN = 58;
 export const POTENTIAL_MAX = 92;
-/** The scouting note at 16: the potential's stars (1-5) from a noisy read, N(0, SCOUT_NOISE). */
-export const SCOUT_NOISE = 4;
-export const SCOUT_BANDS = [66, 71, 77, 83] as const;
-
 /** Development D, each season while age ≤ DEV_AGE: += DEV_MINUTES·(m − DEV_PIVOT) + DEV_LEVEL·clamp((Q − 60)/30, −1, 1). */
 export const DEV_AGE = 24;
 export const DEV_MINUTES = 1.2;
@@ -161,4 +157,9 @@ export const PROFILES: Readonly<Record<Profile, { goals: number; assists: number
   CAM: { goals: 0.11, assists: 0.15, peakShift: 0, cleanSheets: false },
   W: { goals: 0.13, assists: 0.15, peakShift: -1, cleanSheets: false },
   ST: { goals: 0.24, assists: 0.12, peakShift: -1, cleanSheets: false },
+};
+
+/** Central onset of natural decline. A fast start never brings this forward. */
+export const DECLINE_AGE: Record<Profile, number> = {
+  W: 29, ST: 30, FB: 30, CAM: 30, CM: 31, CDM: 31, CB: 32, GK: 34,
 };

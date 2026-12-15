@@ -237,6 +237,17 @@ function AwardName({ award, data }: { award: Award; data: CareerData }) {
   return <>{t("topScorer")} · {data.league.get(award.competition)?.name ?? award.competition} · {t("stats.goals", { count: award.goals })}</>;
 }
 
+function ManagerFeedback({ season }: { season: SeasonRecord }) {
+  const t = useTranslations("Career.manager");
+  if (!season.manager) return null;
+  return (
+    <blockquote className="border-l-2 border-emerald-500 pl-3 text-sm leading-relaxed" data-testid="manager-feedback">
+      <strong className="block text-xs">{t("label")}</strong>
+      {t(season.manager)}
+    </blockquote>
+  );
+}
+
 function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerView }) {
   const { data } = view;
   const tc = useTranslations("Countries");
@@ -385,6 +396,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
               </div>
               <ClubRecord season={season} />
               <CompetitionResults year={season} view={view} />
+              <ManagerFeedback season={season} />
               <div data-moment="">
                 {season.place === 1 && <strong><Icon name="trophy" size={18} />{t("champions")}</strong>}
                 {direction && <strong>
@@ -503,6 +515,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
+      <ManagerFeedback season={year} />
       <div data-competition="">
         <div data-standings="">
           {year.leagues && (
@@ -673,16 +686,6 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
           {title}
         </h2>
         <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{intro}</p>
-        {decision.kind === "academy" && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200" data-testid="career-scout">
-            <span className="inline-flex" role="img" aria-label={t("scoutStars", { stars: state.scout })}>
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Icon key={i} name="sparkles" size={14} className={i <= state.scout ? "text-amber-500" : "text-zinc-300 dark:text-zinc-700"} />
-              ))}
-            </span>
-            {t("scoutNote")}
-          </p>
-        )}
       </div>
       {clubs.length > 0 && (
         <ul data-offers="">
@@ -865,6 +868,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
+      <ManagerFeedback season={year} />
       </div>
       <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon name="table" size={16} /> {t("timeline.fullTable")}
