@@ -47,8 +47,12 @@ async function checkRound(p, locale, { cup }) {
   for (let i = 0; i < count; i++) {
     const row = rows.nth(i);
     assert.match((await row.getByTestId("match-kickoff").innerText()).trim(), /^\d{2}:\d{2}$/);
-    const odds = (await row.getByTestId("next-up-odds").innerText()).trim();
-    assert.match(odds, /^\d+\s?% · \d+\s?% · \d+\s?%$/, odds);
+    const cells = row.getByTestId("next-up-odds").locator("span");
+    const values = await cells.allTextContents();
+    assert.equal(values.length, 3);
+    for (const value of values) assert.match(value, /^\d+\s?%$/);
+    const highest = Math.max(...values.map(parseFloat));
+    assert.deepEqual(await cells.evaluateAll((els) => els.map((el) => el.classList.contains("nu-best"))), values.map((v) => parseFloat(v) === highest));
     // No "Fav" chip beside either club (removed): only the two names.
     assert.equal(await row.locator(".nu-fav").count(), 0, "no Fav chip");
     const href = await row.locator("a").getAttribute("href");
@@ -202,6 +206,32 @@ async function checkRound(p, locale, { cup }) {
       });
     }
   }
+
+  await step("filter a multi-day round by local date and restore all matches", async () => {
+    const p = await browser.newPage({ ...DEVICES.phone, timezoneId: "Europe/London" });
+    await p.route("**/api/next-round/en/fa-cup", async (route) => {
+      const view = await (await route.fetch()).json();
+      view.games.forEach((game, i) => {
+        game[1] = i < 4 ? "2027-01-09T12:00:00Z" : "2027-01-10T16:00:00Z";
+        game[4] = "Stadium of Light";
+      });
+      await route.fulfill({ json: view });
+    });
+    await p.addInitScript(() => localStorage.setItem("footsimu.nextUp", "fa-cup"));
+    await p.goto(`${BASE_URL}/en`);
+    const section = p.getByTestId("home-next-up");
+    const all = section.getByRole("button", { name: "All days" });
+    await all.waitFor();
+    const sunday = section.getByRole("button", { name: "Sun 10 Jan" });
+    await sunday.click();
+    assert.equal(await sunday.getAttribute("aria-pressed"), "true");
+    assert.equal(await section.getByTestId("next-up-game").count(), 6);
+    assert.equal(await section.getByTestId("next-up-day").count(), 1);
+    assert.equal(await overflowOf(p), 0);
+    await all.click();
+    assert.equal(await section.getByTestId("next-up-game").count(), 10);
+    await p.close();
+  });
 
   await step("a competition the data cache has nothing for: a link to its page", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });

@@ -7,7 +7,7 @@ import { getCompetitionBySlug } from "../config/competitions.ts";
 import { groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
 import type { MoverRowData, MoversView, NextUpView } from "../lib/nextUpView.ts";
 import { unpackCrest } from "../lib/packCrest.ts";
-import { dayHeading, dayRange } from "../lib/roundText.ts";
+import { dayHeading, dayRange, shortDay } from "../lib/roundText.ts";
 import { CompetitionPicker } from "./CompetitionPicker.tsx";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
@@ -65,12 +65,13 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         // No storage (private mode): the pick lasts as long as the page.
       }
     }
+    const ask = ++asked.current;
     const kept = cache.current.get(next);
     if (kept) {
+      setLoading(false);
       setLoaded(kept);
       return;
     }
-    const ask = ++asked.current;
     setLoading(true);
     fetch(`/api/next-round/${locale}/${next}`)
       .then((res) => (res.ok ? (res.json() as Promise<NextUpView | { none: true; page: string }>) : Promise.reject(new Error(String(res.status)))))
@@ -104,7 +105,7 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         <div className="nu-head">
           <div className="min-w-0">
             <p className="nu-kicker">{t("label")}</p>
-            <h2 id="next-up-title" className="hub-h2 hub-head truncate" data-testid="next-up-title">
+            <h2 id="next-up-title" className="nu-title" aria-live="polite" data-testid="next-up-title">
               {view ? `${view.name} · ${view.round}` : loaded && "none" in loaded ? loaded.name : ""}
             </h2>
             {view && <RoundSub view={view} />}
@@ -113,7 +114,7 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         </div>
         <div className={loading ? "nu-loading" : undefined}>
           {view ? (
-            <RoundList view={view} />
+            <RoundList key={view.slug} view={view} />
           ) : (
             <div className="nu-card nu-none" data-testid="next-up-fallback">
               <p>{loading || !loaded ? t("loading") : t("noData", { competition: "none" in loaded ? loaded.name : "" })}</p>
@@ -144,7 +145,7 @@ function RoundSub({ view }: { view: NextUpView }) {
   const last = view.games.at(-1)?.[1];
   const range = zone === view.tz && view.initial ? view.initial.range : first && last ? dayRange(first, last, dateLocale(locale), zone) : "";
   return (
-    <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400" data-testid="next-up-sub">
+    <p className="nu-sub" data-testid="next-up-sub">
       {[t("matches", { count: view.total }), range, t("localTimes")].filter(Boolean).join(" · ")}
     </p>
   );
@@ -155,6 +156,8 @@ function RoundList({ view }: { view: NextUpView }) {
   const locale = useLocale();
   const zone = useZone(view.tz);
   const days = useMemo(() => groupByDay(view.games, (g) => g[1], zone), [view.games, zone]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = days.some(({ day }) => day === picked) ? picked : null;
   const more = view.cup && view.total > view.games.length;
   return (
     <>
@@ -167,13 +170,26 @@ function RoundList({ view }: { view: NextUpView }) {
           </IntentLink>
         </p>
       )}
-      <div className="nu-card">
-        {days.map(({ day, games }) => (
+      {days.length > 1 && (
+        <div className="nu-dates" role="group" aria-label={t("filterDay")}>
+          <button type="button" aria-pressed={!selected} onClick={() => setPicked(null)}>{t("allDays")}</button>
+          {days.map(({ day, games }) => (
+            <button key={day} type="button" aria-pressed={selected === day} onClick={() => setPicked(day)}>
+              {shortDay(games[0]![1], dateLocale(locale), zone)}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="nu-list">
+        {days.filter(({ day }) => !selected || day === selected).map(({ day, games }) => (
           <div key={day} data-testid="next-up-day">
             <h3 className="nu-day">
               <Icon name="calendar-days" size={16} />
               <span className="min-w-0 truncate">{zone === view.tz && view.initial?.days[day] ? view.initial.days[day] : dayHeading(games[0]![1], dateLocale(locale), zone)}</span>
               <span className="nu-count">{t("matches", { count: games.length })}</span>
+              {games.some((game) => game[5]) && (
+                <span className="nu-labels" aria-hidden><span>{t("home")}</span><span>{t("draw")}</span><span>{t("away")}</span></span>
+              )}
             </h3>
             <ol>
               {games.map((game) => (
@@ -206,7 +222,7 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
   const club = (c: RoundClub, side: "home" | "away") => (
     <span className={side === "home" ? "nu-club nu-home" : "nu-club"} data-testid={`next-up-${side}`}>
       {side === "home" && <span className="nu-name">{c[1]}</span>}
-      <TeamBadge team={team(c)} size={20} />
+      <TeamBadge team={team(c)} size={24} />
       {side === "away" && <span className="nu-name">{c[1]}</span>}
     </span>
   );
@@ -221,25 +237,18 @@ function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
           <span className="nu-vs">{t("vs")}</span>
           {club(away, "away")}
         </span>
-        {venue ? (
+        {venue && (
           <span className="nu-venue">
-            <Icon name="map-pin" size={14} />
+            <Icon name="map-pin" size={12} />
             <span className="truncate">{venue}</span>
           </span>
-        ) : (
-          <span className="nu-venue max-md:hidden" />
         )}
-        {pct ? (
+        {pct && (
           <span className="nu-prob" data-testid="next-up-odds">
-            <span className="nu-bar3" aria-hidden>
-              <span style={{ width: `${pct[0]}%` }} />
-              <span style={{ width: `${pct[1]}%` }} />
-              <span style={{ width: `${pct[2]}%` }} />
-            </span>
-            <span className="nu-pct">{`${h} · ${d} · ${a}`}</span>
+            {[h, d, a].map((value, i) => (
+              <span key={i} className={pct[i] === Math.max(...pct) ? "nu-best" : undefined}>{value}</span>
+            ))}
           </span>
-        ) : (
-          <span className="nu-prob" />
         )}
         <Icon name="chevron-right" size={18} className="nu-chev" />
       </IntentLink>
@@ -253,8 +262,8 @@ function MoversCard({ view }: { view: NextUpView }) {
   const movers: MoversView | undefined = view.movers;
   const cup = view.cup;
   return (
-    <section aria-labelledby="movers-title" className="nu-card p-4" data-testid="home-movers">
-      <h2 id="movers-title" className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white">
+    <section aria-labelledby="movers-title" className="nu-card nu-movers" data-testid="home-movers">
+      <h2 id="movers-title" className="nu-mv-title">
         <Icon name={cup ? "trophy" : "trending-up"} size={18} className="text-pitch-600 dark:text-green-400" />
         {t(cup ? "cupMoversTitle" : "moversTitle")}
       </h2>
@@ -279,7 +288,7 @@ function MoversCard({ view }: { view: NextUpView }) {
             ))}
           </ul>
           {movers.link && (
-            <IntentLink href={movers.link[0]} className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-pitch-600 hover:underline dark:text-green-400" data-testid="movers-report">
+            <IntentLink href={movers.link[0]} className="nu-report" data-testid="movers-report">
               {movers.link[1]}
               <Icon name="arrow-right" size={16} />
             </IntentLink>
@@ -298,7 +307,7 @@ function MoverRow({ row }: { row: MoverRowData }) {
   const [club, line, chip, tone, title, now, before] = row;
   return (
     <li className="mover-row" data-testid="mover-row">
-      <TeamBadge team={team(club)} size={22} />
+      <TeamBadge team={team(club)} size={28} />
       <span className="min-w-0 flex-1">
         <b className="block truncate font-semibold text-slate-900 dark:text-white">{club[1]}</b>
         <span className="block text-xs text-slate-600 dark:text-zinc-400">{line}</span>

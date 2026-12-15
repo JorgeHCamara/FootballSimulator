@@ -4568,7 +4568,9 @@ async function step(name, fn) {
       const games = d.getByTestId("next-up-game");
       assert.ok((await games.count()) >= 9, "a full round");
       for (let i = 0; i < (await games.count()); i++) {
-        assert.match(await games.nth(i).getByTestId("next-up-odds").innerText(), /^\d+% · \d+% · \d+%$/);
+        const outcomes = await games.nth(i).getByTestId("next-up-odds").locator("span").allTextContents();
+        assert.equal(outcomes.length, 3);
+        for (const value of outcomes) assert.match(value, /^\d+%$/);
         assert.match(await games.nth(i).locator('a[href*="/match/"]').getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
       }
       assert.equal(await d.getByTestId("home-next-up").getByTestId("match-dice").count(), 0, "no dice in Next up");
