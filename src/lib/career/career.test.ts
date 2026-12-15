@@ -87,6 +87,25 @@ describe("FootSimu Career's data file", () => {
     }
   });
 
+  it("keeps revised squad ratings aligned with match strength without rescaling other clubs", () => {
+    const legacy = parseCareerData(body.split("\n").map(line =>
+      line.startsWith("L|") ? line : line.split("|").slice(0, 8).join("|")
+    ).join("\n"), "legacy");
+    const clubs = [...data.club.values()];
+    const min = Math.min(...clubs.map(c => c.c));
+    const max = Math.max(...clubs.map(c => c.c));
+    for (const club of clubs) {
+      const strength = Math.log(club.attack / club.defence) / 2 + data.league.get(club.league)!.tier * Math.log(K.TIER_FACTOR);
+      assert.ok(Math.abs(club.q - (K.Q_MIN + K.Q_RANGE * (strength - min) / (max - min))) < 1e-8, club.name);
+    }
+    const named = (name: string) => clubs.find(c => c.name === name)!;
+    assert.equal(named("Como").q, 75);
+    assert.ok(named("Liverpool").q > named("Dortmund").q);
+    assert.ok(named("Mirassol").q < named("Tottenham").q);
+    const arsenal = named("Arsenal");
+    assert.equal(arsenal.q, legacy.club.get(arsenal.id)!.q);
+  });
+
   it("ranks each league's clubs by level, with the opening title odds where the snapshot has them", () => {
     const pl = data.league.get("PL")!;
     assert.deepEqual(pl.clubs.map((id) => data.club.get(id)!.rank), pl.clubs.map((_, i) => i + 1));
@@ -550,8 +569,10 @@ describe("FootSimu Career's game", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const club = [...data.club.values()].find(c => c.name === "Flamengo")!;
     const input = { league: club.league, club: club.id, ovr: 86, minutes: 0.8, position: "ST" as const };
-    const result = simulateSeason(data, input, createRng(4));
-    assert.ok(result.title && result.goals + result.assists >= 20);
+    // Division ratings change which draws produce a title-winning campaign.
+    const result = Array.from({ length: 32 }, (_, seed) => simulateSeason(data, input, createRng(seed)))
+      .find(s => s.title && s.goals + s.assists >= 20);
+    assert.ok(result);
     const season = { ...input, ...result, age: 26,
       loan: false, captain: false, value: 10000000 };
     const state: CareerState = { ...player, age: 27, club: club.id, league: club.league,
