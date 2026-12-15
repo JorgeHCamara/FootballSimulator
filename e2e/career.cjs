@@ -227,7 +227,16 @@ async function playThrough(page, lang) {
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-name").fill("Silva");
-      await page.getByTestId("career-number").fill("10");
+      const shirtNumber = page.getByTestId("career-number");
+      assert.equal(await shirtNumber.getAttribute("maxlength"), "2");
+      await shirtNumber.fill("");
+      await shirtNumber.pressSequentially("a999");
+      assert.equal(await shirtNumber.inputValue(), "99");
+      await page.locator("[data-shirt] button").last().click();
+      assert.equal(await shirtNumber.inputValue(), "1");
+      await page.locator("[data-shirt] button").first().click();
+      assert.equal(await shirtNumber.inputValue(), "99");
+      await shirtNumber.fill("10");
       await page.getByTestId("career-foot-left").check();
       // The pitch map: 12 spots, a radio group, each named in full.
       assert.equal(await page.getByTestId("career-pitch").getByRole("radio").count(), 12);

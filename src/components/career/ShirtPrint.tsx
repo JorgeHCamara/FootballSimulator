@@ -29,6 +29,8 @@ function print(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string,
   ctx.fillText(name.toUpperCase(), 160, 71, 255);
   const text = String(number);
   ctx.save();
+  // Tilt the vector outlines slightly with the shirt before rasterizing.
+  ctx.transform(1, 0, -0.012, 1, 160 * 0.012, 0);
   ctx.translate(160 - (text.length === 1 ? 45 : 98), 108);
   ctx.scale(1, 1.17);
   for (const digit of text) {
@@ -45,29 +47,17 @@ function print(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string,
       const light = fabric[i + 1]!;
       const curve = ((x - 160) / 130) ** 2;
       const shade = Math.min(1.03, 0.73 + light / 180);
-      if (y < 100) {
-        // Shade the name with the mesh, but keep its thin strokes on a smooth
-        // shoulder curve. Blend adjacent rows for fractional pixel offsets.
-        const v = y - 14 * curve;
-        if (v < 0) continue;
-        const row = Math.floor(v);
-        const src = (row * width + x) * 4 + 3;
-        const fraction = v - row;
-        const alpha = ink[src]! * (1 - fraction) + ink[src + width * 4]! * fraction;
-        if (!alpha) continue;
-        for (let c = 0; c < 3; c++) result.data[i + c] = pigment[c]! * shade;
-        result.data[i + 3] = alpha;
-        continue;
-      }
-      // The wider numerals can follow individual fabric folds.
-      const fold = (light - 28) / 38;
-      const u = Math.round(x + fold + (y - 160) * 0.012);
-      const v = Math.round(y - 2 * curve + fold);
-      if (u < 0 || u >= width || v < 0 || v >= height) continue;
-      const src = (v * width + u) * 4;
-      if (!ink[src + 3]) continue;
-      for (let c = 0; c < 3; c++) result.data[i + c] = ink[src + c]! * shade;
-      result.data[i + 3] = ink[src + 3]!;
+      // Use the texture for shading only. Interpolate the shoulder curve
+      // and the gentler number curve so neither has whole-pixel steps.
+      const v = y - (y < 100 ? 14 : 2) * curve;
+      if (v < 0 || v >= height - 1) continue;
+      const row = Math.floor(v);
+      const src = (row * width + x) * 4 + 3;
+      const fraction = v - row;
+      const alpha = ink[src]! * (1 - fraction) + ink[src + width * 4]! * fraction;
+      if (!alpha) continue;
+      for (let c = 0; c < 3; c++) result.data[i + c] = pigment[c]! * shade;
+      result.data[i + 3] = alpha;
     }
   }
   ctx.putImageData(result, 0, 0);

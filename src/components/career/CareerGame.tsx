@@ -165,7 +165,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
               <label htmlFor="shirt-number">{t("number")}</label>
               <div>
                 <button type="button" aria-label={`− 1 · ${t("number")}`} onClick={() => setSetup({ ...setup, number: String(shirt === 1 ? 99 : shirt - 1) })}>−</button>
-                <input id="shirt-number" inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
+                <input id="shirt-number" maxLength={2} inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
                 <button type="button" aria-label={`+ 1 · ${t("number")}`} onClick={() => setSetup({ ...setup, number: String(shirt === 99 ? 1 : shirt + 1) })}>+</button>
               </div>
             </div>
