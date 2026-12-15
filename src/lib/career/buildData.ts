@@ -22,7 +22,7 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *
  * The format, a line each:
  *   L|code|name|country|flag|tier|games|up|down|tiebreakers|rho
- *   id|short name|code|attack|defence|crest|title odds
+ *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
  * difference, f goals for), in order. `crest`: empty for ESPN's crest of the club's own id, else ESPN's number or the
@@ -72,9 +72,48 @@ export function openingTitleOdds(code: string): Map<number, number> {
 
 const num = (x: number, digits: number) => String(Number(x.toFixed(digits)));
 
+/** Long-run evidence, joined by club ID across divisions. Top-flight tenure
+ * approximates recurring revenue where accounts are unavailable. */
+function clubHistory(leagues: LeagueConfig[]) {
+  const read = (file: string) => JSON.parse(readFileSync(join(DATA_DIR, file), "utf8"));
+  const tables: Record<string, { table: [number, string, number][]; champion: number }[]> = read("history.json").leagues;
+  const honours = read("honours/cups-continental.json");
+  const titles = new Map<number, number>();
+  const tenure = new Map<number, number>();
+  const add = (id: number, points: number) => titles.set(id, (titles.get(id) ?? 0) + points);
+  for (const [id, record] of Object.entries(honours.clubs)) {
+    for (const [code, competition] of Object.entries(honours.competitions)) {
+      const count = (record as Record<string, { titles: number }>)[code]?.titles;
+      if (count) add(Number(id), count * ((competition as { group: string }).group === "continental" ? 2 : 0.5));
+    }
+  }
+  for (const league of leagues) {
+    const tier = CAREER_TIERS[league.code]!.tier;
+    if (leagues.some(l => l.country === league.country && CAREER_TIERS[l.code]!.tier < tier)) continue;
+    const seasons = tables[league.code] ?? [];
+    const file = `history/${league.slug}.json`;
+    if (existsSync(join(DATA_DIR, file))) {
+      for (const year of read(file).seasons) {
+        if (year.champion?.footsimuId) add(year.champion.footsimuId, 1);
+      }
+    } else {
+      for (const year of seasons) add(year.champion, 1);
+    }
+    for (const year of seasons) {
+      for (const [id] of year.table) tenure.set(id, (tenure.get(id) ?? 0) + 1 / seasons.length);
+    }
+  }
+  return (id: number) => {
+    const prestige = Math.min(1, Math.log1p(titles.get(id) ?? 0) / Math.log(13));
+    const resources = tenure.get(id) ?? 0;
+    return Math.round(100 * (0.6 * prestige + 0.4 * resources));
+  };
+}
+
 /** The data file's text. */
 export function buildCareerData(): string {
   const leagues = careerLeagues();
+  const history = clubHistory(leagues);
   const lines: string[] = [];
   const seen = new Set<number>();
   for (const league of leagues) {
@@ -95,7 +134,7 @@ export function buildCareerData(): string {
       const espn = club.crest ? ESPN_CREST.exec(club.crest)?.[1] : undefined;
       const crest = espn === String(club.id) ? "" : (espn ?? club.crest ?? "");
       const title = odds.get(club.id);
-      const row = [club.id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1)];
+      const row = [club.id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(club.id) || ""];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);
       lines.push(row.join("|").replace(/\|+$/, ""));
     }

@@ -36,6 +36,8 @@ export interface CareerClub {
   crest?: string;
   /** Its title chance in % at the start of the season (FootSimu's first odds snapshot), if the league has one. */
   odds?: number;
+  /** Historical honours and top-flight tenure, normalised to 0–1. */
+  heritage: number;
   league: string;
   /** Level on the Premier League's scale, and on the players' (48-88). */
   c: number;
@@ -75,10 +77,11 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = ""] = f;
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = ""] = f;
     const c = 0.5 * (Math.log(Number(attack)) - Math.log(Number(defence))) + current.tier * Math.log(TIER_FACTOR);
     const entry: CareerClub = {
       id: Number(id),
+      heritage: Number(heritage) / 100,
       name,
       tla,
       attack: Number(attack),
