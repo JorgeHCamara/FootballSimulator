@@ -936,29 +936,6 @@ html[data-world-playing] .world-hero .world-hero-extra {
   background-image: radial-gradient(600px 220px at 85% -10%, rgb(34 197 94 / 0.22), transparent 60%);
 }
 
-/* The My World card: deep greens, and a faint centre circle and halfway line. */
-.world-card {
-  background-image: linear-gradient(135deg, #052e16 0%, #14532d 55%, #166534 100%);
-}
-.world-card-pitch {
-  position: absolute;
-  right: -40px;
-  top: -30px;
-  width: 340px;
-  height: 340px;
-  border: 2px solid rgb(255 255 255 / 0.08);
-  border-radius: 9999px;
-  pointer-events: none;
-}
-.world-card-pitch::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -60px;
-  bottom: -60px;
-  border-left: 2px solid rgb(255 255 255 / 0.08);
-}
-
 /* A row the simulation changed flashes once. */
 @keyframes row-flash {
   from {

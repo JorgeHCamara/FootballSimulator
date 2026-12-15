@@ -64,7 +64,7 @@
     "tagline": "Simulate the season before it happens",
     "quizTitle": "Daily quiz",
     "careerBody": "You’re 16. Can you go from the academy to the national team?",
-    "quizBody": "Six questions a day on past champions and this season's chances.",
+    "quizBody": "Know your champions? Try for a perfect score today.",
     "quizCta": "Play today's quiz",
     "badge": "Free football simulator",
     "headline": "The football simulator for every season",
@@ -2018,7 +2018,7 @@
       "message": "This world will be deleted from this browser, and you go back to the set-up to pick your countries and a club."
     },
     "homeTitle": "My World",
-    "homeBody": "Pick a club and play season after season, every result your way: leagues, cups, play-offs, promotion and relegation.",
+    "homeBody": "Pick a club. Can you take it from the lower leagues to the top?",
     "homeCta": "Start your world",
     "playOutCancelled": "No play-out this season: {lower} finished {gap} or more points behind {upper} and go straight down.",
     "serieC": {

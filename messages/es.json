@@ -66,7 +66,7 @@
     "tagline": "Simula la temporada antes de que ocurra",
     "quizTitle": "Quiz diario",
     "careerBody": "Tienes 16 años. ¿Llegarás de la cantera a la selección?",
-    "quizBody": "Seis preguntas al día sobre campeones del pasado y las opciones de esta temporada.",
+    "quizBody": "¿Conoces a los campeones? Intenta acertarlas todas hoy.",
     "quizCta": "Jugar el quiz de hoy",
     "badge": "Simulador de fútbol gratis",
     "headline": "El simulador de fútbol para todas las temporadas",
@@ -2020,7 +2020,7 @@
       "message": "Este mundo se borrará de este navegador y volverás a la configuración para elegir tus países y un club."
     },
     "homeTitle": "Mi mundo",
-    "homeBody": "Elige un club y juega temporada tras temporada, cada resultado a tu manera: ligas, copas, playoffs, ascensos y descensos.",
+    "homeBody": "Elige un club. ¿Puedes llevarlo desde las divisiones inferiores a la cima?",
     "homeCta": "Empezar tu mundo",
     "playOutCancelled": "Sin playout esta temporada: {lower} terminó {gap} puntos o más por detrás de {upper} y baja directamente.",
     "serieC": {

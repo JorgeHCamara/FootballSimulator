@@ -64,7 +64,7 @@
     "tagline": "Simule a temporada antes que ela aconteça",
     "quizTitle": "Quiz diário",
     "careerBody": "Você tem 16 anos. Consegue sair da base e chegar à seleção?",
-    "quizBody": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada.",
+    "quizBody": "Você conhece os campeões? Tente acertar todas hoje.",
     "quizCta": "Jogar o quiz de hoje",
     "badge": "Simulador de futebol grátis",
     "headline": "O simulador de futebol para todas as temporadas",
@@ -2019,7 +2019,7 @@
       "message": "Este mundo será apagado deste navegador e você volta à configuração para escolher seus países e um clube."
     },
     "homeTitle": "Meu mundo",
-    "homeBody": "Escolha um clube e jogue temporada após temporada, cada resultado do seu jeito: ligas, copas, playoffs, acesso e rebaixamento.",
+    "homeBody": "Escolha um clube. Você consegue levá-lo das divisões de baixo ao topo?",
     "homeCta": "Começar seu mundo",
     "playOutCancelled": "Sem playout nesta temporada: {lower} terminou {gap} pontos ou mais atrás de {upper} e cai direto.",
     "serieC": {
