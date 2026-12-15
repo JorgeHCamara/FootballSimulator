@@ -1,5 +1,5 @@
 // FootSimu Career (issue #267), on a sample build:
-// - /career in EN/PT/ES: one H1, the FAQ with its FAQPage markup, noindex while CAREER_LISTED is off, out of the
+// - /career in EN/PT/ES: one H1, the FAQ with its FAQPage markup, indexable, in the
 //   sitemap and linked from the navigation;
 // - the clubs' data file: fetched only once a game starts, kept for a year (immutable);
 // - a whole career on phones and desktops: set-up, academy offers, the timeline's full tables (a button with
@@ -104,13 +104,25 @@ async function playThrough(page, lang) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    await step("/career in EN/PT/ES: one H1, FAQ markup, noindex, no dashes in its copy", async () => {
+    await step("/career in EN/PT/ES: one H1, FAQ and game markup, indexable, no dashes in its copy", async () => {
       for (const lang of ["en", "pt", "es"]) {
         const res = await fetch(`${BASE_URL}/${lang}/career`);
         assert.equal(res.status, 200, lang);
         const html = await res.text();
         assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${lang}: one H1`);
-        assert.match(html, /<meta name="robots" content="noindex, follow"/, `${lang}: noindex`);
+        assert.doesNotMatch(res.headers.get("x-robots-tag") ?? "", /noindex/i);
+        assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large"/);
+        const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
+          .flatMap(([, json]) => JSON.parse(json)["@graph"] ?? []);
+        const game = graph.find((node) => node["@type"]?.includes("VideoGame"));
+        assert.equal(game.inLanguage, lang === "pt" ? "pt-BR" : lang);
+        assert.equal(game.isAccessibleForFree, true);
+        assert.equal(new URL(game.url).pathname, `/${lang}/career`);
+        assert.ok(html.includes(`property="og:image" content="${game.image}"`));
+        for (const code of ["en", "pt-BR", "es", "x-default"]) {
+          const target = code === "x-default" ? "en" : code.slice(0, 2);
+          assert.ok(html.toLowerCase().includes(`hreflang="${code.toLowerCase()}" href="${new URL(game.url).origin}/${target}/career"`));
+        }
         assert.match(html, /"@type":"FAQPage"/, `${lang}: FAQPage`);
         assert.match(html, new RegExp(`<link rel="canonical" href="[^"]*/${lang}/career"`), `${lang}: canonical`);
         const words = html
@@ -123,12 +135,12 @@ async function playThrough(page, lang) {
       }
     });
 
-    await step("out of the sitemap, linked from the home page or a league page", async () => {
+    await step("in the sitemap, linked from the home page or a league page", async () => {
       const sitemap = await (await fetch(`${BASE_URL}/sitemap.xml`)).text();
       const ids = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
       let all = sitemap;
       for (const id of ids) if (id.endsWith(".xml")) all += await (await fetch(id.replace(/^https?:\/\/[^/]+/, BASE_URL))).text();
-      assert.doesNotMatch(all, /\/career</);
+      for (const lang of ["en", "pt", "es"]) assert.ok(all.includes(`/${lang}/career</loc>`), lang);
       for (const path of ["/en", "/en/premier-league", "/pt/my-world"]) {
         const html = await (await fetch(`${BASE_URL}${path}`)).text();
         assert.ok(html.includes(`href="${path.slice(0, 3)}/career"`), path);

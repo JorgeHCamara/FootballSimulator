@@ -9,7 +9,6 @@ import { describe, it } from "node:test";
 import { LEAGUES } from "../../config/leagues.ts";
 import { createRng } from "../../engine/rng.ts";
 import { LEAGUE_TIERS } from "../continental.ts";
-import { CAREER_LISTED } from "../site.ts";
 import { leagueClubs } from "../siteSearchIndex.ts";
 import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.ts";
 import * as K from "./constants.ts";
@@ -644,14 +643,11 @@ describe("FootSimu Career's game", () => {
   });
 });
 
-describe("FootSimu Career while it is unlisted", () => {
+describe("FootSimu Career discovery", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
   const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]));
 
-  it("is noindex, out of the sitemap, and reachable through menus and the home page", () => {
-    assert.equal(CAREER_LISTED, false);
-    assert.match(read("src/app/[locale]/career/page.tsx"), /CAREER_LISTED \? \{\} : \{ robots: \{ index: false, follow: true \} \}/);
-    assert.match(read("src/lib/sitemapEntries.ts"), /CAREER_LISTED \? \["\/career"\] : \[\]/);
+  it("is reachable through menus and the home page", () => {
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );

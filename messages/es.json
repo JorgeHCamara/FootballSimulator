@@ -2020,7 +2020,7 @@
       "message": "Este mundo se borrará de este navegador y volverás a la configuración para elegir tus países y un club."
     },
     "homeTitle": "Mi mundo",
-    "homeBody": "Elige un club. ¿Puedes llevarlo desde las divisiones inferiores a la cima?",
+    "homeBody": "Elige un club. Llévalo adonde quieras, temporada tras temporada. Es tu mundo.",
     "homeCta": "Empezar tu mundo",
     "playOutCancelled": "Sin playout esta temporada: {lower} terminó {gap} puntos o más por detrás de {upper} y baja directamente.",
     "serieC": {
@@ -2411,11 +2411,12 @@
     }
   },
   "CareerPage": {
-    "metaTitle": "FootSimu Carrera: juega una carrera de futbolista de los 16 años a la retirada",
-    "metaDescription": "Crea un jugador, elige cantera y decide cesiones y fichajes en 36 ligas reales. Cada temporada se simula con la clasificación completa.",
+    "metaTitle": "Simulador de carrera de futbolista gratis",
+    "metaDescription": "Crea a tu futbolista a los 16 años y juega hasta su retirada. Elige club, gana títulos y busca un puesto en la selección. Gratis y sin registro.",
     "badge": "Modo de juego",
     "title": "FootSimu Carrera",
-    "intro": "Crea un jugador de 16 años y llévalo hasta la retirada. Cada temporada se simula con clubes reales de 36 ligas, y cada decisión cambia lo que viene después.",
+    "heading": "Simulador de carrera de futbolista",
+    "intro": "Empieza a los 16 años en un club real. Simula cada temporada, decide entre cesiones y fichajes y compite por títulos en 36 ligas. Juega gratis en el navegador sin registrarte.",
     "startButton": "Empezar una carrera",
     "howTitle": "Cómo funciona",
     "how": [
@@ -2470,6 +2471,10 @@
     ],
     "faqTitle": "Preguntas sobre el modo carrera",
     "faq": [
+      {
+        "q": "¿Cómo consigo que me convoque la selección?",
+        "a": "Lo que más cuenta es tu rendimiento, seguido de tu valoración general y el nivel del club. Cada selección tiene sus propios criterios."
+      },
       {
         "q": "¿FootSimu Carrera es gratis?",
         "a": "Sí. Funciona en tu navegador, sin registro, y tu carrera se guarda en tu dispositivo."

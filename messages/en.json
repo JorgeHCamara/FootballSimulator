@@ -2018,7 +2018,7 @@
       "message": "This world will be deleted from this browser, and you go back to the set-up to pick your countries and a club."
     },
     "homeTitle": "My World",
-    "homeBody": "Pick a club. Can you take it from the lower leagues to the top?",
+    "homeBody": "Pick a club. Take it wherever you want, season after season. It’s your world.",
     "homeCta": "Start your world",
     "playOutCancelled": "No play-out this season: {lower} finished {gap} or more points behind {upper} and go straight down.",
     "serieC": {
@@ -2409,11 +2409,12 @@
     }
   },
   "CareerPage": {
-    "metaTitle": "FootSimu Career: play a football career from 16 to retirement",
-    "metaDescription": "Create a player, pick an academy and choose loans and transfers across 36 real leagues. Every season is simulated with full league tables.",
+    "metaTitle": "Free Football Player Career Simulator",
+    "metaDescription": "Create a footballer at 16 and play through retirement. Choose transfers, win trophies and earn a national team call-up in this free browser game.",
     "badge": "Game mode",
     "title": "FootSimu Career",
-    "intro": "Create a player at 16 and steer the career all the way to retirement. Every season is simulated with real clubs from 36 leagues, and every choice changes what comes next.",
+    "heading": "Free Football Career Simulator",
+    "intro": "Start at 16 with a real club. Simulate each season, choose between loans and transfers, and compete for titles across 36 leagues. Play free without signing up.",
     "startButton": "Start a career",
     "howTitle": "How it works",
     "how": [
@@ -2468,6 +2469,10 @@
     ],
     "faqTitle": "Career mode questions",
     "faq": [
+      {
+        "q": "How do I get called up to the national team?",
+        "a": "Your performances matter most, followed by your overall rating and club level. Each country has its own selection standards."
+      },
       {
         "q": "Is FootSimu Career free?",
         "a": "Yes. It runs in your browser with no sign-up, and your career is saved on your device."
