@@ -1879,6 +1879,11 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "countriesTab": "Países",
+      "leaguesTab": "Ligas",
+      "clubsTab": "Clubes",
+      "back": "Voltar",
+      "next": "Continuar",
       "surprise": "Surpreenda-me",
       "title": "Crie seu mundo",
       "countries": "Escolha seus países",

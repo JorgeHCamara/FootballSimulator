@@ -3385,13 +3385,13 @@ async function step(name, fn) {
       for (const text of ["2 leagues", "1 cup", "42 clubs"]) assert.ok(spain.includes(text), `Spain: ${text}`);
       assert.equal((await countryCards.evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))])).length, 1, "country cards the same height");
       assert.equal(await p.getByTestId("world-league").count(), 0, "no leagues until a country is picked");
-      await p.getByText("Pick a country first: its leagues show here, top division first.").waitFor();
+      assert.ok(await p.getByTestId("world-next").isDisabled());
       // "Your world" beside the steps: stuck in view while scrolling, filled in as the picks are made; Create waits for a club.
       const panel = p.getByTestId("world-panel");
       assert.equal(await panel.evaluate((e) => getComputedStyle(e).position), "sticky");
       const panelText = async () => (await panel.innerText()).replace(/\s+/g, " ");
       assert.match(await panelText(), /Countries None yet .*Your club Not picked/);
-      assert.ok(await p.getByTestId("world-create").isDisabled(), "Create waits for a club");
+      assert.equal(await p.getByTestId("world-create").count(), 0, "Only the last step can create a world");
       // (The set-up's lists scroll in their cards, so the set-up is short: scrolled a little, the panel sticks below the header.)
       await p.evaluate(() => window.scrollBy(0, 250));
       const stuck = await panel.boundingBox();
@@ -3403,11 +3403,16 @@ async function step(name, fn) {
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["PD", "SD"], "Spain alone: its two leagues");
+      await p.getByTestId("world-back").click();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["PL", "ELC", "EL1", "EL2", "PD", "SD"], "both: every league, England's first");
+      await p.getByTestId("world-back").click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
       assert.deepEqual(await countryCards.evaluateAll((els) => els.map((e) => e.dataset.picked)), ["true", "false", "false", "false", "false", "false"], "Spain unpicked again");
+      await p.getByTestId("world-next").click();
       assert.equal(await p.getByTestId("world-league").count(), 4);
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       const clubs = p.getByTestId("world-club");
@@ -3416,6 +3421,10 @@ async function step(name, fn) {
       assert.ok(await p.getByTestId("world-create").isDisabled(), "no club yet");
       await clubs.nth(4).click();
       assert.match(await p.getByTestId("world-summary").innerText(), /Your world plays England\.$/);
+      await p.getByTestId("world-back").click();
+      assert.equal(await p.locator('[data-testid="world-league"][aria-pressed=true]').getAttribute("data-league"), "EL2");
+      await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
+      assert.equal(await clubs.nth(4).getAttribute("aria-pressed"), "true");
       const filled = await panelText();
       assert.match(filled, /Countries England /);
       assert.match(filled, /Leagues and cups 4 leagues · 2 cups /);
@@ -3747,14 +3756,15 @@ async function step(name, fn) {
         await q.getByTestId("world-setup").waitFor();
         assert.equal(await q.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll`);
         const bar = q.getByTestId("world-panel");
-        assert.equal(await bar.evaluate((e) => getComputedStyle(e).position), "fixed");
+        assert.equal(await bar.evaluate((e) => getComputedStyle(e).position), "sticky");
         const [barBox, tabBox] = [await bar.boundingBox(), await q.getByTestId("tab-bar").boundingBox()];
         assert.ok(barBox.y + barBox.height <= tabBox.y + 1, `${width}px: the bar on the tab bar`);
-        const create = q.getByTestId("world-create");
+        const create = q.getByTestId("world-next");
         assert.ok((await create.boundingBox()).height >= 44, `${width}px: a 44px button`);
         assert.ok(await create.isDisabled());
         assert.match((await bar.innerText()).replace(/\s+/g, " "), /Pick a country to start Step 1 of 3/);
         await q.locator('[data-testid="world-country"][data-country="ENG"]').tap();
+        await q.getByTestId("world-next").click();
         await q.locator('[data-testid="world-league"][data-league="EL2"]').tap();
         const last = q.getByTestId("world-club").last();
         await last.scrollIntoViewIfNeeded();
@@ -3762,10 +3772,10 @@ async function step(name, fn) {
         const [lastBox, barNow] = [await last.boundingBox(), await bar.boundingBox()];
         assert.ok(lastBox.y + lastBox.height <= barNow.y + 1 || (await bar.evaluate((e) => getComputedStyle(e).visibility)) === "hidden", `${width}px: the last club clear of the bar`);
         await last.tap();
-        assert.ok(await create.isEnabled(), "a club: Create");
+        assert.ok(await q.getByTestId("world-create").isEnabled(), "a club: Create");
         await q.locator("footer").scrollIntoViewIfNeeded();
-        await q.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="world-panel"]')).visibility === "hidden");
-        assert.equal(await bar.isVisible(), false, `${width}px: no bar over the footer`);
+        const panelEnd = await bar.boundingBox();
+        assert.ok(panelEnd.y + panelEnd.height <= (await q.locator("footer").boundingBox()).y + 1, `${width}px: no bar over the footer`);
         await ctx.close();
       }
 
@@ -3781,6 +3791,7 @@ async function step(name, fn) {
           assert.ok(await q.evaluate((w) => document.documentElement.scrollWidth <= w, width), `${locale} ${phone ? "phone" : "desktop"}: no sideways scroll`);
           if (phone && locale !== "en") {
             await q.locator('[data-testid="world-country"][data-country="ENG"]').tap();
+            await q.getByTestId("world-next").click();
             await q.locator('[data-testid="world-league"][data-league="PL"]').tap();
             await q.getByTestId("world-club").first().tap();
             await q.getByTestId("world-create").tap();
@@ -3815,6 +3826,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="SD"]').click();
       const clubs = p.getByTestId("world-club");
       assert.equal(await clubs.count(), 22);
@@ -3952,6 +3964,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="GER"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["BL1", "BL2"]);
       await p.locator('[data-testid="world-league"][data-league="BL2"]').click();
       const clubs = p.getByTestId("world-club");
@@ -4019,6 +4032,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ITA"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["SA", "SB"]);
       await p.locator('[data-testid="world-league"][data-league="SB"]').click();
       const clubs = p.getByTestId("world-club");
@@ -4087,6 +4101,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="BRA"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="BSA"]').click();
       await p.getByTestId("world-club").nth(0).click();
       await p.getByTestId("world-create").click();
@@ -4114,6 +4129,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="BRA"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["BSA", "BSB", "BSC"]);
       await p.locator('[data-testid="world-league"][data-league="BSB"]').click();
       assert.equal(await p.getByTestId("world-club").count(), 20);
@@ -4184,6 +4200,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ARG"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["ARG", "PN"]);
       await p.locator('[data-testid="world-league"][data-league="ARG"]').click();
       assert.equal(await p.getByTestId("world-club").count(), 30);
@@ -4301,6 +4318,7 @@ async function step(name, fn) {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       await p.getByTestId("world-club").nth(4).click();
       await p.getByTestId("world-create").click();
@@ -4716,6 +4734,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       assert.ok(await p.getByTestId("world-hero-badge").isVisible(), "the hero before a world");
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       await p.getByTestId("world-club").first().click();
       await p.getByTestId("world-create").click();

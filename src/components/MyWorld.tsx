@@ -177,12 +177,20 @@ function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) 
   );
 }
 
-/**
- * Picking the countries (one card each, with what it brings; every one picked is played in full), then the league,
- * then the club; "Your world" beside the steps (a bar above the tab bar on phones) fills in and creates the world.
- */
+/** Countries define the simulated competitions. The league and club choose where to start. */
 function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: SiteLocale; reset?: "incompatible" | "unreadable"; onCreate: (league: DivisionCode, club: number, countries: WorldCountry[]) => void }) {
   const t = useTranslations("World");
+  const [step, setStep] = useState(0);
+  const stepLabels = [t("setup.countriesTab"), t("setup.leaguesTab"), t("setup.clubsTab")];
+  const stepsRef = useRef<HTMLDivElement>(null);
+  function goTo(next: number) {
+    setStep(next);
+    requestAnimationFrame(() => {
+      const bar = stepsRef.current;
+      bar?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true });
+      if (bar && bar.getBoundingClientRect().top < 76) bar.scrollIntoView({ block: "start" });
+    });
+  }
   const [countries, setCountries] = useState<WorldCountry[]>([]);
   const [league, setLeague] = useState<DivisionCode | null>(null);
   const [club, setClub] = useState<number | null>(null);
@@ -196,36 +204,6 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const season = leagues[0] ? seasonLabelFor(countries, pack.leagues.find((l) => l.code === leagues[0])?.year ?? NaN) : "";
   const clubs = league ? (pack.leagues.find((l) => l.code === league)?.teams ?? []) : [];
   const chosen = clubs.find((c) => c.id === club);
-  const sectionRef = useRef<HTMLElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
-  // Phones: the panel is a bar above the tab bar while the set-up is on screen, away once it has scrolled above it
-  // (never over the footer).
-  useEffect(() => {
-    const section = sectionRef.current;
-    const panel = panelRef.current;
-    if (!section || !panel) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const below = window.innerHeight - panel.getBoundingClientRect().height - (window.matchMedia("(min-width: 768px)").matches ? 0 : 57);
-      panel.toggleAttribute("data-away", section.getBoundingClientRect().bottom - 76 < below);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    // And when the set-up grows or shrinks (a league's clubs listed), not only on a scroll.
-    const sized = new ResizeObserver(schedule);
-    sized.observe(section);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    update();
-    return () => {
-      sized.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
-    };
-  }, [ready]);
   // A suggestion fills the draft only. Keep any countries the player has chosen.
   const surprise = () => {
     const pool = countries.length ? countries : WORLD_COUNTRIES.filter(available);
@@ -236,6 +214,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     if (!countries.length) setCountries([divisionCountry(pick.code)]);
     setLeague(pick.code);
     setClub(pick.id);
+    goTo(2);
     setQuery("");
   };
   const toggle = (country: WorldCountry) => {
@@ -252,6 +231,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   };
   const clearAll = () => {
     setCountries([]);
+    setQuery("");
     setLeague(null);
     setClub(null);
   };
@@ -259,11 +239,6 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const counts = countries.length ? `${t("setup.leaguesCount", { count: leagues.length })} · ${t("setup.cupsCount", { count: cups.length })}` : "";
   const q = query.trim().toLocaleLowerCase(locale);
   const shownClubs = [...clubs].sort((a, b) => a.name.localeCompare(b.name, locale)).filter((c) => !q || c.name.toLocaleLowerCase(locale).includes(q));
-  const stepCard = "world-step";
-  const stepHead = "flex items-center gap-2 text-sm font-bold text-zinc-900 dark:text-white";
-  const number = (active: boolean) =>
-    `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-pitch-600 text-white" : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"}`;
-  const locked = "rounded-xl border border-dashed border-zinc-200 p-4 text-center text-xs text-zinc-400 dark:border-zinc-800";
   const tag = "inline-flex items-center gap-1";
   const muted = (text: string) => <span className="font-normal text-zinc-500 dark:text-zinc-400">{text}</span>;
   const rows: [string, ReactNode][] = [
@@ -273,7 +248,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     [t("setup.rowSeason"), season || muted("–")],
   ];
   return (
-    <section ref={sectionRef} className="max-lg:pb-[76px]" data-testid="world-setup">
+    <section data-testid="world-setup">
       {/* The strip and the steps' numbers say what this is; the heading stays for screen readers. */}
       <h2 className="sr-only">{t("setup.title")}</h2>
       {reset && (
@@ -295,145 +270,142 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
               <Icon name="dices" size={18} />{t("setup.surprise")}
             </button>
           </div>
-          <div className="world-choices">
-            {/* Step 1: one card per country, with what it brings (counted from the config), a tick once picked. */}
-            <div className={stepCard}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h3 className={`${stepHead} self-center`}>
-                    <span className={number(true)}>1</span>
-                    {t("setup.countries")}
-                  </h3>
-                  <p className="text-xs text-zinc-500 max-sm:hidden dark:text-zinc-400">{t("setup.countriesHint")}</p>
+          <div className="world-steps" ref={stepsRef} role="group" aria-label={t("setup.title")}>
+            {stepLabels.map((label, i) => (
+              <button key={label} type="button" aria-current={step === i ? "step" : undefined}
+                disabled={i === 1 ? !countries.length : i === 2 && !league}
+                onClick={() => goTo(i)} data-testid={`world-step-${i + 1}`}>
+                <span>{i < step ? <Icon name="check" size={14} /> : i + 1}</span>{label}
+              </button>
+            ))}
+          </div>
+          <div className="world-choices" key={step}>
+            {step === 0 && (
+              <div className="world-step">
+                <div className="world-stage-title">
+                  <h3>{t("setup.countries")}</h3>
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold">
+                    <button type="button" onClick={selectAll} className="text-pitch-700 hover:underline max-sm:py-2 dark:text-pitch-500" data-testid="world-select-all">
+                      {t("setup.selectAll")}
+                    </button>
+                    <span className="text-zinc-300 dark:text-zinc-700" aria-hidden>
+                      ·
+                    </span>
+                    <button type="button" onClick={clearAll} disabled={!countries.length} className="text-zinc-500 hover:text-zinc-700 disabled:opacity-50 max-sm:py-2 dark:hover:text-zinc-300" data-testid="world-clear">
+                      {t("setup.clear")}
+                    </button>
+                  </p>
                 </div>
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold">
-                  <button type="button" onClick={selectAll} className="text-pitch-700 hover:underline max-sm:py-2 dark:text-pitch-500" data-testid="world-select-all">
-                    {t("setup.selectAll")}
-                  </button>
-                  <span className="text-zinc-300 dark:text-zinc-700" aria-hidden>
-                    ·
-                  </span>
-                  <button type="button" onClick={clearAll} disabled={!countries.length} className="text-zinc-500 hover:text-zinc-700 disabled:opacity-50 max-sm:py-2 dark:hover:text-zinc-300" data-testid="world-clear">
-                    {t("setup.clear")}
-                  </button>
-                </p>
+                <p className="world-hint">{t("setup.countriesHint")}</p>
+                <ul className="nation-grid">
+                  {WORLD_COUNTRIES.map((country) => {
+                    const picked = countries.includes(country);
+                    const ok = available(country);
+                    const countryName = t(`countries.${country}`);
+                    const facts = countryFacts(country);
+                    // A country whose live data didn't load can't be picked: why, on the card's tooltip.
+                    const why = ok ? undefined : t("setup.unavailable", { leagues: [...COUNTRY_LEAGUES[country], ...COUNTRY_CUPS[country]].filter((code) => pack.missing.includes(code)).map(name).join(", ") });
+                    return (
+                      <li key={country}>
+                        <button
+                          type="button"
+                          onClick={() => toggle(country)}
+                          aria-pressed={picked}
+                          disabled={!ok}
+                          {...(why ? { title: why, "aria-description": why } : {})}
+                          className="flex h-full w-full flex-col items-stretch gap-1.5 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
+                          data-testid="world-country"
+                          data-country={country}
+                          data-picked={picked}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <Flag code={COUNTRY_FLAG[country]} width={30} />
+                              <span className="truncate text-sm font-extrabold text-zinc-900 dark:text-white">{countryName}</span>
+                            </span>
+                            <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${picked ? "bg-pitch-600 text-white" : "border border-zinc-300 dark:border-zinc-600"}`} aria-hidden>
+                              {picked && <Icon name="check" size={10} strokeWidth={3} />}
+                            </span>
+                          </span>
+                          <span className="flex flex-wrap gap-1.5 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                            <span className={tag}>{t("setup.leaguesCount", { count: facts.leagues })}</span>
+                            <span className={tag}>{t("setup.cupsCount", { count: facts.cups })}</span>
+                            <span className={tag}>{t("setup.clubs", { count: facts.clubs })}</span>
+                          </span>
+                          <span className="sr-only">
+                            <span className="block truncate text-[11px] text-zinc-600 dark:text-zinc-400">{COUNTRY_LEAGUES[country].map((code) => t(`leagues.${code}.name`)).join(" · ")}</span>
+                            <span className="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
+                              {COUNTRY_CUPS[country].map((code) => t(`cups.${code}.name`)).join(" · ")} · {t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <ul className="nation-grid">
-                {WORLD_COUNTRIES.map((country) => {
-                  const picked = countries.includes(country);
-                  const ok = available(country);
-                  const countryName = t(`countries.${country}`);
-                  const facts = countryFacts(country);
-                  // A country whose live data didn't load can't be picked: why, on the card's tooltip.
-                  const why = ok ? undefined : t("setup.unavailable", { leagues: [...COUNTRY_LEAGUES[country], ...COUNTRY_CUPS[country]].filter((code) => pack.missing.includes(code)).map(name).join(", ") });
-                  return (
-                    <li key={country}>
-                      <button
-                        type="button"
-                        onClick={() => toggle(country)}
-                        aria-pressed={picked}
-                        disabled={!ok}
-                        {...(why ? { title: why, "aria-description": why } : {})}
-                        className="flex h-full w-full flex-col items-stretch gap-1.5 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
-                        data-testid="world-country"
-                        data-country={country}
-                        data-picked={picked}
-                      >
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <Flag code={COUNTRY_FLAG[country]} width={22} />
-                            <span className="truncate text-sm font-extrabold text-zinc-900 dark:text-white">{countryName}</span>
-                          </span>
-                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${picked ? "bg-pitch-600 text-white" : "border border-zinc-300 dark:border-zinc-600"}`} aria-hidden>
-                            {picked && <Icon name="check" size={10} strokeWidth={3} />}
-                          </span>
-                        </span>
-                        <span className="flex flex-wrap gap-1.5 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
-                          <span className={tag}>{t("setup.leaguesCount", { count: facts.leagues })}</span>
-                          <span className={tag}>{t("setup.cupsCount", { count: facts.cups })}</span>
-                          <span className={tag}>{t("setup.clubs", { count: facts.clubs })}</span>
-                        </span>
-                        <span className="sr-only">
-                          <span className="block truncate text-[11px] text-zinc-600 dark:text-zinc-400">{COUNTRY_LEAGUES[country].map((code) => t(`leagues.${code}.name`)).join(" · ")}</span>
-                          <span className="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
-                            {COUNTRY_CUPS[country].map((code) => t(`cups.${code}.name`)).join(" · ")} · {t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-            {/* Steps 2 and 3 side by side (tablets and up), each list scrolling within its card. */}
-            <div className="grid gap-3.5 md:grid-cols-12">
-              <div className={`${stepCard} flex flex-col md:col-span-5`}>
-                <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <h3 className={stepHead}>
-                    <span className={number(countries.length > 0)}>2</span>
-                    {t("setup.league")}
-                  </h3>
-                  {countries.length > 0 && <span className="text-[11px] font-medium text-zinc-400">{t("setup.available", { count: leagues.length })}</span>}
+            )}
+            {step === 1 && (
+              <div className="world-step">
+                <div className="world-stage-title">
+                  <h3>{t("setup.league")}</h3>
+                  <small>{t("setup.available", { count: leagues.length })}</small>
                 </div>
-                {countries.length === 0 ? (
-                  <p className={locked}><Icon name="trophy" size={32} />{t("setup.leagueLocked")}</p>
-                ) : (
-                  <ul className="thin-scroll space-y-1.5 md:max-h-[250px] md:overflow-y-auto md:pr-1">
-                    {leagues.map((code) => {
-                      const active = league === code;
-                      return (
-                        <li key={code}>
-                          <button
-                            type="button"
-                            onClick={() => {
+                <p className="world-hint">{countries.map(c => t(`countries.${c}`)).join(" · ")}</p>
+                <ul className="thin-scroll world-leagues">
+                  {leagues.map((code) => {
+                    const active = league === code;
+                    return (
+                      <li key={code}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (league !== code) {
                               setLeague(code);
                               setClub(null);
                               setQuery("");
-                            }}
-                            aria-pressed={active}
-                            className="flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition max-sm:min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
-                            data-testid="world-league"
-                            data-league={code}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              <Flag code={divisionConfig(code).flag} width={18} />
-                              <span className="min-w-0">
-                                <span className="block truncate text-xs font-bold">{t(`leagues.${code}.name`)}</span>
-                                <span className="block truncate text-[10px] text-zinc-500 dark:text-zinc-400">
-                                  {t(`countries.${divisionCountry(code)}`)} · {t("setup.clubs", { count: divisionConfig(code).teams })}
-                                </span>
+                            }
+                            goTo(2);
+                          }}
+                          aria-pressed={active}
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition max-sm:min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
+                          data-testid="world-league"
+                          data-league={code}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Flag code={divisionConfig(code).flag} width={18} />
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-bold">{t(`leagues.${code}.name`)}</span>
+                              <span className="block truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+                                {t(`countries.${divisionCountry(code)}`)} · {t("setup.clubs", { count: divisionConfig(code).teams })}
                               </span>
                             </span>
-                            <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{code}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                          </span>
+                          <Icon name="chevron-right" size={16} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <div className={`${stepCard} flex flex-col md:col-span-7`}>
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className={stepHead}>
-                    <span className={number(Boolean(league))}>3</span>
-                    {t("setup.club")}
-                  </h3>
-                  {league && (
-                    <label className="relative">
-                      <span className="sr-only">{t("setup.filterClubs")}</span>
-                      <Icon name="search" size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-zinc-400" />
-                      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("setup.filterClubs")} className="lp-input w-40 pl-7 sm:w-44" data-testid="world-club-search" />
-                    </label>
-                  )}
+            )}
+            {step === 2 && league && (
+              <div className="world-step">
+                <div className="world-stage-title">
+                  <h3>{t("setup.club")}</h3>
+                  <label className="relative">
+                    <span className="sr-only">{t("setup.filterClubs")}</span>
+                    <Icon name="search" size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-zinc-400" />
+                    <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("setup.filterClubs")} className="lp-input w-40 pl-7 sm:w-44" data-testid="world-club-search" />
+                  </label>
                 </div>
-                {!league ? (
-                  <p className={locked}><Icon name="shield" size={32} />{t("setup.clubLocked")}</p>
-                ) : shownClubs.length === 0 ? (
+                <p className="world-hint">{name(league)} · {t("setup.clubs", { count: clubs.length })}</p>
+                {shownClubs.length === 0 ? (
                   <p className="p-4 text-center text-xs text-zinc-400" data-testid="world-club-none">
                     {t("setup.noClubs", { query: query.trim() })}
                   </p>
                 ) : (
-                  <ul className="thin-scroll grid grid-cols-2 gap-1.5 md:max-h-[250px] md:overflow-y-auto md:pr-1">
+                  <ul className="thin-scroll world-clubs">
                     {shownClubs.map((c) => (
                       <li key={c.id}>
                         <button
@@ -443,7 +415,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                           className="flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition max-sm:min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
                           data-testid="world-club"
                         >
-                          <TeamBadge team={c} size={20} textless />
+                          <TeamBadge team={c} size={28} textless />
                           <span className="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">{c.name}</span>
                         </button>
                       </li>
@@ -451,7 +423,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                   </ul>
                 )}
               </div>
-            </div>
+            )}
           </div>
 
           <div className="world-pick" aria-live="polite">
@@ -462,7 +434,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
               {chosen && league && <span>{name(league)} · {season}</span>}
             </div>
           </div>
-          <aside ref={panelRef} className="world-panel" aria-live="polite" data-testid="world-panel">
+          <aside className="world-panel" aria-live="polite" data-testid="world-panel">
             <dl className="sr-only">
               {rows.map(([label, value]) => (
                 <div key={label} className="flex items-start justify-between gap-2">
@@ -471,7 +443,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                 </div>
               ))}
             </dl>
-            {countries.length > 1 && (
+            {step === 0 && countries.length > 1 && (
               <p className="rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900 max-lg:hidden dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200" data-testid="world-multi">
                 {t.rich("setup.multi", {
                   b: (chunks) => <strong>{chunks}</strong>,
@@ -483,24 +455,30 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
             )}
             <div className="min-w-0 flex-1 lg:hidden">
               <p className="truncate text-sm font-bold">{chosen ? chosen.name : countries.length ? countries.map((c) => t(`countries.${c}`)).join(", ") : t("setup.startHint")}</p>
-              <p className="truncate text-[13px] text-zinc-500 dark:text-zinc-400">{chosen && league ? `${t(`leagues.${league}.name`)} · ${counts}` : counts || t("setup.stepOf", { n: 1 })}</p>
+              <p className="truncate text-[13px] text-zinc-500 dark:text-zinc-400">{chosen && league ? `${t(`leagues.${league}.name`)} · ${counts}` : counts || t("setup.stepOf", { n: step + 1 })}</p>
             </div>
             {chosen && league && (
               <p className="sr-only" data-testid="world-summary">
                 {t("setup.summary", { club: chosen.name, league: t(`leagues.${league}.in`), season })} {t("setup.summaryCountries", { countries: countryNames(countries) })}
               </p>
             )}
-            <div className="shrink-0 lg:space-y-2">
-              <button
-                type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-pitch-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 lg:h-auto lg:w-full lg:py-2.5 lg:text-xs dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
-                disabled={!chosen || !league}
-                onClick={() => chosen && league && onCreate(league, chosen.id, [...countries])}
-                data-testid="world-create"
-              >
-                {t("setup.create")}
-                <Icon name="arrow-right" size={14} strokeWidth={2.5} className="shrink-0" />
-              </button>
+            <div className="world-setup-actions">
+              {step > 0 && (
+                <button type="button" data-testid="world-back" onClick={() => goTo(step - 1)} aria-label={t("setup.back")}>
+                  <Icon name="chevron-left" size={18} /><span className="max-lg:hidden">{t("setup.back")}</span>
+                </button>
+              )}
+              {step === 0 && (
+                <button type="button" data-testid="world-next" disabled={!countries.length} onClick={() => goTo(1)}>
+                  {t("setup.next")}<Icon name="arrow-right" size={17} />
+                </button>
+              )}
+              {step === 2 && (
+                <button type="button" data-testid="world-create" disabled={!chosen || !league}
+                  onClick={() => chosen && league && onCreate(league, chosen.id, [...countries])}>
+                  {t("setup.create")}<Icon name="arrow-right" size={17} />
+                </button>
+              )}
               <p className="pt-0.5 text-center text-[11px] text-zinc-400 max-lg:hidden dark:text-zinc-500">
                 {t("hero.saved")} · {t("hero.noSignup")}
               </p>
