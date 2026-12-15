@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot } from "../../components/AdSlot.ts";
 import { ClientMessages } from "../../components/ClientMessages.tsx";
 import { CompetitionChips } from "../../components/CompetitionChips.tsx";
-import { Faq } from "../../components/Faq.tsx";
+import { HomeFaq } from "../../components/HomeGuide.tsx";
 import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
 import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero } from "../../components/HomeHero.tsx";
@@ -122,7 +122,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <HomeHow />
 
-      <Faq title={(await getTranslations("Seo"))("faqTitle")} items={faq} />
+      <HomeFaq expand={t("expandAll")} collapse={t("collapseAll")} title={(await getTranslations("Seo"))("faqTitle")} items={faq} />
     </div>
   );
 }

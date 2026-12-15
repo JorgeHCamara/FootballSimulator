@@ -147,35 +147,6 @@ body {
   .region-tab-off {
     @apply border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300;
   }
-  /* "How the simulator works": a feature's card and its icon (HomeHowCards). */
-  .how-card {
-    @apply w-[78%] shrink-0 snap-start rounded-[14px] border border-slate-200 bg-white p-4 md:w-auto md:p-5 dark:border-zinc-800 dark:bg-zinc-900;
-  }
-  .how-icon {
-    @apply mb-3 flex h-10 w-10 items-center justify-center rounded-[11px] bg-green-100 text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300;
-  }
-  /* The odds cards (HomeLatestOdds). */
-  .odds-card {
-    @apply flex h-full flex-col rounded-[14px] border border-slate-200 bg-white p-3 transition hover:border-pitch-500 md:px-4 md:py-3.5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-pitch-500;
-  }
-  .odds-card-league {
-    @apply flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white;
-  }
-  .odds-card-round {
-    @apply mb-2.5 mt-0.5 text-xs text-slate-600 dark:text-zinc-400;
-  }
-  .odds-card-leader {
-    @apply mt-auto flex min-w-0 items-center gap-2 font-semibold text-slate-900 dark:text-white;
-  }
-  .odds-card-leader small {
-    @apply block truncate text-[11.5px] font-medium text-slate-600 dark:text-zinc-400;
-  }
-  .odds-card-pct {
-    @apply shrink-0 font-display text-[17px] font-extrabold tabular-nums text-pitch-600 md:text-xl dark:text-green-400;
-  }
-  .odds-card-track {
-    @apply mt-2.5 block h-[5px] overflow-hidden rounded-full bg-[#eef2f1] dark:bg-zinc-800;
-  }
   .match-hub {
     --surface: #fff;
     --edge: #dde5e7;
@@ -2105,5 +2076,125 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .career-steps p,
   .career-description {
     @apply text-xs leading-relaxed text-zinc-600 dark:text-zinc-400;
+  }
+}
+
+@layer components {
+  .world-board,.home-guide,.home-answers {
+    --panel:#fff; --line:#dde5e7; --green:#087346; --sub:#526271; --soft:#e2f9ef;
+    display:grid; gap:10px;
+  }
+  @media(prefers-color-scheme:dark){
+    .world-board,.home-guide,.home-answers {
+      --panel:#15191e; --line:#2a3038; --green:#66efb0; --sub:#a9b5c3; --soft:#12382f;
+    }
+  }
+  .world-banner {
+    background:#021813 url(/odds-world.webp) right 48% / auto 165% no-repeat;
+    padding:30px 32px; border-radius:20px; color:white;
+  }
+  .world-link {
+    display:inline-flex; align-items:center; gap:10px; font-weight:750; font-size:14px;
+    background:#abfa67; color:#071b1c; padding:11px 17px; border-radius:10px; margin-top:20px;
+  }
+  .world-link:hover {background:white}
+  .world-board {grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:12px}
+  .odds-card {
+    display:grid; grid-template-columns:1.25fr 1fr auto auto; gap:12px; align-items:center; height:100%;
+    padding:14px 16px; border-radius:14px; background:var(--panel); border:1px solid var(--line); font-size:14px;
+  }
+  .odds-card:hover,.odds-card:focus-visible {border-color:var(--green)}
+  .odds-card>svg {color:var(--sub)}
+  .world-league {display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:9px}
+  .world-league small {grid-column:2}
+  .odds-card small {display:block; font-size:12px; color:var(--sub)}
+  .world-leader {display:flex; align-items:center; gap:10px}
+  .world-ring {padding:4px; border-radius:50%; color:var(--green); font-variant-numeric:tabular-nums}
+  .world-ring span {display:grid; place-items:center; background:var(--panel); width:48px; height:48px; border-radius:50%}
+  .home-guide,.home-answers {align-items:center; grid-template-columns:1fr 1fr; gap:6%}
+  .home-guide ol {margin:20px 0; position:relative}
+  .home-guide li {display:flex; gap:15px; position:relative}
+  .home-guide li:not(:last-child) {padding-bottom:18px}
+  .home-guide li:not(:last-child)::before {content:""; position:absolute; left:19px; top:40px; bottom:0; border-left:1px dashed var(--green)}
+  .home-guide li>span {flex:none; width:40px; height:40px; border-radius:14px; background:var(--soft); color:var(--green); display:grid; place-items:center}
+  .home-guide h3,.home-answers h3 {font-weight:750}
+  .home-guide li p,.home-answers p {font-size:14px; line-height:1.55; color:var(--sub); margin-top:3px}
+  .demo-pitch {
+    color:white; text-align:center; padding:28px; border-radius:22px;
+    background:radial-gradient(circle at 50% 50%, transparent 64px,#ffffff13 65px 66px,transparent 67px),
+      linear-gradient(90deg,transparent calc(50% - 1px),#ffffff15 50%,transparent calc(50% + 1px)),
+      repeating-linear-gradient(90deg,#ffffff03 0 10%,transparent 10% 20%), radial-gradient(ellipse at top,#105740,#06202c 95%);
+    box-shadow:inset 0 0 0 1px #ffffff1a;
+  }
+  .demo-pitch h3 {font-size:11px; text-transform:uppercase; letter-spacing:.16em; color:#9afcc4}
+  .demo-pitch p {font-size:14px; max-width:340px; margin:8px auto 0; text-wrap:balance}
+  .demo-score {display:flex; justify-content:space-around; margin:24px 0; font-size:16px}
+  .demo-score strong,.demo-score>div>div {display:flex; align-items:center; justify-content:center; gap:8px}
+  .demo-score strong svg {color:#acf96b; fill:#acf96b55}
+  .demo-score>div+div strong svg {color:#79cbff; fill:#79cbff55}
+  .demo-score b {font:850 48px/1.4 var(--font-display); min-width:58px}
+  .demo-score button {background:#ffffff14; border:1px solid #ffffff30; border-radius:50%; padding:11px}
+  .demo-score button:hover {background:#ffffff38}
+  .demo-score button:disabled {opacity:.35}
+  .demo-pitch output {display:flex; align-items:center; justify-content:space-between; gap:5px; font-size:13px}
+  .demo-pitch output b {color:#acf96b; font-size:20px}
+  .demo-pitch output b:last-child {color:#79cbff}
+  .demo-meter {height:9px; background:#79cbff; border-radius:8px; overflow:hidden; margin-top:7px}
+  .demo-meter div {height:100%; background:#acf96b; transition:width .35s}
+  .home-answers {align-items:start; grid-template-columns:1fr 2.2fr; border-top:1px solid var(--line); padding-top:32px}
+  .home-answers>div>svg {color:var(--green); margin:6px 0 14px}
+  .home-answers h2 {margin-bottom:14px; text-wrap:balance}
+  .home-answers details {background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:0 20px}
+  .home-answers details+details {margin-top:9px}
+  .home-answers summary {padding:17px 0}
+  .home-answers summary svg {flex:none; transition:transform .2s}
+  .home-answers details[open] summary {color:var(--green)}
+  .home-answers details[open] svg {transform:rotate(45deg)}
+  .home-answers p {padding-bottom:19px; margin-top:-5px; max-width:70ch}
+  .home-guide li button,.guide-caption {display:none}
+  .home-answers .hub-more {margin-left:0}
+  @media(max-width:1023px){
+    .odds-card {grid-template-columns:1fr auto}
+    .world-ring {grid-column:2;grid-row:1/3}
+    .odds-card>svg {display:none}
+    .home-guide,.home-answers {grid-template-columns:1fr;gap:20px}
+  }
+  @media(max-width:767px){
+    .world-banner::before {content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; background:linear-gradient(90deg,#021813 0%,#021813dc 47%,transparent 84%)}
+    .world-banner p {max-width:60%}
+    .world-link {font-size:12px}
+    .world-league {display:flex; flex-wrap:wrap; gap:4px; justify-content:center}
+    .world-league small {width:100%; font-size:11px}
+    .world-leader {flex-direction:column}
+    .demo-score {justify-content:space-between}
+    .demo-score>div>div {gap:0}
+    .demo-score b {font-size:36px; min-width:46px}
+    .home-answers>div>svg {display:none}
+    .home-answers details {padding:0 14px}
+    .world-banner {position:relative; isolation:isolate; background-size:auto 100%; padding:14px; background-position:right -15px center}
+    .world-banner h2 {max-width:63%; text-wrap:balance; line-height:1.1}
+    .world-banner p {margin-top:6px}
+    .world-link {margin-top:8px; padding:8px}
+    .odds-card {font-size:13px; text-align:center; padding:9px 6px; gap:6px}
+    .world-league {grid-column:1/-1}
+    .world-leader {margin:0; gap:0}
+    .world-leader strong {overflow-wrap:anywhere}
+    .world-leader small {font-size:11px}
+    .world-ring {grid-column:2;grid-row:2; margin:auto; padding:3px}
+    .world-ring span {width:40px; height:40px; font-size:12px}
+    .home-guide,.home-answers {gap:10px}
+    .home-guide ol {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:10px 0}
+    .home-guide li:not(:last-child) {padding:0}
+    .home-guide li:not(:last-child)::before,.home-guide li>span,.home-guide li>div {display:none}
+    .home-guide li button {display:grid; place-items:center; gap:4px; width:100%; background:var(--panel); border-radius:10px; font-size:11px; line-height:1.2; padding:8px 4px; font-weight:700; text-wrap:balance}
+    .home-guide .is-active button {background:var(--soft);color:var(--green)}
+    .guide-caption {display:block; color:var(--sub); font-size:13px; margin-bottom:6px}
+    .demo-pitch {padding:14px 10px}
+    .demo-pitch p {font-size:12px; margin-top:4px}
+    .demo-score {margin:10px 0 6px}
+    .home-answers {padding-top:16px}
+    .home-answers h2 {margin-bottom:4px}
+    .home-answers summary {font-size:14px; padding:12px 0}
+    .home-answers details+details {margin-top:5px}
   }
 }
