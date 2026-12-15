@@ -237,12 +237,12 @@ function AwardName({ award, data }: { award: Award; data: CareerData }) {
   return <>{t("topScorer")} · {data.league.get(award.competition)?.name ?? award.competition} · {t("stats.goals", { count: award.goals })}</>;
 }
 
-function ManagerFeedback({ season }: { season: SeasonRecord }) {
+function ManagerFeedback({ data, season }: { data: CareerData; season: SeasonRecord }) {
   const t = useTranslations("Career.manager");
   if (!season.manager) return null;
   return (
     <figure data-manager="" data-testid="manager-feedback">
-      <figcaption><Icon name="message-circle" size={18} />{t("label")}</figcaption>
+      <figcaption><Icon name="message-circle" size={18} />{t("label", { club: clubName(data, season.club) })}</figcaption>
       <blockquote>{t(season.manager)}</blockquote>
     </figure>
   );
@@ -390,7 +390,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 </div>
               </div>
               <PlayerStats view={view} season={season} />
-              <ManagerFeedback season={season} />
+              <ManagerFeedback data={data} season={season} />
               <div data-team="">
                 <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
@@ -515,7 +515,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
-      <ManagerFeedback season={year} />
+      <ManagerFeedback data={data} season={year} />
       <div data-competition="">
         <div data-standings="">
           {year.leagues && (
@@ -868,7 +868,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
-      <ManagerFeedback season={year} />
+      <ManagerFeedback data={data} season={year} />
       </div>
       <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon name="table" size={16} /> {t("timeline.fullTable")}

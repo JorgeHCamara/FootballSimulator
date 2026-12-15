@@ -2312,7 +2312,7 @@
       "bench": "Bench"
     },
     "manager": {
-      "label": "Your manager",
+      "label": "{club} manager",
       "settling": "“It takes time to settle in. I’ve seen what you can do. Keep asking for the ball.”",
       "breakthrough": "“You took your chance. You’ve earned that place in the starting eleven.”",
       "training": "“I see the extra work you put in after training. It’s paying off on the pitch.”",

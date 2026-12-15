@@ -93,7 +93,9 @@ async function playThrough(page, lang) {
       const feedback = recap.getByTestId("manager-feedback");
       assert.equal(await feedback.count(), message ? 1 : 0);
       if (message) {
-        assert.match(await feedback.innerText(), /Your manager|Seu treinador|Tu entrenador/i);
+        const club = await recap.locator("[data-team] h3").textContent();
+        assert.equal(await feedback.locator("figcaption").textContent(),
+          { en: `${club} manager`, pt: `Treinador · ${club}`, es: `Entrenador · ${club}` }[lang]);
         assert.doesNotMatch(await feedback.innerText(), /Career\.manager|poten[ct]ial/i);
       }
       assert.equal(await recap.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
@@ -441,7 +443,8 @@ async function playThrough(page, lang) {
       await checkSeason(first, JSON.parse(await saved()).initialOvr);
       const feedback = recap.getByTestId("manager-feedback");
       assert.equal(await feedback.isVisible(), true);
-      assert.equal(await feedback.locator("figcaption").textContent(), "Your manager");
+      const manager = `${await recap.locator("[data-team] h3").textContent()} manager`;
+      assert.equal(await feedback.locator("figcaption").textContent(), manager);
       const quote = await feedback.locator("blockquote").innerText();
       assert.ok(quote.length > 20);
       const cups = recap.getByTestId("competition-results");
@@ -475,6 +478,7 @@ async function playThrough(page, lang) {
       }
       await lines.first().click();
       await checkSeason(first, JSON.parse(await saved()).initialOvr);
+      assert.equal(await page.getByTestId("manager-feedback").locator("figcaption").textContent(), manager);
       assert.equal(await page.getByTestId("manager-feedback").locator("blockquote").innerText(), quote);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
