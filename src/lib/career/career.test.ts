@@ -1,6 +1,7 @@
+import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
-import { advanceDivisions, clubForm, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
+import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -471,6 +472,39 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
+  it("keeps strong veteran second-division seasons on the South American market", () => {
+    for (const league of ["BSB", "PN", "COLB"]) {
+      const source = data.league.get(league)!;
+      const player = newCareer(data, { name: "", number: 11, foot: "right", country: source.country, position: "ST", speed: "intense", seed: 10 });
+      const club = league === "BSB" ? [...data.club.values()].find(c => c.name === "Vitória")! : data.club.get(source.clubs[2]!)!;
+      const input = { league, club: source.clubs[0]!, ovr: 74, minutes: 0.85, position: "ST" as const };
+      const season = { ...input, ...simulateSeason(data, input, createRng(4)), club: club.id, age: 29, loan: false,
+        captain: false, value: 4700000, performance: 0.45, apps: 37, goals: 20, assists: 10, place: 13, title: false, promoted: false, relegated: false };
+      const state: CareerState = { ...player, age: 30, club: club.id, league, until: 31,
+        blocks: [{ club: club.id, league, q: club.q, loan: false, seasons: [{ ...season, age: 28, ovr: 73 }, season] }] };
+      state.rosters = initialRosters(data, state);
+      const pool = offerPool(data, state);
+      const division = (id: number) => data.league.get(divisionOf(data, state, id)!)!;
+      assert.ok(!pool.some(id => !division(id).up && continentOf(division(id).country) === "Europe"));
+      for (let step = 0; step < 30; step++) {
+        const window = structuralDecision(data, { ...state, step, until: step % 2 ? 30 : 31 });
+        const bids = window.options.filter(o => o.kind === "club").map(o => o.club);
+        assert.equal(bids.length, 2);
+        assert.ok(bids.every(id => !division(id).up && continentOf(division(id).country) === "South America" && data.club.get(id)!.q > club.q));
+        assert.ok(bids.some(id => division(id).country === source.country));
+        assert.ok(bids.some(id => division(id).country !== source.country));
+      }
+      const old = ["Man United", "Mallorca"].map(name => [...data.club.values()].find(c => c.name === name)!.id);
+      const [united] = old;
+      const { PL, ELC } = state.rosters;
+      const index = PL!.indexOf(united!);
+      [PL![index], ELC![0]] = [ELC![0]!, united!];
+      assert.ok(!offerPool(data, state).includes(united!), "relegation cannot bypass the big-club check");
+      const resumed = reconcile(data, { ...state, decision: { kind: "transfer", options: old.map(club => ({ kind: "club", club })) } });
+      assert.ok(resumed.decision!.options.every(o => o.kind !== "club" || !old.includes(o.club)));
+    }
+  });
+
   it("attracts Brazilian and European contenders after a breakout at Santa Cruz", () => {
     const player = newCareer(data, { name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense", seed: 10 });
     const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
@@ -490,9 +524,21 @@ describe("FootSimu Career's game", () => {
       assert.ok(bids.some(c => c.league === "BSA" && c.q >= 77));
       assert.ok(bids.some(c => c.league !== "BSA" && data.league.get(c.league)!.tier <= 1 && c.q >= 79));
     }
+    const europeanBid = (age: number, ovr: number) => {
+      const block = state.blocks[0]!;
+      const candidate = { ...state, age: age + 1, blocks: [{ ...block, seasons: [block.seasons[0]!, { ...season, age, ovr }] }] };
+      return offerPool(data, candidate).some(id => {
+        const league = data.league.get(data.club.get(id)!.league)!;
+        return !league.up && continentOf(league.country) === "Europe";
+      });
+    };
+    assert.ok(europeanBid(22, 81));
+    assert.ok(!europeanBid(22, 80));
+    assert.ok(!europeanBid(23, 84));
     const resumed = reconcile(data, { ...state, decision: { kind: "transfer", options: [{ kind: "stay" }] } });
     assert.equal(resumed.decision!.options.filter(o => o.kind === "club").length, 2);
     Object.assign(season, { goals: 3, assists: 1, performance: -0.8 });
+    assert.ok(!europeanBid(22, 84));
     assert.ok(!offerPool(data, state).includes(named("Flamengo").id));
   });
 
