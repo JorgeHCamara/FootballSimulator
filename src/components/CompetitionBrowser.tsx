@@ -21,30 +21,22 @@ export interface RegionData {
   cards: readonly CompetitionCard[];
 }
 
-/**
- * The home page's competitions, every one a link (drawn from a compact list:
- * forty-nine cards would otherwise be sent twice, as HTML and as RSC data). Phones: a <details> per region,
- * Europe open, a region's first six and "Show the other N". From md: the
- * regions as tabs, a region's first twelve and "Show the other N". The filter (a region's name, a competition's name, what
- * people also call it, its simulator's name: src/lib/homeHub.ts's searchText)
- * shows every match across the regions; the header's search and "/" focus it.
- *
- * The regions and their cards are drawn in the browser, once the page has
- * loaded: the section is far below the fold, and forty-nine cards were about
- * 30 KB of the home page's HTML, written on every rebuild. The heading, the
- * region tabs and the filter are in the page as before, and every
- * competition's link is in the page's footer for search engines and visitors
- * without JavaScript.
- */
-export function CompetitionBrowser({ regions, sprite, labels }: { regions: RegionData[]; sprite: string; labels: { regions: string; filter: string; none: string; showOthers: string } }) {
+function FlagMark({ sprite, flag }: { sprite: string; flag: FlagCode }) {
+  return <svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" width={27} height={18} aria-hidden="true" className="sflag">
+    <use href={`${sprite}#${flag}`} />
+  </svg>;
+}
+
+/** Keep the links below the fold client-rendered. Search spans all regions. */
+export function CompetitionBrowser({ regions, sprite, names, labels }: { names: Record<string, string>; regions: RegionData[]; sprite: string; labels: { regions: string; filter: string; none: string; showOthers: string } }) {
   const [selected, setSelected] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<number | null>(null);
+
   // The regions and cards: drawn after the page has loaded (see above).
   const [drawn, setDrawn] = useState(false);
   useEffect(() => setDrawn(true), []);
-  const root = useRef<HTMLDivElement>(null);
+
   const details = useRef<(HTMLDetailsElement | null)[]>([]);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   /** Which regions were open on phones before a filter opened them all. */
@@ -55,36 +47,38 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
     if (window.location.hash === `#${COMPETITIONS_ANCHOR}`) document.getElementById(FILTER_INPUT_ID)?.focus({ preventScroll: true });
   }, []);
 
-  // The filter: every card's data-search against the words typed; all regions open while filtering.
+  const filtering = !!query.trim();
+  const results = regions.map(r => filtering ? r.cards.filter(([, name, flag, , title, extra]) =>
+    matchesQuery(cardSearch(name, title, extra + " " + names[flag] + " " + r.label), query)) : r.cards);
+  const matches = filtering ? results.reduce((sum, cards) => sum + cards.length, 0) : null;
   useEffect(() => {
-    const cards = root.current?.querySelectorAll<HTMLElement>("[data-search]") ?? [];
-    const filtering = query.trim().length > 0;
-    let shown = 0;
-    for (const card of cards) {
-      const hit = !filtering || matchesQuery(card.dataset.search ?? "", query);
-      if (hit) {
-        card.removeAttribute("data-hide");
-        shown++;
-      } else card.setAttribute("data-hide", "");
-    }
     if (filtering) {
-      openBefore.current ??= details.current.map((d) => Boolean(d?.open));
+      openBefore.current ??= details.current.map(d => !!d?.open);
       for (const d of details.current) if (d) d.open = true;
     } else if (openBefore.current) {
-      details.current.forEach((d, i) => d && (d.open = openBefore.current![i]!));
+      details.current.forEach((d, i) => { if (d) d.open = !!openBefore.current?.[i]; });
       openBefore.current = null;
     }
-    setMatches(filtering ? shown : null);
-  }, [query, drawn]);
+  }, [filtering, drawn]);
 
+  const regionLabel = (region: RegionData) => (
+    <>
+      <span className="atlas-marks">
+        {region.key === "cups" ? <Icon name="trophy" size={22} /> :
+          [...new Set(region.cards.map(c => c[2]))].slice(0,3).map(flag => <FlagMark key={flag} sprite={sprite} flag={flag} />)}
+      </span>
+      {region.label}<small>{region.count}</small>
+    </>
+  );
   const select = (index: number) => {
+    setQuery("");
     setSelected(index);
     const d = details.current[index];
     if (d) d.open = true;
   };
   const onTabKey = (event: KeyboardEvent) => {
     const last = regions.length - 1;
-    const next = { ArrowRight: selected === last ? 0 : selected + 1, ArrowLeft: selected === 0 ? last : selected - 1, Home: 0, End: last }[event.key];
+    const next = { ArrowDown: selected === last ? 0 : selected + 1, ArrowUp: selected === 0 ? last : selected - 1, ArrowRight: selected === last ? 0 : selected + 1, ArrowLeft: selected === 0 ? last : selected - 1, Home: 0, End: last }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     select(next);
@@ -92,9 +86,9 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
   };
 
   return (
-    <div ref={root} className="comp-browser" data-filtering={matches !== null ? "" : undefined}>
-      <div className="mb-3.5 flex flex-wrap items-center gap-1.5">
-        <div role="tablist" aria-label={labels.regions} className="hidden flex-wrap gap-1.5 md:flex" onKeyDown={onTabKey}>
+    <div className="comp-browser" data-filtering={matches !== null ? "" : undefined}>
+      <div className="atlas-tools">
+        <div role="tablist" aria-label={labels.regions} aria-orientation="vertical" className="atlas-nav" onKeyDown={onTabKey}>
           {regions.map((r, i) => (
             <button
               key={r.key}
@@ -108,14 +102,14 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
               aria-controls={`region-${r.key}`}
               tabIndex={i === selected ? 0 : -1}
               onClick={() => select(i)}
-              className={i === selected ? "region-tab region-tab-on" : "region-tab region-tab-off"}
+              className="region-tab"
               data-testid="region-tab"
             >
-              {r.label} · {r.count}
+              {regionLabel(r)}
             </button>
           ))}
         </div>
-        <label className="flex h-10 w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 text-sm text-slate-600 focus-within:border-pitch-500 focus-within:ring-2 focus-within:ring-pitch-500/30 md:ml-auto md:w-72 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
+        <label className="atlas-search">
           <Icon name="search" size={18} className="shrink-0" />
           <span className="sr-only">{labels.filter}</span>
           <input
@@ -134,7 +128,7 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
         {matches !== null ? `${matches}` : ""}
       </p>
       {matches === 0 && <p className="rounded-[14px] border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-zinc-700 dark:text-zinc-400">{labels.none.replace("{query}", query.trim())}</p>}
-      <div className="space-y-2 md:space-y-0">
+      <div className="atlas-results">
         {drawn &&
           regions.map((r, i) => (
           <details
@@ -144,33 +138,37 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
             }}
             id={`region-${r.key}`}
             open={i === 0}
-            className="comp-region group rounded-[14px] border border-slate-200 bg-white md:rounded-none md:border-0 md:bg-transparent dark:border-zinc-800 dark:bg-zinc-900 md:dark:bg-transparent"
+            className="comp-region group" hidden={!results[i]!.length}
             data-selected={i === selected ? "" : undefined}
             data-expanded={expanded[r.key] ? "" : undefined}
             data-testid="region"
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-slate-900 md:hidden dark:text-white [&::-webkit-details-marker]:hidden">
-              <span>
-                {r.label} <span className="font-medium text-slate-600 dark:text-zinc-400">· {r.count}</span>
-              </span>
-              <Icon name="chevron-down" size={18} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
+            <summary className="atlas-summary">
+              {regionLabel(r)}
+              <Icon name="chevron-down" size={16} className="shrink-0 transition group-open:rotate-180" />
             </summary>
-            <div className="px-2.5 pb-2.5 md:p-0" role="tabpanel" aria-labelledby={`region-tab-${r.key}`}>
-              <ul className="grid grid-cols-2 gap-2 md:gap-2.5 lg:grid-cols-4 [&>li]:min-w-0">
-                {r.cards.map(([slug, name, flag, sub, title, extra], i) => (
-                  <li key={slug} className={`${i >= PHONE_CARDS ? "comp-extra-phone" : ""}${i >= DESKTOP_CARDS ? " comp-extra" : ""}` || undefined} data-search={cardSearch(name, title, extra)}>
-                    <IntentLink href={`/${slug}`} title={title} className="comp-card" data-testid="competition-card">
-                      <svg viewBox="0 0 30 20" width={26} height={18} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="sflag">
-                        <use href={`${sprite}#${flag}`} />
-                      </svg>
-                      <span>
-                        <b>{name}</b>
-                        <small>{sub}</small>
-                      </span>
-                    </IntentLink>
-                  </li>
-                ))}
-              </ul>
+            <div role="tabpanel" aria-labelledby={`region-tab-${r.key}`}>
+              {[...new Set(results[i]!.map(c => c[2]))].map(flag => {
+                const cards = results[i]!.filter(c => c[2] === flag);
+                const first = results[i]!.indexOf(cards[0]!);
+                return (
+                  <div key={flag} className={`atlas-row ${first >= PHONE_CARDS ? "comp-extra-phone" : ""} ${first >= DESKTOP_CARDS ? "comp-extra" : ""}`}>
+                    <h3><FlagMark flag={flag} sprite={sprite} />{names[flag]}</h3>
+                    <div>
+                      {cards.map((card, offset) => {
+                        const [slug, name, , sub, title] = card;
+                        return (
+                          <IntentLink key={slug} href={`/${slug}`} title={title} className={`comp-card ${first+offset >= PHONE_CARDS ? "comp-extra-phone" : ""} ${first+offset >= DESKTOP_CARDS ? "comp-extra" : ""}`} data-testid="competition-card">
+                            {r.key === "cups" && <Icon name="trophy" size={15} />}
+                            <span><b>{name}</b>{r.key !== "cups" && <small>{sub}</small>}</span>
+                            <Icon name="chevron-right" size={14} />
+                          </IntentLink>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
               {!expanded[r.key] &&
                 ([
                   [r.cards.length - PHONE_CARDS, "flex md:hidden"],
@@ -182,10 +180,10 @@ export function CompetitionBrowser({ regions, sprite, labels }: { regions: Regio
                         key={shown}
                         type="button"
                         onClick={() => setExpanded((e) => ({ ...e, [r.key]: true }))}
-                        className={`comp-more mt-2 h-11 w-full items-center justify-center rounded-[14px] border border-slate-200 bg-white text-sm font-bold text-pitch-600 hover:border-pitch-500 md:mt-2.5 md:h-12 dark:border-zinc-800 dark:bg-zinc-900 dark:text-green-400 ${shown}`}
+                        className={`comp-more ${shown}`}
                         data-testid="region-more"
                       >
-                        {labels.showOthers.replace("{count}", String(count))}
+                        <Icon name="plus" size={16} />{labels.showOthers.replace("{count}", String(count))}
                       </button>
                     ),
                 )}
