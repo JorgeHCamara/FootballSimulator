@@ -16,7 +16,7 @@
   ],
   "retrievedAt": "2026-11-07T02:13:32+00:00",
   "fieldNotes": {
-    "footsimuId": "ESPN team id (the id FootSimu uses)",
+    "footsimuId": "Permanent FootSimu club ID",
     "footsimuSlug": "club page slug on footsimu.com, only for clubs in a FootSimu league in 2026-27",
     "footsimuPath": "club page path under the league the club plays in now, without locale",
     "points": "final league points 2006-2025 (3 per win); null up to 2005 (multi-stage formats, totals not comparable)",
@@ -780,7 +780,7 @@
       "champion": {
         "name": "Gama",
         "currentName": "Gama",
-        "footsimuId": 9972,
+        "footsimuId": 6277,
         "footsimuSlug": null,
         "footsimuPath": null,
         "points": null

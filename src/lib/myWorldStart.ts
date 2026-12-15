@@ -1,4 +1,5 @@
 import { LEAGUES } from "../config/leagues.ts";
+import { registryId } from "./clubRegistry.ts";
 import { clubHistory } from "./clubHistory.ts";
 import { unstable_cache } from "next/cache.js";
 import { outlookSetup } from "./clubOutlook.ts";
@@ -22,7 +23,7 @@ import { countRead } from "./requestScope.ts";
  */
 export async function worldStartPack(): Promise<StartPack> {
   const leagues: StartLeague[] = [];
-  const realIds = new Set<number>();
+  const realIds = new Map<number, number>();
   const cups: StartCup[] = [];
   const missing: (DivisionCode | WorldCupCode)[] = [];
   const loadCup = async (code: WorldCupCode) => {
@@ -64,7 +65,7 @@ export async function worldStartPack(): Promise<StartPack> {
         const zones = isZoneDivision(code) ? data.groups?.map((g) => g.teamIds.filter((id) => playing.has(id))) : undefined;
         if (isZoneDivision(code) && (zones?.length !== 2 || zones.flat().length !== teams.length)) throw new Error(`${code}: no zones`);
         // Generated sample clubs reuse IDs across leagues.
-        if (data.source === "live") for (const team of teams) realIds.add(team.id);
+        if (data.source === "live") for (const team of teams) realIds.set(team.id, registryId(code, team.id));
         const { model } = setup;
         leagues.push({
           code,
@@ -96,8 +97,8 @@ export async function worldStartPack(): Promise<StartPack> {
   missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const history = clubHistory(LEAGUES.filter(l => !l.continental));
   const heritage: Record<number, number> = {};
-  for (const id of realIds) {
-    const value = history(id);
+  for (const [id, canonical] of realIds) {
+    const value = history(canonical);
     if (value) heritage[id] = value;
   }
   return { leagues, cups, missing, heritage };

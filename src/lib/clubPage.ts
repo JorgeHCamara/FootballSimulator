@@ -1,3 +1,5 @@
+import { competitionsForClub, registryId } from "./clubRegistry.ts";
+import { competitionIds } from "../data/registry/competitions.ts";
 import { getLeagueBySlug, LEAGUES, type LeagueConfig, type SiteLocale } from "../config/leagues.ts";
 import type { CupConfig } from "../config/cups.ts";
 import type { Team } from "../engine/types.ts";
@@ -101,7 +103,12 @@ export async function clubOtherGames(
   now = Date.now(),
   readers: OtherReaders = {},
 ): Promise<CompetitionGame[]> {
-  const ids = sharesEspnIds(data);
+  // The CBF fixture IDs stay local. Only join to draws where the registry
+  // confirms the club's participation, never by coincident numeric IDs.
+  const local = data.provider === "first-party" && league.code === "BSC";
+  const id = local ? registryId(league.code, team.id) : team.id;
+  const entries = local && data.seasonYear !== undefined ? competitionsForClub(id, data.seasonYear) : undefined;
+  const ids = local && entries?.includes(competitionIds.CDB) ? "espn" : sharesEspnIds(data);
   if (!ids) {
     // Not "no games": the other competitions weren't read at all (#275).
     noteReads("other", `skipped:${data.provider ?? "no-provider"}:${data.source}`);
@@ -127,15 +134,15 @@ export async function clubOtherGames(
     };
   const games = await Promise.all([
     ...cups
-      .filter((cup) => !sample || hasFixedTies(cup))
+      .filter((cup) => (!entries || entries.includes(competitionIds[cup.code])) && (!sample || hasFixedTies(cup)))
       .map((cup) =>
         readCupDraw(cup, build, now, readers.draw).then(({ draw, filled, refreshed }) => {
-          const found = cupGames(team.id, cup, draw, now);
+          const found = cupGames(id, cup, draw, now);
           note(filled ? "fill" : "hit", found.length ? `${cup.code}(${found.length})` : cup.code);
           if (refreshed) note("refresh", cup.code);
-          const waits = awaitsFixedTie(team.id, cup, draw);
+          const waits = awaitsFixedTie(id, cup, draw);
           if (waits) note("wait", cup.code);
-          const behind = keptCopyBehind(team.id, draw.real.flatMap((tie) => tie.legs), now);
+          const behind = keptCopyBehind(id, draw.real.flatMap((tie) => tie.legs), now);
           if (behind) note("behind", cup.code);
           if ((waits || behind) && !build) {
             retry = true;
@@ -144,7 +151,7 @@ export async function clubOtherGames(
           return found;
         }, missed(cup.code, hasFixedTies(cup))),
       ),
-    ...(sample
+    ...(sample || local
       ? []
       : continental.map((c) =>
           readContinental(c, build, now, readers.league).then(({ data: d, filled }) => {
@@ -152,7 +159,7 @@ export async function clubOtherGames(
               note("ids", c.code);
               return [];
             }
-            const found = continentalGames(team.id, c, d, now);
+            const found = continentalGames(id, c, d, now);
             note(filled ? "fill" : "hit", found.length ? `${c.code}(${found.length})` : c.code);
             return found;
           }, missed(c.code, true)),

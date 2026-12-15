@@ -6,6 +6,8 @@
  * come with each club's badge as the site shows it.
  */
 
+import { FIRST_LOCAL_CLUB_ID } from "./providerIds.ts";
+import { clubById } from "./clubRegistry.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CREST_FALLBACKS } from "../config/crests.ts";
@@ -55,6 +57,9 @@ const firstPartyCrests = new Map(serieC2026.clubs.flatMap((c) => [[fold(c.name),
  */
 export function crestFor(id: number | null, name: string): string | null {
   if (id === null) return firstPartyCrests.get(fold(name)) ?? null;
+  const registered = clubById(id);
+  if (registered?.crest) return registered.crest;
+  if (id >= FIRST_LOCAL_CLUB_ID) return null;
   const [team] = applyTeamOverrides([{ id, name, shortName: name, tla: "" }]);
   return team?.crest ?? CREST_FALLBACKS[id] ?? espnCrest(id);
 }

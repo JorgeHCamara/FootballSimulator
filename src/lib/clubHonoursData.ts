@@ -4,6 +4,7 @@
  * import, so that only the club page (traced with the "honours" group, src/config/fileTracing.ts) carries the cup file.
  */
 
+import { registryId } from "./clubRegistry.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import type { ClubHonours } from "./clubHonours.ts";
 import { cupHonourRows, mergeCupHonours } from "./cupHonours.ts";
@@ -14,6 +15,7 @@ import { honoursFor as leagueHonoursFor } from "./winnersData.ts";
  * The league rows, then the cup and continental rows; undefined for a club with none of them (a country without a
  * history file, such as Portugal or the USA, can still have cup and continental titles). Static build data.
  */
-export function clubHonoursFor(league: Pick<LeagueConfig, "country">, team: { id: number; name: string }): ClubHonours | undefined {
-  return mergeCupHonours(leagueHonoursFor(league, team), cupHonourRows(cupHonoursData(), team, league.country));
+export function clubHonoursFor(league: Pick<LeagueConfig, "country" | "code">, team: { id: number; name: string }): ClubHonours | undefined {
+  const key = { ...team, id: registryId(league.code, team.id) };
+  return mergeCupHonours(leagueHonoursFor(league, key), cupHonourRows(cupHonoursData(), key, league.country));
 }

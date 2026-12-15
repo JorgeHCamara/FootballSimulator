@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { undrawnRound, type ClientCup, type FixedSide } from "../config/cups.ts";
 import type { CompetitionCode } from "../config/leagues.ts";
 import { LEAGUES } from "../config/leagues.ts";
-import { bracketSides, levelTieRule, needsShootout, tieAggregate, tieWinner, type CupRound, type CupTie } from "../engine/cup.ts";
+import { bracketBase, bracketLines, bracketSides, levelTieRule, needsShootout, tieAggregate, tieWinner, type CupRound, type CupTie } from "../engine/cup.ts";
 import { useEffect, useRef, useState } from "react";
 import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
 import { CupBracket } from "./CupBracket.tsx";
@@ -240,9 +240,15 @@ export function CupRounds(props: RoundsProps) {
     ? round.ties.filter((tie) => (!undecidedOnly || tieWinner(tie, predictions) === null) && (!search || named(tie.homeId) || named(tie.awayId)))
     : round.ties;
 
-  // In large draws put playable ties first. Only official results affect order,
-  // so a tie stays in place while the user edits the score or shootout.
-  if (page && grid && round.ties.length > 4) {
+  // Keep neighbouring winners together in fixed draws, even when some
+  // games have official scores. Always derive the lines before filtering.
+  const base = bracketBase(cup);
+  if (page && grid && base >= 0 && roundIndex >= base && rounds[base]) {
+    const lines = bracketLines(cup, rounds[base].ties);
+    const line = (tie: CupTie) => lines.get(tie.homeId) ?? lines.get(tie.awayId) ?? Infinity;
+    shownTies.sort((a, b) => line(a) - line(b));
+  } else if (page && grid && round.ties.length > 4) {
+    // In open draws keep playable ties first, independent of the user's edits.
     const played = (tie: CupTie) => Number(tieWinner(tie, {}) !== null);
     shownTies.sort((a, b) => played(a) - played(b));
   }
