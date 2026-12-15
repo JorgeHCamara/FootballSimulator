@@ -751,7 +751,8 @@ async function step(name, fn) {
       );
       const ties = p.locator('[data-testid="cup-tie"]');
       assert.equal(await ties.count(), 40, "40 first-round ties");
-      assert.equal(await ties.first().locator("input").count(), 0, "played ties show the result");
+      assert.equal(await ties.first().locator("input").count(), 2, "playable ties first");
+      assert.equal(await ties.last().locator("input").count(), 0, "played ties show the result");
       assert.match(await p.locator('[data-testid="round-grid"]').innerText(), /L1|L2|NL/, "division tags");
       await bar.nth(1).click();
       await p.locator('[data-testid="pending-round"]').waitFor();
@@ -769,7 +770,7 @@ async function step(name, fn) {
       await line.locator("input").nth(0).fill("4");
       await line.locator("input").nth(1).fill("3");
       assert.equal(await tie.getAttribute("data-winner"), await tie.getAttribute("data-home"));
-      // Every card in the round is as tall as the one with penalties, at 3 and 2 columns.
+      // Every card in the round is as tall as the one with penalties, on desktop and tablet.
       for (const width of [1280, 900]) {
         await p.setViewportSize({ width, height: 900 });
         const heights = await ties.evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
@@ -1724,7 +1725,8 @@ async function step(name, fn) {
       await desktop.waitForTimeout(100);
       const tabsTop = (await desktop.getByRole("tablist", { name: "Simulator views" }).boundingBox()).y;
       // In the command bar, under its title row: the bar stays stuck under the site header.
-      assert.ok(tabsTop >= 64 && tabsTop <= 170, `the views stay under the header (${tabsTop})`);
+      const heading = await desktop.getByTestId("league-heading").boundingBox();
+      assert.ok(tabsTop >= 64 && Math.abs(tabsTop - heading.y - heading.height) <= 2, `the views stay directly below the league header (${tabsTop})`);
       const barTop = await desktop.locator(".lp-top").evaluate((e) => e.getBoundingClientRect().top);
       assert.ok(barTop >= 0 && barTop <= 80, `the command bar stays stuck (${barTop})`);
       await desktop.getByRole("tab", { name: "Projected" }).click();
@@ -1807,6 +1809,7 @@ async function step(name, fn) {
       await page.getByRole("button", { name: "Simulate matchday" }).click();
       const cells = await page.locator('[data-testid="standings-row"] [data-testid="points"]').allInnerTexts();
       assert.ok(cells.every((c) => /^-?\d+$/.test(c.trim())), cells.join(","));
+      assert.equal(await page.locator(".desk-delta").count(), 0);
       await page.getByRole("button", { name: "Undo" }).click();
     });
 
@@ -3087,11 +3090,13 @@ async function step(name, fn) {
               const tabs = document.querySelector(".sim-tabs");
               const bar = document.querySelector(".sim-bar");
               const t = tabs.getBoundingClientRect(), a = document.querySelector(".sim-actions").getBoundingClientRect();
-              const width = (el) => [...el.children].filter((c) => c.offsetParent !== null).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
-              const gaps = (el) => Math.max(0, [...el.children].filter((c) => c.offsetParent !== null).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
+              // Share and Rest of season sit in the stadium header, outside the tabs' row.
+              const inline = (el) => [...el.children].filter((c) => c.offsetParent !== null && getComputedStyle(c).position !== "absolute");
+              const width = (el) => inline(el).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+              const gaps = (el) => Math.max(0, inline(el).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
               const pad = (el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
               const used = width(tabs) + pad(tabs) + width(document.querySelector(".sim-actions")) + gaps(document.querySelector(".sim-actions")) + parseFloat(getComputedStyle(bar).columnGap);
-              return { sameRow: Math.abs(t.top - a.top) < 8 && a.height < 50, height: bar.getBoundingClientRect().height, clipped: tabs.scrollWidth - tabs.clientWidth, spare: Math.round(bar.clientWidth - pad(bar) - used) };
+              return { sameRow: Math.abs((t.top + t.height / 2) - (a.top + a.height / 2)) < 8 && a.height < 50, height: bar.getBoundingClientRect().height, clipped: tabs.scrollWidth - tabs.clientWidth, spare: Math.round(bar.clientWidth - pad(bar) - used) };
             });
             assert.ok(row.sameRow && row.height < 70, `${locale} ${slug} at ${width}px: the views and the actions on one row (bar ${row.height}px)`);
             assert.equal(row.clipped, 0, `${locale} ${slug} at ${width}px: every view in sight`);
@@ -3104,7 +3109,7 @@ async function step(name, fn) {
           // A league page's views by the mockup's full labels from 1280px (issue #257), the short rounds label below.
           assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Por jornada");
           // The actions whole: icon and label.
-          assert.notEqual(await d.locator(".sim-actions .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
+          assert.notEqual(await d.locator(".round-play .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
         }
         await d.close();
       }

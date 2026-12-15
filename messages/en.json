@@ -127,6 +127,11 @@
     "aboutLink": "About FootSimu"
   },
   "Simulator": {
+    "standingsHeading": "Standings",
+    "actualTable": "Real",
+    "mySimulation": "My simulation",
+    "jumpFixtures": "Fixtures",
+    "jumpStandings": "Standings",
     "regularSeasonShort": "Regular",
     "slotName": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} place",
     "slotShort": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
@@ -754,7 +759,7 @@
     "FIFA": "FIFA"
   },
   "CupPage": {
-    "pillPending": "{title} {year} winner: decide every round",
+    "pillPending": "Go to {round}",
     "pastWinnersTab": "Past Winners",
     "backToSimulator": "Back to the {season} simulator",
     "chancesTitle": "Round-by-round chances",

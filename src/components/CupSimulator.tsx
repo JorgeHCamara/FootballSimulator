@@ -1,5 +1,6 @@
 "use client";
 
+import "./cup.css";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ClientCup, ClientCupData } from "../lib/clientConfig.ts";
@@ -166,7 +167,8 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
     const i = rounds.findIndex((r) => r.drawn === "pending" || r.ties.some((tie) => tieWinner(tie, season.predictions) === null));
     return i === -1 ? rounds.length - 1 : i;
   }, [rounds, season.predictions]);
-  const [roundIndex, setRoundIndex] = useState(() => firstOpen);
+  const [initialRound] = useState(firstOpen);
+  const [roundIndex, setRoundIndex] = useState(initialRound);
   const round = rounds[roundIndex]!;
 
   // Load saved predictions, then apply a shared link (?r=…&d=…) if present.
@@ -200,16 +202,20 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
     };
   }, [seasonKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const openRound = (index: number) => {
+    pick("fixtures");
+    setRoundIndex(index);
+  };
   const simulateRound = () => {
     if (round.drawn === "pending") return;
     // Likely rolls, as for the dice; the cup chances keep the full distribution.
     applyResults(seasonKey, simulateCupRound(round, season.predictions, model, createRng(randomSeed()), { likely: true }));
     // Show the next round, which has just been drawn.
-    if (roundIndex < rounds.length - 1) setRoundIndex(roundIndex + 1);
+    openRound(Math.min(roundIndex + 1, rounds.length - 1));
   };
   const simulateAll = () => {
     applyResults(seasonKey, simulateCup(cup, data.real, season.predictions, model, createRng(randomSeed()), buildOptions, { likely: true }));
-    setRoundIndex(rounds.length - 1);
+    openRound(rounds.length - 1);
   };
   const simulateOne = (fixture: Fixture) => {
     const rng = createRng(randomSeed());
@@ -287,11 +293,14 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
   const pillText =
     winner !== null
       ? t("pillWinner", { title: cup.title, year: data.season, club: teamMap.get(winner)?.shortName ?? "" })
-      : tp("pillPending", { title: cup.title, year: data.season });
+      : tp("pillPending", { round: t(`round.${rounds[firstOpen]!.config.key}`) });
   const onPill = () => {
     pick("fixtures");
     setRoundIndex(winner !== null ? rounds.length - 1 : firstOpen);
-    if (winner !== null) requestAnimationFrame(() => championRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    requestAnimationFrame(() => {
+      const target = winner !== null ? championRef.current : barRef.current;
+      target?.scrollIntoView({ block: winner !== null ? "center" : "start" });
+    });
   };
 
   // The views by their words alone (Jorge's mockup): Fixtures, Chances, Past Winners (not for a cup whose Past Winners
@@ -322,7 +331,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
 
   return (
     // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
-    <div className="sim space-y-4" data-view={view}>
+    <div className="sim knockout space-y-4" data-view={view}>
       {notice && (
         <div className="flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
           {notice}
@@ -332,11 +341,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
         </div>
       )}
 
-      {/* The command bar (Jorge's mockup), stuck under the site header on a desktop: the title and the pill, then the
-          views and the actions, each named (by its icon alone where its label would wrap the bar: globals.css,
-          .sim-act-label). */}
-      <div ref={barRef} className="cup-bar">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
+      <div className="cup-banner">
           <div className="min-w-0">{heading}</div>
           <button
             type="button"
@@ -348,11 +353,12 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
             }`}
             data-testid="cup-pill"
           >
-            <Icon name="trophy" size={14} className={`shrink-0 ${winner !== null ? "" : "text-amber-500"}`} />
+            <Icon name={winner !== null ? "trophy" : "arrow-right"} size={16} className="shrink-0" />
             <span className="truncate">{pillText}</span>
           </button>
-        </div>
-        <div className="lp-bar mt-2.5 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      </div>
+      <div ref={barRef} className="cup-bar">
+        <div className="lp-bar flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="sim-tabs lp-tabs no-scrollbar" role="tablist" aria-label={ts("views")} onKeyDown={onTabKey}>
             {tabs.map(tab)}
           </div>
@@ -389,7 +395,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
       {/* Without JavaScript, every view one under the other (the tabs can't switch). */}
       <noscript dangerouslySetInnerHTML={{ __html: "<style>.sim [data-pane]{display:block!important}.sim .sim-tabs{display:none!important}</style>" }} />
       <div data-pane="fixtures" role="tabpanel" id="view-fixtures" aria-labelledby="tab-fixtures" className="space-y-4">
-        <CupRounds {...viewProps} roundIndex={roundIndex} onSelect={setRoundIndex} page />
+        <CupRounds {...viewProps} roundIndex={roundIndex} onSelect={openRound} page stacked />
         {/* The winner and the road to the final, under the bracket once the final is decided (the bar's pill leads here). */}
         {winner !== null && (
           <div ref={championRef}>
@@ -421,6 +427,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           reset(seasonKey);
+          openRound(initialRound);
           setConfirmReset(false);
         }}
       />

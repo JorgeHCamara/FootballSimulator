@@ -5,7 +5,7 @@ import { undrawnRound, type ClientCup, type FixedSide } from "../config/cups.ts"
 import type { CompetitionCode } from "../config/leagues.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { bracketSides, levelTieRule, needsShootout, tieAggregate, tieWinner, type CupRound, type CupTie } from "../engine/cup.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
 import { CupBracket } from "./CupBracket.tsx";
 import { MatchRow } from "./FixtureList.tsx";
@@ -25,6 +25,8 @@ export interface CupViewProps {
   kickOff?: boolean;
   /** The draws are the competition's own (My World): a drawn round is as good as a real one, with no "simulated draw" status or note. */
   ownDraw?: boolean;
+  stacked?: boolean;
+  page?: boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ export function divisionTier(cup: ClientCup, divisions: Record<TeamId, Competiti
 }
 
 /** One tie as a card: its game (or both legs), the aggregate, the shoot-out when level, the winner in bold. */
-export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true, stacked = false, page = false }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean; stacked?: boolean; page?: boolean }) {
+export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSimulate, compact = false, readOnly = false, kickOff = true, stacked = false, page = false }: Omit<CupViewProps, "rounds"> & { tie: CupTie; compact?: boolean }) {
   const t = useTranslations("Cup");
   const tag = useDivisionTag(divisions, cup);
   const winner = tieWinner(tie, predictions);
@@ -192,8 +194,6 @@ function ShootoutLine({ fixture, prediction, readOnly = false, stacked = false, 
 interface RoundsProps extends CupViewProps {
   roundIndex: number;
   onSelect: (index: number) => void;
-  /** A cup's own page (issue #258): the rounds as a stepper of cards, a filter (all or undecided ties) and a club search over the round's ties, three cards a row on a desktop. My World keeps the plain bar. */
-  page?: boolean;
 }
 
 /** A club's name for the search: lower case, without accents ("Atlético" matches "atletico"). */
@@ -205,6 +205,10 @@ export function CupRounds(props: RoundsProps) {
   const t = useTranslations("Cup");
   const [undecidedOnly, setUndecidedOnly] = useState(false);
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    setQuery("");
+    setUndecidedOnly(false);
+  }, [roundIndex]);
   const format = useFormatter();
   const round = rounds[roundIndex]!;
   // The closing rounds (quarter-finals on), not an early round that happens to be small (Coppa Italia's preliminary round).
@@ -225,7 +229,8 @@ export function CupRounds(props: RoundsProps) {
     return date && !Number.isNaN(Date.parse(date)) ? format.dateTime(new Date(date), { day: "numeric", month: "short" }) : "";
   };
 
-  const grid = !(bracketFrom >= 0 && roundIndex >= bracketFrom) && !(round.drawn === "pending" && round.ties.length === 0);
+  const bracket = bracketFrom >= 0 && roundIndex >= bracketFrom;
+  const grid = !bracket && !(round.drawn === "pending" && round.ties.length === 0);
   const search = fold(query.trim());
   const named = (id: TeamId) => {
     const team = props.teams.get(id);
@@ -235,13 +240,26 @@ export function CupRounds(props: RoundsProps) {
     ? round.ties.filter((tie) => (!undecidedOnly || tieWinner(tie, predictions) === null) && (!search || named(tie.homeId) || named(tie.awayId)))
     : round.ties;
 
+  // In large draws put playable ties first. Only official results affect order,
+  // so a tie stays in place while the user edits the score or shootout.
+  if (page && grid && round.ties.length > 4) {
+    const played = (tie: CupTie) => Number(tieWinner(tie, {}) !== null);
+    shownTies.sort((a, b) => played(a) - played(b));
+  }
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = rail.current;
+    const current = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !current) return;
+    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+    list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+  }, [roundIndex]);
   return (
-    <div className="space-y-3">
+    <div className={page ? "cup-stage" : "space-y-3"} data-bracket={bracket}>
       {page ? (
-        // The rounds as a stepper (Jorge's mockup): a card each (its date and how many ties are decided, a check once
-        // complete); two a row on phones, four on tablets, all on one row on a desktop.
         <div data-testid="round-bar">
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none" role="tablist" aria-label={t("rounds")}>
+          <h2><Icon name="trophy" size={16} />{t("road")}</h2>
+          <div ref={rail} className="cup-route" role="tablist" aria-label={t("rounds")}>
             {rounds.map((r, i) => {
               const active = i === roundIndex;
               const complete = r.drawn !== "pending" && decided(r) === size(r);
@@ -252,19 +270,16 @@ export function CupRounds(props: RoundsProps) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelect(i)}
-                  className={`round-step ${
-                    active
-                      ? "border-pitch-500 bg-white text-zinc-900 shadow-sm ring-2 ring-pitch-500/20 dark:bg-zinc-900 dark:text-white"
-                      : complete
-                        ? "border-pitch-200/80 bg-pitch-50/60 text-zinc-700 hover:border-pitch-400 dark:border-pitch-800/50 dark:bg-pitch-900/20 dark:text-zinc-200"
-                        : "border-zinc-200 bg-white/70 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:border-zinc-700"
-                  }`}
+                  className="round-step"
+                  data-complete={complete}
                 >
-                  <span className="flex w-full items-center justify-between gap-1 text-[11px] font-bold">
-                    <span className="truncate">{t(`round.${r.config.key}`)}</span>
-                    {complete && <Icon name="check" size={12} strokeWidth={3} className="shrink-0 text-pitch-600 dark:text-pitch-100" />}
+                  <span className="cup-node" aria-hidden="true">
+                    {complete ? <Icon name="check" size={14} strokeWidth={3} /> : i === rounds.length - 1 ? <Icon name="trophy" size={14} /> : null}
                   </span>
-                  <span className="mt-0.5 w-full truncate text-[10px] tabular-nums text-zinc-400">{[when(r), status(r)].filter(Boolean).join(" · ")}</span>
+                  <span>
+                    <strong>{t(`round.${r.config.key}`)}</strong>
+                    <small>{[when(r), status(r)].filter(Boolean).join(" · ")}</small>
+                  </span>
                 </button>
               );
             })}
@@ -297,6 +312,16 @@ export function CupRounds(props: RoundsProps) {
       </div>
       )}
 
+      <div className={page ? "cup-games space-y-3" : "space-y-3"}>
+      {page && !bracket && (
+        <div className="cup-progress">
+          <h2>{t(`round.${round.config.key}`)}</h2>
+          <span data-testid="ties-decided" aria-live="polite">
+            {round.drawn === "pending" ? status(round) : t("tiesDecided", { done: decided(round), total: size(round) })}
+          </span>
+          <progress aria-label={t(`round.${round.config.key}`)} max={size(round) || 1} value={decided(round)} />
+        </div>
+      )}
       {page && grid && round.ties.length > 1 && (
         // All or the undecided ties only, how many are decided, and a club search (on the round's ties, in the browser).
         <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="tie-filter">
@@ -309,9 +334,6 @@ export function CupRounds(props: RoundsProps) {
                 {t("filterUndecided")}
               </button>
             </div>
-            <span className="hidden text-[11px] font-medium text-zinc-500 md:inline dark:text-zinc-400" data-testid="ties-decided">
-              {t(`round.${round.config.key}`)}: {t("tiesDecided", { done: decided(round), total: round.ties.length })}
-            </span>
           </div>
           <label className="relative w-full sm:w-48">
             <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
@@ -340,15 +362,15 @@ export function CupRounds(props: RoundsProps) {
         </p>
       )}
 
-      {bracketFrom >= 0 && roundIndex >= bracketFrom ? (
+      {bracket ? (
         <CupBracket {...props} rounds={rounds.slice(bracketFrom)} fullRounds={rounds} highlight={roundIndex - bracketFrom} />
       ) : round.drawn === "pending" && round.ties.length === 0 ? (
         <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />
       ) : (
         <div className="space-y-3">
           {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). My World: two a row at most;
-              a cup's page: one a row on phones (each as tall as it needs), two on tablets, three on a desktop for a big round. */}
-          <div className={`grid ${page ? `gap-2.5 md:auto-rows-fr md:grid-cols-2 ${round.ties.length > 4 ? "xl:grid-cols-3" : ""} ${round.ties.length === 1 ? "mx-auto max-w-lg md:grid-cols-1" : ""}` : "auto-rows-fr gap-3 lg:grid-cols-2"}`} data-testid="round-grid">
+              a cup's page: one a row on phones (each as tall as it needs), two on tablets, two beside the round selector. */}
+          <div className={`grid ${page ? `gap-2.5 md:auto-rows-fr md:grid-cols-2 ${round.ties.length === 1 ? "mx-auto max-w-lg md:grid-cols-1" : ""}` : "auto-rows-fr gap-3 lg:grid-cols-2"}`} data-testid="round-grid">
             {shownTies.map((tie) => (
               <TieCard key={tie.game.id} tie={tie} {...props} page={page} />
             ))}
@@ -367,6 +389,7 @@ export function CupRounds(props: RoundsProps) {
           {round.drawn === "pending" && <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />}
         </div>
       )}
+      </div>
     </div>
   );
 }

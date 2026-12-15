@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { needsShootout, seriesGames, tieOutcome, type PlayoffSide, type PlayoffTie } from "../engine/playoffs.ts";
 import { isSlotTeamId } from "../engine/split.ts";
 import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
@@ -48,6 +48,8 @@ export interface PlayoffView {
 }
 
 interface Props {
+  roundAction?: ReactNode;
+  jump?: () => void;
   matchday: number;
   matchdays: number[];
   onMatchdayChange: (matchday: number) => void;
@@ -81,6 +83,15 @@ export function FixtureList(props: Props) {
   const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, matchRel, kickOff = true, readOnly = false, compact = false } = props;
   const t = useTranslations("Simulator");
   const index = matchdays.indexOf(matchday);
+  const format = useFormatter();
+  const [zone, setZone] = useState<string>();
+  useEffect(() => {
+    if (props.roundAction && kickOff) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }, [props.roundAction, kickOff]);
+  // Group by the same local calendar day as the kickoff, even around midnight UTC.
+  const dates = fixtures.map(f => zone && Number.isFinite(Date.parse(f.utcDate))
+    ? format.dateTime(new Date(f.utcDate), { weekday: "short", day: "numeric", month: "short", timeZone: zone })
+    : "");
   const navButton =
     "rounded-lg px-3 py-1.5 text-lg leading-none hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800";
 
@@ -118,6 +129,8 @@ export function FixtureList(props: Props) {
         >
           <Icon name="chevron-right" size={20} />
         </button>
+        {props.roundAction && <div className="round-play">{props.roundAction}</div>}
+        {props.jump && <button type="button" className="desk-jump" onClick={props.jump}>{t("jumpStandings")} ↑</button>}
       </header>
       {note && (
         <p className="border-b border-zinc-100 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300" data-testid="fixtures-note">
@@ -130,11 +143,13 @@ export function FixtureList(props: Props) {
         <PlayoffTies {...props} playoff={playout} />
       ) : (
         <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-          {fixtures.map((f) => (
+          {fixtures.map((f, i) => (
+            <Fragment key={f.id}>
+            {dates[i] && dates[i] !== dates[i - 1] && <li className="desk-day">{dates[i]}</li>}
             <MatchRow
               // The matchday's next game to be played: its preview, the likeliest next page, is fetched while on screen.
               eagerPreview={f.id === nextToPlay}
-              key={f.id}
+              grouped={!!dates[i]}
               fixture={f}
               home={teams.get(f.homeId)!}
               away={teams.get(f.awayId)!}
@@ -148,6 +163,7 @@ export function FixtureList(props: Props) {
               kickOff={kickOff}
               compact={compact}
             />
+            </Fragment>
           ))}
         </ul>
       )}
@@ -406,6 +422,7 @@ function PlayoffTies({ playoff, teams, predictions, onScore, onSimulate, kickOff
 }
 
 interface RowProps {
+  grouped?: boolean;
   /** Read-only (e.g. a projected play-off before the season ends). */
   disabled?: boolean;
   /** Shown above the match, after the kick-off time (e.g. "Wembley", "Penalties"). */
@@ -466,7 +483,7 @@ function TeamName({ team }: { team: Team }) {
   );
 }
 
-export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false, compact = false }: RowProps) {
+export function MatchRow({ grouped = false, fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false, compact = false }: RowProps) {
   const side = (id: TeamId) => (winner == null ? "" : winner === id ? "font-bold" : "opacity-60");
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
@@ -503,6 +520,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
     >
       {compact ? (
         <CompactGame
+          grouped={grouped}
           fixture={fixture}
           home={home}
           away={away}
@@ -680,6 +698,7 @@ export function MatchRow({ fixture, home, away, prediction, onScore, onSimulate,
  * of the score boxes, the away club on their left.
  */
 function CompactGame({
+  grouped,
   fixture,
   home,
   away,
@@ -693,6 +712,7 @@ function CompactGame({
   kickOff,
   label,
 }: {
+  grouped: boolean;
   fixture: Fixture;
   home: Team;
   away: Team;
@@ -714,10 +734,10 @@ function CompactGame({
     </>
   );
   return (
-    <div className="min-w-0 flex-1 max-sm:contents">
+    <div className="desk-game min-w-0 flex-1 max-sm:contents">
       {(kickOff || label) && (
         <div className="mb-0.5 flex items-center gap-1.5 text-[10px] max-sm:order-1 max-sm:mb-0 max-sm:min-w-0 max-sm:flex-1 text-zinc-500 dark:text-zinc-400">
-          {kickOff && <KickOff utcDate={fixture.utcDate} />}
+          {kickOff && <KickOff grouped={grouped} utcDate={fixture.utcDate} />}
           {label && <span className="font-semibold">{kickOff ? `· ${label}` : label}</span>}
         </div>
       )}
@@ -730,9 +750,9 @@ function CompactGame({
         <span className="flex items-center gap-1">
           {showInputs ? (
             <>
-              <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("homeGoals", { team: home.name })} className={box} disabled={disabled} value={draft.home} onChange={(e) => update("home", e.target.value)} />
+              <input type="number" placeholder="–" inputMode="numeric" min={0} max={99} aria-label={t("homeGoals", { team: home.name })} className={box} disabled={disabled} value={draft.home} onChange={(e) => update("home", e.target.value)} />
               <span className="text-xs font-bold text-zinc-400">:</span>
-              <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("awayGoals", { team: away.name })} className={box} disabled={disabled} value={draft.away} onChange={(e) => update("away", e.target.value)} />
+              <input type="number" placeholder="–" inputMode="numeric" min={0} max={99} aria-label={t("awayGoals", { team: away.name })} className={box} disabled={disabled} value={draft.away} onChange={(e) => update("away", e.target.value)} />
             </>
           ) : disabled ? (
             <span className="flex h-7 items-center gap-1 rounded-lg bg-zinc-100 px-2.5 tabular-nums dark:bg-zinc-800" data-testid="match-score">
@@ -790,7 +810,7 @@ function PlaceholderRow({ utcDate, home, away, kickOff = true }: { utcDate: stri
  * server's zone (UTC on Vercel), so the browser's zone is passed explicitly.
  * Rendered after mount so server and first client render match.
  */
-function KickOff({ utcDate }: { utcDate: string }) {
+function KickOff({ utcDate, grouped }: { utcDate: string; grouped?: boolean }) {
   const format = useFormatter();
   const [timeZone, setTimeZone] = useState<string | null>(null);
   useEffect(() => setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
@@ -798,9 +818,7 @@ function KickOff({ utcDate }: { utcDate: string }) {
   return (
     <span data-testid="kickoff" data-utc={utcDate}>
       {format.dateTime(new Date(utcDate), {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
+        ...(!grouped ? { weekday: "short", day: "numeric", month: "short" } as const : {}),
         hour: "2-digit",
         minute: "2-digit",
         timeZone,

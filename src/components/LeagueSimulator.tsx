@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { reallocateZones } from "../engine/berths.ts";
 import { berthSetup, type BerthHolder } from "../lib/berthHolders.ts";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import type { ClientLeague } from "../lib/clientConfig.ts";
 import { unpackTeams, type TeamsInput } from "../lib/teamPack.ts";
@@ -183,7 +183,7 @@ export function LeagueSimulator({
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
-  // A league page (issue #257): its views in cards, the fixtures under the table on phones (no Matches view).
+  // Multi-tournament pages keep their separate mobile Matches tab.
   const page = Boolean(info);
   const [hydrated, setHydrated] = useState(readOnly);
   // The view shown (src/lib/leagueView.ts), kept in the address's hash: the table first (the server's HTML), then
@@ -376,13 +376,12 @@ export function LeagueSimulator({
         : baseOptions,
     [baseOptions, splitConfig, canGenerate, phased, splitRound],
   );
-  const phase = useMemo(
-    () =>
+  const phaseFor = useCallback((predictions: ResultMap) =>
       phased && splitConfig
         ? buildSplitPhase({
             teams,
             fixtures,
-            results: { ...realResults(fixtures), ...season.predictions },
+            results: { ...realResults(fixtures), ...predictions },
             groups: splitConfig.groups,
             afterRound: splitRound,
             ...(realGroups ? { realGroups: (league.groups ?? []).map((g) => realGroups.find((m) => m.id === g.id)?.teamIds ?? []) } : {}),
@@ -390,7 +389,12 @@ export function LeagueSimulator({
             options: baseOptions,
           })
         : null,
-    [phased, splitConfig, teams, fixtures, season.predictions, splitRound, realGroups, league.groups, baseOptions, firstPhaseIds],
+    [phased, splitConfig, teams, fixtures, splitRound, realGroups, league.groups, baseOptions, firstPhaseIds],
+  );
+  const actualPhase = useMemo(() => phaseFor({}), [phaseFor]);
+  const phase = useMemo(
+    () => Object.keys(season.predictions).length ? phaseFor(season.predictions) : actualPhase,
+    [actualPhase, phaseFor, season.predictions],
   );
   // Scotland: the split's rounds, generated once the first phase is complete.
   const extraRounds = useMemo(() => {
@@ -473,6 +477,22 @@ export function LeagueSimulator({
     }
     return computeStandings(tableTeams, ordered, effective, standingsOptions);
   }, [phase, showRegular, group, slotGroup, teams, tableTeams, ordered, effective, baseOptions, standingsOptions, groupTableOptions, league.tiebreakers]);
+  // Comparing standings must never alter the results used to seed brackets or save predictions.
+  const [comparison, setComparison] = useState<ResultMap | null>(null);
+  const actualRows = useMemo(() => {
+    if (readOnly || slotGroup) return undefined;
+    if (!Object.keys(season.predictions).length) return rows;
+    const actual = realResults(fixtures);
+    if (actualPhase && showRegular) return computeStandings(teams, actualPhase.firstPhase, actual, baseOptions);
+    if (actualPhase && group) {
+      if (!actualPhase.members) return undefined;
+      return splitGroupTable(actualPhase, group.index, teams, actual, groupTableOptions);
+    }
+    return computeStandings(tableTeams, fixtures, actual, standingsOptions);
+  }, [readOnly, slotGroup, rows, season.predictions, fixtures, actualPhase, showRegular, teams, group, baseOptions, groupTableOptions, tableTeams, standingsOptions]);
+  const comparing = !!actualRows && comparison === season.predictions;
+  const visibleRows = comparing ? actualRows : rows;
+  const visiblePhase = comparing ? actualPhase : phase;
   /**
    * The first phase's table once the groups are known: each club in the zone
    * of the group it went into (ESPN's groups can differ from the table when
@@ -480,11 +500,11 @@ export function LeagueSimulator({
    */
   const zoneByTeam = useMemo(() => {
     // Named places (Série C): the groups are the table's own places, its zones say where they lead.
-    if (!phase?.members || !showRegular || placedGroups(splitConfig?.groups ?? [])) return undefined;
-    return new Map(phase.members.flatMap((ids, g) => (league.zones[g] ? ids.map((id) => [id, league.zones[g]!] as const) : [])));
-  }, [phase, showRegular, league.zones]);
+    if (!visiblePhase?.members || !showRegular || placedGroups(splitConfig?.groups ?? [])) return undefined;
+    return new Map(visiblePhase.members.flatMap((ids, g) => (league.zones[g] ? ids.map((id) => [id, league.zones[g]!] as const) : [])));
+  }, [visiblePhase, showRegular, league.zones]);
   /** A group's points carried over from the first phase, shown beside the total. */
-  const carried = phase && group && known ? phase.startPoints[group.index] : undefined;
+  const carried = visiblePhase?.members && group ? visiblePhase.startPoints[group.index] : undefined;
 
   // Reserve sides (Eerste Divisie's "Jong" teams) can't go up: promotion places
   // and play-off seeds count first teams only, renumbered 1, 2, 3…
@@ -499,8 +519,8 @@ export function LeagueSimulator({
   // The season's berths (issue #195): the table's places after them, each holder marked, and a note saying who and why.
   const berthInput = useMemo(() => (groupTabs.length || phase ? undefined : berthSetup(league, berths?.holders)), [league, berths, groupTabs.length, phase]);
   const moved = useMemo(
-    () => (berthInput && !showRegular ? reallocateZones(rows.map((r) => r.teamId), berthInput.zones, berthInput.berths, berthInput.rules) : undefined),
-    [berthInput, rows, showRegular],
+    () => (berthInput && !showRegular ? reallocateZones(visibleRows.map((r) => r.teamId), berthInput.zones, berthInput.berths, berthInput.rules) : undefined),
+    [berthInput, visibleRows, showRegular],
   );
   const berthZones = useMemo(
     () => (moved ? new Map([...moved.zoneOf].map(([id, kind]) => [id, moved.zones.find((z) => z.kind === kind) ?? league.zones.find((z) => z.kind === kind)!] as const)) : undefined),
@@ -522,10 +542,11 @@ export function LeagueSimulator({
     ].join(" ");
   }, [moved, berths, holders, teamMap, t]);
   /** Position that decides each club's zone (none for a reserve side or a club qualified elsewhere). */
-  const zonePositions = useMemo(
-    () => (passesDown ? new Map(rows.map((r) => [r.teamId, playoffRows.find((p) => p.teamId === r.teamId)?.position ?? null])) : undefined),
-    [passesDown, rows, playoffRows],
-  );
+  const zonePositions = useMemo(() => {
+    if (!passesDown) return undefined;
+    const ranked = firstTeams(visibleRows);
+    return new Map(visibleRows.map(r => [r.teamId, ranked.find(p => p.teamId === r.teamId)?.position ?? null]));
+  }, [passesDown, visibleRows, qualified, reserveNames, teamMap]);
 
   // Play-offs across separate tables (MLS Cup) are seeded from every group's
   // table, plus the overall table for games between the groups' winners.
@@ -918,7 +939,7 @@ export function LeagueSimulator({
     </div>
   );
   const simulateRestButton = (className = "") => (
-    <button type="button" className={`sim-btn ${className}`} onClick={simulateRest} aria-label={t("simulateRest")} title={t("simulateRest")}>
+    <button type="button" className={`sim-btn season-action ${className}`} onClick={simulateRest} aria-label={t("simulateRest")} title={t("simulateRest")}>
       <Icon name="fast-forward" size={16} className="shrink-0" />
       <span className="truncate">{t("simulateRestShort")}</span>
     </button>
@@ -933,6 +954,54 @@ export function LeagueSimulator({
 
   // Its icon alone on desktops where the labelled bar would wrap (globals.css: .sim-act-label), named all the same.
   const actionLabel = (label: string) => (page ? <span className="sim-act-label max-lg:hidden">{label}</span> : null);
+  const roundAction = (
+    <button
+      type="button"
+      className="sim-btn sim-btn-primary"
+      onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
+      disabled={(onPlayoff && !seasonComplete) || slotRound}
+    >
+      <Icon name="dices" size={16} className="shrink-0" />
+      <span className="truncate">{t("simulateMatchday")}</span>
+    </button>
+  );
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const jump = (fixtures: boolean) => {
+    const target = rootRef.current?.querySelector(fixtures ? "#fixtures" : "#view-table");
+    target?.scrollIntoView({ block: "start" });
+  };
+  const playoffResults = (
+    <>
+      {!comparing && playoff?.title && bracket.length > 0 && (
+        <PlayoffChampion
+          // The title round's winner (Primera Nacional: the final, before the Reducido).
+          bracket={playoff.titleRound !== undefined ? bracket.slice(0, playoff.titleRound + 1) : bracket}
+          teams={teamMap}
+          predictions={season.predictions}
+          seasonComplete={seasonComplete}
+          title={playoff.title}
+          season={seasonLabel}
+          {...(league.continental ? { knockout: playoff.seedFromGroups ? ("groupStage" as const) : ("leaguePhase" as const) } : {})}
+        />
+      )}
+      {!comparing && playoff?.promotedTo && (bracket.length > 0 || cancelled) && (
+        <PromotedClubs
+          bracket={bracket}
+          cancelled={cancelled}
+          {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
+          {...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {})}
+          rows={playoffRows}
+          teams={teamMap}
+          predictions={season.predictions}
+          seasonComplete={seasonComplete}
+          directPromotion={playoff.directPromotion ?? []}
+          {...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {})}
+          promotedTo={playoff.promotedTo}
+          nextSeason={nextSeasonLabel(seasonLabel)}
+        />
+      )}
+    </>
+  );
   const bar = (
     <div ref={barRef} className={`sim-bar ${page ? "lp-bar" : ""}`}>
       <div ref={tabsRef} className={`sim-tabs no-scrollbar ${page ? "lp-tabs" : ""}`} role="tablist" aria-label={t("views")} onKeyDown={onTabKey}>
@@ -975,15 +1044,7 @@ export function LeagueSimulator({
       </div>
       {!readOnly && (
         <div ref={actionsRef} className="sim-actions" data-testid="actions">
-          <button
-            type="button"
-            className="sim-btn sim-btn-primary"
-            onClick={() => (onPlayoff ? simulateWholePlayoff() : simulate(matchdayFixtures))}
-            disabled={(onPlayoff && !seasonComplete) || slotRound}
-          >
-            <Icon name="dices" size={16} className="shrink-0" />
-            <span className="truncate">{t("simulateMatchday")}</span>
-          </button>
+          <div className={!readOnly && view === "table" ? "round-action" : "contents"}>{roundAction}</div>
           {/* A finished season: no Rest of season (nothing to play), Replay season in its place. A season over with a play-off still
               to come keeps it, on phones under the table. */}
           {!nothingToSimulate && simulateRestButton(seasonOver ? "max-lg:hidden" : "")}
@@ -999,7 +1060,7 @@ export function LeagueSimulator({
             {actionLabel(t("undo"))}
           </button>
           {resetButton("max-lg:hidden", page)}
-          <div className="max-lg:hidden">
+          <div className="share-action max-lg:hidden">
             {page ? (
               <ShareMenu {...shareProps} variant="inline" buttonClassName="sim-btn" />
             ) : (
@@ -1013,7 +1074,7 @@ export function LeagueSimulator({
 
   return (
     // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
-    <div ref={rootRef} className={`sim ${readOnly ? "" : "max-lg:pb-[72px]"}`} data-view={view} {...(page ? { "data-layout": "page" } : {})}>
+    <div ref={rootRef} className={`sim ${readOnly ? "" : "league-desk"} ${readOnly ? "" : "max-lg:pb-[72px]"}`} data-view={view} {...(page ? { "data-layout": "page" } : {})}>
       {notice && (
         <div className="mb-4 flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
           {notice}
@@ -1039,14 +1100,31 @@ export function LeagueSimulator({
 
       {/* Without JavaScript, every view one under the other (the tabs can't switch). */}
       <noscript dangerouslySetInnerHTML={{ __html: "<style>.sim [data-pane]{display:block!important}.sim .sim-tabs{display:none!important}</style>" }} />
-      <div className="sim-grid grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+      <div
+        onTouchStart={event => {
+          const point = event.touches[0];
+          touch.current = page && view === "table" && point && event.touches.length === 1 && !window.matchMedia(WIDE).matches &&
+            !(event.target as Element).closest("input, select, button, a, .lp-seg")
+            ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchEnd={event => {
+          const start = touch.current;
+          touch.current = null;
+          const end = event.changedTouches[0];
+          if (!start || !end || event.touches.length) return;
+          const dx = end.clientX - start.x;
+          if (Math.abs(dx) > 75 && Math.abs(end.clientY - start.y) < 45) jump(dx < 0);
+        }}
+        className="sim-grid grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <div ref={panesRef} className={`min-w-0 ${readOnly ? "lg:col-span-2" : ""}`}>
           <div data-pane="table chances">{groupSwitch}</div>
           <div id="view-table" role="tabpanel" aria-labelledby="tab-table" data-pane="table">
             <StandingsTable
-              compact={page}
+              compact={!readOnly}
               league={tableLeague}
-              rows={rows}
+              rows={visibleRows}
+              {...(actualRows ? { comparison: { rows: actualRows, active: comparing, toggle: (real: boolean) => setComparison(real ? season.predictions : null) } } : {})}
+              {...(page ? { jump: () => jump(true) } : {})}
               teams={displayTeams}
               {...(carried ? { carried } : {})}
               {...(berthZones ? { zoneByTeam: berthZones } : zoneByTeam ? { zoneByTeam } : {})}
@@ -1058,34 +1136,7 @@ export function LeagueSimulator({
               })}
               {...(deductions && !group ? { deductions } : {})}
             />
-            {playoff?.title && bracket.length > 0 && (
-              <PlayoffChampion
-                // The title round's winner (Primera Nacional: the final, before the Reducido).
-                bracket={playoff.titleRound !== undefined ? bracket.slice(0, playoff.titleRound + 1) : bracket}
-                teams={teamMap}
-                predictions={season.predictions}
-                seasonComplete={seasonComplete}
-                title={playoff.title}
-                season={seasonLabel}
-                {...(league.continental ? { knockout: playoff.seedFromGroups ? ("groupStage" as const) : ("leaguePhase" as const) } : {})}
-              />
-            )}
-            {playoff?.promotedTo && (bracket.length > 0 || cancelled) && (
-              <PromotedClubs
-                bracket={bracket}
-                cancelled={cancelled}
-                {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
-                {...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {})}
-                rows={playoffRows}
-                teams={teamMap}
-                predictions={season.predictions}
-                seasonComplete={seasonComplete}
-                directPromotion={playoff.directPromotion ?? []}
-                {...(playoff.titleRound !== undefined ? { titleRound: playoff.titleRound } : {})}
-                promotedTo={playoff.promotedTo}
-                nextSeason={nextSeasonLabel(seasonLabel)}
-              />
-            )}
+            {playoffResults}
             {/* Phones: Reset and sharing right under the table, in the page's flow (never over the table or an ad). */}
             {!readOnly && (
               // The share bar on a line of its own when it doesn't fit beside them (a narrow phone, a finished season).
@@ -1126,7 +1177,9 @@ export function LeagueSimulator({
           // Phones: the Matches view.
           <div id="fixtures" role="tabpanel" aria-labelledby="tab-matches" className="sim-rail" data-testid="fixtures">
             <FixtureList
-              compact={page}
+              compact
+              roundAction={roundAction}
+              {...(page ? { jump: () => jump(false) } : {})}
               matchday={matchday}
               matchdays={matchdays}
               onMatchdayChange={setMatchday}

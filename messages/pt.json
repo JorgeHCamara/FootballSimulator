@@ -127,6 +127,11 @@
     "aboutLink": "Sobre o FootSimu"
   },
   "Simulator": {
+    "standingsHeading": "Classificação",
+    "actualTable": "Real",
+    "mySimulation": "Simulação",
+    "jumpFixtures": "Jogos",
+    "jumpStandings": "Tabela",
     "regularSeasonShort": "Regular",
     "slotName": "{place}º colocado",
     "slotShort": "{place}º",
@@ -754,7 +759,7 @@
     "FIFA": "FIFA"
   },
   "CupPage": {
-    "pillPending": "Campeão da {title} {year}: decida cada fase",
+    "pillPending": "Ir para {round}",
     "pastWinnersTab": "Campeões",
     "backToSimulator": "Voltar ao simulador {season}",
     "chancesTitle": "Chances fase a fase",
