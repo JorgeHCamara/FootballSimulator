@@ -11,6 +11,7 @@ import {
   COUNTRY_CUPS,
   COUNTRY_LEAGUES,
   divisionCountry,
+  currentTable,
   pastDivision,
   playoffConfigOf,
   playoutOf,
@@ -117,6 +118,40 @@ export function openingMatchday(state: DivisionState): number {
   return state.playoff ? PLAYOFF_MATCHDAY : state.playout ? PLAYOUT_MATCHDAY : (state.fixtures.at(-1)?.matchday ?? 1);
 }
 
+/** Shared navigation for live and archived competitions. Only the live view has simulation actions. */
+export function WorldToolbar({ world, year, country, onYear, winners, onWinners, label, actions, league }: {
+  world: World;
+  year: number;
+  country: WorldCountry;
+  onYear: (year: number) => void;
+  winners: boolean;
+  onWinners: (visible: boolean) => void;
+  label: string;
+  actions: ReactNode;
+  league?: boolean;
+}) {
+  const pw = useTranslations("PastWinners");
+  const sim = useTranslations("Simulator");
+  return (
+    <div className="world-toolbar" data-testid="world-toolbar">
+      <SeasonPicker world={world} year={year} country={country} onYear={(y) => {
+        onWinners(false);
+        onYear(y);
+      }} />
+      <div className="flex" role="group">
+        <button type="button" aria-pressed={!winners} onClick={() => { onWinners(false); document.querySelector(".world-grid")?.scrollIntoView(); }} className="sim-tab" data-testid="world-table-view">
+          {label}
+        </button>
+        {league && !winners && <button type="button" className="sim-tab lg:hidden" onClick={() => document.getElementById("fixtures")?.scrollIntoView()}>{sim("jumpFixtures")} ↓</button>}
+        <button type="button" aria-pressed={winners} onClick={() => onWinners(true)} className="sim-tab" data-testid="world-past-winners">
+          {pw("title")}
+        </button>
+      </div>
+      {actions}
+    </div>
+  );
+}
+
 /** A picker in the style of the page's buttons: an icon, then a select (labelled for screen readers). */
 export function Picker({
   icon,
@@ -154,11 +189,15 @@ export function Picker({
 }
 
 /** The season picker: this season, then every finished one, newest first. */
-export function SeasonPicker({ world, year, onYear, country }: { world: World; year: number; onYear: (year: number) => void; /** The country shown: its leagues' or cup's season labels. */ country?: WorldCountry }) {
+function SeasonPicker({ world, year, onYear, country }: { world: World; year: number; onYear: (year: number) => void; /** The country shown: its leagues' or cup's season labels. */ country?: WorldCountry }) {
   const t = useTranslations("World");
   return (
     <Picker
-      icon={<Icon name="calendar-days" size={14} className="shrink-0 text-zinc-500" />}
+      icon={<>
+        <Icon name="calendar-days" size={14} className="shrink-0 text-zinc-500 max-sm:hidden" />
+        <span aria-hidden className="sm:hidden">{worldSeasonLabel(world, year, country)}</span>
+        <Icon name="chevron-down" size={14} className="sm:hidden" />
+      </>}
       label={t("seasonSelect")}
       value={String(year)}
       options={[
@@ -230,7 +269,7 @@ function PastSeason({ world, year, code }: { world: World; year: number; code: D
           </p>
         )}
       </div>
-      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
         {past.fixtures ? (
           <FixtureList
             compact
@@ -293,7 +332,6 @@ export function WorldSeason({
 }) {
   const t = useTranslations("World");
   const sim = useTranslations("Simulator");
-  const pw = useTranslations("PastWinners");
   const [confirmReset, setConfirmReset] = useState(false);
   // A zone league (Argentina's): the tournament whose play-off shows, when the fixtures are on the play-off.
   const [playoffStage, setPlayoffStage] = useState<number | null>(null);
@@ -302,6 +340,10 @@ export function WorldSeason({
   // Read when the view first opens (issue #179: a static file, not the page's HTML).
   const real = useRealWinners(winners);
   const { code, picks } = state;
+  const [realTable, setRealTable] = useState(false);
+  // Only the opening season can be compared with an imported real table.
+  const compare = !!world.divisions.find((d) => d.code === code)?.games && !state.zones && !state.split;
+  const baseline = useMemo(() => compare && realTable ? currentTable(resetDivision(world, code), code) : null, [world, code, compare, realTable]);
   const playoff = state.playoff;
   // A pyramid play-off's places before its clubs are known: "16th in the Bundesliga" v "3rd in the 2. Bundesliga".
   const tie = pyramidPlayoffOf(code);
@@ -343,36 +385,20 @@ export function WorldSeason({
   const picked = Object.keys(picks).length > 0;
 
   const onScore = (fixture: Fixture, score: Score | null) => onChange(setScore(world, code, fixture, score));
-  const actionButton = "rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700";
 
-  // The toolbar card: the season and the view (the table and fixtures, or Past Winners) on the left, the buttons on the
-  // right (this season's table only). Below it, the table and the fixtures side by side (7:5), the fixtures under the
-  // table on phones.
-  const grid = "grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]";
+  const grid = "world-grid";
   const toolbar = (actions?: ReactNode) => (
-    <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-toolbar">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <SeasonPicker
-          world={world}
-          year={year}
-          country={divisionCountry(code)}
-          onYear={(y) => {
-            // A season picked: its table again.
-            setWinners(false);
-            onYear(y);
-          }}
-        />
-        <div className="lp-seg" role="group">
-          <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-table-view">
-            {sim("table")}
-          </button>
-          <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-past-winners">
-            {pw("title")}
-          </button>
-        </div>
-      </div>
-      {actions}
-    </div>
+    <WorldToolbar
+      world={world}
+      year={year}
+      country={divisionCountry(code)}
+      onYear={onYear}
+      winners={winners}
+      onWinners={setWinners}
+      label={sim("table")}
+      league
+      actions={actions}
+    />
   );
   if (winners && !real) {
     return (
@@ -427,24 +453,24 @@ export function WorldSeason({
     />
   ) : null;
   const actions = (
-    <div className="flex flex-wrap items-center gap-1.5" data-testid="world-actions">
+    <div className="world-actions" data-testid="world-actions">
       <button
         type="button"
-        className="rounded-xl bg-pitch-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9"
+        className="sim-btn sim-btn-primary"
         onClick={() => onChange(onPlayoff || onPlayout ? simulatePlayoffs(world, code, undefined, zoneStage?.index) : simulateMatchday(world, code, matchday))}
         disabled={(onPlayoff && (zoneStage ? !zoneStage.complete || zoneStage.decided : !state.playoffKnown)) || (onPlayout && !state.leagueComplete) || state.done}
         data-testid="world-simulate-matchday"
       >
-        {sim("simulateMatchday")}
+        <Icon name="dices" size={16} /> {sim("simulateMatchday")}
       </button>
-      <button type="button" className={actionButton} onClick={() => onChange(simulateRest(world, code))} disabled={state.done} data-testid="world-simulate-rest">
-        {sim("simulateRest")}
+      <button type="button" className="sim-btn" onClick={() => onChange(simulateRest(world, code))} disabled={state.done} data-testid="world-simulate-rest">
+        <Icon name="fast-forward" size={16} /> {sim("simulateRestShort")}
       </button>
-      <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
-        {sim("undo")}
+      <button type="button" className="sim-btn" onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
+        <Icon name="undo-2" size={16} /> <span className="max-lg:sr-only">{sim("undo")}</span>
       </button>
-      <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-league">
-        {sim("reset")}
+      <button type="button" className="sim-btn" onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-league">
+        <Icon name="rotate-ccw" size={16} /> <span className="max-lg:sr-only">{sim("reset")}</span>
       </button>
     </div>
   );
@@ -458,7 +484,16 @@ export function WorldSeason({
         {state.split ? (
           <SerieCTables split={state.split} code={code} world={world} />
         ) : (
-          <WorldTable rows={tableRows(state.rows)} code={code} clubs={world.clubs} highlight={world.userClub} final={false} testId="world-table" />
+          <WorldTable
+            key={code}
+            rows={baseline ?? tableRows(state.rows)}
+            {...(compare ? { comparison: { active: realTable, toggle: setRealTable } } : {})}
+            code={code}
+            clubs={world.clubs}
+            highlight={world.userClub}
+            final={false}
+            testId="world-table"
+          />
         )}
         {playoff?.promotedTo && (
           <PromotedClubs
@@ -477,7 +512,7 @@ export function WorldSeason({
       </div>
       )}
       {!zoneColumns && (
-      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
         <FixtureList
           compact
           matchday={matchday}

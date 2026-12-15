@@ -50,6 +50,7 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/page": ["snapshots", "xg"],
+  "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
   "/api/next-round/[locale]/[slug]/route": ["snapshots", "xg"],
   // The home page's "Simulate rest of season" pack: its league's data (with xG) and outlook, as the home page reads them.
   "/api/home-sim/[code]/route": ["snapshots", "xg"],

@@ -71,108 +71,25 @@ async function step(name, fn) {
     let initialPoints = 0;
     let simulatedOrder = [];
 
-    await step("home page chips: the featured league, the nine home leagues, the Champions League and the Liga Profesional; the strip scrolls (arrows, fades, keys, swipe) and fills the row (no All competitions button, #277); EN/PT/ES, phone, tablet, desktop, light and dark", async () => {
-      await page.goto(`${BASE_URL}/en`);
-      const names = (await page.getByTestId("home-chips").locator("a").allInnerTexts()).map((x) => x.trim());
-      assert.deepEqual(names, ["Premier League", "Championship", "La Liga", "Bundesliga", "Serie A", "Ligue 1", "Primeira Liga", "Brasileirão Série A", "MLS", "Champions League", "Liga Profesional"]);
-      assert.equal(await page.getByTestId("home-chips").locator("a").first().getAttribute("href"), "/en/premier-league");
-
-      // The strip takes its row's full width (#277: the "All competitions" button that ended the row is gone), and
-      // reaches the right edge of the page column, lined up with the content below.
-      const fillsRow = (p) =>
-        p.evaluate(() => {
-          const strip = document.querySelector('[data-testid="chip-strip"]').getBoundingClientRect();
-          const row = document.querySelector('[data-testid="chip-strip"]').parentElement.getBoundingClientRect();
-          const below = document.querySelector('[data-testid="home-competitions"]').getBoundingClientRect();
-          return { gap: Math.round(row.right - strip.right), offset: Math.round(below.right - strip.right) };
-        });
-      const inStrip = (p, name) =>
-        p.evaluate((text) => {
-          const strip = document.querySelector('[data-testid="chip-strip"]').getBoundingClientRect();
-          const chip = [...document.querySelectorAll('[data-testid="home-chips"] a')].find((a) => a.textContent.trim() === text).getBoundingClientRect();
-          // (the scroller keeps 2px of room around the chips for their focus ring)
-          return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
-        }, name);
-      const arrowLabels = { en: ["Show the previous competitions", "Show more competitions"], pt: ["Mostrar as competições anteriores", "Mostrar mais competições"], es: ["Mostrar las competiciones anteriores", "Mostrar más competiciones"] };
-      for (const colorScheme of ["light", "dark"]) {
-        for (const locale of ["en", "pt", "es"]) {
-          const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme });
-          const p = await ctx.newPage();
-          const seen = [];
-          p.on("pageerror", (e) => seen.push(e.message));
-          p.on("console", (m) => m.type() === "error" && !(m.location().url ?? "").includes("/_vercel/insights/") && seen.push(m.text()));
-          await p.goto(`${BASE_URL}/${locale}`, { waitUntil: "networkidle" });
-          const tag = `${locale} ${colorScheme}`;
-          const strip = p.getByTestId("chip-strip");
-          const prev = p.getByTestId("chips-prev");
-          const next = p.getByTestId("chips-next");
-          // Desktop: more to the right than fits, so a right arrow (labelled) and no left one yet.
-          assert.ok(await next.isVisible(), `${tag}: the right arrow`);
-          assert.equal(await prev.isVisible(), false, `${tag}: no left arrow at the start`);
-          assert.equal(await next.getAttribute("aria-label"), arrowLabels[locale][1]);
-          assert.equal(await prev.getAttribute("aria-label"), arrowLabels[locale][0]);
-          assert.equal(await inStrip(p, "Liga Profesional"), false, `${tag}: the last chip is clipped at first`);
-          // The right arrow scrolls by about a width: the competitions after MLS come into view, the left arrow appears.
-          const before = await strip.locator(".chip-scroll").evaluate((el) => el.scrollLeft);
-          await next.click();
-          await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft > 0);
-          await p.waitForTimeout(600);
-          for (let i = 0; i < 3 && !(await inStrip(p, "Liga Profesional")) && (await next.isVisible()); i++) {
-            await next.click();
-            await p.waitForTimeout(600);
-          }
-          assert.ok((await strip.locator(".chip-scroll").evaluate((el) => el.scrollLeft)) > before, `${tag}: it scrolled`);
-          assert.ok(await inStrip(p, "Champions League"), `${tag}: Champions League (after MLS) in view`);
-          assert.ok(await inStrip(p, "Liga Profesional"), `${tag}: the last chip in view`);
-          assert.ok(await prev.isVisible(), `${tag}: the left arrow once scrolled`);
-          assert.equal(await next.isVisible(), false, `${tag}: no right arrow at the end`);
-          await prev.click();
-          await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft < 400);
-          // No "All competitions" button (#277): the strip fills the row, up to the page column's right edge.
-          assert.equal(await p.getByTestId("chips-all").count(), 0, `${tag}: no All competitions button`);
-          assert.deepEqual(await fillsRow(p), { gap: 0, offset: 0 }, `${tag}: the strip fills the row`);
-          // The page's list of every competition stays, reached from the footer (and the header search, the tab bar).
-          assert.ok((await p.locator('footer a[href$="#competitions"]').count()) > 0, `${tag}: the footer's link to every competition`);
-          await p.goto(`${BASE_URL}/${locale}#competitions`, { waitUntil: "networkidle" });
-          const section = await p.getByTestId("home-competitions").boundingBox();
-          assert.ok(section.y >= 0 && section.y < 300, `${tag}: the list of every competition in view (${section.y})`);
-          assert.equal(await p.getByTestId("region-tab").count(), 5, `${tag}: every region`);
-          assert.deepEqual(seen, [], `${tag}: browser errors`);
-          await ctx.close();
-        }
-      }
-      // Keyboard: Tab reaches the chips, arrow keys move between them (scrolling them into view), and the buttons are reachable.
-      const k = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await k.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
-      await k.getByTestId("home-chips").locator("a").first().focus();
-      await k.keyboard.press("End");
-      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Liga Profesional");
-      assert.ok(await inStrip(k, "Liga Profesional"), "the focused chip scrolls into view");
-      await k.keyboard.press("ArrowLeft");
-      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Champions League");
-      await k.keyboard.press("Home");
-      assert.equal(await k.evaluate(() => document.activeElement.textContent.trim()), "Premier League");
-      await k.getByTestId("chips-next").waitFor();
-      await k.getByTestId("chips-next").focus();
-      assert.equal(await k.evaluate(() => document.activeElement.dataset.testid), "chips-next", "the arrow takes the focus");
-      await k.keyboard.press("Enter");
-      await k.waitForFunction(() => document.querySelector('[data-testid="chip-strip"] .chip-scroll').scrollLeft > 0);
-      await k.close();
-      // Phone (360), tablet and laptop: swipe (no arrows on phones), the fade, the strip filling the row; no sideways scroll of the page.
-      for (const [width, isMobile] of [[360, true], [768, false], [1024, false]]) {
-        const ctx = await browser.newContext({ viewport: { width, height: 800 }, isMobile, hasTouch: isMobile });
-        const p = await ctx.newPage();
-        await p.goto(`${BASE_URL}/en`, { waitUntil: "networkidle" });
-        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0, `${width}px: no sideways scroll`);
-        assert.equal(await p.getByTestId("chips-all").count(), 0, `${width}px: no All competitions button`);
-        assert.deepEqual(await fillsRow(p), { gap: 0, offset: 0 }, `${width}px: the strip fills the row`);
-        assert.equal(await p.getByTestId("chips-next").isVisible(), width >= 768, `${width}px: arrows only from md`);
-        assert.equal(await p.getByTestId("chip-strip").getAttribute("data-right"), "", `${width}px: the right fade`);
-        await p.getByTestId("chip-strip").locator(".chip-scroll").evaluate((el) => el.scrollBy(el.scrollWidth, 0));
-        await p.waitForFunction(() => document.querySelector('[data-testid="chip-strip"]').hasAttribute("data-left"));
-        assert.ok(await inStrip(p, "Liga Profesional"), `${width}px: swiped to the end`);
-        await ctx.close();
-      }
+    await step("home page (Matchday Hub): league search, keyboard selection, persistence and language menu", async () => {
+      const p = await browser.newPage({ colorScheme: "light" });
+      await p.goto(BASE_URL + "/en", { waitUntil: "networkidle" });
+      await p.getByTestId("hero-picker-trigger").click();
+      assert.equal(await p.getByTestId("hero-picker-option").count(), 36);
+      await p.getByTestId("hero-picker-search").fill("bundesliga");
+      await p.keyboard.press("Enter");
+      await p.locator('[data-testid="hero-open"][href="/en/bundesliga"]').waitFor();
+      await p.getByTestId("hero-simulate-rest").click();
+      await p.locator('[data-kind="simulated"]').waitFor();
+      await p.reload();
+      await p.locator('[data-testid="hero-open"][href="/en/bundesliga"]').waitFor();
+      await p.getByTestId("hero-simulate-rest").waitFor();
+      await p.locator(".locale-menu summary").click();
+      await p.locator('.locale-menu a[lang="pt"]').click();
+      await p.waitForURL(BASE_URL + "/pt");
+      await p.locator('[data-testid="hero-open"][href="/pt/bundesliga"]').waitFor();
+      assert.equal((await p.request.get(BASE_URL + "/api/hero/en/invalid")).status(), 404);
+      await p.close();
     });
 
     await step("league table renders 18 teams", async () => {
@@ -834,7 +751,8 @@ async function step(name, fn) {
       );
       const ties = p.locator('[data-testid="cup-tie"]');
       assert.equal(await ties.count(), 40, "40 first-round ties");
-      assert.equal(await ties.first().locator("input").count(), 0, "played ties show the result");
+      assert.equal(await ties.first().locator("input").count(), 2, "playable ties first");
+      assert.equal(await ties.last().locator("input").count(), 0, "played ties show the result");
       assert.match(await p.locator('[data-testid="round-grid"]').innerText(), /L1|L2|NL/, "division tags");
       await bar.nth(1).click();
       await p.locator('[data-testid="pending-round"]').waitFor();
@@ -852,7 +770,7 @@ async function step(name, fn) {
       await line.locator("input").nth(0).fill("4");
       await line.locator("input").nth(1).fill("3");
       assert.equal(await tie.getAttribute("data-winner"), await tie.getAttribute("data-home"));
-      // Every card in the round is as tall as the one with penalties, at 3 and 2 columns.
+      // Every card in the round is as tall as the one with penalties, on desktop and tablet.
       for (const width of [1280, 900]) {
         await p.setViewportSize({ width, height: 900 });
         const heights = await ties.evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))]);
@@ -1807,7 +1725,8 @@ async function step(name, fn) {
       await desktop.waitForTimeout(100);
       const tabsTop = (await desktop.getByRole("tablist", { name: "Simulator views" }).boundingBox()).y;
       // In the command bar, under its title row: the bar stays stuck under the site header.
-      assert.ok(tabsTop >= 64 && tabsTop <= 170, `the views stay under the header (${tabsTop})`);
+      const heading = await desktop.getByTestId("league-heading").boundingBox();
+      assert.ok(tabsTop >= 64 && Math.abs(tabsTop - heading.y - heading.height) <= 2, `the views stay directly below the league header (${tabsTop})`);
       const barTop = await desktop.locator(".lp-top").evaluate((e) => e.getBoundingClientRect().top);
       assert.ok(barTop >= 0 && barTop <= 80, `the command bar stays stuck (${barTop})`);
       await desktop.getByRole("tab", { name: "Projected" }).click();
@@ -1890,6 +1809,7 @@ async function step(name, fn) {
       await page.getByRole("button", { name: "Simulate matchday" }).click();
       const cells = await page.locator('[data-testid="standings-row"] [data-testid="points"]').allInnerTexts();
       assert.ok(cells.every((c) => /^-?\d+$/.test(c.trim())), cells.join(","));
+      assert.equal(await page.locator(".desk-delta").count(), 0);
       await page.getByRole("button", { name: "Undo" }).click();
     });
 
@@ -2310,17 +2230,16 @@ async function step(name, fn) {
       await link.click();
       await p.waitForURL(`${BASE_URL}${href}`);
       await p.goto(`${BASE_URL}${href}`);
-      // One short H1 (the club), the chances wording under it; the title keeps the full wording.
+      // The club name stands alone above the actions and stats.
       assert.equal(await p.locator("h1").count(), 1);
       const h1 = (await p.locator("h1").innerText()).trim();
-      // Under the name: its card's chances and its average points (issue #254).
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       const title = await p.title();
       assert.ok(title.startsWith(`${h1} `) && title.endsWith(": title, Champions League and relegation chances | FootSimu"), title);
-      // The card's three chances (a 0% one gives way to another place the club has a chance of).
-      // Its three card chances first, short enough for a search result (issue #182).
+      // Keep changing percentages on the graphic and out of the description.
       const description = await p.locator('meta[name="description"]').getAttribute("content");
-      assert.match(description, /: [A-Z][^:%]+ \S+%, [A-Z][^%]+ \S+%, [A-Z][^%]+ \S+%\. Form, position and the odds of every game left\.$/);
+      assert.doesNotMatch(description, /%/);
+      assert.ok(description.includes(h1) && description.includes("Premier League"), description);
       assert.ok(description.length <= 160, description);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${href}`);
       for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
@@ -2330,7 +2249,7 @@ async function step(name, fn) {
       const ld = JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent());
       assert.equal(ld["@graph"][0]["@type"], "SportsTeam");
       assert.equal(ld["@graph"][0].memberOf.name, "Premier League");
-      assert.match(await p.getByTestId("club-summary").innerText(), /simulated seasons\. Their likely finish is \d+(st|nd|rd|th)(–\d+(st|nd|rd|th))? \(\d+% of seasons\)/);
+      assert.ok(await p.getByTestId("club-stats").isVisible());
       assert.equal(await p.locator('[data-testid="club-chances"] [data-zone]').count(), 5);
       assert.ok((await p.locator('[data-testid="club-form"] [data-result] svg').count()) > 0, "form badges are Lucide icons");
       const fixtures = await p.getByTestId("club-fixture").count();
@@ -2358,9 +2277,9 @@ async function step(name, fn) {
       // In Portuguese and Spanish too.
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/pt")}`);
       assert.equal((await p.locator("h1").innerText()).trim(), h1);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts em média$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/es")}`);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts de media$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       // Conferences (MLS) and annual tables (Argentina) have pages too; continental competitions don't.
       const sitemap = await fullSitemap(BASE_URL);
       // Only the home leagues' club pages are indexable and in the sitemap (src/lib/indexPolicy.ts); the others
@@ -2424,7 +2343,7 @@ async function step(name, fn) {
         assert.ok(!legend.some((x) => /play-?off/i.test(x)), legend.join(" | "));
       }
       if (await p.getByTestId("club-swing").count()) assert.doesNotMatch(await p.getByTestId("club-swing").innerText(), /play-?off/i);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), / · \d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.
       await p.goto(`${BASE_URL}${first("premier-league")}`);
@@ -2747,9 +2666,22 @@ async function step(name, fn) {
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-up"]').count()) > 0);
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-down"]').count()) > 0);
       assert.doesNotMatch(await p.locator("main").innerText(), /\p{Extended_Pictographic}/u, "no emojis");
+      await p.getByTestId("odds-category").first().locator("summary").click();
+      assert.ok(await p.getByTestId("odds-sentences").first().isVisible());
       assert.match(await p.locator('[data-testid="odds-sentences"]').first().innerText(), /chances (rose|fell) from \d+% to \d+%\./);
       // Every club, the key game with its match page, the race.
       assert.equal(await p.getByTestId("odds-row").count(), 20);
+      const chances = p.getByTestId("odds-table");
+      const titleColumn = chances.getByTestId("odds-column").first();
+      await titleColumn.click();
+      const titleShares = () => chances.locator("tbody tr td:nth-child(4) .report-track i").evaluateAll((bars) => bars.map((bar) => parseFloat(bar.style.width)));
+      const descending = await titleShares();
+      assert.equal(descending.length, 20);
+      assert.deepEqual(descending, [...descending].sort((a, b) => b - a));
+      await titleColumn.click();
+      assert.deepEqual(await titleShares(), [...descending].reverse());
+      await chances.locator("th:first-child button").click();
+      assert.equal(await chances.locator("tbody td").first().innerText(), "1");
       assert.match(await p.getByTestId("odds-result-link").getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
       assert.match(await p.getByTestId("odds-result-score").innerText(), /^\d+–\d+$/);
       assert.equal(await p.locator('[data-testid="race-legend"] li').count(), 5);
@@ -3170,11 +3102,13 @@ async function step(name, fn) {
               const tabs = document.querySelector(".sim-tabs");
               const bar = document.querySelector(".sim-bar");
               const t = tabs.getBoundingClientRect(), a = document.querySelector(".sim-actions").getBoundingClientRect();
-              const width = (el) => [...el.children].filter((c) => c.offsetParent !== null).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
-              const gaps = (el) => Math.max(0, [...el.children].filter((c) => c.offsetParent !== null).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
+              // Share and Rest of season sit in the stadium header, outside the tabs' row.
+              const inline = (el) => [...el.children].filter((c) => c.offsetParent !== null && getComputedStyle(c).position !== "absolute");
+              const width = (el) => inline(el).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+              const gaps = (el) => Math.max(0, inline(el).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
               const pad = (el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
               const used = width(tabs) + pad(tabs) + width(document.querySelector(".sim-actions")) + gaps(document.querySelector(".sim-actions")) + parseFloat(getComputedStyle(bar).columnGap);
-              return { sameRow: Math.abs(t.top - a.top) < 8 && a.height < 50, height: bar.getBoundingClientRect().height, clipped: tabs.scrollWidth - tabs.clientWidth, spare: Math.round(bar.clientWidth - pad(bar) - used) };
+              return { sameRow: Math.abs((t.top + t.height / 2) - (a.top + a.height / 2)) < 8 && a.height < 50, height: bar.getBoundingClientRect().height, clipped: tabs.scrollWidth - tabs.clientWidth, spare: Math.round(bar.clientWidth - pad(bar) - used) };
             });
             assert.ok(row.sameRow && row.height < 70, `${locale} ${slug} at ${width}px: the views and the actions on one row (bar ${row.height}px)`);
             assert.equal(row.clipped, 0, `${locale} ${slug} at ${width}px: every view in sight`);
@@ -3187,7 +3121,7 @@ async function step(name, fn) {
           // A league page's views by the mockup's full labels from 1280px (issue #257), the short rounds label below.
           assert.equal((await d.locator("#tab-rounds").innerText()).trim(), "Por jornada");
           // The actions whole: icon and label.
-          assert.notEqual(await d.locator(".sim-actions .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
+          assert.notEqual(await d.locator(".round-play .sim-btn-primary svg").evaluate((el) => getComputedStyle(el).display), "none");
         }
         await d.close();
       }
@@ -3425,9 +3359,9 @@ async function step(name, fn) {
 
     await step("My World: from the home page and the menu (in the sitemap, indexed), set up a world, every league and cup played by its own buttons, the games left in each, End season (promotion and relegation, the cup winners, the review), Start next season, saved on reload, past seasons' tables, results and cups in the season picker, a new world; EN/PT/ES on phones and desktops", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      // Entry points: the home page (the hero's button on the first screen, and the game mode's card) and the menu; in the sitemap, and indexed.
+      // Entry points: the home page (the game mode's card) and the menu; in the sitemap, and indexed.
       await p.goto(`${BASE_URL}/en`);
-      assert.ok((await p.getByTestId("hero-my-world").boundingBox()).y < 900, "on the first screen");
+      assert.ok((await p.getByTestId("nav-my-world").boundingBox()).y < 900, "on the first screen");
       const card = p.getByTestId("home-my-world-cta");
       assert.equal(await card.getAttribute("href"), "/en/my-world");
       assert.equal(await p.getByTestId("nav-my-world").getAttribute("href"), "/en/my-world");
@@ -3451,13 +3385,13 @@ async function step(name, fn) {
       for (const text of ["2 leagues", "1 cup", "42 clubs"]) assert.ok(spain.includes(text), `Spain: ${text}`);
       assert.equal((await countryCards.evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))])).length, 1, "country cards the same height");
       assert.equal(await p.getByTestId("world-league").count(), 0, "no leagues until a country is picked");
-      await p.getByText("Pick a country first: its leagues show here, top division first.").waitFor();
+      assert.ok(await p.getByTestId("world-next").isDisabled());
       // "Your world" beside the steps: stuck in view while scrolling, filled in as the picks are made; Create waits for a club.
       const panel = p.getByTestId("world-panel");
       assert.equal(await panel.evaluate((e) => getComputedStyle(e).position), "sticky");
       const panelText = async () => (await panel.innerText()).replace(/\s+/g, " ");
       assert.match(await panelText(), /Countries None yet .*Your club Not picked/);
-      assert.ok(await p.getByTestId("world-create").isDisabled(), "Create waits for a club");
+      assert.equal(await p.getByTestId("world-create").count(), 0, "Only the last step can create a world");
       // (The set-up's lists scroll in their cards, so the set-up is short: scrolled a little, the panel sticks below the header.)
       await p.evaluate(() => window.scrollBy(0, 250));
       const stuck = await panel.boundingBox();
@@ -3469,11 +3403,16 @@ async function step(name, fn) {
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["PD", "SD"], "Spain alone: its two leagues");
+      await p.getByTestId("world-back").click();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["PL", "ELC", "EL1", "EL2", "PD", "SD"], "both: every league, England's first");
+      await p.getByTestId("world-back").click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
       assert.deepEqual(await countryCards.evaluateAll((els) => els.map((e) => e.dataset.picked)), ["true", "false", "false", "false", "false", "false"], "Spain unpicked again");
+      await p.getByTestId("world-next").click();
       assert.equal(await p.getByTestId("world-league").count(), 4);
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       const clubs = p.getByTestId("world-club");
@@ -3482,6 +3421,10 @@ async function step(name, fn) {
       assert.ok(await p.getByTestId("world-create").isDisabled(), "no club yet");
       await clubs.nth(4).click();
       assert.match(await p.getByTestId("world-summary").innerText(), /Your world plays England\.$/);
+      await p.getByTestId("world-back").click();
+      assert.equal(await p.locator('[data-testid="world-league"][aria-pressed=true]').getAttribute("data-league"), "EL2");
+      await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
+      assert.equal(await clubs.nth(4).getAttribute("aria-pressed"), "true");
       const filled = await panelText();
       assert.match(filled, /Countries England /);
       assert.match(filled, /Leagues and cups 4 leagues · 2 cups /);
@@ -3508,6 +3451,15 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-round").count(), 0);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       const before = await left();
+      const tableCard = p.getByTestId("standings-card");
+      assert.equal((await tableCard.boundingBox()).height, (await p.getByTestId("world-fixtures").boundingBox()).height);
+      await tableCard.getByTestId("zone-filter").getByRole("button").last().click();
+      assert.equal(await rows.count(), 6);
+      await tableCard.getByTestId("zone-filter").getByRole("button").first().click();
+      await tableCard.getByTestId("club-filter").fill("no such club");
+      assert.equal(await rows.count(), 0);
+      await tableCard.getByTestId("club-filter").clear();
+      assert.equal(await rows.count(), 20);
       assert.deepEqual(Object.keys(before), ["PL", "ELC", "EL1", "EL2", "FAC", "EFC"], "the four leagues and the two cups, part of the same season");
       assert.ok(Object.values(before).every((n) => n > 0));
       assert.deepEqual([before.FAC, before.EFC], [123, 93], "the FA Cup's 123 games (40 first-round ties to the final), the EFL Cup's 93 (two-legged semi-finals)");
@@ -3804,14 +3756,15 @@ async function step(name, fn) {
         await q.getByTestId("world-setup").waitFor();
         assert.equal(await q.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll`);
         const bar = q.getByTestId("world-panel");
-        assert.equal(await bar.evaluate((e) => getComputedStyle(e).position), "fixed");
+        assert.equal(await bar.evaluate((e) => getComputedStyle(e).position), "sticky");
         const [barBox, tabBox] = [await bar.boundingBox(), await q.getByTestId("tab-bar").boundingBox()];
         assert.ok(barBox.y + barBox.height <= tabBox.y + 1, `${width}px: the bar on the tab bar`);
-        const create = q.getByTestId("world-create");
+        const create = q.getByTestId("world-next");
         assert.ok((await create.boundingBox()).height >= 44, `${width}px: a 44px button`);
         assert.ok(await create.isDisabled());
         assert.match((await bar.innerText()).replace(/\s+/g, " "), /Pick a country to start Step 1 of 3/);
         await q.locator('[data-testid="world-country"][data-country="ENG"]').tap();
+        await q.getByTestId("world-next").click();
         await q.locator('[data-testid="world-league"][data-league="EL2"]').tap();
         const last = q.getByTestId("world-club").last();
         await last.scrollIntoViewIfNeeded();
@@ -3819,10 +3772,10 @@ async function step(name, fn) {
         const [lastBox, barNow] = [await last.boundingBox(), await bar.boundingBox()];
         assert.ok(lastBox.y + lastBox.height <= barNow.y + 1 || (await bar.evaluate((e) => getComputedStyle(e).visibility)) === "hidden", `${width}px: the last club clear of the bar`);
         await last.tap();
-        assert.ok(await create.isEnabled(), "a club: Create");
+        assert.ok(await q.getByTestId("world-create").isEnabled(), "a club: Create");
         await q.locator("footer").scrollIntoViewIfNeeded();
-        await q.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="world-panel"]')).visibility === "hidden");
-        assert.equal(await bar.isVisible(), false, `${width}px: no bar over the footer`);
+        const panelEnd = await bar.boundingBox();
+        assert.ok(panelEnd.y + panelEnd.height <= (await q.locator("footer").boundingBox()).y + 1, `${width}px: no bar over the footer`);
         await ctx.close();
       }
 
@@ -3838,6 +3791,7 @@ async function step(name, fn) {
           assert.ok(await q.evaluate((w) => document.documentElement.scrollWidth <= w, width), `${locale} ${phone ? "phone" : "desktop"}: no sideways scroll`);
           if (phone && locale !== "en") {
             await q.locator('[data-testid="world-country"][data-country="ENG"]').tap();
+            await q.getByTestId("world-next").click();
             await q.locator('[data-testid="world-league"][data-league="PL"]').tap();
             await q.getByTestId("world-club").first().tap();
             await q.getByTestId("world-create").tap();
@@ -3872,6 +3826,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="ESP"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="SD"]').click();
       const clubs = p.getByTestId("world-club");
       assert.equal(await clubs.count(), 22);
@@ -4009,6 +3964,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="GER"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["BL1", "BL2"]);
       await p.locator('[data-testid="world-league"][data-league="BL2"]').click();
       const clubs = p.getByTestId("world-club");
@@ -4076,6 +4032,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ITA"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["SA", "SB"]);
       await p.locator('[data-testid="world-league"][data-league="SB"]').click();
       const clubs = p.getByTestId("world-club");
@@ -4144,6 +4101,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
       await p.locator('[data-testid="world-country"][data-country="BRA"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="BSA"]').click();
       await p.getByTestId("world-club").nth(0).click();
       await p.getByTestId("world-create").click();
@@ -4171,6 +4129,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="BRA"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["BSA", "BSB", "BSC"]);
       await p.locator('[data-testid="world-league"][data-league="BSB"]').click();
       assert.equal(await p.getByTestId("world-club").count(), 20);
@@ -4241,6 +4200,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.getByTestId("world-setup").waitFor();
       await p.locator('[data-testid="world-country"][data-country="ARG"]').click();
+      await p.getByTestId("world-next").click();
       assert.deepEqual(await p.getByTestId("world-league").evaluateAll((els) => els.map((e) => e.dataset.league)), ["ARG", "PN"]);
       await p.locator('[data-testid="world-league"][data-league="ARG"]').click();
       assert.equal(await p.getByTestId("world-club").count(), 30);
@@ -4358,6 +4318,7 @@ async function step(name, fn) {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en/my-world`);
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       await p.getByTestId("world-club").nth(4).click();
       await p.getByTestId("world-create").click();
@@ -4431,11 +4392,11 @@ async function step(name, fn) {
       assert.equal(res.status(), 404);
     });
 
-    await step("home page (Matchday Hub): one H1 per language on two lines, the pill, the two buttons, the trust row, the three-league simulator card (seven rows, tabs, simulate the rest of the season and reset), next up with the dice, odds, game modes and competitions; 360 and 390px phones, tablet and desktop", async () => {
+    await step("home page (Matchday Hub): localized stadium hero, league picker, simulation and reset, next up, odds, game modes and competitions on phone, tablet and desktop", async () => {
       const expected = {
-        en: { h1: "Predict the table. Simulate the season.", badge: "Real results, updated hourly", cta: "Simulate the Premier League", world: "Start My World", tabs: ["Premier League", "La Liga", "Brasileirão"], status: /^After Matchday \d+$/, href: "/en/premier-league", trust: ["Free", "No sign-up", "Saved in your browser"], champion: "Champion" },
-        pt: { h1: "Preveja a tabela. Simule a temporada.", badge: "Resultados reais, atualizados a cada hora", cta: "Simular o Brasileirão", world: "Começar Meu Mundo", tabs: ["Brasileirão", "Premier League", "La Liga"], status: /^Após a Rodada \d+$/, href: "/pt/brasileirao", trust: ["Grátis", "Sem cadastro", "Salvo no seu navegador"], champion: "Campeão" },
-        es: { h1: "Predice la tabla. Simula la temporada.", badge: "Resultados reales, actualizados cada hora", cta: "Simular LaLiga", world: "Empezar Mi Mundo", tabs: ["La Liga", "Premier League", "Brasileirão"], status: /^Tras la Jornada \d+$/, href: "/es/la-liga", trust: ["Gratis", "Sin registro", "Guardado en tu navegador"], champion: "Campeón" },
+        en: { h1: "Predict the table. Play the season.", badge: "Updated hourly", cta: "Explore competitions", tabs: ["Premier League", "La Liga", "Brasileirão"], status: /^After Matchday \d+$/, href: "/en/premier-league", trust: ["Free", "No sign-up", "Saved in your browser"], champion: "Champion" },
+        pt: { h1: "Preveja a tabela. Jogue a temporada.", badge: "Atualização a cada hora", cta: "Explorar competições", tabs: ["Brasileirão", "Premier League", "La Liga"], status: /^Após a Rodada \d+$/, href: "/pt/brasileirao", trust: ["Grátis", "Sem cadastro", "Salvo no seu navegador"], champion: "Campeão" },
+        es: { h1: "Predice la tabla. Juega la temporada.", badge: "Actualizado cada hora", cta: "Explorar competiciones", tabs: ["La Liga", "Premier League", "Brasileirão"], status: /^Tras la Jornada \d+$/, href: "/es/la-liga", trust: ["Gratis", "Sin registro", "Guardado en tu navegador"], champion: "Campeón" },
       };
       const overflowOf = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       for (const [locale, x] of Object.entries(expected)) {
@@ -4462,31 +4423,23 @@ async function step(name, fn) {
           assert.ok(metrics.size >= 36 && metrics.size <= 40, `${tag}: h1 ${metrics.size}px`);
           assert.ok(metrics.lines >= 2 && metrics.lines <= 4, `${tag}: h1 on ${metrics.lines} lines`);
           assert.ok((await p.getByTestId("hero-subtitle").innerText()).length > 40, `${tag}: the lede`);
-          // The buttons: stacked, full width, 48px+ tall, the primary first and on the first screen, My World (listed) under it.
-          const primary = p.getByTestId("hero-simulate");
-          assert.equal(await primary.getAttribute("href"), x.href, tag);
-          assert.equal((await primary.innerText()).trim(), x.cta, tag);
-          const pb = await primary.boundingBox();
-          assert.ok(pb.y + pb.height <= 844, `${tag}: the primary button on the first screen (${pb.y + pb.height})`);
-          assert.ok(pb.height >= 48 && pb.width >= width - 48, `${tag}: primary ${pb.width}×${pb.height}`);
-          const world = p.getByTestId("hero-my-world");
-          assert.equal(await world.getAttribute("href"), `/${locale}/my-world`, tag);
-          assert.equal((await world.innerText()).trim(), x.world, tag);
-          const wb = await world.boundingBox();
-          assert.ok(wb.height >= 48 && wb.width >= width - 48 && wb.y >= pb.y + pb.height + 11, `${tag}: My World stacked under the primary`);
-          // The trust row: free, no sign-up, saved in the browser (the languages only from sm up).
+          const explore = p.getByTestId("hero-explore");
+          assert.equal(await explore.getAttribute("href"), "#competitions");
+          assert.equal((await explore.innerText()).trim(), x.cta);
+          const wb = await explore.boundingBox();
+          const play = await p.getByTestId("hero-simulate-rest").boundingBox();
+          assert.ok(play.y + play.height <= 844, tag);
+          assert.equal(await p.getByTestId("hero-open").getAttribute("href"), x.href);
           const trust = await p.locator('[data-testid="hero-trust"] li:visible').allInnerTexts();
           assert.deepEqual(trust.map((t) => t.trim()), x.trust, tag);
-          // The card: full width under the buttons, starting on the first screen; three tabs, the featured league first; seven whole rows.
           const card = p.getByTestId("hero-card");
           const cb = await card.boundingBox();
           assert.ok(cb.y > wb.y + wb.height && cb.width >= width - 48 && cb.y < 844, `${tag}: the card under the buttons, full width, starting on the first screen`);
-          assert.deepEqual((await card.getByRole("tab").allInnerTexts()).map((t) => t.trim()), x.tabs, tag);
-          assert.equal(await card.getByRole("tab").first().getAttribute("aria-selected"), "true");
+          assert.ok((await card.getByTestId("hero-picker-trigger").innerText()).includes(x.tabs[0]));
           assert.match((await card.getByTestId("hero-card-status").textContent()).trim(), x.status, tag);
           const rows = card.getByTestId("hero-card-row");
-          assert.equal(await rows.count(), 7, tag);
-          for (let i = 0; i < 7; i++) {
+          assert.equal(await rows.count(), 6, tag);
+          for (let i = 0; i < 6; i++) {
             const row = rows.nth(i);
             const rb = await row.boundingBox();
             assert.ok(rb.x >= cb.x && rb.x + rb.width <= cb.x + cb.width + 1, `${tag}: row ${i + 1} inside the card`);
@@ -4504,7 +4457,7 @@ async function step(name, fn) {
       const matchHref = await (async () => {
         const p = await browser.newPage();
         await p.goto(`${BASE_URL}/en`);
-        const href = await p.locator('[data-testid="next-up-game"] a[href*="/match/"]').first().getAttribute("href");
+        const href = await p.locator('[data-testid="home-next-up"] a[href*="/match/"]').first().getAttribute("href");
         await p.close();
         return href;
       })();
@@ -4537,40 +4490,40 @@ async function step(name, fn) {
       const card = d.getByTestId("hero-card");
       const real = await card.getByTestId("hero-card-club").allInnerTexts();
       const scriptsBefore = engine.length;
-      for (const [i, tab] of ["Premier League", "La Liga", "Brasileirão"].entries()) {
-        await card.getByRole("tab", { name: tab }).click();
-        assert.equal(await card.getByRole("tab").nth(i).getAttribute("aria-selected"), "true");
+      const selectLeague = async (slug) => {
+        await card.getByTestId("hero-picker-trigger").click();
+        await card.locator(`[data-testid="hero-picker-option"][data-slug="${slug}"]`).click();
+        await card.locator(`[data-testid="hero-open"][href="/en/${slug}"]`).waitFor();
+      };
+      for (const tab of ["premier-league", "la-liga", "brasileirao"]) {
+        await selectLeague(tab);
         await card.getByTestId("hero-simulate-rest").click();
         await card.locator('[data-kind="simulated"]').waitFor();
-        assert.equal(await card.getByTestId("hero-card-row").count(), 7, tab);
-        assert.match(await card.locator("thead").innerText(), /Champion/i, tab);
+        assert.equal(await card.getByTestId("hero-card-row").count(), 6, tab);
+        assert.match(await card.locator("thead").innerText(), /Change/i, tab);
         assert.equal(await card.getByTestId("hero-card-chance").first().locator("svg").count(), 1, `${tab}: the champion's trophy`);
         assert.doesNotMatch(await card.getByTestId("hero-card-body").innerText(), /%/, `${tab}: no percentages after a run`);
         assert.match(await d.getByTestId("hero-announce").innerText(), /^Rest of the season simulated: .+ finish top\.$/);
         assert.equal((await card.getByTestId("hero-card-status").textContent()).trim(), "Simulated season");
         await card.getByTestId("hero-reset").click();
+        await card.locator('[data-kind="simulated"]').waitFor({ state: "detached" });
         assert.equal(await card.getByTestId("hero-card-body").getAttribute("data-kind"), null, `${tab}: the real table back`);
       }
       assert.ok(engine.length > scriptsBefore, "the engine loads on the first press, not with the page");
-      await card.getByRole("tab", { name: "Premier League" }).click();
+      await selectLeague("premier-league");
       assert.deepEqual(await card.getByTestId("hero-card-club").allInnerTexts(), real, "the real table after a reset");
-      // Tabs by keyboard: arrows move along them.
-      await card.getByRole("tab", { name: "Premier League" }).focus();
-      await d.keyboard.press("ArrowRight");
-      assert.equal(await card.getByRole("tab", { name: "La Liga" }).getAttribute("aria-selected"), "true");
-      await d.keyboard.press("End");
-      assert.equal(await card.getByRole("tab", { name: "Brasileirão" }).getAttribute("aria-selected"), "true");
+      await card.getByTestId("hero-picker-trigger").click();
+      await d.keyboard.press("Escape");
+      await card.getByTestId("hero-picker-panel").waitFor({ state: "hidden" });
       // Desktop: two columns (the card beside the text).
       const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.x > tb.x + tb.width && cb.y < tb.y + tb.height, "desktop: the card beside the text");
-      // Next up: the Premier League's whole next round (e2e/next-up.cjs checks it in depth), each game linked to its
-      // match page with its chances; no dice and no big bars any more.
-      const games = d.getByTestId("next-up-game");
-      assert.ok((await games.count()) >= 9, "a full round");
-      for (let i = 0; i < (await games.count()); i++) {
-        assert.match(await games.nth(i).getByTestId("next-up-odds").innerText(), /^\d+% · \d+% · \d+%$/);
-        assert.match(await games.nth(i).locator('a[href*="/match/"]').getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
-      }
+      // The stadium shows the selected fixture and its outcome probabilities.
+      assert.ok((await d.getByTestId("next-up-game").count()) >= 9);
+      const outcomes = await d.getByTestId("next-up-odds").locator("b").allTextContents();
+      assert.equal(outcomes.length, 3);
+      for (const value of outcomes) assert.match(value, /^\d+%$/);
+      assert.match(await d.locator(".md-open").getAttribute("href"), /^\/en\/premier-league\/match\//);
       assert.equal(await d.getByTestId("home-next-up").getByTestId("match-dice").count(), 0, "no dice in Next up");
       // The biggest movers and the latest odds: real reports, linked.
       assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
@@ -4781,6 +4734,7 @@ async function step(name, fn) {
       await p.getByTestId("world-setup").waitFor();
       assert.ok(await p.getByTestId("world-hero-badge").isVisible(), "the hero before a world");
       await p.locator('[data-testid="world-country"][data-country="ENG"]').click();
+      await p.getByTestId("world-next").click();
       await p.locator('[data-testid="world-league"][data-league="EL2"]').click();
       await p.getByTestId("world-club").first().click();
       await p.getByTestId("world-create").click();

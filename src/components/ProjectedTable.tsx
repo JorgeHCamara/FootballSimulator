@@ -85,6 +85,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
   const history = useMemo(() => unpackHistory(given), [given]);
   const { entries, tables, zones } = history;
   const [index, setIndex] = useState(entries.length - 1);
+  const [tracked, setTracked] = useState<number>();
   const byId = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const pct = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
   const grids = useRef<(HTMLDivElement | null)[]>([]);
@@ -193,6 +194,22 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
 
   if (card) {
     const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const ids = tables.flatMap((table) => table.teamIds);
+    const focus = tracked ?? order(ids, entries.at(-1))[0];
+    const team = focus === undefined ? undefined : byId.get(focus);
+    const snapshot = team && entry.teams[team.id];
+    const places = entries.map((round) => team && round.teams[team.id]?.place);
+    const known = places.filter((place): place is number => place !== undefined);
+    // Leave room around a flat trend without displaying nonexistent places below last.
+    const field = tables.find((table) => team && table.teamIds.includes(team.id));
+    const last = Math.max(2, field?.teamIds.length ?? 0, ...known);
+    const best = Math.min(known.length ? Math.min(...known) : 1, Math.max(1, last - 2));
+    const depth = Math.min(last - best, Math.max(2, Math.max(...known) - best));
+    const x = (i: number) => 5 + 290 * i / Math.max(1, entries.length - 1);
+    const y = (place: number) => 6 + 46 * (place - best) / depth;
+    const trace = (values: (number | undefined)[], scale: (place: number) => number) =>
+      values.map((place, i) => place ? `${values[i - 1] ? "L" : "M"}${x(i)} ${scale(place)}` : "").join(" ");
+    const showTrend = single && entries.length > 1;
     const stripe = (zone: ZoneKind | undefined) => (zone ? { borderLeftColor: zoneHex(zone) } : undefined);
     const mover = (m: { id: number; d: number } | undefined, kind: "climber" | "faller") => {
       const team = m && byId.get(m.id);
@@ -201,16 +218,13 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
       if (!m || !team || !club || then === undefined) return null;
       const up = kind === "climber";
       return (
-        <div className={`min-w-0 rounded-xl border p-2.5 ${up ? "border-emerald-200/70 bg-emerald-50 dark:border-emerald-800/50 dark:bg-emerald-950/30" : "border-rose-200/70 bg-rose-50 dark:border-rose-800/50 dark:bg-rose-950/30"}`} data-testid={`projected-${kind}`}>
-          <p className={`text-[10px] font-semibold ${up ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{labels[kind]}</p>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
-            <TeamBadge team={team} size={16} />
-            <span className="truncate">{name(m.id, true)}</span>
-          </p>
-          <p className={`text-[11px] tabular-nums ${up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>
-            <span className="sr-only">{(up ? labels.up : labels.down).replace("{n}", String(Math.abs(m.d)))}: </span>
-            {then} → {club.place} · {labels.avgPoints.replace("{n}", one.format(club.averagePoints))}
-          </p>
+        <div className="projection-move" data-testid={`projected-${kind}`}>
+          <small>{labels[kind]}</small>
+          <strong><TeamBadge team={team} size={24} />{name(m.id, true)}</strong>
+          <span>#{then} → #{club.place} · {labels.avgPoints.replace("{n}", one.format(club.averagePoints))}</span>
+          <b aria-label={(up ? labels.up : labels.down).replace("{n}", String(Math.abs(m.d)))}>
+            <Icon name={up ? "arrow-up" : "arrow-down"} size={17} />{Math.abs(m.d)}
+          </b>
         </div>
       );
     };
@@ -243,10 +257,44 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
     );
     return (
       <div className="space-y-4">
-        <div className={single ? "grid items-start gap-4 lg:grid-cols-12" : ""} data-part="table">
-          <div className={`lp-card ${single ? "lg:col-span-7" : ""}`}>
+        <div className="projection-overview">
+          {mounted && team && (
+            <div className="projection-focus">
+              <label>
+                <TeamBadge team={team} size={32} />
+                <select aria-label={labels.club} value={team.id} onChange={(e) => setTracked(Number(e.target.value))}>
+                  {ids.map((id) => <option key={id} value={id}>{byId.get(id)?.name}</option>)}
+                </select>
+              </label>
+              <div className="projection-values" aria-live="polite">
+                <strong>{snapshot ? `#${snapshot.place}` : "–"}</strong>
+                <span>{snapshot && labels.avgPoints.replace("{n}", one.format(snapshot.averagePoints))}</span>
+              </div>
+              <div className="projection-trace">
+                <div><span>{labels.historyTitle}</span><b>{entryNames[index]!.full}</b></div>
+                <div className="trace-scale" aria-hidden="true"><span>#{best}</span><span>#{best + depth}</span></div>
+                <svg viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true">
+                  <path stroke="currentColor" opacity=".22" strokeDasharray="3 4" d="M0 6H300 M0 29H300 M0 52H300" />
+                  <path fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"
+                    d={trace(places, y)} />
+                  {snapshot && <circle cx={x(index)} cy={y(snapshot.place)} r="4" fill="currentColor" stroke="white" />}
+                </svg>
+                {entries.length > 1 && <input type="range" min={0} max={entries.length - 1} value={index} aria-label={labels.pick}
+                  aria-valuetext={entryNames[index]!.full} onChange={(e) => setIndex(Number(e.target.value))} />}
+              </div>
+            </div>
+          )}
+          {(climber || faller) && (
+            <div className="projection-moves" aria-label={labels.moversTitle} role="group" data-testid="projected-movers">
+              {mover(climber, "climber")}
+              {mover(faller, "faller")}
+            </div>
+          )}
+        </div>
+        <div data-part="table">
+          <div className="lp-card" data-testid="projected-chart">
             <div className="lp-card-head">
-              <div className="min-w-0 flex-1 basis-60">{card.heading}</div>
+              <div className="min-w-0 flex-1 basis-80">{card.heading}</div>
               {picker}
             </div>
             {entry.modelChange && before && (
@@ -259,14 +307,17 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
               {tables.map((table) => (
                 <div key={table.id} className="min-w-0 overflow-x-auto">
                   {labels.tableNames[table.id] && <h3 className="border-b border-zinc-200 px-4 py-2 text-xs font-bold dark:border-zinc-800">{labels.tableNames[table.id]}</h3>}
-                  <table className="lp-table tabular-nums" data-testid="projected-table">
+                  <table className="lp-table tabular-nums" data-testid="projected-table" data-single={!!single}>
                     <thead>
                       <tr>
                         <th className="w-10 py-2 pl-3 pr-2">{labels.place}</th>
                         <th className="px-2 py-2">{labels.club}</th>
+                        {showTrend && <th className="projection-trend">{labels.historyTitle}</th>}
                         <th className="px-2 py-2 text-center" title={labels.tableTitle}>{labels.table}</th>
                         <th className="px-2 py-2 text-center" title={labels.changeTitle}>{labels.change}</th>
-                        <th className="px-2 py-2 text-center font-bold text-zinc-700 dark:text-zinc-200" title={labels.pointsTitle}>{labels.points}</th>
+                        <th className="px-2 py-2 text-center font-bold text-zinc-700 dark:text-zinc-200" title={labels.pointsTitle}>
+                          <span className="hidden sm:inline">{labels.chartTitle}</span><span className="sm:hidden">{labels.points}</span>
+                        </th>
                         <th className="py-2 pl-2 pr-3 text-right max-sm:hidden" title={labels.chanceTitle}>{labels.chance}</th>
                       </tr>
                     </thead>
@@ -277,7 +328,7 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                         if (!club || !team) return null;
                         const zone = zoneAt(index, id, club.place);
                         return (
-                          <tr key={id} className="lp-row" style={stripe(zone)} data-zone={zone} data-testid="projected-row">
+                          <tr key={id} data-tracked={id === focus || undefined} className="lp-row" style={stripe(zone)} data-zone={zone} data-testid="projected-row">
                             <td className="py-1.5 pl-2.5 pr-2 font-bold text-zinc-600 dark:text-zinc-300">{club.place}</td>
                             <td className="max-w-0 px-2 py-1.5 sm:max-w-none">
                               <span className="flex min-w-0 items-center gap-2 font-semibold text-zinc-900 dark:text-white">
@@ -285,10 +336,28 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                                 {name(id, "phone")}
                               </span>
                             </td>
+                            {showTrend && (
+                              <td className="projection-trend">
+                                {mounted && (
+                                  <button type="button" aria-pressed={id === focus} aria-label={`${team.name} · ${labels.historyTitle}`}
+                                    title={`${team.name} · ${labels.historyTitle}`} onClick={() => setTracked(id)}>
+                                    <svg viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true">
+                                      <path fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"
+                                        d={trace(entries.map((e) => e.teams[id]?.place), (p) => 5 + 48 * (p - 1) / Math.max(1, single.teamIds.length - 1))} />
+                                    </svg>
+                                  </button>
+                                )}
+                              </td>
+                            )}
                             <td className="px-2 py-1.5 text-center text-zinc-500 dark:text-zinc-400">#{club.position}</td>
                             <td className="px-2 py-1.5 text-center">{move(id)}</td>
-                            <td className="px-2 py-1.5 text-center font-extrabold text-zinc-900 dark:text-white">{Math.round(club.averagePoints)}</td>
-                            <td className="py-1.5 pl-2 pr-3 text-right text-[11px] max-sm:hidden">
+                            <td className="projection-pts">
+                              <div>
+                                {single && <span><i style={{ width: `${(club.averagePoints / maxPoints * 100).toFixed(1)}%`, backgroundColor: zone ? zoneHex(zone) : undefined }} /></span>}
+                                {Math.round(club.averagePoints)}
+                              </div>
+                            </td>
+                            <td className="py-1.5 pl-2 pr-3 text-right text-xs max-sm:hidden">
                               {club.chance !== undefined ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-bold dark:bg-zinc-800">{pct.format(club.chance)}</span> : <span className="text-zinc-400">–</span>}
                             </td>
                           </tr>
@@ -301,38 +370,6 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
             </div>
             {legendList && <div className="border-t border-zinc-200 bg-zinc-50/60 px-4 py-2 dark:border-zinc-800 dark:bg-zinc-800/30">{legendList}</div>}
           </div>
-          {single && (
-            <div className="min-w-0 space-y-4 lg:col-span-5" data-testid="projected-side">
-              <div className="lp-card p-4 sm:p-5" data-testid="projected-chart">
-                <h3 className="lp-h2 mb-1">{labels.chartTitle}</h3>
-                <p className="lp-sub mb-3">{labels.chartNote}</p>
-                <ol className="space-y-1 text-[11px] tabular-nums">
-                  {ranked.map((id) => {
-                    const club = entry.teams[id]!;
-                    const zone = zoneAt(index, id, club.place);
-                    return (
-                      <li key={id} className="pj-bar-row">
-                        <span className="pj-bar-name">{`${club.place}. ${byId.get(id)?.shortName ?? ""}`}</span>
-                        <span className="pj-bar-track">
-                          <span className={`pj-bar ${zone ? ZONE_STYLES[zone].dot : "bg-zinc-400 dark:bg-zinc-500"}`} style={{ width: `${((club.averagePoints / maxPoints) * 100).toFixed(1)}%` }} />
-                        </span>
-                        <span className="text-right font-semibold">{Math.round(club.averagePoints)}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-              {(climber || faller) && (
-                <div className="lp-card p-4" data-testid="projected-movers">
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">{labels.moversTitle}</h3>
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    {mover(climber, "climber")}
-                    {mover(faller, "faller")}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {entries.length > 1 && (
@@ -388,10 +425,10 @@ export function ProjectedTable({ history: given, teams, entryNames, labels, loca
                           const team = byId.get(id);
                           if (!team) return null;
                           return (
-                            <tr key={id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                            <tr key={id} data-tracked={id === focus || undefined} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                               <th scope="row" className="sticky left-0 z-10 max-w-40 bg-white py-1 pl-4 pr-3 text-left font-semibold text-zinc-900 dark:bg-zinc-900 dark:text-white">
                                 <span className="flex min-w-0 items-center gap-1.5">
-                                  <TeamBadge team={team} size={16} />
+                                  <button type="button" aria-label={team.name} aria-pressed={id === focus} onClick={() => setTracked(id)}><TeamBadge team={team} size={18} /></button>
                                   <span className="truncate">{name(id, true)}</span>
                                 </span>
                               </th>

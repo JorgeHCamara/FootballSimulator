@@ -11,7 +11,7 @@ interface Props {
   rho: number;
   home: string;
   away: string;
-  labels: { button: string; again: string; result: string };
+  labels: { button: string; again: string; result: string; title: string; note: string; reset: string };
 }
 
 /**
@@ -25,33 +25,28 @@ export function MatchDice({ xg, rho, home, away, labels }: Props) {
     setScore((current) => sampleLikelyScore(xg, createRng(randomSeed()), rho, current ?? undefined));
     setRolls((n) => n + 1);
   };
+  const outcome = score && (score.home === score.away ? "draw" : score.home > score.away ? "home" : "away");
   return (
-    <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-      <button
-        type="button"
-        onClick={roll}
-        className="flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700"
-        data-testid="match-dice"
-      >
-        <Icon name="dices" size={18} />
-        {score ? labels.again : labels.button}
-      </button>
-      <div
-        className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-300 px-3 text-sm dark:border-zinc-700"
-        aria-live="polite"
-        data-testid="match-dice-result"
-        data-rolls={rolls}
-      >
-        {score ? (
-          <>
-            <span className="min-w-0 truncate text-right font-medium">{home}</span>
-            <span className="shrink-0 rounded-md bg-zinc-100 px-3 py-1 text-lg font-extrabold tabular-nums dark:bg-zinc-800" aria-label={labels.result.replace("{score}", `${score.home}–${score.away}`)}>
+    <div className="match-roll" data-roll={outcome ?? undefined}>
+      <div aria-live="polite" data-testid="match-dice-result" data-rolls={rolls}>
+        {score && (
+          <span key={rolls}>
+            <small>{labels.title}</small>
+            <strong aria-label={labels.result.replace("{score}", `${home} ${score.home}–${score.away} ${away}`)}>
               {score.home}–{score.away}
-            </span>
-            <span className="min-w-0 truncate font-medium">{away}</span>
-          </>
-        ) : (
-          <span className="text-zinc-400">–</span>
+            </strong>
+          </span>
+        )}
+      </div>
+      <div className="roll-actions">
+        <button type="button" className="football-cta" onClick={roll} title={labels.note} data-testid="match-dice">
+          <Icon name="dices" size={18} />
+          {score ? labels.again : labels.button}
+        </button>
+        {score && (
+          <button type="button" onClick={() => setScore(null)} aria-label={labels.reset} title={labels.reset}>
+            <Icon name="rotate-ccw" size={16} />
+          </button>
         )}
       </div>
     </div>

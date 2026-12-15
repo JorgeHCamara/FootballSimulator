@@ -3,14 +3,13 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
 import { CareerGame, type CareerCountry } from "../../../components/career/CareerGame.tsx";
-import { Faq } from "../../../components/Faq.tsx";
-import { Icon } from "../../../components/Icon.tsx";
+import { GameGuide } from "../../../components/GameGuide.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LEAGUES } from "../../../config/leagues.ts";
 import { CAREER_SCOPE } from "../../../i18n/clientMessages.ts";
 import { ORIGINS } from "../../../lib/career/origins.ts";
 import { flagSpriteUrl } from "../../../lib/flagSprite.tsx";
-import { HREFLANG, SITE_URL, OG_LOCALE, SITE_NAME, alternates, faqJsonLd, type FaqItem } from "../../../lib/site.ts";
+import { HREFLANG, SITE_URL, OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
 
 /**
  * FootSimu Career (issue #267): a football career from 16 to retirement, played in the browser. Static: the page
@@ -51,9 +50,6 @@ export default async function Page({ params }: { params: Params }) {
   setRequestLocale(locale);
   const t = await getTranslations("CareerPage");
   const how = t.raw("how") as { title: string; text: string }[];
-  const drives = t.raw("drives") as { title: string; text: string }[];
-  const rules = t.raw("rules") as string[];
-  const faq = t.raw("faq") as FaqItem[];
   return (
     <div className={`space-y-4 ${styles.page}`} data-testid="career-page">
       <JsonLd data={[
@@ -72,61 +68,12 @@ export default async function Page({ params }: { params: Params }) {
           isAccessibleForFree: true,
           offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
         },
-        faqJsonLd(faq),
       ]} />
-      <header className={styles.hero} data-testid="career-hero">
-        <span><Icon name="trophy" size={15} /> {t("badge")}</span>
-        <h1>{t("heading")}</h1>
-        <p>{t("intro")}</p>
-      </header>
+      <h1 className="sr-only" data-testid="career-hero">{t("heading")}</h1>
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
           <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()}>
-            <section className="lp-card p-4" aria-labelledby="career-how">
-              <h2 id="career-how" className="lp-h2 text-base">
-                {t("howTitle")}
-              </h2>
-              <ol className="career-steps mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {how.map((step, i) => (
-                  <li key={step.title}>
-                    <h3>
-                      <span aria-hidden>
-                        {i + 1}
-                      </span>
-                      {step.title}
-                    </h3>
-                    <p>{step.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-            <section className="lp-card p-4" aria-labelledby="career-drives">
-              <h2 id="career-drives" className="lp-h2 text-base">
-                {t("drivesTitle")}
-              </h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {drives.map((item) => (
-                  <div key={item.title}>
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-white">{item.title}</h3>
-                    <p className="career-description mt-0.5">{item.text}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section className="lp-card p-4" aria-labelledby="career-rules">
-              <h2 id="career-rules" className="lp-h2 text-base">
-                {t("rulesTitle")}
-              </h2>
-              <ul className="career-description mt-2 space-y-1.5">
-                {rules.map((rule) => (
-                  <li key={rule} className="flex items-start gap-2">
-                    <Icon name="check" size={14} className="mt-0.5 shrink-0 text-pitch-600" />
-                    {rule}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <Faq title={t("faqTitle")} items={faq} />
+            <GameGuide mode="career" title={t("howTitle")} steps={how} />
           </CareerGame>
         </ClientMessages>
       </div>

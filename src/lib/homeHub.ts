@@ -23,8 +23,8 @@ export { foldText, matchesQuery, searchText } from "./competitionSearch.ts";
  * sections shows, from the data the league, match and odds pages already read
  * (the same cached entries: the page adds no request of its own).
  *
- * - The hero's simulator card: three leagues in tabs, the language's featured
- *   league first (FEATURED_LEAGUE), each its top seven (titleCard), the round
+ * - The hero's simulator card: three preloaded leagues, the language's featured
+ *   league first (FEATURED_LEAGUE), each its top six (titleCard), the round
  *   it's after, and what "Simulate rest of season" needs (SimPack).
  * - "Next up" and "Biggest movers": src/lib/nextUpView.ts (moverRows here).
  * - "Latest odds across the world": eight leagues' latest reports and leaders (each from its league's summary entry).
@@ -34,7 +34,7 @@ export { foldText, matchesQuery, searchText } from "./competitionSearch.ts";
 /** The hero card's leagues: the three most followed by the site's three languages. */
 export const HERO_LEAGUES: readonly CompetitionCode[] = ["PL", "PD", "BSA"];
 
-/** The hero card's tabs in a language: its featured league, then the other two in HERO_LEAGUES order. */
+/** The hero card's initial leagues in a language: its featured league, then the other two in HERO_LEAGUES order. */
 export function heroLeagues(locale: SiteLocale): LeagueConfig[] {
   const featured = FEATURED_LEAGUE[locale];
   return [featured, ...HERO_LEAGUES.filter((code) => code !== featured)].map((code) => getLeagueByCode(code)!);
@@ -221,12 +221,6 @@ export const regionOf = (c: CompetitionConfig): Region => (isCupLike(c) ? "cups"
 /** Every competition by region, in config order (leagues top division first). */
 export function competitionRegions(competitions: readonly CompetitionConfig[] = COMPETITIONS): { region: Region; competitions: CompetitionConfig[] }[] {
   return REGIONS.map((region) => ({ region, competitions: competitions.filter((c) => regionOf(c) === region) })).filter((g) => g.competitions.length > 0);
-}
-
-/** The chips under the header: the featured league, the home page's leagues, the Champions League and the Liga Profesional. */
-export function chipCompetitions(locale: SiteLocale): CompetitionConfig[] {
-  const codes = [FEATURED_LEAGUE[locale], ...HOME_LEAGUES, "UCL", "ARG"];
-  return [...new Set(codes)].flatMap((code) => COMPETITIONS.filter((c) => c.code === code));
 }
 
 /** A club as the home page's compact lists draw it (src/components/HomeLists.tsx): [id, short name, code, crest]. */

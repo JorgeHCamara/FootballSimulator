@@ -11,7 +11,7 @@ import { ITERATIONS, useMonteCarlo } from "./useMonteCarlo.ts";
 import { ZONE_STYLES } from "./zones.ts";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 export { ITERATIONS };
 
@@ -139,7 +139,7 @@ export function ProbabilityGrid({ league, input, rows, teams, links, card = fals
   const top = [...rows].sort((a, b) => measure.value(b.teamId) - measure.value(a.teamId)).slice(0, CHART_TOP);
   const topMax = Math.max(...top.map((r) => measure.value(r.teamId)), measure.key === "points" ? 1 : 0.0001);
   const barColor = measure.key === "relegation" ? "bg-red-500" : measure.key === "first" ? "bg-amber-400" : "bg-pitch-600";
-  // The league page's chart (the mockup): the average points in the colour of the place each club holds in that order.
+  // Keep the position colors for average points.
   const pointsColor = (i: number) => {
     const zone = zoneForPosition(league, i + 1);
     return zone ? ZONE_STYLES[zone.kind].dot : "bg-zinc-400 dark:bg-zinc-500";
@@ -163,11 +163,11 @@ export function ProbabilityGrid({ league, input, rows, teams, links, card = fals
 
   return (
     <>
-    {/* The highest eight by a measure the visitor picks (issue #257): bars drawn with CSS, no chart library. */}
+
     <section className={card ? "chances-chart lp-card p-4 sm:p-5" : "chances-chart rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"} data-testid="chances-chart">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className={card ? "lp-h2" : "text-base font-bold"}>{t("chancesChart")}</h3>
+          <h3 className={card ? "lp-h2" : "text-base font-bold"}>{card ? t("mySimulation") : t("chancesChart")}</h3>
           <p className={card ? "lp-sub" : "text-xs text-zinc-500"}>{t("chancesChartNote", { count: CHART_TOP })}</p>
         </div>
         {measures.length > 1 && (
@@ -180,18 +180,27 @@ export function ProbabilityGrid({ league, input, rows, teams, links, card = fals
           </div>
         )}
       </div>
-      <ol className={card ? "mt-4 space-y-2 text-sm" : "mt-3 space-y-1.5 text-sm"}>
+      <ol className={card ? "scenario-bars" : "mt-3 space-y-1.5 text-sm"} data-metric={measure.key} aria-live="polite">
         {top.map((row, i) => {
           const v = measure.value(row.teamId);
           const team = teams.get(row.teamId)!;
+          if (card) return (
+            <li key={row.teamId} data-testid="chances-bar" title={team.name}>
+              <span>{measure.text(v)}</span>
+              <div style={{ "--bar": `${v / topMax * 100}%` } as CSSProperties}>
+                <i className={measure.key === "points" ? pointsColor(i) : barColor} />
+              </div>
+              <strong><TeamBadge team={team} size={24} /><span>{team.shortName}</span></strong>
+            </li>
+          );
           return (
             <li key={row.teamId} className="grid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem] items-center gap-2" data-testid="chances-bar">
               <span className="flex min-w-0 items-center gap-1.5">
                 <TeamBadge team={team} size={16} />
                 <span className="truncate text-xs font-medium">{team.shortName}</span>
               </span>
-              <span className={card ? "h-5 rounded-md bg-zinc-100 dark:bg-zinc-800" : "h-3.5 rounded-sm bg-zinc-100 dark:bg-zinc-800"}>
-                <span className={`block h-full ${card ? "rounded-md" : "rounded-sm"} ${card && measure.key === "points" ? pointsColor(i) : barColor}`} style={{ width: `${Math.max(v > 0 ? 1 : 0, (v / topMax) * 100).toFixed(1)}%` }} />
+              <span className="h-3.5 rounded-sm bg-zinc-100 dark:bg-zinc-800">
+                <span className={`block h-full rounded-sm ${barColor}`} style={{ width: `${Math.max(v > 0 ? 1 : 0, (v / topMax) * 100).toFixed(1)}%` }} />
               </span>
               <span className="text-right text-xs font-semibold tabular-nums">{measure.text(v)}</span>
             </li>

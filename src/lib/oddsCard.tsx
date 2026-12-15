@@ -44,6 +44,7 @@ async function reportSnapshot(loaded: LoadedReport, lang: SiteLocale): Promise<R
       tla: team?.tla ?? "",
       ...(team?.crest ? { crestUrl: team.crest } : {}),
       value: percent(change?.now ?? 0, lang),
+      share: change?.now ?? 0,
       ...(change?.delta ? { delta: { text: t("deltaPoints", { sign: change.delta > 0 ? "+" : "−", n: Math.abs(change.delta) }), up: change.delta > 0, good: report.lead.kind === "relegation" ? change.delta < 0 : change.delta > 0 } } : {}),
     };
   });

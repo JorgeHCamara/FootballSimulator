@@ -6,17 +6,6 @@ import type { LeagueOutlook } from "./clubOutlook.ts";
 import { HISTORY, type HistoryFile, type HistoryLeague } from "./history.ts";
 import { getLeagueData, type LeagueData } from "./leagueData.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
-import { MY_WORLD_LISTED } from "./site.ts";
-
-/*
- * The home page's hero: its two buttons, its trust line and its live
- * title-chances card. The card shows a league's top seven (the featured
- * league's first, then two more in tabs: src/lib/homeHub.ts) from the
- * same data and the same shared outlook its league and club pages read
- * (src/lib/sharedOutlook.ts), so it refreshes with them and never adds a
- * request of its own; before the first game, the simulation's favourites;
- * when nothing loads, last season's final table from the history.
- */
 
 /** The league each language's visitors follow most: the hero simulates it and its card shows it. */
 export const FEATURED_LEAGUE: Record<SiteLocale, CompetitionCode> = { en: "PL", pt: "BSA", es: "PD" };
@@ -28,7 +17,7 @@ export function featuredLeague(locale: SiteLocale): LeagueConfig {
 }
 
 /** Rows in the card. */
-export const CARD_ROWS = 7;
+export const CARD_ROWS = 6;
 
 export interface TitleCardRow {
   team: Team;
@@ -48,10 +37,10 @@ export interface TitleCard {
   /** The season the rows are from: "2026/27" (last season's for "lastSeason"). */
   season: string;
   /**
-   * "live": the top seven of the table now, with their title chances;
-   * "preseason": no game played yet, so the simulation's seven favourites;
-   * "final": the season is over, its final top seven; "lastSeason": no
-   * outlook (the data didn't load), so last season's final top seven from
+   * "live": the top six of the table now, with their title chances;
+   * "preseason": no game played yet, so the simulation's six favourites;
+   * "final": the season is over, its final top six; "lastSeason": no
+   * outlook (the data didn't load), so last season's final top six from
    * src/data/history.json, without chances.
    */
   kind: "live" | "preseason" | "final" | "lastSeason";
@@ -129,22 +118,6 @@ export async function loadTitleCard(locale: SiteLocale, league: LeagueConfig = f
       })
     : null;
   return titleCard(league, data, outlook);
-}
-
-export interface HeroLink {
-  kind: "primary" | "secondary";
-  /** Without the locale ("/premier-league"). */
-  href: string;
-  icon: "chevron-right" | "globe";
-  testId: string;
-}
-
-/** The hero's buttons: the featured league's simulator, and My World while it is listed (as the menus list it). */
-export function heroLinks(league: LeagueConfig, myWorldListed = MY_WORLD_LISTED): HeroLink[] {
-  return [
-    { kind: "primary", href: `/${league.slug}`, icon: "chevron-right", testId: "hero-simulate" },
-    ...(myWorldListed ? [{ kind: "secondary" as const, href: "/my-world", icon: "globe" as const, testId: "hero-my-world" }] : []),
-  ];
 }
 
 /** Competitions with a simulator page (leagues and cups), for the trust line. */

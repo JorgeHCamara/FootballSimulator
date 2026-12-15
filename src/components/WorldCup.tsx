@@ -22,7 +22,7 @@ import { worldCupWinners } from "../lib/worldWinners.ts";
 import { Icon } from "./Icon.tsx";
 import { PastWinners } from "./PastWinners.tsx";
 import { useRealWinners } from "./PastWinnersProvider.tsx";
-import { SeasonPicker } from "./WorldSeason.tsx";
+import { WorldToolbar } from "./WorldSeason.tsx";
 
 const noop = () => {};
 
@@ -48,6 +48,7 @@ function PastCup({ world, year, code }: { world: World; year: number; code: Worl
           readOnly
           kickOff={false}
           ownDraw
+          stacked
           page
         />
       ) : (
@@ -95,38 +96,22 @@ export function WorldCup({
   const round = rounds[shown]!;
   const roundDecided = round.drawn !== "pending" && round.ties.every((tie) => tieWinner(tie, picks) !== null);
   const picked = Object.keys(picks).length > 0;
-  const actionButton = "rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700";
 
-  const pw = useTranslations("PastWinners");
   // Past Winners instead of the rounds: this world's finished seasons of the cup, then its real history when it has
   // one (the Copa do Brasil's, issue #270), read with the leagues' when the view first opens.
   const [winners, setWinners] = useState(false);
   const real = useRealWinners(winners);
-  // The toolbar card, as the league's: the season and the view (the rounds, or Past Winners), the buttons on the right.
   const toolbar = (actions?: ReactNode) => (
-    <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="world-toolbar">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <SeasonPicker
-          world={world}
-          year={year}
-          country={cupCountry(code)}
-          onYear={(y) => {
-            // A season picked: its rounds again.
-            setWinners(false);
-            onYear(y);
-          }}
-        />
-        <div className="lp-seg" role="group">
-          <button type="button" aria-pressed={!winners} onClick={() => setWinners(false)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-table-view">
-            {tc("fixtures")}
-          </button>
-          <button type="button" aria-pressed={winners} onClick={() => setWinners(true)} className="lp-seg-btn max-sm:min-h-8" data-testid="world-past-winners">
-            {pw("title")}
-          </button>
-        </div>
-      </div>
-      {actions}
-    </div>
+    <WorldToolbar
+      world={world}
+      year={year}
+      country={cupCountry(code)}
+      onYear={onYear}
+      winners={winners}
+      onWinners={setWinners}
+      label={tc("fixtures")}
+      actions={actions}
+    />
   );
   if (winners && !real) {
     return (
@@ -161,10 +146,10 @@ export function WorldCup({
   return (
     <div className="space-y-3.5">
       {toolbar(
-        <div className="flex flex-wrap items-center gap-1.5" data-testid="world-actions">
+        <div className="world-actions" data-testid="world-actions">
           <button
             type="button"
-            className="rounded-xl bg-pitch-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-9"
+            className="sim-btn sim-btn-primary"
             onClick={() => {
               onChange(simulateWorldCupRound(world, code, shown));
               // Show the next round, which has just been drawn.
@@ -173,11 +158,11 @@ export function WorldCup({
             disabled={round.drawn === "pending" || roundDecided}
             data-testid="world-simulate-round"
           >
-            {tc("simulateRound")}
+            <Icon name="dices" size={16} /> {tc("simulateRound")}
           </button>
           <button
             type="button"
-            className={actionButton}
+            className="sim-btn"
             onClick={() => {
               onChange(simulateWorldCupRest(world, code));
               setRoundIndex(rounds.length - 1);
@@ -185,13 +170,13 @@ export function WorldCup({
             disabled={state.done}
             data-testid="world-simulate-rest"
           >
-            {tc("simulateAll")}
+            <Icon name="fast-forward" size={16} /> {tc("simulateAll")}
           </button>
-          <button type="button" className={actionButton} onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
-            {sim("undo")}
+          <button type="button" className="sim-btn" onClick={onUndo} disabled={!canUndo} data-testid="world-undo">
+            <Icon name="undo-2" size={16} /> <span className="max-lg:sr-only">{sim("undo")}</span>
           </button>
-          <button type="button" className={actionButton} onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-cup">
-            {sim("reset")}
+          <button type="button" className="sim-btn" onClick={() => setConfirmReset(true)} disabled={!picked} data-testid="world-reset-cup">
+            <Icon name="rotate-ccw" size={16} /> <span className="max-lg:sr-only">{sim("reset")}</span>
           </button>
         </div>,
       )}
@@ -208,6 +193,7 @@ export function WorldCup({
           onSelect={setRoundIndex}
           kickOff={false}
           ownDraw
+          stacked
           page
         />
         <CupChampion cup={cup} rounds={rounds} winner={state.winner} predictions={picks} teams={state.teams} season={worldSeasonLabel(world, world.year, cupCountry(code))} />

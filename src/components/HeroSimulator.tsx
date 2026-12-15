@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import type { FlagCode } from "../config/leagues.ts";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CompetitionPicker } from "./CompetitionPicker.tsx";
+import { getLeagueBySlug } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import type { SimPack, SimRow } from "../lib/homeSim.ts";
@@ -26,7 +27,7 @@ export interface HeroTabData {
   code: string;
   /** The tab's name ("Premier League", "La Liga", "Brasileirão"). */
   label: string;
-  flag: FlagCode;
+  season: string;
   /** "After Matchday 12", "Pre-season favourites", "2026 final table"; `live` adds the green dot. */
   status: { text: string; live: boolean };
   rows: HeroRow[];
@@ -40,6 +41,8 @@ export interface HeroTabData {
 }
 
 export interface HeroLabels {
+  change: string;
+  failed: string;
   tabs: string;
   position: string;
   club: string;
@@ -66,40 +69,67 @@ export interface HeroLabels {
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-/**
- * The hero's dark simulator card: three leagues in tabs (the language's
- * featured league first), each its table's top seven with games played, goal
- * difference, points and title chance. "Simulate rest of season" plays the
- * rest of that league's season once, here, with the site's engine (loaded on
- * the first press: src/lib/homeSim.ts) and shows the simulated final top
- * seven with its champion; the reset button brings the real table back.
- */
-export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; labels: HeroLabels; sprite: string }) {
-  const [selected, setSelected] = useState(0);
+const preference = "footsimu.heroLeague";
+
+export function HeroSimulator({ tabs, labels, locale }: { tabs: HeroTabData[]; labels: HeroLabels; locale: string }) {
+  const [tab, setTab] = useState(tabs[0]!);
+  const [selected, setSelected] = useState(tab.href.slice(1));
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [pending, setPending] = useState(false);
   const [results, setResults] = useState<Record<string, { rows: SimRow[]; run: number }>>({});
   const [loading, setLoading] = useState(false);
   /** Each league's SimPack, once fetched (null: the route had none). */
   const packs = useRef<Record<string, SimPack | null>>({});
   const [announcement, setAnnouncement] = useState("");
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const tab = tabs[selected]!;
   const result = results[tab.code];
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(preference);
+      const league = saved && getLeagueBySlug(saved);
+      if (league && !league.continental) setSelected(league.slug);
+    } catch { /* Storage may be disabled. */ }
+  }, []);
 
-  const select = (index: number) => {
-    setSelected(index);
-    tabRefs.current[index]?.focus();
-  };
-  const onKey = (event: KeyboardEvent) => {
-    const last = tabs.length - 1;
-    const next = { ArrowRight: selected === last ? 0 : selected + 1, ArrowLeft: selected === 0 ? last : selected - 1, Home: 0, End: last }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    select(next);
+  useEffect(() => {
+    const ready = tabs.find(t => t.href === "/" + selected);
+    setFailed(false);
+    setAnnouncement("");
+    if (ready) {
+      setTab(ready);
+      setPending(false);
+      return;
+    }
+    const controller = new AbortController();
+    setPending(true);
+    async function load() {
+      try {
+        const response = await fetch(`/api/hero/${locale}/${selected}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("No league data");
+        const data: { tab: HeroTabData; pack?: SimPack } = await response.json();
+        if (controller.signal.aborted) return;
+        if (data.pack) packs.current[data.tab.code] = data.pack;
+        setTab(data.tab);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setPending(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [selected, tabs, locale, retry]);
+
+  const choose = (slug: string) => {
+    if (failed && slug === selected) setRetry(n => n + 1);
+    setSelected(slug);
+    try { localStorage.setItem(preference, slug); } catch { /* Optional preference. */ }
   };
 
   const simulate = async () => {
     if (!tab.sim || loading) return;
     setLoading(true);
+    setFailed(false);
     try {
       // The engine and the league's pack only now: nothing of either loads with the page. A pack the route didn't
       // give (offline, an error) isn't kept: the next press asks again.
@@ -109,11 +139,13 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
           .then((r) => (r.ok ? (r.json() as Promise<SimPack | null>) : undefined))
           .catch(() => undefined);
       const [{ playRest }, { createRng, randomSeed }, pack] = await Promise.all([import("../lib/homeSim.ts"), import("../engine/rng.ts"), code in packs.current ? packs.current[code] : fetchPack()]);
-      if (pack !== undefined) packs.current[code] = pack;
-      if (!pack) return;
+      if (pack) packs.current[code] = pack;
+      if (!pack) throw new Error("No simulation data");
       const rows = playRest(pack, createRng(randomSeed()));
       setResults((r) => ({ ...r, [code]: { rows, run: (r[code]?.run ?? 0) + 1 } }));
       setAnnouncement(labels.announce.replace("{club}", rows[0]!.name));
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -123,9 +155,8 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
     setAnnouncement(labels.resetAnnounce);
   };
 
-  // The rows shown: the real table, or the simulated one (a row whose club moved flashes).
-  const realIds = tab.rows.map((r) => r.team.id);
-  const rows: (HeroRow & { flash?: boolean })[] = result
+  const original = tab.rows[0]?.played ? packs.current[tab.code]?.teams : undefined;
+  const rows: (HeroRow & { movement?: number })[] = result
     ? result.rows.slice(0, tab.rows.length).map((r, i) => ({
         team: { id: r.id, name: r.name, shortName: r.name, tla: r.tla, ...(r.crest ? { crest: r.crest } : {}) },
         position: r.position,
@@ -134,50 +165,23 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
         points: r.points,
         bar: 0,
         ...(tab.rows[i]?.stripe ? { stripe: tab.rows[i]!.stripe } : {}),
-        flash: realIds[i] !== r.id,
+        movement: (original?.findIndex(team => team[0] === r.id) ?? i) - i,
       }))
     : tab.rows;
-  const showTable = tab.rows.some((r) => r.played !== undefined);
-
+  const showTable = !!result || tab.rows.some(r => r.played !== undefined);
+  const ready = tab.href === "/" + selected && !pending;
   return (
-    <div className="sim-card relative overflow-hidden rounded-2xl p-3.5 text-[#e8f5ee] shadow-[0_30px_60px_-30px_rgba(5,46,22,0.55)] sm:rounded-[20px] sm:p-5" data-testid="hero-card">
-      <div className="mb-3 flex items-center gap-2.5">
-        <div role="tablist" aria-label={labels.tabs} className="flex min-w-0 gap-1 rounded-[11px] bg-white/[0.06] p-1" onKeyDown={onKey}>
-          {tabs.map((t, i) => (
-            <button
-              key={t.code}
-              ref={(el) => {
-                tabRefs.current[i] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`hero-tab-${t.code}`}
-              aria-selected={i === selected}
-              aria-controls={i === selected ? "hero-panel" : undefined}
-              tabIndex={i === selected ? 0 : -1}
-              onClick={() => setSelected(i)}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 sm:text-[13px] ${
-                i === selected ? "bg-white text-[#0b1410]" : "text-[#a7c4b5] hover:bg-white/10 hover:text-white"
-              }`}
-              data-testid="hero-tab"
-            >
-              <span className="hidden sm:contents">
-                {/* The flag from the sprite (src/lib/flagSprite.tsx), as <Flag width={18}> draws it. */}
-                <svg viewBox="0 0 30 20" width={18} height={12} aria-hidden="true" className="sflag hero-flag">
-                  <use href={`${sprite}#${t.flag}`} />
-                </svg>
-              </span>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <span className="ml-auto hidden items-center gap-1.5 text-xs font-semibold text-[#86efac] sm:flex" data-testid="hero-card-status">
-          {(result || tab.status.live) && <span className="home-pulse h-[7px] w-[7px] rounded-full bg-green-500" aria-hidden />}
-          {result ? labels.simulated : tab.status.text}
-        </span>
+    <div className="sim-card" data-testid="hero-card">
+      <div className="stadium-selector">
+        <fieldset disabled={loading} className="min-w-0 flex-1">
+          <CompetitionPicker value={selected} onPick={choose} leagueLabel={labels.tabs} />
+        </fieldset>
+        {ready && tab.season && <b>{tab.season}</b>}
       </div>
-      <div role="tabpanel" id="hero-panel" aria-labelledby={`hero-tab-${tab.code}`} data-testid="hero-card-body" data-kind={result ? "simulated" : undefined}>
-        <p className="mb-1 text-xs font-semibold text-[#86efac] sm:hidden">{result ? labels.simulated : tab.status.text}</p>
+      {failed && <p role="alert">{labels.failed}</p>}
+      {ready ? <>
+      <p className="stadium-status" data-testid="hero-card-status">{result ? labels.simulated : tab.status.text}</p>
+      <div data-testid="hero-card-body" data-kind={result ? "simulated" : undefined}>
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <tr className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8fae9f]">
@@ -206,9 +210,9 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
                   {labels.points}
                 </abbr>
               </th>
-              <th scope="col" className="w-[7.5rem] whitespace-nowrap pb-2 pl-2 text-right font-semibold sm:w-[9.5rem]">
+              <th scope="col" className="w-[6rem] whitespace-nowrap pb-2 pl-2 text-right font-semibold sm:w-[9rem]">
                 {result ? (
-                  labels.champion
+                  labels.change
                 ) : (
                   <>
                     <span className="sm:hidden">{labels.titleShort}</span>
@@ -220,13 +224,14 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={`${result?.run ?? 0}-${row.team.id}`} className={row.flash ? "hero-row row-flash" : "hero-row"} data-testid="hero-card-row">
+              <tr key={`${tab.code}-${result?.run ?? 0}-${row.team.id}`} className="hero-row"
+                style={{ "--move": Math.max(-5, Math.min(5, row.movement ?? 0)) } as CSSProperties} data-testid="hero-card-row">
                 <td className="hero-pos" style={row.stripe ? { boxShadow: `inset 3px 0 0 ${row.stripe}` } : undefined}>
                   {row.position}
                 </td>
                 <td className="max-w-0 pl-1.5">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <TeamBadge team={row.team} size={22} eager />
+                    <TeamBadge team={row.team} size={26} eager />
                     <span className="truncate font-semibold text-white" data-testid="hero-card-club">
                       {row.team.shortName}
                     </span>
@@ -243,12 +248,10 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
                 </td>
                 <td className="pl-2 text-right" data-testid="hero-card-chance">
                   {result ? (
-                    row.position === 1 ? (
-                      <span className="inline-flex items-center gap-1.5 font-bold text-[#86efac]">
-                        <Icon name="trophy" size={16} />
-                        <span className="hidden sm:inline">{labels.champion}</span>
-                      </span>
-                    ) : null
+                    <span className="stadium-change" data-direction={Math.sign(row.movement ?? 0)}>
+                      {row.position === 1 && <span className="winner"><Icon name="trophy" size={18} /><span className="max-sm:sr-only">{labels.champion}</span></span>}
+                      {row.movement ? (row.movement > 0 ? "↑ " : "↓ ") + Math.abs(row.movement) : "–"}
+                    </span>
                   ) : (
                     <span className="flex items-center justify-end gap-2">
                       <span className="hero-bar" aria-hidden>
@@ -263,23 +266,23 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
           </tbody>
         </table>
       </div>
-      <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+      <div className="stadium-actions">
         {tab.sim ? (
           <>
             <button
               type="button"
               onClick={simulate}
               disabled={loading}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-green-500 px-4 text-[15px] font-bold text-[#052e16] transition hover:bg-green-400 disabled:opacity-70 sm:flex-none"
+              className="stadium-play"
               data-testid="hero-simulate-rest"
             >
-              <Icon name="fast-forward" size={18} />
+              <Icon name="play" size={18} />
               {loading ? labels.loading : labels.simulate}
             </button>
             <button
               type="button"
               onClick={reset}
-              disabled={!result}
+              disabled={!result || loading}
               aria-label={labels.reset}
               title={labels.reset}
               className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.07] text-[#e8f5ee] transition hover:bg-white/15 disabled:opacity-40"
@@ -291,11 +294,11 @@ export function HeroSimulator({ tabs, labels, sprite }: { tabs: HeroTabData[]; l
         ) : (
           <span className="text-sm text-[#a7c4b5]">{tab.status.live ? "" : labels.seasonOver}</span>
         )}
-        <Link href={tab.href} className="ml-auto flex items-center gap-1.5 rounded text-[13.5px] font-semibold text-[#a7c4b5] hover:text-white max-sm:mx-auto max-sm:mt-1" data-testid="hero-open">
-          {labels.open}
-          <Icon name="arrow-right" size={16} />
-        </Link>
       </div>
+      </> : pending && <p role="status" className="stadium-pending">{labels.loading}</p>}
+      <Link href={`/${selected}`} className={ready && tab.sim ? "stadium-open" : "stadium-play"} data-testid="hero-open">
+        {labels.open}<Icon name="arrow-right" size={16} />
+      </Link>
       <p className="sr-only" aria-live="polite" data-testid="hero-announce">
         {announcement}
       </p>

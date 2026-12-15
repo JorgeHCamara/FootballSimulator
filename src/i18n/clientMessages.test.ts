@@ -108,7 +108,7 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/odds/[round]/page.tsx`]: [{ scope: SHARE_MENU_SCOPE, name: "SHARE_MENU_SCOPE", roots: [C("OddsReportView.tsx")] }],
   [`${APP}/[league]/share/[code]/page.tsx`]: [{ scope: SHARE_PAGE_SCOPE, name: "SHARE_PAGE_SCOPE", roots: [`${APP}/[league]/share/[code]/page.tsx`] }],
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
-  [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("NextUpHub.tsx")] }],
+  [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("HomeHero.tsx"), C("NextUpHub.tsx")] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
   [`${APP}/career/page.tsx`]: [{ scope: CAREER_SCOPE, name: "CAREER_SCOPE", roots: [C("career/CareerGame.tsx")] }],
 };

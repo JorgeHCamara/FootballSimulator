@@ -122,8 +122,8 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.setViewportSize({ width: 1440, height: 900 });
       await p.goto(`${BASE_URL}/en/fa-cup`);
       assert.equal(await p.getByTestId("new-draw").isDisabled(), true, "New draw: off until a draw is simulated");
-      assert.match(await p.getByTestId("cup-summary").innerText(), /^· 8 rounds · Single-match ties · Final at Wembley/);
-      assert.match(await p.getByTestId("cup-pill").innerText(), /^FA Cup \d{4}\/\d{2} winner: decide every round$/);
+      assert.match(await p.getByTestId("cup-summary").innerText(), /^8 rounds · Single-match ties · Final at Wembley/);
+      assert.match(await p.getByTestId("cup-pill").innerText(), /^Go to First Round$/);
       // Desktop: the bar sticks under the site header, its tabs and actions on one row.
       assert.equal(await p.locator(".cup-bar").evaluate((e) => getComputedStyle(e).position), "sticky");
       await p.mouse.wheel(0, 1500);
@@ -246,7 +246,7 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       if (await open.count()) await open.click();
       const inRound = await ties.count();
       const decided = await ties.evaluateAll((els) => els.filter((e) => e.dataset.winner !== "").length);
-      assert.match(await p.getByTestId("ties-decided").innerText(), new RegExp(`: ${decided} of ${inRound} ties decided$`));
+      assert.match(await p.getByTestId("ties-decided").innerText(), new RegExp(`^${decided} of ${inRound} ties decided$`));
       await p.getByRole("button", { name: "Undecided" }).click();
       assert.equal(await ties.count(), inRound - decided);
       await p.getByRole("button", { name: "All", exact: true }).click();
@@ -276,16 +276,28 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.getByTestId("champion").waitFor();
       assert.match(await p.getByTestId("champion").innerText(), /Road to the final/i);
       assert.ok(club.length > 0);
+      assert.equal(await p.locator('[data-testid="bracket-round"][data-outgoing]').count(), 2);
+      await p.setViewportSize({ width: 390, height: 844 });
+      const selected = p.locator('[data-testid="bracket-round"]:visible');
+      assert.equal(await selected.count(), 1);
+      assert.match(await selected.locator("h3").innerText(), /^Final/);
+      await p.getByTestId("round-bar").getByRole("tab", { name: /Semi-finals/ }).click();
+      assert.equal(await selected.getByTestId("cup-tie").count(), 2);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
       await p.close();
     });
 
     await step("phones: no sideways scroll in any tab", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
       for (const slug of CUPS) {
-        for (const hash of ["", "#chances", "#winners", "#info"]) {
-          await p.goto(`${BASE_URL}/es/${slug}${hash}`);
-          await p.waitForLoadState("networkidle");
-          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, `${slug}${hash}`);
+        await p.goto(`${BASE_URL}/es/${slug}`);
+        for (const view of ["fixtures", "chances", "winners", "info"]) {
+          await p.locator("#tab-" + view).click();
+          // A worker can keep the network busy after layout has settled.
+          await p.locator("#view-" + view).waitFor();
+          if (view === "chances") await p.getByTestId("cup-chances").waitFor({ timeout: 90000 });
+          await p.evaluate(async () => { await document.fonts.ready; });
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, `${slug}#${view}`);
         }
       }
       await p.close();

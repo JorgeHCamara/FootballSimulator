@@ -14,7 +14,7 @@ import { cupNextRound, dayKey, leagueNextRound, roundClub, roundGameData, type N
 import { loadReport, type LoadedReport } from "./oddsPage.ts";
 import { latestReportPath, type Category } from "./oddsReports.ts";
 import { dateLocale } from "./oddsText.ts";
-import { dayHeading, dayRange } from "./roundText.ts";
+import { dayHeading, dayRange, shortDay } from "./roundText.ts";
 import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 
 /*
@@ -57,7 +57,7 @@ export interface NextUpView {
   games: readonly RoundGameData[];
   movers?: MoversView;
   /** The server's dates and times for the first paint (the browser's own replace them once it runs; see src/lib/roundText.ts). */
-  initial?: { days: Readonly<Record<string, string>>; range: string; times: Readonly<Record<number, string>> };
+  initial?: { tabs: Readonly<Record<string, string>>; days: Readonly<Record<string, string>>; range: string; times: Readonly<Record<number, string>> };
 }
 
 const capitalise = (text: string, locale: SiteLocale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
@@ -132,15 +132,17 @@ async function leagueMovers(loaded: LoadedReport, locale: SiteLocale): Promise<M
 /** The first paint's dates and times, in the competition's time zone. */
 export function withInitial(view: NextUpView, locale: SiteLocale): NextUpView {
   const lang = dateLocale(locale);
+  const tabs: Record<string, string> = {};
   const days: Record<string, string> = {};
   const times: Record<number, string> = {};
   for (const [id, kickoff] of view.games) {
+    tabs[dayKey(kickoff, view.tz)] ??= shortDay(kickoff, lang, view.tz);
     days[dayKey(kickoff, view.tz)] ??= dayHeading(kickoff, lang, view.tz);
     times[id] = compactKickoffText(kickoff, lang, view.tz).time.replace(/ GMT.*$/, "");
   }
   const first = view.games[0]?.[1];
   const last = view.games.at(-1)?.[1];
-  return { ...view, initial: { days, range: first && last ? dayRange(first, last, lang, view.tz) : "", times } };
+  return { ...view, initial: { tabs, days, range: first && last ? dayRange(first, last, lang, view.tz) : "", times } };
 }
 
 /**

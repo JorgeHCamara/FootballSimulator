@@ -56,6 +56,11 @@
     "subheading": "Elige una liga, escribe tus pronósticos o deja que el simulador juegue los partidos restantes, y mira cómo cambia la clasificación en directo.",
     "teams": "{count} equipos",
     "open": "Simular",
+    "demoLeg": "Ejemplo · Ida",
+    "demoHint": "Cambia el marcador y descubre quién pasa tras 10.000 simulaciones de la vuelta.",
+    "demoChance": "Probabilidad de pasar",
+    "expandAll": "Expandir todo",
+    "collapseAll": "Contraer todo",
     "featurePredictTitle": "Tus pronósticos",
     "featurePredictBody": "Escribe cualquier marcador en cualquier partido. La tabla y los desempates se actualizan al instante.",
     "featureSimulateTitle": "Simulación realista",
@@ -70,10 +75,8 @@
     "quizCta": "Jugar el quiz de hoy",
     "badge": "Simulador de fútbol gratis",
     "headline": "El simulador de fútbol para todas las temporadas",
-    "simulateFeatured": "Simular LaLiga",
-    "startMyWorld": "Empezar Mi Mundo",
     "trustCompetitions": "{count} competiciones",
-    "trustUpdated": "Resultados reales, actualizados cada hora",
+    "trustUpdated": "Actualizado cada hora",
     "trustFree": "Gratis",
     "trustNoSignup": "Sin registro",
     "titleChances": "Probabilidades de título",
@@ -83,10 +86,8 @@
     "points": "{count} pts",
     "cardCta": "Abrir el simulador",
     "headlineA": "Predice la tabla.",
-    "headlineB": "Simula la temporada.",
-    "lede": "Elige entre {count} ligas y copas, escribe tus propios resultados o deja que el simulador juegue el resto de la temporada {season}, y mira cómo cambia la tabla en directo.",
-    "trustLanguages": "EN · PT · ES",
-    "chipsLabel": "Competiciones más populares",
+    "headlineB": "Juega la temporada.",
+    "lede": "Elige los resultados o simula la recta final de {count} ligas y copas.",
     "tabsLabel": "Elige una liga",
     "afterRound": "Tras la {round}",
     "colPosition": "Posición",
@@ -105,6 +106,9 @@
     "resetAnnounce": "La tabla real ha vuelto.",
     "openSimulator": "Abrir el simulador completo",
     "seasonOver": "Temporada terminada",
+    "explore": "Explorar competiciones",
+    "heroFailed": "No se pudo cargar la simulación. Vuelve a intentarlo o abre el simulador completo.",
+    "heroChange": "Cambio",
     "simLoading": "Simulando…",
     "moversSub": "{league}, tras la {round}",
     "readReport": "Leer el informe de la {round}",
@@ -122,11 +126,14 @@
     "showOthers": "Mostrar las otras {count}",
     "regionsLabel": "Regiones",
     "howTitle": "Cómo funciona el simulador",
-    "aboutLink": "Acerca de FootSimu",
-    "chipsPrev": "Mostrar las competiciones anteriores",
-    "chipsNext": "Mostrar más competiciones"
+    "aboutLink": "Acerca de FootSimu"
   },
   "Simulator": {
+    "standingsHeading": "Clasificación",
+    "actualTable": "Real",
+    "mySimulation": "Simulación",
+    "jumpFixtures": "Partidos",
+    "jumpStandings": "Tabla",
     "regularSeasonShort": "Regular",
     "slotName": "{place}º puesto",
     "slotShort": "{place}º",
@@ -384,6 +391,8 @@
     "step2Over": "La temporada terminó. Pulsa Rejugar la temporada para jugarla de nuevo con resultados simulados, o escribe tus propios marcadores.",
     "step3": "Abre la pestaña Probabilidades para ver las opciones de cada equipo de título, Europa y descenso.",
     "step3Playoffs": "Abre la pestaña Probabilidades para ver las opciones de cada equipo de terminar primero en su conferencia y de llegar a los playoffs.",
+    "faqSearch": "Buscar preguntas y respuestas",
+    "faqEmpty": "Sin resultados. Prueba otra búsqueda.",
     "faqTitle": "Preguntas frecuentes",
     "otherLeagues": "Otros simuladores de ligas",
     "breadcrumbHome": "Simulador de Fútbol",
@@ -754,7 +763,7 @@
     "FIFA": "FIFA"
   },
   "CupPage": {
-    "pillPending": "Campeón de la {title} {year}: decide cada ronda",
+    "pillPending": "Ir a {round}",
     "pastWinnersTab": "Campeones",
     "backToSimulator": "Volver al simulador {season}",
     "chancesTitle": "Probabilidades ronda a ronda",
@@ -1135,7 +1144,6 @@
   },
   "Club": {
     "heroSimulate": "Simular la temporada",
-    "heroAvg": "{n} pts de media",
     "kpiPos": "Pos",
     "kpiPts": "Pts",
     "chancesSub": "{count} simulaciones, desde los resultados reales hasta ahora",
@@ -1166,6 +1174,7 @@
     "swingGame": "Su mayor oscilación llegó tras la {round}: {result, select, win {la victoria por {score}} draw {el empate ({score})} other {la derrota por {score}}} {venue, select, home {en casa ante {opponent}} other {a domicilio ante {opponent}}} {direction, select, up {subió} other {bajó}} {chance} del {from} al {to}.",
     "swingIdle": "Su mayor oscilación llegó tras la {round}, una jornada en la que no jugó: los demás resultados {direction, select, up {subieron} other {bajaron}} {chance} del {from} al {to}.",
     "nextTitle": "Próximos partidos",
+    "nextMatch": "Próximo partido",
     "nextPreview": "Previa del partido",
     "moreIn": "Más en {country}",
     "h1": "{club} {season}: probabilidades de {topics}",
@@ -1176,8 +1185,7 @@
       "playoffs": "playoffs",
       "relegation": "descenso"
     },
-    "metaDescription": "{club} – {league} {season}: {stats}. Forma, posición y probabilidades de cada partido restante.",
-    "metaDescriptionPlain": "{club} – {league} {season}: posición, forma y probabilidades de cada partido restante, en {count} temporadas simuladas.",
+    "metaDescription": "Sigue a {club} en {league} {season}. Consulta la tabla, los próximos partidos y el pronóstico de {count} simulaciones.",
     "breadcrumbClubs": "Clubes",
     "position": "Posición",
     "points": "Puntos",
@@ -1277,22 +1285,22 @@
     "shareTitle": "{club} {season}: probabilidades de la temporada",
     "shareText": "Las probabilidades de {club} en {league} {season} en FootSimu",
     "shareCardTitle": "Comparte las probabilidades de {club}",
-    "shareCardBody": "Una tarjeta con su posición, su puesto probable y sus probabilidades, lista para publicar en X, WhatsApp o Instagram.",
+    "shareCardBody": "Consulta la posición probable de {club} y la frecuencia de cada resultado en las temporadas simuladas.",
     "shareCardAlt": "Tarjeta de probabilidades de {club} en la temporada",
     "otherClubs": "Otros clubes – {league}",
     "card": {
-      "likeliest": "Puesto probable: {range}",
+      "forecast": "Pronóstico de la temporada",
+      "current": "Posición actual",
       "basedOn": "En {count} temporadas simuladas",
-      "cta": "Todos los clubes en footsimu.com",
       "chance": {
-        "title": "Título",
-        "promotion": "Ascenso",
-        "playoffs": "Playoffs",
-        "relegation": "Descenso"
+        "title": "Ganar la liga",
+        "continental": "Clasificar a la {competition}",
+        "promotion": "Conseguir el ascenso",
+        "playoffs": "Llegar a los playoffs",
+        "relegation": "Descenso",
+        "playoffWin": "Ganar {competition}"
       }
-    },
-    "subtitle": "{season} · Probabilidades de {topics}",
-    "subtitlePlain": "{season} · Probabilidades de la temporada"
+    }
   },
   "Match": {
     "title": "Pronóstico {home} vs {away} ({date}): probabilidades y resultados simulados",
@@ -1316,6 +1324,8 @@
     "oddsLabel": "Victoria de {home} {homeWin}, empate {draw}, victoria de {away} {awayWin}",
     "xgTitle": "Goles esperados",
     "scoresTitle": "Resultados más probables",
+    "rolledScore": "Resultado simulado",
+    "resetRoll": "Borrar marcador simulado",
     "diceTitle": "Tira un resultado probable",
     "diceButton": "Tirar el dado",
     "diceAgain": "Tirar otra vez",
@@ -1382,6 +1392,7 @@
       "relegation": "Descenso"
     },
     "moversTitle": "Los que más subieron y bajaron",
+    "explanation": "¿Qué cambió?",
     "moversShareTitle": "Comparte las mayores subidas y bajadas",
     "moversShareBody": "Una tarjeta con los que más subieron y bajaron en esta jornada, lista para publicar en X, WhatsApp o Instagram.",
     "moversCardAlt": "{league}: subidas y bajadas tras la {round}",
@@ -1406,7 +1417,7 @@
     },
     "leader": "{club} lidera la {race} con el {pct}.",
     "tableTitle": "Las probabilidades de cada club",
-    "tableNote": "Probabilidades tras la {round}, en {count} temporadas simuladas; debajo de cada una, el cambio desde la {previous}.",
+    "tableNote": "Probabilidades tras la {round} basadas en {count} temporadas simuladas. Los cambios desde la {previous} se expresan en puntos porcentuales.",
     "tableNoteFirst": "Probabilidades tras la {round}, en {count} temporadas simuladas.",
     "position": "#",
     "club": "Club",
@@ -1491,7 +1502,7 @@
     "metaDescription": "Seis preguntas al día sobre campeones y descensos del pasado y las opciones de esta temporada, en 10.000 temporadas simuladas. Gratis, en tres idiomas.",
     "eyebrow": "Quiz diario · {date}",
     "title": "El quiz de fútbol de hoy",
-    "intro": "{count} preguntas: campeones, subcampeones y descensos de las ligas de Europa y del Brasileirão, y quién tiene más opciones esta temporada según nuestras 10.000 temporadas simuladas. Preguntas nuevas cada día.",
+    "intro": "{count} preguntas. Desde los campeones del pasado hasta las probabilidades de hoy. Un reto cada día.",
     "champion": "{league} {season}: ¿quién fue campeón?",
     "runnerUp": "{league} {season}: ¿quién fue subcampeón?",
     "relegated": "{league} {season}: ¿cuál de estos clubes descendió?",
@@ -1676,6 +1687,7 @@
     }
   },
   "World": {
+    "slogan": "Tus reglas.",
     "metaTitle": "Mi mundo: lleva a tu club a lo más alto",
     "metaDescription": "Elige un club de Inglaterra, España, Alemania, Italia, Brasil o Argentina y juega temporada tras temporada de ligas y copas, con ascensos y descensos.",
     "hero": {
@@ -1701,7 +1713,7 @@
       }
     },
     "title": "Mi mundo",
-    "intro": "Elige tus países y un club, y juega temporada tras temporada de sus ligas y copas, cada resultado a tu manera, como en las páginas de las ligas: con los playoffs, los ascensos y los descensos. ¿Hasta dónde puedes llevar a tu club?",
+    "intro": "Elige un club y llévalo adonde quieras, temporada tras temporada. Tú decides cada resultado.",
     "savedNote": "Tu mundo se guarda solo en este navegador.",
     "notSaved": "Este navegador no está guardando tu mundo (navegación privada o almacenamiento lleno): se perderá cuando salgas de la página.",
     "reset": {
@@ -1868,6 +1880,12 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "countriesTab": "Países",
+      "leaguesTab": "Ligas",
+      "clubsTab": "Clubes",
+      "back": "Atrás",
+      "next": "Continuar",
+      "surprise": "Sorpréndeme",
       "title": "Crea tu mundo",
       "countries": "Elige tus países",
       "countriesHint": "Cada país que elijas se juega entero, con sus ligas y copas, temporada tras temporada.",
@@ -2065,6 +2083,14 @@
     "note": "El resto de la temporada jugado 1.500 veces, con tus pronósticos: cada torneo, la reclasificación, y la Gran Final y el repechaje cuando se juegan."
   },
   "NextUp": {
+    "prevGame": "Partido anterior",
+    "nextGame": "Próximo partido",
+    "openGame": "Previa del partido",
+    "filterDay": "Filtrar por fecha",
+    "allDays": "Todos",
+    "home": "Local",
+    "draw": "Empate",
+    "away": "Visita",
     "label": "Próximos",
     "matches": "{count, plural, one {# partido} other {# partidos}}",
     "localTimes": "horarios locales",
@@ -2074,6 +2100,10 @@
     "seeAll": "Ver los {total} partidos",
     "seeAllRound": "Ver los {total} partidos ({round})",
     "pickerLabel": "Competición",
+    "pickerAll": "Todas",
+    "pickerQuick": "Acceso rápido",
+    "pickerCups": "Copas",
+    "leagueSearch": "Buscar ligas",
     "pickerTitle": "Elige una competición",
     "pickerSearch": "Buscar competiciones",
     "pickerEmpty": "Ninguna competición coincide con «{query}»",
@@ -2157,6 +2187,10 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "debut": "Tienes 16 años.",
+    "future": "¿Quién serás?",
+    "randomize": "Al azar",
+    "localSave": "Gratis · Sin registro · Guardado en este navegador",
     "nationalTeam": "Selección",
     "calledUp": "Convocado",
     "competitions": "Competiciones",
@@ -2172,7 +2206,6 @@
     "findCountry": "Buscar país",
     "noCountries": "No se encontraron países",
     "close": "Cerrar",
-    "startingLeague": "Dónde empiezas",
     "growth": "Progreso",
     "setbackResult": "Retroceso",
     "noInjury": "Sin lesión",
@@ -2421,95 +2454,20 @@
     "howTitle": "Cómo funciona",
     "how": [
       {
-        "title": "Crea tu jugador",
-        "text": "Elige un nombre, uno de los 32 países y una de las 12 posiciones. Un ojeador valora tu potencial de una a cinco estrellas, aunque los ojeadores también fallan."
+        "title": "Empieza a los 16",
+        "text": "Elige tu país y tu posición. Un ojeador hará una primera valoración de tu potencial."
       },
       {
-        "title": "Elige cantera",
-        "text": "Recibes tres ofertas de cantera. Si tu país no tiene liga en el juego, empiezas en un país vecino. Los canadienses empiezan en la MLS."
+        "title": "Elige una cantera",
+        "text": "Compara tres ofertas y elige el club en el que vas a debutar."
       },
       {
-        "title": "Toma tus decisiones",
-        "text": "Cesiones a partir de los 17, mercados de fichajes desde los 20 y algún imprevisto por el camino: un plan de nutrición, un golpe con el que jugar, el brazalete de capitán."
+        "title": "Decide tu futuro",
+        "text": "Juega temporada a temporada. Lucha por un puesto, sal cedido o ficha por otro club."
       },
       {
-        "title": "Mira cómo pasan las temporadas",
-        "text": "Juega una temporada a la vez. Cada partido de tu liga cuenta para la clasificación final."
-      },
-      {
-        "title": "Retírate y echa la vista atrás",
-        "text": "Desde los 34 años puedes retirarte, y a los 40 no queda otra. El resumen final muestra tu media máxima, tu valor máximo, tus números, tus clubes y tus trofeos."
-      }
-    ],
-    "drivesTitle": "Qué mueve una carrera",
-    "drives": [
-      {
-        "title": "Minutos",
-        "text": "Tu media y tu rendimiento reciente en el club influyen en los minutos que juegas. Una gran temporada puede darte la titularidad. Si apenas juegas a los 16 años, puedes recibir ofertas de cesión a los 17."
-      },
-      {
-        "title": "Progresión",
-        "text": "Tus minutos en el campo y tu rendimiento individual influyen en tu progresión. Puedes despuntar pronto, dar el salto tras varios años o quedarte por debajo de las expectativas."
-      },
-      {
-        "title": "Edad",
-        "text": "Cada jugador sigue su propio ritmo. Algunos empiezan a bajar de nivel antes de los 30 y otros siguen en plena forma a los 35. Los porteros suelen alcanzar su mejor nivel más tarde."
-      },
-      {
-        "title": "Tu club",
-        "text": "Si el club termina primero, toda la plantilla gana la liga. Las copas nacionales y continentales se juegan por eliminatorias. Las plazas continentales se reparten según la clasificación de primera división de la temporada anterior."
-      }
-    ],
-    "rulesTitle": "Las reglas",
-    "rules": [
-      "Los clubes y su nivel salen de las valoraciones de FootSimu para las 36 ligas reales de esta temporada, las mismas que usan los simuladores.",
-      "Cada temporada, los clubes ascienden y descienden según la clasificación final. Si quedan plazas tras el ascenso directo, suben los siguientes clasificados.",
-      "Los clubes valoran tu nivel y tu estado de forma. Hasta que cumplas 19 años y alcances 72 de media, solo recibirás ofertas del país en el que empezaste.",
-      "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
-      "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
-      "El potencial de cada jugador se sortea al empezar la carrera. Tus decisiones influyen en lo lejos que puede llegar."
-    ],
-    "faqTitle": "Preguntas sobre el modo carrera",
-    "faq": [
-      {
-        "q": "¿Cómo consigo que me convoque la selección?",
-        "a": "Lo que más cuenta es tu rendimiento, seguido de tu valoración general y el nivel del club. Cada selección tiene sus propios criterios."
-      },
-      {
-        "q": "¿FootSimu Carrera es gratis?",
-        "a": "Sí. Funciona en tu navegador, sin registro, y tu carrera se guarda en tu dispositivo."
-      },
-      {
-        "q": "¿Los clubes son reales?",
-        "a": "Sí. Están todos los clubes de las 36 ligas que cubre FootSimu, valorados con los datos de esta temporada."
-      },
-      {
-        "q": "¿Por qué juego tan poco en un club grande?",
-        "a": "Los minutos dependen de tu media frente al nivel del club. Con 16 o 17 años nadie es titular en el Bayern o en el Arsenal. Una cesión o un club más pequeño te dan partidos, y jugar te hace mejor."
-      },
-      {
-        "q": "¿Qué significa el informe del ojeador?",
-        "a": "Es una lectura aproximada de tu potencial oculto, de una a cinco estrellas. Suele acertar, pero un jugador de tres estrellas puede acabar siendo una estrella y uno de cinco puede apagarse."
-      },
-      {
-        "q": "¿Dónde puedo ver los resultados anteriores?",
-        "a": "Selecciona una temporada completada para ver tus estadísticas, la clasificación final y los partidos. Elige una jornada para ver todos los resultados de la liga de ese día."
-      },
-      {
-        "q": "¿Puedo empezar una carrera nueva?",
-        "a": "Sí. Puedes volver a jugar al retirarte o crear otro jugador en la pantalla inicial. Al empezar de nuevo, se reemplaza la carrera guardada."
-      },
-      {
-        "q": "¿Qué ligas hay en el juego?",
-        "a": "Las 36 ligas nacionales que simula FootSimu, de la Premier League, LaLiga y la Bundesliga al Brasileirão Série C, la J1 League y la Saudi Pro League. Los países con más de una categoría, como Inglaterra, Brasil o Argentina, tienen ascensos y descensos entre ellas."
-      },
-      {
-        "q": "¿Cómo funcionan los contratos?",
-        "a": "El rol indica cuánto jugarás. Las cesiones duran una o dos temporadas y los contratos definitivos, de una a cinco. Para quedarte debes renovar. Si te dejan libre, puedes fichar gratis. Si firmas por tres temporadas o más, tu club no te venderá tras una sola temporada, salvo que se vea obligado a vender o descienda. Si apenas juegas o tienes una mala temporada, puede cederte."
-      },
-      {
-        "q": "¿Mi jugador ayuda al club a ganar?",
-        "a": "Un poco. Un jugador por encima del nivel del club lo hace unos puntos más fuerte, más aún si es titular, y ser capitán o padrino suma un poco más. La liga la sigue decidiendo toda la plantilla."
+        "title": "Repasa tu carrera",
+        "text": "Retírate a partir de los 34 años y consulta tu mejor OVR, tus estadísticas y tus trofeos."
       }
     ]
   }

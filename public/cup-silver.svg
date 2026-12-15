@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 192" fill="none">
+ <defs>
+  <linearGradient id="metal">
+   <stop stop-color="#526674"/><stop offset=".08" stop-color="#d9f1fc"/><stop offset=".19" stop-color="#8397a4"/><stop offset=".27" stop-color="#fff"/><stop offset=".38" stop-color="#d0dee7"/><stop offset=".54" stop-color="#657483"/><stop offset=".61" stop-color="#304357"/><stop offset=".84" stop-color="#dceaf6"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#607887"/>
+  </linearGradient>
+  <linearGradient id="gold"><stop stop-color="#ab691d"/><stop offset=".25" stop-color="#fff4bd"/><stop offset=".62" stop-color="#b06a17"/><stop offset=".9" stop-color="#ffe398"/><stop offset="1" stop-color="#f6af36"/></linearGradient>
+  <g id="ear">
+   <path d="M51 48C29 26 9 40 21 67C30 88 51 82 63 102" stroke="url(#metal)" stroke-width="8"/>
+   <path d="M49 46C27 26 13 43 23 66C32 84 51 82 62 100" stroke="#efffff" stroke-width="1.4"/>
+   <path d="M26 37 Q40 75 15 127L12 114L1 121Q26 78 19 41Z" fill="url(#gold)"/>
+  </g>
+ </defs>
+ <use href="#ear"/><use href="#ear" transform="translate(180) scale(-1 1)"/>
+ <g fill="url(#metal)" stroke="#acbcc4" stroke-width=".7">
+  <path d="M82 110H98Q89 138 116 145H64Q91 138 82 110Z"/>
+  <path d="M41 37H139C123 62 151 97 100 115H80C29 97 57 62 41 37Z"/>
+  <path d="M43 35Q52 21 80 18L87 11H93L100 18Q128 21 137 35Z"/>
+  <circle cx="90" cy="9" r="7"/>
+  <rect x="37" y="34" width="106" height="6" rx="3"/>
+  <rect x="74" y="113" width="32" height="6" rx="3"/>
+  <path d="M56 152L64 144H116L124 152Z"/>
+  <path fill="#15222f" d="M56 152H124L130 180H50Z"/>
+  <rect x="46" y="180" width="88" height="7" rx="2"/>
+ </g>
+ <g fill="url(#gold)">
+  <rect x="43" y="41" width="94" height="4" rx="2"/>
+  <rect x="68" y="158" width="44" height="16" rx="2"/>
+  <circle cx="90" cy="75" r="15"/>
+ </g>
+ <path d="M90 64L93 71L101 72L95 78L97 85L90 81L83 85L85 78L79 72L87 71Z" fill="#fff8df"/>
+</svg>

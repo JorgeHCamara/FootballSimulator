@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "../i18n/navigation.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -118,6 +118,11 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
     }
   }, [date, locale, items]);
 
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [answers]);
+
   const choose = (option: number) => {
     if (answers[index] !== null || elsewhere) return;
     const next = answers.map((a, i) => (i === index ? option : a));
@@ -157,37 +162,37 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
   const answered = chosen !== null && chosen !== undefined;
   const right = answered && chosen === q.answer;
   return (
-    <div className="space-y-4" data-testid="quiz-question" data-index={index}>
+    <div className="quiz-play" data-testid="quiz-question" data-index={index}>
       <div className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
         <span>{fill(labels.question, { n: index + 1, total: items.length })}</span>
         <span className="truncate">{q.context}</span>
       </div>
-      {/* Progress: one segment per question. */}
-      <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }} aria-hidden>
-        {items.map((item, i) => (
-          <li key={item.id} className={`h-1.5 rounded-full ${i < index ? (answers[i] === item.answer ? "bg-pitch-600" : "bg-red-500") : i === index ? "bg-zinc-400" : "bg-zinc-200 dark:bg-zinc-700"}`} />
-        ))}
+      <ol className="quiz-track" aria-hidden>
+        {items.map((item, i) => {
+          const marked = answers[i] != null;
+          const correct = answers[i] === item.answer;
+          return (
+            <li key={item.id} data-mark={marked ? (correct ? "right" : "wrong") : i === index ? "active" : "waiting"}>
+              {marked ? <Icon name={correct ? "check" : "x"} size={16} /> : i + 1}
+            </li>
+          );
+        })}
       </ol>
       <h2 className="text-xl font-bold leading-snug text-balance sm:text-2xl">{q.prompt}</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {q.options.map((option, i) => {
           const isAnswer = i === q.answer;
-          const tone = !answered
-            ? "border-zinc-300 bg-white hover:border-pitch-500 hover:bg-pitch-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-pitch-900/30"
-            : isAnswer
-              ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40"
-              : i === chosen
-                ? "border-red-500 bg-red-50 dark:bg-red-900/30"
-                : "border-zinc-200 bg-white opacity-70 dark:border-zinc-800 dark:bg-zinc-900";
           return (
             <li key={option.name}>
               <button
                 type="button"
                 onClick={() => choose(i)}
                 disabled={answered}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition ${tone}`}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition"
                 data-testid="quiz-option"
+                data-result={answered ? (isAnswer ? "right" : i === chosen ? "wrong" : "other") : undefined}
               >
+                <span className="quiz-letter" aria-hidden>{String.fromCharCode(65 + i)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{option.name}</span>
                   {answered && <span className="block text-xs text-zinc-500">{option.detail}</span>}
@@ -200,7 +205,7 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
         })}
       </ul>
       {answered && (
-        <div className={`flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center ${right ? "bg-pitch-50 dark:bg-pitch-900/30" : "bg-red-50 dark:bg-red-900/20"}`} data-testid="quiz-feedback" data-correct={right}>
+        <div className={`flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center ${right ? "bg-pitch-50 dark:bg-pitch-900/30" : "bg-red-50 dark:bg-red-900/20"}`} ref={feedback} role="status" data-testid="quiz-feedback" data-correct={right}>
           <p className="min-w-0 flex-1 text-sm leading-relaxed">
             <span className="font-bold">{right ? labels.right : labels.wrong}</span> {q.reveal}
           </p>
