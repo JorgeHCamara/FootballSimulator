@@ -26,9 +26,6 @@ export const CONTACT_EMAIL = "contact@footsimu.com";
  */
 export const MY_WORLD_LISTED = true;
 
-/** Controls search indexing and sitemap inclusion independently of the game menu. */
-export const CAREER_LISTED = false;
-
 /**
  * Google AdSense publisher id ("ca-pub-…"), set in the deployment once the
  * site is approved; until then no ad code is loaded and ads.txt is a 404.

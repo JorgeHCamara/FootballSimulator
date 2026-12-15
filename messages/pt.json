@@ -2019,7 +2019,7 @@
       "message": "Este mundo será apagado deste navegador e você volta à configuração para escolher seus países e um clube."
     },
     "homeTitle": "Meu mundo",
-    "homeBody": "Escolha um clube. Você consegue levá-lo das divisões de baixo ao topo?",
+    "homeBody": "Escolha um clube. Leve o time aonde quiser, temporada após temporada. O mundo é seu.",
     "homeCta": "Começar seu mundo",
     "playOutCancelled": "Sem playout nesta temporada: {lower} terminou {gap} pontos ou mais atrás de {upper} e cai direto.",
     "serieC": {
@@ -2410,11 +2410,12 @@
     }
   },
   "CareerPage": {
-    "metaTitle": "FootSimu Carreira: jogue uma carreira de jogador dos 16 anos à aposentadoria",
-    "metaDescription": "Crie um jogador, escolha uma base e decida empréstimos e transferências em 36 ligas reais. Cada temporada é simulada com a tabela completa.",
+    "metaTitle": "Simulador de carreira de jogador de futebol grátis",
+    "metaDescription": "Crie seu jogador aos 16 anos e jogue até a aposentadoria. Escolha seu clube, conquiste títulos e busque uma convocação para a seleção. Grátis e sem cadastro.",
     "badge": "Modo de jogo",
     "title": "FootSimu Carreira",
-    "intro": "Crie um jogador de 16 anos e conduza a carreira até a aposentadoria. Cada temporada é simulada com clubes reais de 36 ligas, e cada escolha muda o que vem depois.",
+    "heading": "Simulador de carreira no futebol",
+    "intro": "Comece aos 16 anos em um clube real. Simule cada temporada, decida entre empréstimos e transferências e dispute títulos em 36 ligas. Jogue grátis no navegador, sem cadastro.",
     "startButton": "Começar uma carreira",
     "howTitle": "Como funciona",
     "how": [
@@ -2469,6 +2470,10 @@
     ],
     "faqTitle": "Perguntas sobre o modo carreira",
     "faq": [
+      {
+        "q": "Como ser convocado para a seleção?",
+        "a": "O desempenho em campo pesa mais, seguido pelo seu OVR e pelo nível do clube. Cada seleção tem seus próprios critérios."
+      },
       {
         "q": "O FootSimu Carreira é grátis?",
         "a": "Sim. Ele roda no seu navegador, sem cadastro, e sua carreira fica salva no seu aparelho."
