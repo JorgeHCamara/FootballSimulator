@@ -1522,6 +1522,12 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .trend-legend i {
     @apply h-2.5 w-2.5 shrink-0 rounded-sm;
   }
+  .trend-legend label {
+    @apply flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-200 px-2 py-1.5 dark:border-zinc-700;
+  }
+  .trend-legend label:has(:focus-visible) { outline: 2px solid var(--accent); }
+  .trend-legend label:has(input:not(:checked)) { opacity: .55; text-decoration: line-through; }
+  .club-history:has(:focus-visible) { outline: 2px solid var(--accent); }
   .trend-legend b {
     @apply font-semibold text-zinc-900 dark:text-zinc-100;
   }
@@ -1717,17 +1723,7 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .kg > li {
     @apply flex items-center gap-2.5 py-2;
   }
-  /* The round-by-round chart's toggles (Projections): a checkbox each, no script, hiding its line. */
-  .tg {
-    @apply cursor-pointer has-[:checked]:border-pitch-600 has-[:checked]:bg-pitch-50 dark:has-[:checked]:bg-pitch-900/40;
-  }
-  .trend-box:has(#tg0:not(:checked)) .tl0,
-  .trend-box:has(#tg1:not(:checked)) .tl1,
-  .trend-box:has(#tg2:not(:checked)) .tl2,
-  .trend-box:has(#tg3:not(:checked)) .tl3,
-  .trend-box:has(#tg4:not(:checked)) .tl4 {
-    display: none;
-  }
+
 }
 
 /* Interactive league pages. Keep the shared cup and My World controls independent. */

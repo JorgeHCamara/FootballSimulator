@@ -1,3 +1,4 @@
+import { ClubTrendChart } from "../../../../../components/ClubTrendChart.tsx";
 import "../../../../../components/football-pages.css";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -184,12 +185,7 @@ export default async function ClubPage({ params }: { params: Params }) {
         })
       : t("swingIdle", { round: roundName(swing.round), direction: swing.to > swing.from ? "up" : "down", chance: chanceName(swing.line), from: pct(swing.from), to: pct(swing.to) })
     : undefined;
-  // The chart's frame: rounds along, 0–100% up (a small margin so a 0% or 100% line shows).
-  const TREND_W = 600;
-  const TREND_H = 160;
-  const trendRounds = trend ? [...new Set(trend.flatMap((l) => l.points.map((p) => p.round)))].sort((a, b) => a - b) : [];
-  const trendX = (round: number) => (trendRounds.length > 1 ? (trendRounds.indexOf(round) / (trendRounds.length - 1)) * TREND_W : 0);
-  const trendY = (chance: number) => 6 + (1 - chance) * (TREND_H - 12);
+  const trendRounds = trend?.[0]?.points.map(point => point.round) ?? [];
   // The club's next three games, the first to its preview (out of search, linked all the same) and each opponent's page.
   const upcoming = nextGames(data.fixtures, team.id);
   // Only the next game links to its preview page (#225): the others' pages are noindex, so a club page doesn't lead crawlers to them.
@@ -322,26 +318,14 @@ export default async function ClubPage({ params }: { params: Params }) {
       />
     );
   };
-  // The round-by-round chart: the overview's, and Projections' with a toggle per line (a checkbox each, .tg in globals.css).
-  const trendChart = (id: string, toggles: boolean) =>
-    trend && (
-      <svg viewBox={`0 0 ${TREND_W} ${TREND_H}`} preserveAspectRatio="none" className="h-32 w-full sm:h-40" role="img" aria-labelledby={`${id}-h ${id}-legend`}>
-        {/* 0% and 100%: where the lines can go. */}
-        <path d={`M0 ${trendY(0)}H${TREND_W}M0 ${trendY(1)}H${TREND_W}`} className="trend-grid" vectorEffect="non-scaling-stroke" />
-        {trend.map((l, i) => (
-          <polyline
-            key={l.zone}
-            className={toggles ? `tl${i}` : undefined}
-            points={l.points.map((p) => `${Math.round(trendX(p.round))},${Math.round(trendY(p.chance))}`).join(" ")}
-            fill="none"
-            stroke={zoneHex(l.zone)}
-            strokeWidth={2.5}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </svg>
-    );
+  const trendChart = (id: string) => trend && (
+    <ClubTrendChart
+      id={id}
+      locale={lang}
+      rounds={trendRounds.map(roundName)}
+      lines={trend.map(line => ({ label: legendName(line), color: zoneHex(line.zone), values: line.points.map(point => point.chance) }))}
+    />
+  );
   const trendRange = trend ? t("trendRange", { from: roundName(trendRounds[0]!), to: roundName(trendRounds.at(-1)!) }) : "";
   const swingBox = (testId: string) =>
     swingText && (
@@ -487,16 +471,7 @@ export default async function ClubPage({ params }: { params: Params }) {
                   <Icon name="arrow-right" size={14} />
                 </a>
               </div>
-              {trendChart("club-trend", false)}
-              <ul id="club-trend-legend" className="trend-legend">
-                {trend.map((l) => (
-                  <li key={l.zone}>
-                    <i style={{ background: zoneHex(l.zone) }} />
-                    <b>{legendName(l)}</b>
-                    {pct(l.points.at(-1)!.chance)}
-                  </li>
-                ))}
-              </ul>
+              {trendChart("club-trend")}
               {swingBox("club-swing")}
             </section>
           )}
@@ -563,27 +538,12 @@ export default async function ClubPage({ params }: { params: Params }) {
     <>
       <div className="grid gap-4 lg:grid-cols-12">
         {trend && (
-          <section className={`${card} trend-box lg:col-span-7`} data-testid="club-trend-full">
+          <section className={`${card} lg:col-span-7`} data-testid="club-trend-full">
             <h2 id="club-trend-full-h" className="text-base font-bold">
               {t("trendTitle", { club: team.shortName })}
             </h2>
             <p className="sub mb-3">{trendRange}</p>
-            <ul id="club-trend-full-legend" className="mb-3 flex flex-wrap gap-1.5">
-              {trend.map((l, i) => (
-                <li key={l.zone}>
-                  <label className="chip tg">
-                    <input type="checkbox" id={`tg${i}`} defaultChecked className="sr-only" />
-                    <i className="h-2.5 w-2.5 rounded-sm" style={{ background: zoneHex(l.zone) }} />
-                    {legendName(l)} {pct(l.points.at(-1)!.chance)}
-                  </label>
-                </li>
-              ))}
-            </ul>
-            {trendChart("club-trend-full", true)}
-            <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
-              <span>{roundName(trendRounds[0]!)}</span>
-              <span>{roundName(trendRounds.at(-1)!)}</span>
-            </div>
+            {trendChart("club-trend-full")}
             {swingBox("club-swing-full")}
             <p className="sub mt-2">{t("trendNote", { count })}</p>
           </section>
