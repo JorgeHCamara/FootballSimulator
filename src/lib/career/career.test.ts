@@ -1,5 +1,5 @@
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, finishRating, qualifiers } from "./competitions.ts";
+import { completeSeason, continentalZones, finishRating, qualifiers } from "./competitions.ts";
 import { advanceDivisions, clubForm, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -639,6 +639,11 @@ describe("FootSimu Career while it is unlisted", () => {
 });
 
 describe("Career competitions", () => {
+  it("marks each top flight's continental places in its table, the same places the next season draws from", () => {
+    assert.deepEqual(continentalZones("BSA").map((z) => [z.name, z.from, z.to, z.tone]), [["Libertadores", 1, 5, 0], ["Sudamericana", 6, 11, 2]]);
+    assert.deepEqual(continentalZones("PL").map((z) => [z.name, z.from, z.to]), [["Champions League", 1, 4], ["Europa League", 5, 6], ["Conference League", 7, 7]]);
+    assert.deepEqual(continentalZones("BSB"), []);
+  });
   const start = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 56 });
   const state = choose(data, start, 0);
   const year = seasons(state)[0]!;

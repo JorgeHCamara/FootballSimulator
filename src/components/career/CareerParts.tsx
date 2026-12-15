@@ -10,7 +10,7 @@ import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
-import type { Award } from "../../lib/career/competitions.ts";
+import { continentalZones, type Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Honour } from "./Honour.tsx";
@@ -713,6 +713,13 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
 function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRecord, "league" | "age" | "table" | "club"> }) {
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
+  const continental = continentalZones(season.league);
+  const zoneOf = (i: number) => {
+    if (league && i < league.up) return "up";
+    if (league && i >= season.table.length - league.down) return "down";
+    const place = continental.find((z) => i + 1 >= z.from && i + 1 <= z.to);
+    return place ? `c${place.tone}` : undefined;
+  };
   const cell = "px-1.5 py-1 text-right tabular-nums";
   const wide = `${cell} hidden sm:table-cell`;
   const narrow = `${cell} sm:hidden`;
@@ -721,9 +728,10 @@ function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRe
     <table className="w-full text-xs" data-testid="career-table">
       <caption className="text-left font-bold">
         {t("table.caption", { league: league?.name ?? season.league, age: season.age })}
-        {league && <span data-zones="">
-          {league.up > 0 && <span data-zone="up">{t("timeline.promoted")}</span>}
-          {league.down > 0 && <span data-zone="down">{t("timeline.relegated")}</span>}
+        {(league || continental.length > 0) && <span data-zones="">
+          {continental.map((z) => <span key={z.name} data-zone={`c${z.tone}`}>{z.name}</span>)}
+          {league && league.up > 0 && <span data-zone="up">{t("timeline.promoted")}</span>}
+          {league && league.down > 0 && <span data-zone="down">{t("timeline.relegated")}</span>}
         </span>}
       </caption>
       <thead className="text-[11px]">
@@ -761,7 +769,7 @@ function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRe
           const own = r[0] === season.club;
           return (
             <tr key={r[0]} {...(own ? { "data-testid": "career-table-own" } : {})}>
-              <td data-zone={league && i < league.up ? "up" : league && i >= season.table.length - league.down ? "down" : undefined} className="px-1.5 py-1 tabular-nums">{i + 1}</td>
+              <td data-zone={zoneOf(i)} className="px-1.5 py-1 tabular-nums">{i + 1}</td>
               <td className="px-1.5 py-1">
                 <span className="flex items-center gap-1.5">
                   <CrestBadge data={data} id={r[0]} size={16} />
