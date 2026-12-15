@@ -23,12 +23,40 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *
  * The format, a line each:
  *   L|code|name|country|flag|tier|games|up|down|tiebreakers|rho
- *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)
+ *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
  * difference, f goals for), in order. `crest`: empty for ESPN's crest of the club's own id, else ESPN's number or the
  * site's own file. `title odds`: the chance in %, one decimal, when the snapshot has one.
  */
+
+// Editorial starting ratings for 2026, keyed by club ID. Review with the
+// next season's priors. These reflect sustained squad depth where one
+// season's scoring and conceding rates give a misleading recruitment level.
+const STARTING_QUALITY: Readonly<Record<number, number>> = {
+  364: 83.5, // Liverpool
+  363: 80.5, // Chelsea
+  367: 77.5, // Tottenham
+  361: 76, // Newcastle
+  124: 83, // Dortmund
+  131: 80, // Leverkusen
+  11420: 79, // RB Leipzig
+  2572: 75, // Como
+  111: 81, // Juventus
+  103: 80, // Milan
+  114: 80, // Napoli
+  160: 86, // PSG
+  175: 75, // Lens
+  176: 77, // Marseille
+  174: 76, // Monaco
+  1068: 81, // Atlético Madrid
+  2250: 80, // Sporting
+  437: 80, // Porto
+  1929: 80, // Benfica
+  5807: 75, // Union Saint-Gilloise
+  9169: 68, // Mirassol
+  16: 77, // River Plate
+};
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../data");
 const ESPN_CREST = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/(\d+)\.png$/;
@@ -97,7 +125,7 @@ export function buildCareerData(): string {
       const espn = club.crest ? ESPN_CREST.exec(club.crest)?.[1] : undefined;
       const crest = espn === String(club.id) ? "" : (espn ?? club.crest ?? "");
       const title = odds.get(club.id);
-      const row = [club.id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(club.id) || ""];
+      const row = [club.id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(club.id) || "", STARTING_QUALITY[club.id] ?? ""];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);
       lines.push(row.join("|").replace(/\|+$/, ""));
     }
