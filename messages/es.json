@@ -2455,95 +2455,20 @@
     "howTitle": "Cómo funciona",
     "how": [
       {
-        "title": "Crea tu jugador",
-        "text": "Elige un nombre, uno de los 32 países y una de las 12 posiciones. Un ojeador valora tu potencial de una a cinco estrellas, aunque los ojeadores también fallan."
+        "title": "Empieza a los 16",
+        "text": "Elige tu país y tu posición. Un ojeador hará una primera valoración de tu potencial."
       },
       {
-        "title": "Elige cantera",
-        "text": "Recibes tres ofertas de cantera. Si tu país no tiene liga en el juego, empiezas en un país vecino. Los canadienses empiezan en la MLS."
+        "title": "Elige una cantera",
+        "text": "Compara tres ofertas y elige el club en el que vas a debutar."
       },
       {
-        "title": "Toma tus decisiones",
-        "text": "Cesiones a partir de los 17, mercados de fichajes desde los 20 y algún imprevisto por el camino: un plan de nutrición, un golpe con el que jugar, el brazalete de capitán."
+        "title": "Decide tu futuro",
+        "text": "Juega temporada a temporada. Lucha por un puesto, sal cedido o ficha por otro club."
       },
       {
-        "title": "Mira cómo pasan las temporadas",
-        "text": "Juega una temporada a la vez. Cada partido de tu liga cuenta para la clasificación final."
-      },
-      {
-        "title": "Retírate y echa la vista atrás",
-        "text": "Desde los 34 años puedes retirarte, y a los 40 no queda otra. El resumen final muestra tu media máxima, tu valor máximo, tus números, tus clubes y tus trofeos."
-      }
-    ],
-    "drivesTitle": "Qué mueve una carrera",
-    "drives": [
-      {
-        "title": "Minutos",
-        "text": "Tu media y tu rendimiento reciente en el club influyen en los minutos que juegas. Una gran temporada puede darte la titularidad. Si apenas juegas a los 16 años, puedes recibir ofertas de cesión a los 17."
-      },
-      {
-        "title": "Progresión",
-        "text": "Tus minutos en el campo y tu rendimiento individual influyen en tu progresión. Puedes despuntar pronto, dar el salto tras varios años o quedarte por debajo de las expectativas."
-      },
-      {
-        "title": "Edad",
-        "text": "Cada jugador sigue su propio ritmo. Algunos empiezan a bajar de nivel antes de los 30 y otros siguen en plena forma a los 35. Los porteros suelen alcanzar su mejor nivel más tarde."
-      },
-      {
-        "title": "Tu club",
-        "text": "Si el club termina primero, toda la plantilla gana la liga. Las copas nacionales y continentales se juegan por eliminatorias. Las plazas continentales se reparten según la clasificación de primera división de la temporada anterior."
-      }
-    ],
-    "rulesTitle": "Las reglas",
-    "rules": [
-      "Los clubes y su nivel salen de las valoraciones de FootSimu para las 36 ligas reales de esta temporada, las mismas que usan los simuladores.",
-      "Cada temporada, los clubes ascienden y descienden según la clasificación final. Si quedan plazas tras el ascenso directo, suben los siguientes clasificados.",
-      "Los clubes valoran tu nivel y tu estado de forma. Hasta que cumplas 19 años y alcances 72 de media, solo recibirás ofertas del país en el que empezaste.",
-      "Terminar en puestos de ascenso o de descenso hace subir o bajar a tu club, si el país tiene una categoría por encima o por debajo.",
-      "Tu carrera se guarda en tu navegador. No se envía nada a FootSimu.",
-      "El potencial de cada jugador se sortea al empezar la carrera. Tus decisiones influyen en lo lejos que puede llegar."
-    ],
-    "faqTitle": "Preguntas sobre el modo carrera",
-    "faq": [
-      {
-        "q": "¿Cómo consigo que me convoque la selección?",
-        "a": "Lo que más cuenta es tu rendimiento, seguido de tu valoración general y el nivel del club. Cada selección tiene sus propios criterios."
-      },
-      {
-        "q": "¿FootSimu Carrera es gratis?",
-        "a": "Sí. Funciona en tu navegador, sin registro, y tu carrera se guarda en tu dispositivo."
-      },
-      {
-        "q": "¿Los clubes son reales?",
-        "a": "Sí. Están todos los clubes de las 36 ligas que cubre FootSimu, valorados con los datos de esta temporada."
-      },
-      {
-        "q": "¿Por qué juego tan poco en un club grande?",
-        "a": "Los minutos dependen de tu media frente al nivel del club. Con 16 o 17 años nadie es titular en el Bayern o en el Arsenal. Una cesión o un club más pequeño te dan partidos, y jugar te hace mejor."
-      },
-      {
-        "q": "¿Qué significa el informe del ojeador?",
-        "a": "Es una lectura aproximada de tu potencial oculto, de una a cinco estrellas. Suele acertar, pero un jugador de tres estrellas puede acabar siendo una estrella y uno de cinco puede apagarse."
-      },
-      {
-        "q": "¿Dónde puedo ver los resultados anteriores?",
-        "a": "Selecciona una temporada completada para ver tus estadísticas, la clasificación final y los partidos. Elige una jornada para ver todos los resultados de la liga de ese día."
-      },
-      {
-        "q": "¿Puedo empezar una carrera nueva?",
-        "a": "Sí. Puedes volver a jugar al retirarte o crear otro jugador en la pantalla inicial. Al empezar de nuevo, se reemplaza la carrera guardada."
-      },
-      {
-        "q": "¿Qué ligas hay en el juego?",
-        "a": "Las 36 ligas nacionales que simula FootSimu, de la Premier League, LaLiga y la Bundesliga al Brasileirão Série C, la J1 League y la Saudi Pro League. Los países con más de una categoría, como Inglaterra, Brasil o Argentina, tienen ascensos y descensos entre ellas."
-      },
-      {
-        "q": "¿Cómo funcionan los contratos?",
-        "a": "El rol indica cuánto jugarás. Las cesiones duran una o dos temporadas y los contratos definitivos, de una a cinco. Para quedarte debes renovar. Si te dejan libre, puedes fichar gratis. Si firmas por tres temporadas o más, tu club no te venderá tras una sola temporada, salvo que se vea obligado a vender o descienda. Si apenas juegas o tienes una mala temporada, puede cederte."
-      },
-      {
-        "q": "¿Mi jugador ayuda al club a ganar?",
-        "a": "Un poco. Un jugador por encima del nivel del club lo hace unos puntos más fuerte, más aún si es titular, y ser capitán o padrino suma un poco más. La liga la sigue decidiendo toda la plantilla."
+        "title": "Repasa tu carrera",
+        "text": "Retírate a partir de los 34 años y consulta tu mejor OVR, tus estadísticas y tus trofeos."
       }
     ]
   }

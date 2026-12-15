@@ -1825,23 +1825,6 @@ main:has(.league-desk) {max-width:1280px;padding-top:12px}
   .league-desk .lp-row td:nth-child(2) {width:33%}
 }
 
-/* Keep repeated Career instructions compact in the static HTML and RSC. */
-@layer components {
-  .career-steps li {
-    @apply rounded-xl border border-zinc-200/70 bg-zinc-50 p-3 dark:border-zinc-700/60 dark:bg-zinc-800/50;
-  }
-  .career-steps h3 {
-    @apply mb-1 flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-white;
-  }
-  .career-steps span {
-    @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-[11px] text-white;
-  }
-  .career-steps p,
-  .career-description {
-    @apply text-xs leading-relaxed text-zinc-600 dark:text-zinc-400;
-  }
-}
-
 @layer components {
   .world-board,.home-guide,.home-answers {
     --panel:#fff; --line:#dde5e7; --green:#087346; --sub:#526271; --soft:#e2f9ef;
