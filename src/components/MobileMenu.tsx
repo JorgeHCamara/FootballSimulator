@@ -81,15 +81,15 @@ export function MobileMenu() {
           data-testid="mobile-menu"
         >
           <div className="mx-auto max-w-6xl px-4 py-2">
-            {/* Every league's latest "what changed" report. */}
+            {/* Player career. */}
             <Link
-              href="/odds"
+              href="/career"
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-lg border-b border-zinc-100 px-2 py-3 text-base font-extrabold text-zinc-800 hover:bg-pitch-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-pitch-900/40"
-              data-testid="mobile-latest-odds"
+              data-testid="mobile-career"
             >
-              <Icon name="trending-up" size={18} className="shrink-0 text-pitch-600" />
-              {nav("latestOdds")}
+              <Icon name="gamepad-2" size={18} className="shrink-0 text-pitch-600" />
+              {nav("career")}
             </Link>
             {/* My World: a club's seasons up the English pyramid (unlisted for now, see MY_WORLD_LISTED). */}
             {MY_WORLD_LISTED && (

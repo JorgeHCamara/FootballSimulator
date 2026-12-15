@@ -21,7 +21,7 @@ export function MobileTabBar() {
   const tabs: { key: Tab; href: string; icon: IconName; label: string }[] = [
     { key: "home", href: "/", icon: "house", label: t("home") },
     { key: "leagues", href: `/#${COMPETITIONS_ANCHOR}`, icon: "table-2", label: t("leagues") },
-    { key: "odds", href: "/odds", icon: "trending-up", label: t("oddsTab") },
+    { key: "career", href: "/career", icon: "gamepad-2", label: t("career") },
     ...(MY_WORLD_LISTED ? [{ key: "myWorld" as const, href: "/my-world", icon: "globe" as const, label: t("myWorld") }] : []),
     { key: "quiz", href: "/quiz", icon: "circle-help", label: t("quiz") },
   ];
