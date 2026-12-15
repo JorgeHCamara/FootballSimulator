@@ -26,11 +26,7 @@ export const CONTACT_EMAIL = "contact@footsimu.com";
  */
 export const MY_WORLD_LISTED = true;
 
-/**
- * FootSimu Career (/career, issue #267) is linked from the menus, the home page and the sitemap (and indexed). Off
- * (false) while it is built: the page works at its address, but nothing links to it, it isn't in the sitemap and
- * search engines are asked not to index it.
- */
+/** Controls search indexing and sitemap inclusion independently of the game menu. */
 export const CAREER_LISTED = false;
 
 /**

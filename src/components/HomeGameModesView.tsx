@@ -22,6 +22,7 @@ interface Props {
     start: string;
     facts: string;
   } | null;
+  career: { title: string; body: string; cta: string };
   quiz: {
     label: string;
     questions: string;
@@ -34,19 +35,19 @@ interface Props {
 }
 
 /**
- * The home page's game modes (HomeGameModes): My World and the daily quiz,
+ * The home page's game modes (HomeGameModes): My World, Career and the daily quiz,
  * drawn once the page has loaded. The section is below the fold and was about
  * 12 KB of the page (its HTML and, again, its RSC data) on every rebuild; it
- * gets its texts from the server, and both games are in the header's menu and
+ * gets its texts from the server, and all games are in the header's menu and
  * the phones' tab bar for search engines and visitors without JavaScript. The
  * section keeps its place (and its label) from the start.
  */
-export function HomeGameModesView({ label, sprite, world, quiz }: Props) {
+export function HomeGameModesView({ label, sprite, world, career, quiz }: Props) {
   const [drawn, setDrawn] = useState(false);
   useEffect(() => setDrawn(true), []);
   return (
     <section
-      className={`grid gap-4 md:gap-5 ${world ? "lg:grid-cols-[1.35fr_1fr]" : ""}`}
+      className={`grid gap-4 md:gap-5 ${world ? "lg:grid-cols-[1.35fr_1fr_1fr]" : ""}`}
       aria-label={label}
       data-testid="home-game-modes"
     >
@@ -99,6 +100,28 @@ export function HomeGameModesView({ label, sprite, world, quiz }: Props) {
           >
             {world.facts}
           </p>
+        </div>
+      )}
+      {drawn && (
+        <div
+          className="relative flex flex-col overflow-hidden rounded-[18px] bg-gradient-to-br from-slate-900 via-cyan-950 to-emerald-900 p-6 text-white"
+          data-testid="home-career"
+        >
+          <Icon name="trophy" size={144} className="absolute -right-6 -top-5 rotate-12 text-white/5" />
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-lime-300">
+            <Icon name="gamepad-2" size={18} />
+            {label}
+          </p>
+          <h2 className="relative mb-2 mt-4 font-display text-2xl font-extrabold">{career.title}</h2>
+          <p className="mb-6 text-green-100">{career.body}</p>
+          <IntentLink
+            href="/career"
+            className="mt-auto flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2 text-center font-bold text-slate-950 transition hover:bg-lime-200"
+            data-testid="home-career-cta"
+          >
+            <Icon name="play" size={18} />
+            {career.cta}
+          </IntentLink>
         </div>
       )}
       {drawn && (

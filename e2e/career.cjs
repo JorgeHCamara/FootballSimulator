@@ -1,6 +1,6 @@
 // FootSimu Career (issue #267), on a sample build:
 // - /career in EN/PT/ES: one H1, the FAQ with its FAQPage markup, noindex while CAREER_LISTED is off, out of the
-//   sitemap and linked from nowhere (the home page, a league page);
+//   sitemap and linked from the navigation;
 // - the clubs' data file: fetched only once a game starts, kept for a year (immutable);
 // - a whole career on phones and desktops: set-up, academy offers, the timeline's full tables (a button with
 //   aria-expanded, a caption, the player's row marked with a label), the end card without a seed, and a career resumed
@@ -123,7 +123,7 @@ async function playThrough(page, lang) {
       }
     });
 
-    await step("unlisted: not in the sitemap, not linked from the home page or a league page", async () => {
+    await step("out of the sitemap, linked from the home page or a league page", async () => {
       const sitemap = await (await fetch(`${BASE_URL}/sitemap.xml`)).text();
       const ids = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
       let all = sitemap;
@@ -131,7 +131,7 @@ async function playThrough(page, lang) {
       assert.doesNotMatch(all, /\/career</);
       for (const path of ["/en", "/en/premier-league", "/pt/my-world"]) {
         const html = await (await fetch(`${BASE_URL}${path}`)).text();
-        assert.doesNotMatch(html, /href="\/(en|pt|es)\/career"/, path);
+        assert.ok(html.includes(`href="${path.slice(0, 3)}/career"`), path);
       }
     });
 

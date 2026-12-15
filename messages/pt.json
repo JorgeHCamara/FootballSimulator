@@ -32,6 +32,7 @@
     "closeMenu": "Fechar menu",
     "latestOdds": "Últimas probabilidades",
     "quiz": "Quiz",
+    "career": "Carreira",
     "myWorld": "Meu mundo",
     "cups": "Copas",
     "oddsNav": "Probabilidades",
@@ -62,6 +63,7 @@
     "heading": "Simulador de Futebol",
     "tagline": "Simule a temporada antes que ela aconteça",
     "quizTitle": "Quiz diário",
+    "careerBody": "Comece aos 16 anos, conquiste seu espaço no time e escolha seu próximo clube. Até onde você vai chegar?",
     "quizBody": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada.",
     "quizCta": "Jogar o quiz de hoje",
     "badge": "Simulador de futebol grátis",
@@ -2253,7 +2255,7 @@
     "loadError": "Os clubes não carregaram. Verifique sua conexão e tente de novo.",
     "player": "Seu jogador",
     "age": "{age} anos",
-    "ovr": "GER",
+    "ovr": "OVR",
     "value": "Valor",
     "club": "Clube",
     "onLoan": "emprestado",
@@ -2378,7 +2380,7 @@
     },
     "end": {
       "title": "Fim de carreira",
-      "peakOvr": "GER máximo",
+      "peakOvr": "OVR máximo",
       "peakValue": "Valor máximo",
       "seasons": "Temporadas",
       "apps": "Jogos",
@@ -2434,14 +2436,14 @@
       },
       {
         "title": "Aposente-se e olhe para trás",
-        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu GER máximo, valor máximo, números, clubes e troféus."
+        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu OVR máximo, valor máximo, números, clubes e troféus."
       }
     ],
     "drivesTitle": "O que move uma carreira",
     "drives": [
       {
         "title": "Minutos",
-        "text": "Seu GER e seu desempenho recente no clube definem seu espaço no time. Uma grande temporada pode garantir a titularidade. Se jogar pouco aos 16 anos, você pode receber propostas de empréstimo aos 17."
+        "text": "Seu OVR e seu desempenho recente no clube definem seu espaço no time. Uma grande temporada pode garantir a titularidade. Se jogar pouco aos 16 anos, você pode receber propostas de empréstimo aos 17."
       },
       {
         "title": "Evolução",
@@ -2460,7 +2462,7 @@
     "rules": [
       "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
       "A cada temporada, os clubes sobem e descem de divisão conforme a classificação final. Se houver vagas além do acesso direto, elas ficam com os próximos colocados.",
-      "Os clubes avaliam seu nível e sua fase. Até completar 19 anos e chegar a 72 de GER, você só recebe propostas do país onde começou a jogar.",
+      "Os clubes avaliam seu nível e sua fase. Até completar 19 anos e chegar a 72 de OVR, você só recebe propostas do país onde começou a jogar.",
       "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
       "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
       "O potencial de cada jogador é sorteado no início da carreira. Suas escolhas influenciam até onde ele pode chegar."
@@ -2477,7 +2479,7 @@
       },
       {
         "q": "Por que jogo tão pouco num clube grande?",
-        "a": "Os minutos dependem do seu GER comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
+        "a": "Os minutos dependem do seu OVR comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
       },
       {
         "q": "O que significa a avaliação do olheiro?",

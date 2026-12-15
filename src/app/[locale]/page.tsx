@@ -114,11 +114,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <AdSlot kind="inContent" />
 
-      {oddsCards.length > 0 && <HomeLatestOdds cards={oddsCards} total={reportLeagues().length} locale={lang} />}
-
       <HomeGameModes />
 
       <HomeCompetitions locale={lang} />
+
+      {oddsCards.length > 0 && <HomeLatestOdds cards={oddsCards} total={reportLeagues().length} locale={lang} />}
 
       <HomeHow />
 

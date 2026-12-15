@@ -648,14 +648,14 @@ describe("FootSimu Career while it is unlisted", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
   const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]));
 
-  it("is noindex, out of the sitemap, and linked from nowhere", () => {
+  it("is noindex, out of the sitemap, and reachable through menus and the home page", () => {
     assert.equal(CAREER_LISTED, false);
     assert.match(read("src/app/[locale]/career/page.tsx"), /CAREER_LISTED \? \{\} : \{ robots: \{ index: false, follow: true \} \}/);
     assert.match(read("src/lib/sitemapEntries.ts"), /CAREER_LISTED \? \["\/career"\] : \[\]/);
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
-    assert.deepEqual(linking, []);
+    assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar"].map((name) => `src/components/${name}.tsx`));
   });
 });
 
