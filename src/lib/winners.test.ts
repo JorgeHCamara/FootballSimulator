@@ -9,7 +9,7 @@ import { HISTORY, HISTORY_LEAGUES, type HistoryLeague } from "./history.ts";
 import { decades, eras, filterRows, mostTitles, parseLeagueHistory, recentSeasons, rowClubs, winnerRows, type HistorySeason, type LeagueHistory } from "./winners.ts";
 import { HISTORY_DIR, crestFor, historySlugs, leagueHistory, leagueWinners } from "./winnersData.ts";
 
-const LOCAL = /^\/badges\/v1\/64\/\d+\.webp$/;
+const LOCAL = /^\/badges\/v[1-9]\d*\/64\/\d+\.webp$/;
 
 describe("the Past Winners files", () => {
   const slugs = historySlugs();
@@ -71,6 +71,7 @@ describe("the Past Winners files", () => {
     // No ESPN id, but a club of the site's own Série C: its crest there.
     assert.equal(crestFor(null, "Paysandu"), "/badges/v1/64/15424.webp");
     assert.equal(crestFor(null, "Santa Cruz"), "/badges/v1/64/4929.webp");
+    assert.equal(crestFor(7635, "Sport"), "/badges/v2/64/7635.webp");
     assert.match(crestFor(364, "Liverpool")!, LOCAL);
     assert.equal(crestFor(319, "Kidderminster Harriers"), "/badges/v1/64/319.webp");
   });
