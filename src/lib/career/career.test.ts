@@ -1,5 +1,5 @@
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, continentalZones, finishRating, qualifiers } from "./competitions.ts";
+import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
 import { advanceDivisions, clubForm, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -660,6 +660,18 @@ describe("FootSimu Career while it is unlisted", () => {
 });
 
 describe("Career competitions", () => {
+  it("reports continental qualification before mid-table and survival finishes", () => {
+    const finish = (code: string, place: number) => {
+      const league = data.league.get(code)!;
+      return leagueFinish(code, place, league.clubs.length, league.down);
+    };
+    assert.deepEqual(finish("BSA", 9), { kind: "qualified", competition: "Sudamericana" });
+    assert.deepEqual(finish("PL", 7), { kind: "qualified", competition: "Conference League" });
+    for (const place of [8, 13]) assert.equal(finish("PL", place).kind, "midTable");
+    assert.equal(finish("PPL", 18).kind, "position");
+    for (const place of [14, 17]) assert.equal(finish("PL", place).kind, "stayed");
+  });
+
   it("marks each top flight's continental places in its table, the same places the next season draws from", () => {
     assert.deepEqual(continentalZones("BSA").map((z) => [z.name, z.from, z.to, z.tone]), [["Libertadores", 1, 5, 0], ["Sudamericana", 6, 11, 2]]);
     assert.deepEqual(continentalZones("PL").map((z) => [z.name, z.from, z.to]), [["Champions League", 1, 4], ["Europa League", 5, 6], ["Conference League", 7, 7]]);

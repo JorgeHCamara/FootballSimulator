@@ -2191,6 +2191,8 @@
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Estadísticas de la temporada",
     "champions": "Campeón de liga",
+    "qualified": "Clasificado para la {competition}",
+    "midTable": "Terminó en mitad de la tabla",
     "stayed": "Sigue en la división · {league}",
     "nextReport": "Siguiente temporada",
     "unchanged": "Sin cambios",

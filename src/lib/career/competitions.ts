@@ -40,6 +40,16 @@ export function continentalZones(code: string) {
   });
 }
 
+/** The recap shows titles and changes of division separately. */
+export function leagueFinish(code: string, place: number, teams: number, down: number) {
+  const zone = continentalZones(code).find(z => place >= z.from && place <= z.to);
+  if (zone) return { kind: "qualified", competition: zone.name } as const;
+  const lastSafe = teams - down;
+  if (down > 0 && place <= lastSafe && place > lastSafe - 4) return { kind: "stayed" } as const;
+  if (place <= teams / 4 || place > teams * 0.75) return { kind: "position" } as const;
+  return { kind: "midTable" } as const;
+}
+
 export function qualifiers(previous?: SeasonRecord) {
   const fields = new Map<string, number[]>();
   if (!previous) return fields;
