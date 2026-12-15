@@ -10,7 +10,7 @@ import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
-import { continentalZones, type Award } from "../../lib/career/competitions.ts";
+import { continentalZones, leagueFinish, type Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
 import { Honour } from "./Honour.tsx";
@@ -348,6 +348,8 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
   const season = years.at(-1)!;
   const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
   const direction = season.promoted ? "up" : season.relegated ? "down" : null;
+  const league = data.league.get(season.league);
+  const finish = leagueFinish(season.league, season.place, season.table.length, league?.down ?? 0);
   const destination = direction && neighbourLeague(data, season.league, direction);
   const panel = useRef<HTMLElement>(null);
   const showResult = useCallback(() => setSeen(true), []);
@@ -394,7 +396,10 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                   <Icon name={season.promoted ? "trending-up" : "trending-down"} size={18} />
                   {t(season.promoted ? "timeline.promoted" : "timeline.relegated")} · {destination?.name}
                 </strong>}
-                {!direction && season.place !== 1 && <strong>{t("stayed", { league: data.league.get(season.league)?.name ?? season.league })}</strong>}
+                {!direction && finish.kind === "qualified" && <strong>{t("qualified", { competition: finish.competition })}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "stayed" && <strong>{t("stayed", { league: league?.name ?? season.league })}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "position" && <strong>{t("finish")} · #{season.place}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "midTable" && <strong>{t("midTable")}</strong>}
               </div>
             </div>
           </div>
