@@ -1,3 +1,4 @@
+import { continentOf } from "../../config/continents.ts";
 import { internationalSeason } from "./national.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
 import { academyCountry } from "./origins.ts";
@@ -248,6 +249,13 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const breakout = last && depth === 1 && regular && ovr >= 78 && last.apps >= 24 &&
     ovr > previous && (last.promoted || ovr - previous >= 3) &&
     (form >= 0.45 || breakthroughForm(state.setup.position, last) >= 0.5);
+  // Offers arrive after the birthday. A player promoted at 22 still earned
+  // this window in the second division at 22, even if the new roster says otherwise.
+  const southLower = source && depth > 0 && continentOf(source.country) === "South America";
+  const exportProspect = southLower && breakout && last.age <= 22 && ovr >= 81;
+  const highOutput = last && !profile.cleanSheets && last.apps >= 24 &&
+    last.goals + last.assists >= last.apps * expected * 1.35;
+  const regionalStep = southLower && depth === 1 && regular && (breakout || form > 0.12 || highOutput);
   const proven = breakout || pedigree || (regular && form >= 0);
   const earnedStep = breakout || last && last.minutes >= K.ROTATION && form > 0.12 && (ovr > previous || form > 0.35);
   const highest = Math.max(0, depth - (earnedStep ? 1 : 0));
@@ -269,28 +277,40 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     ? Math.min(ovr + 1, level + (earnedStep ? 2 : 0))
     : Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
-  const domestic: number[] = [], abroad: number[] = [];
+  const domestic: number[] = [], regional: number[] = [], abroad: number[] = [];
   for (const country of homeOnly ? [academyCountry(state.setup.country)] : data.countries) {
     const ladder = countryLeagues(data, country);
+    const region = southLower ? continentOf(country) : undefined;
+    const restrictEurope = region === "Europe" && !exportProspect;
+    const nearby = regionalStep && region === "South America";
     const divisions = topOnly ? 1 : ovr >= K.ABROAD_OVR ? 2 : ladder.length;
-    for (const league of ladder.slice(highest, Math.max(highest + 1, divisions))) {
+    const start = nearby ? 0 : highest;
+    for (const league of ladder.slice(start, Math.max(start + 1, divisions))) {
+      if (restrictEurope && !league.up) continue;
+      const regionalTop = nearby && !league.up;
+      const maxQuality = regionalTop && !exportProspect ? Math.max(ceiling, ovr + 2) : ceiling;
       const roster = state.rosters?.[league.code] ?? league.clubs;
       for (const [index, id] of roster.entries()) {
         if (id === state.club || id === state.parent) continue;
         const candidate = data.club.get(id)!;
         const q = candidate.q;
         const local = country === source?.country;
+        // A relegated European powerhouse is still a major club.
+        if (restrictEurope && (q >= 78 || (candidate.league === ladder[0]!.code && candidate.rank <= 4))) continue;
         // Domestic contenders can sit just below the international price band.
         const minimum = breakout && local ? market - K.PROVEN_GAP - 2 : floor;
-        if (q < minimum || q > ceiling) continue;
+        if (q < minimum || q > maxQuality) continue;
         // Domestic leaders can have modest Q in a weaker league. An overseas
         // move there still requires a track record, even on a free transfer.
         const foreignLeader = !league.up && country !== source?.country &&
           (index < 4 || (candidate.league === league.code && candidate.rank <= 4));
         const elite = q >= ELITE_QUALITY;
-        if (last && (foreignLeader || elite) && !credentials) continue;
+        const regionalFit = regionalTop && !elite && q <= ovr + 2;
+        if (last && (foreignLeader || elite) && !credentials && !regionalFit) continue;
         if (elite && (ovr < q - 3 || (!breakout && !pedigree && form < 0.12))) continue;
-        if (breakout && !league.up) {
+        if (regionalTop && !exportProspect) {
+          if (q > level) (local ? domestic : regional).push(id);
+        } else if (breakout && !league.up) {
           if (local) domestic.push(id);
           else if (league.tier <= 1) abroad.push(id);
         }
@@ -298,9 +318,12 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
       }
     }
   }
-  // Give the player a choice between a domestic step up and a strong
-  // overseas league when both have qualified buyers.
-  return { pool, preferred: breakout ? [domestic, abroad] : [] };
+  // Prefer a domestic step and a regional alternative. When only one market
+  // has stronger clubs, draw both bids there before widening the search.
+  const preferred = regionalStep && !exportProspect
+    ? [domestic, regional, [...domestic, ...regional]]
+    : breakout ? [domestic, abroad] : [];
+  return { pool, preferred };
 }
 
 /** n offers from a pool: one ambitious (Q above his OVR) and one safe if there are, then any, best first. */
@@ -444,7 +467,8 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
   if (!state.club) return academyDecision(data, state);
   if (state.parent !== null) {
     const loanClub = state.club;
-    const others = pickOffers(data, offerPool(data, state, ovr), loanClub === state.parent ? 2 : 1, ovr, rng);
+    const { pool, preferred } = transferMarket(data, state, ovr);
+    const others = pickOffers(data, pool, loanClub === state.parent ? 2 : 1, ovr, rng, preferred);
     return { kind: "return", options: [...clubs(loanClub === state.parent ? others : [loanClub, ...others]), { kind: "stay" }] };
   }
   // A youngster who barely played goes out on loan even when his club went down. An older player gets offers first.
