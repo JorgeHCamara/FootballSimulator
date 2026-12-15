@@ -1,3 +1,4 @@
+import { localCrest } from "./crestImage.ts";
 /**
  * The Past Winners files (src/data/history/<league-slug>.json), read on the
  * server: one file per league, named by the league's slug, so adding a league's
@@ -43,25 +44,19 @@ export const leagueHistory = (slug: string): LeagueHistory | undefined => all().
 
 export const hasPastWinners = (slug: string): boolean => all().has(slug);
 
-export const espnCrest = (id: number) => `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
+
 
 /** The crests of the clubs in the site's own leagues (Série C), by name: for history clubs ESPN has no id for. */
 const firstPartyCrests = new Map(serieC2026.clubs.flatMap((c) => [[fold(c.name), c.crest] as const, [fold(c.cbfName), c.crest] as const]));
 
-/**
- * A club's badge as the site shows it elsewhere: a team override's crest, the
- * site's own file for a club ESPN has none for (CREST_FALLBACKS), else ESPN's
- * crest for the club's id. A club without an id takes the crest of the club of
- * that name in the site's own Série C (Paysandu, Santa Cruz…); any other has
- * none (a shield is drawn).
- */
+/** Unknown historical clubs keep the shield when there is no local badge. */
 export function crestFor(id: number | null, name: string): string | null {
-  if (id === null) return firstPartyCrests.get(fold(name)) ?? null;
+  if (id === null) return localCrest(firstPartyCrests.get(fold(name))) ?? null;
   const registered = clubById(id);
   if (registered?.crest) return registered.crest;
   if (id >= FIRST_LOCAL_CLUB_ID) return null;
   const [team] = applyTeamOverrides([{ id, name, shortName: name, tla: "" }]);
-  return team?.crest ?? CREST_FALLBACKS[id] ?? espnCrest(id);
+  return localCrest(team?.crest ?? CREST_FALLBACKS[id]) ?? null;
 }
 
 /** A league's Past Winners rows, newest first, with badges; undefined for a league without a history file. */

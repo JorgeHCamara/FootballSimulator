@@ -6,7 +6,7 @@
 // come from the season's article on the Spanish Wikipedia, which lists every
 // game round by round (date, time, ground, score).
 //
-//   npm run data:primera-b                                           # games and crests (NODE_USE_ENV_PROXY=1 node scripts/import-primera-b.ts)
+//   npm run data:primera-b                                           # games and local crests (NODE_USE_ENV_PROXY=1 node scripts/import-primera-b.ts)
 //   NODE_USE_ENV_PROXY=1 node scripts/import-primera-b.ts --local    # games only; crests from the saved originals
 //   node scripts/import-primera-b.ts --local --wikitext saved.wiki    # from a saved copy of the article
 //
@@ -21,7 +21,6 @@
 // The rules the data follows (Dimayor's Reglamento Torneo BetPlay 2026) are in
 // the league's config (src/config/leagues.ts, code COLB).
 
-import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,35 +44,30 @@ const CREST_SIZE = 160;
  * 5482), moved to Yumbo as Independiente Yumbo for the first tournament and
  * renamed in July.
  */
-const CLUBS: { id: number; name: string; shortName?: string; tla: string; wiki: string[]; crest: string }[] = [
-  { id: 17370, name: "Atlético FC", tla: "ATL", wiki: ["Atlético F. C."], crest: espn(17370) },
-  { id: 17373, name: "Barranquilla FC", tla: "BAR", wiki: ["Barranquilla F. C."], crest: espn(17373) },
-  { id: 17372, name: "Boca Juniors de Cali", tla: "BOC", wiki: ["Boca Juniors de Cali"], crest: espn(17372) },
-  { id: 17371, name: "Bogotá FC", tla: "BOG", wiki: ["Bogotá F. C."], crest: espn(17371) },
-  { id: 5487, name: "Deportes Quindío", tla: "QUI", wiki: ["Deportes Quindío"], crest: espn(5487) },
-  { id: 5481, name: "Envigado", tla: "ENV", wiki: ["Envigado F. C.", "Envigado"], crest: espn(5481) },
+const CLUBS: { id: number; name: string; shortName?: string; tla: string; wiki: string[] }[] = [
+  { id: 17370, name: "Atlético FC", tla: "ATL", wiki: ["Atlético F. C."] },
+  { id: 17373, name: "Barranquilla FC", tla: "BAR", wiki: ["Barranquilla F. C."] },
+  { id: 17372, name: "Boca Juniors de Cali", tla: "BOC", wiki: ["Boca Juniors de Cali"] },
+  { id: 17371, name: "Bogotá FC", tla: "BOG", wiki: ["Bogotá F. C."] },
+  { id: 5487, name: "Deportes Quindío", tla: "QUI", wiki: ["Deportes Quindío"] },
+  { id: 5481, name: "Envigado", tla: "ENV", wiki: ["Envigado F. C.", "Envigado"] },
   {
     id: 5482,
     name: "Independiente Valle del Cauca",
     shortName: "Ind. Valle del Cauca",
     tla: "IVC",
     wiki: ["Independiente Valle del Cauca", "Independiente Yumbo"],
-    crest: "https://pbs.twimg.com/profile_images/2073060948403761152/icqy5Bck_400x400.jpg",
   },
-  { id: 22184, name: "Inter de Palmira", tla: "INT", wiki: ["Inter de Palmira"], crest: espn(22184) },
-  { id: 9769, name: "Itagüí Leones", tla: "LEO", wiki: ["Itagüí Leones"], crest: espn(9769) },
-  { id: 18156, name: "Orsomarso", tla: "ORS", wiki: ["Orsomarso"], crest: espn(18156) },
-  { id: 9773, name: "Patriotas", tla: "PAT", wiki: ["Patriotas", "Patriotas Boyacá"], crest: espn(9773) },
-  { id: 5479, name: "Real Cartagena", tla: "RCA", wiki: ["Real Cartagena"], crest: espn(5479) },
-  { id: 21967, name: "Real Cundinamarca", tla: "RCU", wiki: ["Real Cundinamarca"], crest: espn(21967) },
-  { id: 9774, name: "Real Santander", tla: "RSA", wiki: ["Real Santander"], crest: espn(9774) },
-  { id: 9770, name: "Tigres FC", tla: "TIG", wiki: ["Tigres F. C."], crest: espn(9770) },
-  { id: 17374, name: "Unión Magdalena", tla: "MAG", wiki: ["Unión Magdalena"], crest: espn(17374) },
+  { id: 22184, name: "Inter de Palmira", tla: "INT", wiki: ["Inter de Palmira"] },
+  { id: 9769, name: "Itagüí Leones", tla: "LEO", wiki: ["Itagüí Leones"] },
+  { id: 18156, name: "Orsomarso", tla: "ORS", wiki: ["Orsomarso"] },
+  { id: 9773, name: "Patriotas", tla: "PAT", wiki: ["Patriotas", "Patriotas Boyacá"] },
+  { id: 5479, name: "Real Cartagena", tla: "RCA", wiki: ["Real Cartagena"] },
+  { id: 21967, name: "Real Cundinamarca", tla: "RCU", wiki: ["Real Cundinamarca"] },
+  { id: 9774, name: "Real Santander", tla: "RSA", wiki: ["Real Santander"] },
+  { id: 9770, name: "Tigres FC", tla: "TIG", wiki: ["Tigres F. C."] },
+  { id: 17374, name: "Unión Magdalena", tla: "MAG", wiki: ["Unión Magdalena"] },
 ];
-
-function espn(id: number) {
-  return `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png`;
-}
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -390,17 +384,12 @@ function compactJson(value: unknown, indent = ""): string {
   return JSON.stringify(value);
 }
 
-async function crests(local: boolean) {
+async function crests() {
   await mkdir(ORIGINALS, { recursive: true });
   await mkdir(CRESTS, { recursive: true });
   for (const club of CLUBS) {
-    const ext = club.crest.endsWith(".png") ? "png" : "jpg";
+    const ext = club.id !== 5482 ? "png" : "jpg";
     const original = join(ORIGINALS, `${club.id}.${ext}`);
-    if (!local || !existsSync(original)) {
-      const res = await fetch(club.crest);
-      if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw new Error(`Crest of ${club.name}: HTTP ${res.status}`);
-      await writeFile(original, Buffer.from(await res.arrayBuffer()));
-    }
     const bytes = await readFile(original);
     // ESPN's crests are on transparency already; the X avatar is on a white square.
     const png = ext === "png" ? await sharp(bytes).resize(CREST_SIZE, CREST_SIZE, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer() : await cutOut(bytes);
@@ -409,7 +398,6 @@ async function crests(local: boolean) {
 }
 
 async function main() {
-  const local = process.argv.includes("--local");
   // --wikitext <file>: the article's text saved earlier, instead of today's (to work on the parsing offline).
   const saved = process.argv.indexOf("--wikitext");
   const { text, revision, timestamp } = saved > 0 ? { text: await readFile(process.argv[saved + 1]!, "utf8"), revision: 0, timestamp: "saved copy" } : await article();
@@ -443,7 +431,7 @@ async function main() {
   // Each tournament's groups: its first table's top two head groups A and B.
   const members = (tournament: 1 | 2, group: "A" | "B") => [...new Set(games.filter((g) => g.tournament === tournament && g.group === group).flatMap((g) => [g.homeId, g.awayId]))];
 
-  await crests(local);
+  await crests();
 
   const data = {
     source: `Wikipedia (es), "${ARTICLE}", revision ${revision} (${timestamp}); imported by scripts/import-primera-b.ts`,

@@ -1,6 +1,5 @@
-import { getImageProps } from "next/image";
 import type { Team } from "../engine/types.ts";
-import { crestLoader, isEspnCrest } from "../lib/crestImage.ts";
+import { localCrest } from "../lib/crestImage.ts";
 
 const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
 const HUES = [210, 0, 140, 30, 270, 180, 330, 60, 100, 240];
@@ -16,25 +15,15 @@ const SIZES = new Set([16, 18, 20, 22, 24, 26, 28, 32, 40, 44, 56]);
  * drawn by CSS, so it isn't part of the surrounding text (a badge inside a heading).
  * `eager`: a badge on the first screen (the home page's hero card), loaded at once.
  *
- * An ESPN crest comes at the size drawn, through next/image's props and ESPN's
- * own resizer (src/lib/crestImage.ts: no Vercel image optimisation), lazily
- * unless `eager`; the club's name is always beside it, so its alt is empty.
+ * The club name is beside the badge, so the image is decorative.
  */
 export function TeamBadge({ team, size = 20, textless = false, eager = false }: { team: Team; size?: number; textless?: boolean; eager?: boolean }) {
-  if (SHOW_CRESTS && team.crest) {
+  const src = SHOW_CRESTS && localCrest(team.crest, size);
+  if (src) {
     const sizing = SIZES.has(size) ? { className: `crest-${size}` } : { className: "shrink-0 object-contain", style: { width: size, height: size } };
-    if (isEspnCrest(team.crest)) {
-      const { props } = getImageProps({ src: team.crest, alt: "", width: size, height: size, loader: crestLoader, loading: eager ? "eager" : "lazy" });
-      // getImageProps sets its own style (a colour for the alt text): the badge's size classes replace it.
-      const { style: _style, ...img } = props;
-      return (
-        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- next/image's own props (alt="" included)
-        <img {...img} {...sizing} />
-      );
-    }
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- the site's own crests and football-data.org's, small already
-      <img src={team.crest} alt="" width={size} height={size} loading={eager ? "eager" : "lazy"} {...sizing} />
+      // eslint-disable-next-line @next/next/no-img-element -- pre-sized static files
+      <img src={src} alt="" width={size} height={size} loading={eager ? "eager" : "lazy"} {...sizing} />
     );
   }
   const hueIndex = Math.abs(team.id) % HUES.length;

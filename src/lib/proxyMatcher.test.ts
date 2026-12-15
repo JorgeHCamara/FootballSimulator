@@ -28,3 +28,7 @@ describe("the proxy (language routing)", () => {
     }
   });
 });
+
+it("never runs the language proxy for static badges", () => {
+  for (const size of [64, 160]) assert.equal(runsOn(`/badges/v1/${size}/7635.webp`), false);
+});

@@ -198,7 +198,7 @@ describe("My World: a season", () => {
     assert.deepEqual(season.in.map((id) => after.clubs[id]!.name), ["Boreham Wood", "Harrogate Town"]);
     for (const id of season.in) {
       assert.equal(after.clubs[id]!.origin, "real");
-      assert.match(after.clubs[id]!.crest!, /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/\d+\.png$/);
+      assert.match(after.clubs[id]!.crest!, /^\/badges\/v1\/64\/\d+\.webp$/);
       assert.equal(next.get(id), "EL2");
     }
     assert.equal(Object.keys(after.clubs).length, 126, "92 in the pyramid, 2 in the National League, 32 in the FA Cup's pool");

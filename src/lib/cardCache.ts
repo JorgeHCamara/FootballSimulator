@@ -1,5 +1,3 @@
-import { SITE_URL } from "./site.ts";
-
 /**
  * How long a share card may be kept by the CDN and by browsers. Every card but
  * the site's and the leagues' own (drawn at build time) is drawn by a function
@@ -43,14 +41,3 @@ export const cardNotFound = () => new Response(null, { status: 404, headers: CAR
  * results reach a card when its snapshot is taken again, within a day.
  */
 export const cardTag = (code: string) => `card:${code}`;
-
-/**
- * Where a card reads the site's own crests from over HTTP: this deployment's
- * address, then the site's. The files are public/'s, served by the CDN
- * without a function. (A preview deployment's own address may ask visitors to
- * sign in; the site's has the same crest unless it's new in that preview.)
- */
-export function ownCrestOrigins(env: Record<string, string | undefined> = process.env): string[] {
-  const hosts = [env.VERCEL_ENV === "production" ? undefined : env.VERCEL_URL, env.VERCEL_PROJECT_PRODUCTION_URL];
-  return [...new Set([...hosts.flatMap((host) => (host ? [`https://${host}`] : [])), SITE_URL])];
-}

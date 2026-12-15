@@ -10,7 +10,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 /** What one card's crests cost, for its [perf] line (timedCard in cardPerf.ts). */
 export interface CrestStats {
-  /** Fetches made (ESPN's crests, and the site's own where they aren't on disk), each address tried counted. */
+  /** Kept for telemetry compatibility. Local badge loads leave this at zero. */
   net: number;
   /** The site's own crests read from disk. */
   disk: number;

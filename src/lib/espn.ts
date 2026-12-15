@@ -1,3 +1,4 @@
+import { localCrest } from "./crestImage.ts";
 import { espnClubId } from "./providerIds.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { refuseWork } from "./cacheOnly.ts";
@@ -298,12 +299,13 @@ export function espnTeams(events: readonly EspnEvent[], { knownSides = false }: 
     if (teams.has(id)) continue;
     // Some names come with a trailing space ("Boca ").
     const name = team.displayName.trim();
+    const crest = localCrest(String(id));
     teams.set(id, {
       id,
       name,
       shortName: team.shortDisplayName?.trim() || name,
       tla: team.abbreviation?.trim() || name.slice(0, 3).toUpperCase(),
-      ...(team.logo ? { crest: team.logo } : {}),
+      ...(crest ? { crest } : {}),
     });
   }
   return [...teams.values()];

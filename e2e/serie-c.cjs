@@ -76,7 +76,7 @@ function watchRequests(page) {
         assert.equal(crests.length, 20, locale);
         assert.equal(new Set(crests.map((c) => c.src)).size, 20, locale);
         for (const c of crests) {
-          assert.match(c.src, /^\/crests\/serie-c\/\d+\.png$/, locale);
+          assert.match(c.src, /^\/badges\/v1\/(64|160)\/\d+\.webp$/, locale);
           if (!c.ok) {
             await page.locator(`img[src="${c.src}"]`).first().scrollIntoViewIfNeeded();
             await page.waitForFunction((src) => [...document.querySelectorAll(`img[src="${src}"]`)].some((i) => i.complete && i.naturalWidth > 0), c.src);
@@ -162,8 +162,18 @@ function watchRequests(page) {
           // No rest-of-season button in the row, nor under the table on a phone: there is nothing left to play.
           assert.equal(await page.locator('button[title*="resto" i], button[title*="rest of season" i]').count(), 0, `${where}: no Simulate rest button`);
           assert.equal(await page.getByRole("button", { name: REST[locale] }).count(), 0, `${where}: no Simulate rest button`);
-          // One line: every visible button of the row shares the same top.
-          const tops = await actions.locator("button").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top)));
+          // Desktop Share is anchored in the league header, outside the row visually.
+          const share = actions.locator(".share-action button");
+          if (width >= 1024) {
+            await share.click({ trial: true });
+            const box = await share.boundingBox();
+            const header = await page.getByTestId("league-heading").boundingBox();
+            assert.ok(box && header && box.y >= header.y && box.y + box.height <= header.y + header.height,
+              `${where}: Share fits inside the league header`);
+          } else {
+            assert.equal(await share.isVisible(), false, `${where}: desktop Share stays hidden`);
+          }
+          const tops = await actions.locator("button:not(.share-action button)").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top)));
           assert.ok(tops.length >= 3, `${where}: the row has its buttons (${tops})`);
           assert.ok(Math.max(...tops) - Math.min(...tops) <= 2, `${where}: the action row stays on one line (${tops})`);
           await page.close();
@@ -196,7 +206,7 @@ function watchRequests(page) {
         assert.equal(res.status(), 200, slug);
         assert.match(await page.locator("h1").innerText(), new RegExp(name));
         assert.match(await page.locator("main").innerText(), text);
-        assert.ok((await page.locator(`main img[src^="/crests/serie-c/"]`).count()) > 0, slug);
+        assert.ok((await page.locator(`main img[src^="/badges/"]`).count()) > 0, slug);
       }
       assert.deepEqual([...new Set(outside)].filter((h) => /cbf|espn/.test(h)), []);
       await page.close();

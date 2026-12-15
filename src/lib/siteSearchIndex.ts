@@ -1,3 +1,4 @@
+import { badgeId } from "./crestImage.ts";
 import { createHash } from "node:crypto";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
@@ -21,9 +22,6 @@ export function leagueClubs(league: LeagueConfig, sample: boolean): Team[] {
   const teams = sample && !league.firstParty ? sampleTeams(league) : rosterTeams(league.code, registrySeason);
   return withClubPages(league, teams.map(({ id, name, shortName, tla, crest }) => ({ id, name, shortName, tla, crest })));
 }
-
-/** ESPN's crest of a club ("https://a.espncdn.com/i/teamlogos/soccer/500/359.png"): its number, the rest is rebuilt. */
-const ESPN_SOCCER_CREST = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/(\d+)\.png$/;
 
 /** A name's folded words ("Atlético-MG" → atletico, mg). */
 const wordsOf = (text: string) => foldText(text).split(/[\s\-.()']+/).filter(Boolean);
@@ -49,13 +47,13 @@ function aliasWords(team: Team, league: LeagueConfig): string {
 /**
  * A club's line: name|short name|code|slug|crest|aliases, trailing empty fields left out. The short name only when it
  * finds what the name doesn't ("Wolves"; not "Coventry" for Coventry City, as matching is by part of a word), the slug
- * only when it isn't slugify(name)'s (a clash's "nacional-2154"), the crest as ESPN's number or the site's own file.
+ * only when it isn't slugify(name)'s (a clash's "nacional-2154"), the crest as a numeric badge ID.
  */
 export function clubLine(team: Team, league: LeagueConfig): string {
   const nameWords = wordsOf(team.name);
   const short = wordsOf(team.shortName).every((w) => nameWords.some((n) => n.includes(w))) ? "" : team.shortName;
-  const espn = team.crest ? ESPN_SOCCER_CREST.exec(team.crest)?.[1] : undefined;
-  const fields = [team.name, short, team.tla, team.slug === slugify(team.name) ? "" : team.slug!, espn ?? team.crest ?? "", aliasWords(team, league)];
+  const badge = badgeId(team.crest);
+  const fields = [team.name, short, team.tla, team.slug === slugify(team.name) ? "" : team.slug!, String(badge ?? ""), aliasWords(team, league)];
   for (const field of fields) if (/[|\n#]/.test(field)) throw new Error(`${league.code}: "${field}" can't be in the search index`);
   return fields.join("|").replace(/\|+$/, "");
 }

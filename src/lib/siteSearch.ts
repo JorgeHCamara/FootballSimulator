@@ -1,3 +1,4 @@
+import { localCrest } from "./crestImage.ts";
 import { COMPETITIONS, isCupLike, type CompetitionConfig } from "../config/competitions.ts";
 import { getLeagueBySlug, HOME_LEAGUES, type FlagCode, type LeagueConfig, type SiteLocale } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
@@ -31,8 +32,8 @@ export interface SearchItem {
   names: string[];
 }
 
-/** A crest from the index: an ESPN crest's number, or the site's own file ("/crests/…"). */
-export const crestUrl = (crest: string | undefined) => (crest && /^\d+$/.test(crest) ? `https://a.espncdn.com/i/teamlogos/soccer/500/${crest}.png` : crest || undefined);
+/** A crest from the index: a badge ID or a legacy file ("/crests/…"). */
+export const crestUrl = (crest: string | undefined) => localCrest(crest);
 
 const unique = (text: string) => [...new Set(text.split(/\s+/).filter(Boolean))].join(" ");
 
