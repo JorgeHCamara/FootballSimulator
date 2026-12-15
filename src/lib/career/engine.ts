@@ -1,6 +1,5 @@
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
-import type { Rng } from "../../engine/rng.ts";
-import { doubleRoundRobin } from "../../engine/schedule.ts";
+import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { strengthIn, type CareerData } from "./data.ts";
 
@@ -22,16 +21,26 @@ export function hashSeed(...parts: (string | number)[]): number {
   return h >>> 0;
 }
 
-/** Share of the potential at an age (the ageing curve, linear between its points). */
-export function curve(age: number): number {
-  const points = K.CURVE;
-  if (age <= points[0]![0]) return points[0]![1];
-  for (let i = 1; i < points.length; i++) {
-    const [a1, v1] = points[i]!;
-    const [a0, v0] = points[i - 1]!;
-    if (age <= a1) return v0 + ((v1 - v0) * (age - a0)) / (a1 - a0);
-  }
-  return points[points.length - 1]![1];
+/** A stable personal trajectory, independent of the match draws and save format.
+ * The steepest growth, how much potential is realised, and decline vary independently. */
+export function trajectory(seed: number, position: K.Position) {
+  const rng = createRng(hashSeed(seed, "development"));
+  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
+  const breakthrough = 18 + 8 * rng() ** 2 + shift * 0.65;
+  const width = 1.25 + 2 * rng();
+  const fulfilment = 1 - 0.78 * rng() ** 12;
+  const decline = Math.max(breakthrough + 3, 26 + 10 * rng() + shift * 0.6);
+  const wear = 0.012 + 0.046 * rng() ** 2;
+  return { breakthrough, width, fulfilment, decline, wear };
+}
+
+export function careerTarget(path: ReturnType<typeof trajectory>, potential: number, age: number, initial = K.LEGACY_START_OVR) {
+  const { breakthrough, width, fulfilment, decline, wear } = path;
+  const growth = (year: number) => 1 / (1 + Math.exp((breakthrough - year) / width));
+  const start = growth(K.START_AGE);
+  const progress = (growth(age) - start) / (1 - start);
+  const developed = initial + (potential - initial) * fulfilment * progress;
+  return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
 
 /** The hidden potential, N(74, 7) within 58-92. */
@@ -40,15 +49,92 @@ export const drawPotential = (rng: Rng) => clamp(K.POTENTIAL_MEAN + K.POTENTIAL_
 /** The scouting note at 16: 1-5 stars from a noisy read of the potential. */
 export const scoutStars = (potential: number, rng: Rng) => 1 + K.SCOUT_BANDS.filter((b) => potential + K.SCOUT_NOISE * sampleNormal(rng) >= b).length;
 
-/** The rating at an age without the season's noise. */
-export function baseOvr(potential: number, dev: number, position: K.Position, age: number): number {
-  const shift = K.PROFILES[K.PROFILE[position]].peakShift;
-  return potential * curve(age - shift) + (age > K.DEV_HALF_AGE ? dev / 2 : dev);
+/** Compare the player's production with the role and minutes, independent of league finish.
+ * Older saves have no individual form draw, so use the recorded stats alone. */
+export function seasonForm(position: K.Position, minutes: number, result: SeasonOutput): number {
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const games = result.table[0]![1];
+  const share = minutes / K.FULL_SHARE;
+  const expected = games * share * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (profile.goals + profile.assists);
+  const stats = result.leagueStats ?? result;
+  const attack = (stats.goals + stats.assists - expected) / Math.max(3, expected);
+  const sheets = games * Math.min(1, share) * K.CLEAN_SHEET_RATE;
+  const defence = (stats.cleanSheets - sheets) / Math.max(3, sheets);
+  const output = position === "GK" ? defence : profile.cleanSheets ? (attack + defence) / 2 : attack;
+  const weight = profile.cleanSheets ? 0.7 : 0.35;
+  const individual = result.performance === undefined ? output : weight * result.performance + (1 - weight) * output;
+  return Math.min(1, minutes / K.STARTER) * clamp(individual, -1, 1);
 }
 
-/** A season's rating. */
-export const seasonOvr = (potential: number, dev: number, position: K.Position, age: number, rng: Rng) =>
-  clamp(Math.round(baseOvr(potential, dev, position, age) + K.OVR_NOISE * sampleNormal(rng)), 1, 99);
+/** Form matters most for regulars. A cameo barely moves either match rate.
+ * Split the effect across attack and defence according to the player's role. */
+export function playerImpact(position: K.Position, minutes: number, performance: number) {
+  const share = Math.min(1, minutes / K.FULL_SHARE);
+  const influence = K.FORM_IMPACT * performance * share ** 1.5;
+  const attack = position === "GK" ? 0 : K.PROFILES[K.PROFILE[position]].cleanSheets ? 0.2 : position === "ST" ? 0.9 : 0.6;
+  return { attack: Math.exp(influence * attack), defence: Math.exp(-influence * (1 - attack)) };
+}
+
+/** Sustained output above the role's normal rate. A couple of cameos cannot
+ * earn a starting spot, and cup minutes do not inflate the league sample. */
+export function breakthroughForm(position: K.Position, result: SeasonOutput): number {
+  const stats = result.leagueStats ?? result;
+  if (stats.apps < 8) return 0;
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const expected = (profile.goals + profile.assists) * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
+  const attack = (stats.goals + stats.assists) / stats.apps - expected;
+  const defence = stats.cleanSheets / stats.apps - K.CLEAN_SHEET_RATE;
+  const excess = profile.cleanSheets ? defence + attack * 0.5 : attack;
+  const threshold = profile.cleanSheets ? 0.12 : 0.2;
+  return Math.min(1, stats.apps / 16) * Math.tanh(Math.max(0, excess - threshold) * 4);
+}
+
+/** Blend the year's development with a gradual correction towards the personal curve.
+ * Large gaps (including migrated saves) close more slowly. Form can move the player
+ * above or below their trajectory. Only the rating scale itself has endpoints. */
+export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number, dev: number, age: number, input: SeasonInput, result: SeasonOutput, initial = K.LEGACY_START_OVR): number {
+  const { position, minutes, ovr } = input;
+  const opening = careerTarget(path, potential, age, initial);
+  const growth = careerTarget(path, potential, age + 1, initial) - opening;
+  const gap = opening + dev - ovr;
+  const correction = 1.8 * Math.asinh(gap / 5);
+  const form = seasonForm(position, minutes, result);
+  // Once established, regular minutes alone carry less development value.
+  const role = (minutes - K.ROTATION) * (age > K.DEV_AGE && minutes < K.ROTATION ? 1 : 0.5);
+  const breakout = breakthroughForm(position, result) * clamp((25 - age) / 5, 0, 1);
+  // A breakout is evidence that a late development forecast was too conservative.
+  const adjustment = correction < 0 ? correction * (1 - breakout) : correction;
+  // Avoid counting the same leap twice when the curve already predicts rapid growth.
+  const expectedGain = growth + adjustment;
+  const extra = 4.5 * breakout / (1 + Math.max(0, expectedGain - 1) * 0.35);
+  let change = expectedGain + role + 2.2 * form + extra;
+  if (growth < 0 && change < 0) {
+    // The forecast already includes accumulated wear. A player outperforming
+    // it should not pay for every missed year of decline in the next season.
+    const veteran = clamp((age - 30) / 5, 0, 1);
+    const profile = K.PROFILES[K.PROFILE[position]];
+    const expected = result.apps * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
+    const contributions = expected * (profile.goals + profile.assists);
+    const attack = (result.goals + result.assists - contributions) / Math.max(3, contributions);
+    const sheets = result.apps * K.CLEAN_SHEET_RATE;
+    const defence = (result.cleanSheets - sheets) / Math.max(3, sheets);
+    const output = position === "GK" ? defence : profile.cleanSheets ? (attack + defence) / 2 : attack;
+    const sample = Math.min(1, result.apps / 20);
+    const scorer = result.awards?.some(a => a.kind === "scorer" && a.competition === input.league);
+    const evidence = Math.max(scorer ? 0.55 : -1, clamp(output, -1, 1) * sample);
+    const currentForm = form + (evidence - form) * 0.6 * sample;
+    const struggle = clamp(-currentForm, 0, 1);
+    const pressure = 0.18 + 0.6 * struggle;
+    const resilience = clamp(evidence * 1.5, 0, 1);
+    const primeLoss = change * pressure * (1 - resilience);
+    const veteranLoss = change * (1 - 0.45 * resilience);
+    // Strong seasons can reverse a forecast loss, without stacking another
+    // growth bonus on players who are already improving.
+    const rebound = Math.max(0, currentForm) * resilience;
+    change = (primeLoss + rebound) * (1 - veteran) + veteranLoss * veteran;
+  }
+  return clamp(Math.round(ovr + change), 1, 99);
+}
 
 /** Share of the minutes at a club of level q. */
 export function minutesShare(ovr: number, q: number, age: number): number {
@@ -75,6 +161,11 @@ export function marketValue(ovr: number, age: number): number {
 /** A table row: club id, played, won, drawn, lost, goals for, goals against. */
 export type TableRow = [id: number, p: number, w: number, d: number, l: number, gf: number, ga: number];
 
+export type LeagueFixture = [matchday: number, home: number, away: number, homeGoals: number, awayGoals: number];
+
+/** Transient club results for the season animation. Never part of a save. */
+export type MatchResult = { opponent: number; gf: number; ga: number };
+
 export interface SeasonInput {
   league: string;
   club: number;
@@ -86,6 +177,10 @@ export interface SeasonInput {
 }
 
 export interface SeasonOutput {
+  awards?: import("./competitions.ts").Award[];
+  leagueStats?: import("./progress.ts").PlayerLine;
+  /** Individual form before the league is played. */
+  performance?: number;
   /** The final table, first to last. */
   table: TableRow[];
   /** The club's place (1-based). */
@@ -94,7 +189,7 @@ export interface SeasonOutput {
   goals: number;
   assists: number;
   cleanSheets: number;
-  /** The club won the league and the player played enough of it. */
+  /** The club finished first. */
   title: boolean;
   promoted: boolean;
   relegated: boolean;
@@ -114,22 +209,42 @@ export function seasonClubs(data: CareerData, league: string, club: number): num
   return ids;
 }
 
-/**
- * A season's games, `games` for each club: the double round robin's rounds, again from the start when they run out. With
- * an odd number of clubs (byes) a club can end a game short.
- */
-function seasonGames(ids: number[], games: number): [number, number][] {
-  const fixtures = doubleRoundRobin(ids).sort((a, b) => a.matchday - b.matchday || a.id - b.id);
-  const played = new Map(ids.map((id) => [id, 0]));
-  const out: [number, number][] = [];
-  for (let pass = 0; pass < 4 && [...played.values()].some((n) => n < games); pass++)
-    for (const f of fixtures) {
-      const [h, a] = [f.homeId as number, f.awayId as number];
-      if (played.get(h)! >= games || played.get(a)! >= games) continue;
-      out.push([h, a]);
-      played.set(h, played.get(h)! + 1);
-      played.set(a, played.get(a)! + 1);
+/** Circle rotation. Alternate the home side by distance from the rotating
+ * centre, with the fixed club alternating separately. Odd fields have a bye. */
+export function seasonGames(ids: number[], games: number): [number, number, number][] {
+  const odd = ids.length % 2;
+  const rounds = ids.length - 1 + odd;
+  const out: [number, number, number][] = [];
+  let day = 0;
+  function round(r: number, reverse: boolean) {
+    day++;
+    for (let k = odd; k <= Math.floor(rounds / 2); k++) {
+      const a = ids[(r + k) % rounds]!;
+      const b = ids[k ? (r - k + rounds) % rounds : rounds]!;
+      const flip = (k ? k % 2 === 1 : r % 2 === 1) !== reverse;
+      out.push(flip ? [b, a, day] : [a, b, day]);
     }
+  }
+  const leg = ids.length - 1;
+  const legs = Math.floor(games / leg);
+  const extra = games % leg;
+  // Offset the reverse leg so venue streaks don't span the turn.
+  const offset = odd ? 0 : legs % 2 === 0 && extra ? 3 : 1;
+  for (let pass = 0; pass < legs; pass++) {
+    const reverse = pass % 2 === 1;
+    for (let r = 0; r < rounds; r++) round((r + (reverse ? offset : 0)) % rounds, reverse);
+  }
+  if (odd && extra === 2) {
+    // Série C: complete a cycle with one home and one away game per team.
+    for (let i = 0; i < ids.length; i++)
+      out.push([ids[i]!, ids[(i + 1) % ids.length]!, day + (i === ids.length - 1 ? 3 : 1 + i % 2)]);
+    out.sort((a, b) => a[2] - b[2]);
+  } else {
+    // An odd leg leaves a one-game imbalance, cancelled by the reversed
+    // suffix. After complete pairs of legs use balanced rounds from round 2.
+    const reverse = legs % 2 === 1;
+    for (let i = 0; i < extra; i++) round(((reverse ? rounds - extra : 0) + 1 + i) % rounds, reverse);
+  }
   return out;
 }
 
@@ -153,29 +268,35 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
 /** A league season with the player in it. */
-export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): SeasonOutput {
+export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[]): SeasonOutput {
   const league = data.league.get(input.league)!;
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
   const strength = new Map<number, { attack: number; defence: number }>();
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
+    const form = data.recentForm?.get(id);
+    // With prior results available, less of the season is an independent shock.
+    const noise = form === undefined ? K.SEASON_NOISE : 0.07;
     strength.set(id, {
-      attack: base.attack * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
-      defence: base.defence * Math.exp(K.SEASON_NOISE * sampleNormal(rng)),
+      attack: base.attack * Math.exp((form ?? 0) + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-(form ?? 0) + noise * sampleNormal(rng)),
     });
   }
-  // The player's pull on his club, in full for a starter, and any event's.
+  // Draw individual form before any results. A weaker team does not automatically
+  // make a player worse, nor does winning a title guarantee a good season.
+  const performance = Math.tanh(sampleNormal(rng) * 0.65);
   const share = Math.min(1, input.minutes / K.FULL_SHARE);
-  const pull = clamp(Math.exp(K.PULL * (input.ovr - q) * share), K.PULL_MIN, K.PULL_MAX) * Math.exp(input.boost ?? 0);
+  const impact = playerImpact(input.position, input.minutes, performance);
   const own = strength.get(input.club)!;
-  own.attack *= pull;
-  own.defence /= pull;
+  const boost = Math.exp(input.boost ?? 0);
+  own.attack *= impact.attack * boost;
+  own.defence *= impact.defence / boost;
 
   const rows = new Map<number, TableRow>(ids.map((id) => [id, [id, 0, 0, 0, 0, 0, 0]]));
   let clubGoals = 0;
   let clubCleanSheets = 0;
-  for (const [homeId, awayId] of seasonGames(ids, league.games)) {
+  for (const [homeId, awayId, round] of seasonGames(ids, league.games)) {
     const h = strength.get(homeId)!;
     const a = strength.get(awayId)!;
     const xg = {
@@ -183,6 +304,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
       away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence),
     };
     const score = sampleDixonColes(xg, league.rho, rng);
+    fixtures?.push([round, homeId, awayId, score.home, score.away]);
     for (const [id, gf, ga] of [
       [homeId, score.home, score.away],
       [awayId, score.away, score.home],
@@ -193,6 +315,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
       row[5] += gf;
       row[6] += ga;
       if (id === input.club) {
+        matches?.push({ opponent: id === homeId ? awayId : homeId, gf, ga });
         clubGoals += gf;
         if (ga === 0) clubCleanSheets++;
       }
@@ -204,16 +327,20 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng): 
   const profile = K.PROFILES[K.PROFILE[input.position]];
   const skill = input.ovr - q;
   const played = input.minutes / K.FULL_SHARE;
-  const goals = samplePoisson(clubGoals * profile.goals * played * Math.min(K.GOALS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng);
-  const assists = samplePoisson(clubGoals * profile.assists * played * Math.min(K.ASSISTS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng);
+  // Use league-average chances for the role. The actual scorelines bound
+  // contributions, but a prolific team no longer inflates the player's rating.
+  const chances = league.games * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (1 + 0.65 * performance);
+  const goals = Math.min(clubGoals, samplePoisson(chances * profile.goals * played * Math.min(K.GOALS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng));
+  const assists = Math.min(clubGoals - goals, samplePoisson(chances * profile.assists * played * Math.min(K.ASSISTS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng));
   return {
+    performance,
     table,
     place,
-    apps: Math.round((league.games + K.CUP_GAMES) * input.minutes),
+    apps: Math.round(league.games * input.minutes),
     goals,
     assists,
     cleanSheets: profile.cleanSheets ? Math.round(clubCleanSheets * share) : 0,
-    title: place === 1 && input.minutes >= K.TITLE_MINUTES,
+    title: place === 1,
     promoted: place <= league.up,
     relegated: league.down > 0 && place > table.length - league.down,
   };

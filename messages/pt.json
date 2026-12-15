@@ -32,6 +32,7 @@
     "closeMenu": "Fechar menu",
     "latestOdds": "Últimas probabilidades",
     "quiz": "Quiz",
+    "career": "Carreira",
     "myWorld": "Meu mundo",
     "cups": "Copas",
     "oddsNav": "Probabilidades",
@@ -62,7 +63,8 @@
     "heading": "Simulador de Futebol",
     "tagline": "Simule a temporada antes que ela aconteça",
     "quizTitle": "Quiz diário",
-    "quizBody": "Seis perguntas por dia sobre campeões do passado e as chances desta temporada.",
+    "careerBody": "Você tem 16 anos. Consegue sair da base e chegar à seleção?",
+    "quizBody": "Você conhece os campeões? Tente acertar todas hoje.",
     "quizCta": "Jogar o quiz de hoje",
     "badge": "Simulador de futebol grátis",
     "headline": "O simulador de futebol para todas as temporadas",
@@ -713,6 +715,14 @@
     ]
   },
   "Countries": {
+    "Canada": "Canadá",
+    "Bolivia": "Bolívia",
+    "Czechia": "Tchéquia",
+    "Denmark": "Dinamarca",
+    "Hungary": "Hungria",
+    "Luxembourg": "Luxemburgo",
+    "Poland": "Polônia",
+    "Switzerland": "Suíça",
     "England": "Inglaterra",
     "Spain": "Espanha",
     "Germany": "Alemanha",
@@ -2009,7 +2019,7 @@
       "message": "Este mundo será apagado deste navegador e você volta à configuração para escolher seus países e um clube."
     },
     "homeTitle": "Meu mundo",
-    "homeBody": "Escolha um clube e jogue temporada após temporada, cada resultado do seu jeito: ligas, copas, playoffs, acesso e rebaixamento.",
+    "homeBody": "Escolha um clube. Leve o time aonde quiser, temporada após temporada. O mundo é seu.",
     "homeCta": "Começar seu mundo",
     "playOutCancelled": "Sem playout nesta temporada: {lower} terminou {gap} pontos ou mais atrás de {upper} e cai direto.",
     "serieC": {
@@ -2146,12 +2156,72 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "nationalTeam": "Seleção",
+    "calledUp": "Convocado",
+    "competitions": "Competições",
+    "topScorer": "Artilheiro",
+    "awards": "Prêmios individuais",
+    "fifa": "Melhor do Mundo da FIFA",
+    "ballon": "Bola de Ouro",
+    "runnerUp": "Vice-campeão",
+    "lastRound": "Entre os {count} melhores",
+    "pens": "pên.",
+    "titlesCount": "{count, plural, one {# título} other {# títulos}}",
+    "leaguePicker": "Escolha uma liga",
+    "findCountry": "Buscar país",
+    "noCountries": "Nenhum país encontrado",
+    "close": "Fechar",
+    "startingLeague": "Onde você começa",
+    "growth": "Evolução",
+    "setbackResult": "Retrocesso",
+    "noInjury": "Sem lesão",
+    "showOutcome": "Ver resultado",
+    "matchday": "Rodada",
+    "showResult": "Ver resultados da temporada",
+    "growthChance": "{percent}% de chance de evoluir",
+    "setback": "{percent}% de risco de regredir",
+    "lessTime": "{percent}% menos minutos",
+    "teamBoost": "Time mais forte",
+    "academyLabel": "Base",
+    "sign": "Assinar com",
+    "previousClubs": "Clubes anteriores",
+    "nextClubs": "Próximos clubes",
+    "previousSeason": "Temporada anterior",
+    "pauseRun": "Pausar",
+    "resumeRun": "Continuar",
+    "seasonNumber": "Temporada {number}",
+    "seasonStats": "Números da temporada",
+    "champions": "Campeão da liga",
+    "qualified": "Classificado para a {competition}",
+    "midTable": "Terminou no meio da tabela",
+    "stayed": "Permaneceu na divisão · {league}",
+    "nextReport": "Próxima temporada",
+    "unchanged": "Sem mudança",
+    "seasonHistory": "Histórico de temporadas",
+    "fixtures": "Jogos",
+    "missingFixtures": "Para esta temporada, o jogo salvo só inclui a classificação final e as estatísticas do jogador.",
+    "noSeasons": "Conclua a primeira temporada para ver seu histórico.",
+    "openSeason": "Escolha uma temporada para ver a tabela completa",
+    "ageLabel": "Idade",
+    "sheets": "SG",
+    "ast": "Assist.",
+    "totals": "Totais da carreira",
+    "nextDecision": "Próxima decisão",
+    "replace": {
+      "title": "Começar uma nova carreira?",
+      "text": "A carreira de {name} está salva, aos {age} anos. Uma nova carreira substitui essa, e não será possível recuperá-la.",
+      "confirm": "Substituir e começar",
+      "keep": "Continuar com {name}"
+    },
+    "minutes": "Minutos previstos",
+    "history": "Evolução da nota",
+    "finish": "Posição na liga",
     "setupTitle": "Crie seu jogador",
     "savedCareer": "Você tem uma carreira em andamento, aos {age} anos.",
     "continue": "Continuar",
     "newCareer": "Começar nova carreira",
     "start": "Começar carreira",
-    "name": "Sobrenome",
+    "name": "Nome",
     "namePlaceholder": "Seu jogador",
     "number": "Número da camisa",
     "foot": "Pé preferido",
@@ -2180,21 +2250,12 @@
     },
     "country": "País",
     "position": "Posição",
-    "seed": "Semente (opcional)",
-    "seedPlaceholder": "Aleatória",
-    "speed": "Velocidade",
-    "speeds": {
-      "intense": "Intensa",
-      "normal": "Normal",
-      "express": "Expressa"
-    },
-    "speedSeasons": "{count, plural, one {# temporada} other {# temporadas}} por decisão",
     "loading": "Carregando os clubes",
     "back": "Voltar",
     "loadError": "Os clubes não carregaram. Verifique sua conexão e tente de novo.",
     "player": "Seu jogador",
     "age": "{age} anos",
-    "ovr": "GER",
+    "ovr": "OVR",
     "value": "Valor",
     "club": "Clube",
     "onLoan": "emprestado",
@@ -2218,11 +2279,6 @@
       "rotation": "Rodízio",
       "bench": "Banco"
     },
-    "offer": {
-      "level": "Nível {bars} de 5",
-      "rank": "{rank}º de {count} na liga",
-      "odds": "Chance de título {odds}%"
-    },
     "scoutStars": "{stars} de 5 estrelas",
     "scoutNote": "Avaliação do olheiro. Olheiros também erram.",
     "decision": {
@@ -2231,13 +2287,16 @@
       "return": "Fim do empréstimo",
       "transfer": "Janela de transferências",
       "relegation": "Seu clube caiu",
-      "continue": "Próxima temporada"
+      "continue": "Próxima temporada",
+      "free": "Sem clube",
+      "renew": "Renovação de contrato",
+      "sale": "À venda"
     },
     "intro": {
-      "academy": "Três clubes de {country} querem você aos 16 anos. Clube grande tem mais nível e menos minutos.",
-      "loan": "Clubes um ou dois níveis abaixo de {club} querem você emprestado. Jogar agora ajuda a evoluir.",
+      "academy": "Aos 16 anos, você recebe três propostas. Quanto maior o clube, mais difícil conquistar espaço no time.",
+      "loan": "Um empréstimo pode render mais minutos do que ficar no {club}.",
       "return": "O empréstimo acabou. Assine com um novo clube ou volte para {club}.",
-      "transfer": "Dois clubes fizeram proposta. Fique em {club} ou siga em frente.",
+      "transfer": "Avalie suas opções para a próxima temporada no {club}.",
       "relegation": "{club} caiu para a {league}. Saia ou fique uma divisão abaixo.",
       "continue": "Mais uma temporada em {club}, na {league}."
     },
@@ -2252,11 +2311,11 @@
     "events": {
       "nutrition": {
         "title": "Um plano de nutrição",
-        "text": "Um especialista oferece um plano rígido. 60% de chance: +3 de GER para sempre. 40% de chance: -2 de GER.",
+        "text": "Um especialista propôs uma nova dieta. Há 60% de chance de ajudar na sua evolução e 40% de atrapalhar.",
         "accept": "Seguir o plano",
         "decline": "Recusar",
-        "good": "O plano deu certo: +3 de GER.",
-        "bad": "O plano deu errado: -2 de GER.",
+        "good": "A nova dieta está ajudando na sua evolução.",
+        "bad": "A nova dieta atrasou sua evolução.",
         "declined": "Você manteve sua rotina."
       },
       "mentor": {
@@ -2269,11 +2328,11 @@
       },
       "pain": {
         "title": "Jogar no sacrifício",
-        "text": "Uma pancada antes de uma sequência importante. Jogar: 30% de chance de perder 2 de GER para sempre. Descansar: metade dos minutos na próxima temporada.",
+        "text": "Você levou uma pancada. Se jogar, há 30% de chance de prejudicar sua evolução a longo prazo. Se descansar, jogará metade dos minutos na próxima temporada.",
         "accept": "Jogar no sacrifício",
         "decline": "Descansar",
         "good": "Você jogou no sacrifício e não houve dano.",
-        "bad": "Jogar machucado custou caro: -2 de GER para sempre.",
+        "bad": "Jogar machucado prejudicou sua evolução.",
         "declined": "Você descansou. Menos minutos na próxima temporada."
       },
       "captain": {
@@ -2321,114 +2380,131 @@
     },
     "end": {
       "title": "Fim de carreira",
-      "peakOvr": "GER máximo",
+      "peakOvr": "OVR máximo",
       "peakValue": "Valor máximo",
       "seasons": "Temporadas",
       "apps": "Jogos",
       "goals": "Gols",
       "assists": "Assistências",
       "cleanSheets": "Jogos sem sofrer gol",
-      "titles": "Títulos da liga",
+      "titles": "Títulos",
       "clubs": "Clubes",
       "clubLine": "{seasons, plural, one {# temporada} other {# temporadas}}, {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}",
       "trophies": "Troféus",
       "trophy": "{league} com {club}, aos {age} anos",
-      "noTrophies": "Nenhum título da liga desta vez.",
-      "playAgain": "Jogar de novo",
-      "seed": "Semente {seed}: a mesma semente e as mesmas escolhas repetem esta carreira."
+      "noTrophies": "Nenhum título conquistado.",
+      "playAgain": "Jogar de novo"
+    },
+    "contract": "Contrato",
+    "term": "{count, plural, =0 {Encerrado} one {# temporada} other {# temporadas}}",
+    "extend": "Renovar por {term}",
+    "contractReason": {
+      "expired": "{club} não renovou. Você pode assinar sem custo.",
+      "released": "{club} dispensou você após uma fase ruim ou poucas partidas. Você está livre para assinar.",
+      "renew": "{club} ofereceu um novo contrato. Renove ou saia de graça.",
+      "finance": "{club} precisa vender você para cobrir dívidas.",
+      "youth": "{club} decidiu vender você para renovar o elenco.",
+      "bench": "{club} quer que você jogue com regularidade depois de uma temporada com poucos minutos. No empréstimo, seu contrato continua valendo.",
+      "form": "{club} não gostou da sua última temporada e quer emprestar você a outro clube. Seu contrato continua valendo.",
+      "settling": "{club} contratou você há uma temporada com um contrato longo e ainda não aceita propostas. Só uma venda forçada ou um rebaixamento mudaria isso."
     }
   },
   "CareerPage": {
-    "metaTitle": "FootSimu Carreira: jogue uma carreira de jogador dos 16 anos à aposentadoria",
-    "metaDescription": "Crie um jogador, escolha uma base e decida empréstimos e transferências em 36 ligas reais. Cada temporada é simulada com a tabela completa.",
+    "metaTitle": "Simulador de carreira de jogador de futebol grátis",
+    "metaDescription": "Crie seu jogador aos 16 anos e jogue até a aposentadoria. Escolha seu clube, conquiste títulos e busque uma convocação para a seleção. Grátis e sem cadastro.",
     "badge": "Modo de jogo",
     "title": "FootSimu Carreira",
-    "intro": "Crie um jogador de 16 anos e conduza a carreira até a aposentadoria. Cada temporada é simulada com clubes reais de 36 ligas, e cada escolha muda o que vem depois.",
+    "heading": "Simulador de carreira no futebol",
+    "intro": "Comece aos 16 anos em um clube real. Simule cada temporada, decida entre empréstimos e transferências e dispute títulos em 36 ligas. Jogue grátis no navegador, sem cadastro.",
     "startButton": "Começar uma carreira",
     "howTitle": "Como funciona",
     "how": [
       {
         "title": "Crie seu jogador",
-        "text": "Escolha um nome, um dos 24 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
+        "text": "Escolha um nome, um dos 32 países e uma das 12 posições. Um olheiro avalia seu potencial de uma a cinco estrelas, mas olheiros também erram."
       },
       {
         "title": "Escolha uma base",
-        "text": "Três clubes do seu país querem você: um grande, um de meio de tabela e um pequeno. Os grandes jogam em nível mais alto, os pequenos dão minutos."
+        "text": "Você recebe três propostas de clubes de base. Se o seu país não tiver liga no jogo, você começa em um país vizinho. Os canadenses começam na MLS."
       },
       {
         "title": "Tome suas decisões",
-        "text": "Empréstimo aos 18, janelas de transferência a partir dos 20 e alguns imprevistos pelo caminho: um plano de nutrição, uma pancada para encarar, a braçadeira de capitão."
+        "text": "Empréstimos a partir dos 17, janelas de transferência a partir dos 20 e alguns imprevistos pelo caminho: um plano de nutrição, uma pancada para encarar, a braçadeira de capitão."
       },
       {
         "title": "Veja as temporadas acontecerem",
-        "text": "Cada decisão joga uma, duas ou quatro temporadas, conforme a velocidade escolhida. A tabela completa da liga do seu clube é simulada jogo a jogo."
+        "text": "Jogue uma temporada por vez. Cada partida da sua liga conta para a classificação final."
       },
       {
         "title": "Aposente-se e olhe para trás",
-        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu GER máximo, valor máximo, números, clubes e troféus."
+        "text": "A partir dos 34 anos você pode se aposentar, e aos 40 é obrigatório. O resumo final mostra seu OVR máximo, valor máximo, números, clubes e troféus."
       }
     ],
     "drivesTitle": "O que move uma carreira",
     "drives": [
       {
         "title": "Minutos",
-        "text": "Seu GER comparado ao nível do clube decide quanto você joga. Bem acima do nível do clube, você é titular toda semana; abaixo dele, fica no banco. Antes dos 18 anos, você joga a metade."
+        "text": "Seu OVR e seu desempenho recente no clube definem seu espaço no time. Uma grande temporada pode garantir a titularidade. Se jogar pouco aos 16 anos, você pode receber propostas de empréstimo aos 17."
       },
       {
         "title": "Evolução",
-        "text": "Até os 24 anos você cresce com os minutos que recebe e com o nível em que joga. Jogar sempre num clube de bom nível é o caminho mais rápido. Depois dos 27, o que você ganhou pesa menos."
+        "text": "Seu tempo em campo e seu desempenho individual influenciam sua evolução. Você pode despontar cedo, se destacar só depois de vários anos ou ficar aquém do potencial previsto."
       },
       {
         "title": "Idade",
-        "text": "Todo jogador segue a mesma curva de idade, ajustada pela posição: goleiros e zagueiros chegam ao auge mais tarde, centroavantes e pontas um pouco antes."
+        "text": "Cada jogador tem seu ritmo. Alguns começam a perder rendimento antes dos 30, outros seguem no auge aos 35. Goleiros costumam atingir o auge mais tarde."
       },
       {
         "title": "Seu clube",
-        "text": "Um bom jogador melhora o time, até certo ponto. O título vem quando seu clube termina em primeiro e você fez a sua parte."
+        "text": "Se o clube terminar em primeiro, todo o elenco ganha o título. As copas nacionais e continentais são disputadas em mata-mata. As vagas continentais vão para os mais bem colocados da primeira divisão na temporada anterior."
       }
     ],
     "rulesTitle": "As regras",
     "rules": [
       "Os clubes e a força de cada um vêm das avaliações do FootSimu para as 36 ligas reais desta temporada, as mesmas que os simuladores usam.",
-      "A sua liga é simulada por inteiro a cada temporada. As outras ligas não são jogadas.",
-      "Um clube só contrata você quando seu GER está perto do nível dele. Até os 19 anos, ou com GER abaixo de 72, só clubes do seu país fazem proposta.",
+      "A cada temporada, os clubes sobem e descem de divisão conforme a classificação final. Se houver vagas além do acesso direto, elas ficam com os próximos colocados.",
+      "Os clubes avaliam seu nível e sua fase. Até completar 19 anos e chegar a 72 de OVR, você só recebe propostas do país onde começou a jogar.",
       "Terminar na zona de acesso ou de rebaixamento faz seu clube subir ou cair, quando o país tem uma divisão acima ou abaixo.",
       "Sua carreira fica salva no seu navegador. Nada é enviado ao FootSimu.",
-      "Uma semente define todos os sorteios: a mesma semente com as mesmas escolhas joga a mesma carreira, com as mesmas tabelas."
+      "O potencial de cada jogador é sorteado no início da carreira. Suas escolhas influenciam até onde ele pode chegar."
     ],
     "faqTitle": "Perguntas sobre o modo carreira",
     "faq": [
+      {
+        "q": "Como ser convocado para a seleção?",
+        "a": "O desempenho em campo pesa mais, seguido pelo seu OVR e pelo nível do clube. Cada seleção tem seus próprios critérios."
+      },
       {
         "q": "O FootSimu Carreira é grátis?",
         "a": "Sim. Ele roda no seu navegador, sem cadastro, e sua carreira fica salva no seu aparelho."
       },
       {
         "q": "Os clubes são reais?",
-        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada. As avaliações não mudam durante a temporada, então uma carreira começada hoje pode ser repetida com a semente."
+        "a": "Sim. Todos os clubes das 36 ligas que o FootSimu cobre estão no jogo, avaliados com os dados desta temporada."
       },
       {
         "q": "Por que jogo tão pouco num clube grande?",
-        "a": "Os minutos dependem do seu GER comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
+        "a": "Os minutos dependem do seu OVR comparado ao nível do clube. Aos 16 ou 17 anos ninguém é titular no Bayern ou no Arsenal. Um empréstimo ou um clube menor dá minutos, e jogar faz você evoluir."
       },
       {
         "q": "O que significa a avaliação do olheiro?",
         "a": "É uma leitura aproximada do seu potencial escondido, de uma a cinco estrelas. Costuma acertar, mas um jogador de três estrelas pode virar craque e um de cinco pode se perder."
       },
       {
-        "q": "O que muda com a velocidade?",
-        "a": "Quantas temporadas cada decisão joga: uma na Intensa, duas na Normal e quatro na Expressa. O modelo é o mesmo nas três."
+        "q": "Onde vejo os resultados anteriores?",
+        "a": "Selecione uma temporada concluída para ver suas estatísticas, a classificação final e os jogos. Escolha uma rodada para ver todos os resultados da liga naquela rodada."
       },
       {
-        "q": "Posso repetir uma carreira?",
-        "a": "Sim. A semente aparece no resumo final. Digite-a na criação do jogador e faça as mesmas escolhas para ter a mesma carreira e as mesmas tabelas."
+        "q": "Posso começar uma nova carreira?",
+        "a": "Sim. Você pode jogar de novo depois de se aposentar ou criar outro jogador na tela inicial. Ao começar de novo, você substitui a carreira salva."
       },
       {
         "q": "Quais ligas estão no jogo?",
         "a": "As 36 ligas nacionais que o FootSimu simula, da Premier League, LaLiga e Bundesliga ao Brasileirão Série C, à J1 League e à Saudi Pro League. Países com mais de uma divisão, como Inglaterra, Brasil ou Argentina, têm acesso e rebaixamento entre elas."
       },
       {
-        "q": "O que significam as barras de nível e a função numa proposta?",
-        "a": "As barras mostram o nível do clube de um a cinco, com a posição dele na própria liga ao lado. A função é quanto você jogaria lá com o GER de hoje: titular, rodízio ou banco."
+        "q": "Como funcionam os contratos?",
+        "a": "A função indica quanto você deve jogar. Empréstimos duram uma ou duas temporadas e contratos definitivos, de uma a cinco. Para ficar, é preciso renovar. Se for dispensado, você pode assinar de graça. Depois de assinar por três temporadas ou mais, seu clube não vende você após só uma temporada, a não ser que seja obrigado a vender ou caia de divisão. Se você jogar pouco ou tiver uma temporada ruim, ele pode emprestar você."
       },
       {
         "q": "Meu jogador ajuda o clube a vencer?",

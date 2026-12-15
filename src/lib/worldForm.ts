@@ -2,7 +2,8 @@ import { sampleNormal } from "../engine/match.ts";
 import { ratingNoiseSd } from "../engine/montecarlo.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
 import { createRng, type Rng } from "../engine/rng.ts";
-import type { Team, TeamId } from "../engine/types.ts";
+import { historicalLift } from "./clubStrength.ts";
+import type { Fixture, ResultMap, Team, TeamId } from "../engine/types.ts";
 import type { DivisionSeason, World } from "./myWorld.ts";
 import { SEASON_RATING_NOISE } from "./seasonNoise.ts";
 import { divisionCountry } from "./worldCountries.ts";
@@ -11,7 +12,8 @@ import { divisionCountry } from "./worldCountries.ts";
  * A My World season's form: what the leagues (src/lib/myWorld.ts) and the
  * cups (src/lib/worldCups.ts) share. Each club's rating takes the season
  * outlook's rating noise once per season, from the season's own random
- * stream, so a club plays the whole season, league and cups, on the same form.
+ * stream, so leagues and cups share the same baseline. League fixtures also
+ * reflect the results known when the user simulates the remaining games.
  */
 
 /**
@@ -53,6 +55,26 @@ export function shuffled<T>(items: readonly T[], rng: Rng): T[] {
   return out;
 }
 
+/** Keep the season draw stable. Results only adjust the remaining league
+ * fixtures, without feeding the history bonus back into next year's levels. */
+function currentForm(fixtures: readonly Fixture[], results: ResultMap) {
+  const form = new Map<number, { games: number; margin: number; points: number }>();
+  const record = (id: number, margin: number) => {
+    const row = form.get(id) ?? { games: 0, margin: 0, points: 0 };
+    row.games++;
+    row.margin += Math.max(-4, Math.min(4, margin));
+    row.points += margin > 0 ? 3 : margin === 0 ? 1 : 0;
+    form.set(id, row);
+  };
+  for (const f of fixtures) {
+    const score = results[f.id];
+    if (!score || f.homeId <= 0 || f.awayId <= 0) continue;
+    record(f.homeId, score.home - score.away);
+    record(f.awayId, score.away - score.home);
+  }
+  return form;
+}
+
 /**
  * A division's form this season: each club's rating with the season outlook's
  * rating noise (less for the games the season started with already played),
@@ -60,15 +82,30 @@ export function shuffled<T>(items: readonly T[], rng: Rng): T[] {
  * the season is played. `rng`: that stream, past the noise (playSeason draws
  * the rest of the season's games from it).
  */
-export function divisionForm(world: World, d: DivisionSeason, index: number): { model: LeagueModel; rng: Rng } {
+export function divisionForm(world: World, d: DivisionSeason, index: number, fixtures: readonly Fixture[] = [], results: ResultMap = {}): { model: LeagueModel; rng: Rng } {
   const rng = seasonRng(world, index);
   const played = new Map<TeamId, number>();
   for (const g of d.games ?? []) if (g[4] !== null && g[5] !== null) for (const id of [g[2], g[3]]) played.set(id, (played.get(id) ?? 0) + 1);
+  const form = currentForm(fixtures, results);
+  const tier = world.divisions.filter((x, j) => j < index && divisionCountry(x.code) === divisionCountry(d.code)).length;
   const strengths = new Map<TeamId, TeamStrength>();
   for (const id of d.clubs) {
     const [attack, defence] = world.ratings[id] ?? [1, 1];
     const sd = ratingNoiseSd(SEASON_RATING_NOISE.sd, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
-    strengths.set(id, { attack: attack * Math.exp(sd * sampleNormal(rng)), defence: defence * Math.exp(sd * sampleNormal(rng)) });
+    const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
+    const level = 0.5 * Math.log(attack / defence);
+    const history = historicalLift(heritage, level + tier * Math.log(WORLD_TIER_STEP));
+    // Shrink small samples. Live ratings already include real results, so
+    // blend toward observed form rather than adding the full signal twice.
+    const row = form.get(id);
+    const weight = row ? row.games / (row.games + 10) : 0;
+    const observed = row ? (0.12 * row.margin + 0.15 * (row.points - 1.37 * row.games)) / row.games : level;
+    const residual = Math.max(-0.3, Math.min(0.3, observed - level));
+    const adjustment = 0.35 * (1 - weight) * history + 0.5 * weight * residual;
+    strengths.set(id, {
+      attack: attack * Math.exp(adjustment + sd * sampleNormal(rng)),
+      defence: defence * Math.exp(-adjustment + sd * sampleNormal(rng)),
+    });
   }
   const p = world.params[d.code];
   return { model: { avgHomeGoals: p.avgHomeGoals, avgAwayGoals: p.avgAwayGoals, strengths, ...(p.rho ? { rho: p.rho } : {}) }, rng };

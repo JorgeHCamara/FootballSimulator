@@ -1,5 +1,6 @@
+import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
-import { structuralDecision, type CareerState } from "./game.ts";
+import { offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
 
 /*
  * FootSimu Career: a save made with another data file, carried over to this one (the save itself: save.ts).
@@ -17,8 +18,44 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  * left as they were played.
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
-  if (saved.data === data.version) return saved;
+  // Old saves withheld medals below 30% playing time. Trust the archived winner.
+  const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
+  if (saved.blocks.some(b => b.seasons.some(missed))) {
+    saved = { ...saved, blocks: saved.blocks.map(b => ({ ...b,
+      seasons: b.seasons.map(s => missed(s) ? { ...s, title: true } : s),
+    })) };
+  }
+  if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
+  if (saved.data === data.version) {
+    // A window saved before long deals settled a season: no bids in its first season.
+    if (!saved.retired && saved.decision?.kind === "transfer" && settling(saved)) return { ...saved, decision: structuralDecision(data, saved) };
+    // Refresh obsolete bids without redrawing events or changing completed seasons.
+    if (!saved.retired && saved.decision && ["transfer", "renew", "sale", "free", "relegation"].includes(saved.decision.kind)) {
+      const eligible = offerPool(data, saved);
+      const bids = saved.decision.options.filter(o => o.kind === "club");
+      if (bids.length < Math.min(2, eligible.length) || bids.some(o => !eligible.includes(o.club))) {
+        return { ...saved, decision: structuralDecision(data, saved) };
+      }
+    }
+    return saved;
+  }
   const state = structuredClone(saved);
+  // A ratings refresh should not undo promotions. Rebuild only if the new
+  // club list no longer fits the saved divisions.
+  const rosters = state.rosters;
+  if (rosters) {
+    const ids = new Set<number>();
+    for (const league of data.leagues) {
+      const clubs = rosters[league.code];
+      if (!clubs || clubs.length !== league.clubs.length || clubs.some(id => !data.club.has(id))) {
+        delete state.rosters;
+        break;
+      }
+      for (const id of clubs) ids.add(id);
+      clubs.sort((a, b) => data.club.get(b)!.c - data.club.get(a)!.c || a - b);
+    }
+    if (ids.size !== data.club.size) delete state.rosters;
+  }
   const q = state.blocks.at(-1)?.q ?? 60;
   const fix = (id: number | null, league: string | null) => (id === null || data.club.has(id) ? id : similarClub(data, league, q));
   state.club = fix(state.club, state.league);
@@ -26,7 +63,7 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (state.league && !data.league.has(state.league)) state.league = state.club === null ? null : data.club.get(state.club)!.league;
   if (state.parentLeague && !data.league.has(state.parentLeague)) state.parentLeague = state.parent === null ? null : data.club.get(state.parent)!.league;
   if (state.club !== null && state.league === null) state.league = data.club.get(state.club)!.league;
-  if (state.setup.country && !data.countries.includes(state.setup.country)) state.setup.country = data.countries[0]!;
+  if (state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
   if (!state.retired) state.decision = structuralDecision(data, state);
   state.data = data.version;
   return state;

@@ -36,6 +36,8 @@ export interface CareerClub {
   crest?: string;
   /** Its title chance in % at the start of the season (FootSimu's first odds snapshot), if the league has one. */
   odds?: number;
+  /** Historical honours and top-flight tenure, normalised to 0–1. */
+  heritage: number;
   league: string;
   /** Level on the Premier League's scale, and on the players' (48-88). */
   c: number;
@@ -45,6 +47,8 @@ export interface CareerClub {
 }
 
 export interface CareerData {
+  /** Log-strength adjustments for the current career season only. */
+  recentForm?: ReadonlyMap<number, number>;
   /** The file's content hash: a save remembers it. */
   version: string;
   leagues: CareerLeague[];
@@ -73,10 +77,11 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = ""] = f;
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = ""] = f;
     const c = 0.5 * (Math.log(Number(attack)) - Math.log(Number(defence))) + current.tier * Math.log(TIER_FACTOR);
     const entry: CareerClub = {
       id: Number(id),
+      heritage: Number(heritage) / 100,
       name,
       tla,
       attack: Number(attack),
@@ -85,7 +90,7 @@ export function parseCareerData(text: string, version: string): CareerData {
       ...(odds === "" ? {} : { odds: Number(odds) }),
       league: current.code,
       c,
-      q: 0,
+      q: Number(quality),
       rank: 0,
     };
     club.set(entry.id, entry);
@@ -94,12 +99,36 @@ export function parseCareerData(text: string, version: string): CareerData {
   const levels = [...club.values()].map((x) => x.c);
   const min = Math.min(...levels);
   const max = Math.max(...levels);
-  for (const x of club.values()) x.q = Q_MIN + (Q_RANGE * (x.c - min)) / (max - min || 1);
+  // Compute the scale once from the unadjusted priors so revising one
+  // squad cannot rescale the rest. Preserve each club's style of play.
+  const span = max - min || 1;
+  for (const team of club.values()) {
+    if (!team.q) {
+      team.q = Q_MIN + (Q_RANGE * (team.c - min)) / span;
+      continue;
+    }
+    const level = min + (team.q - Q_MIN) * span / Q_RANGE;
+    const factor = Math.exp(level - team.c);
+    team.attack *= factor;
+    team.defence /= factor;
+    team.c = level;
+  }
   for (const league of leagues) {
     league.clubs.sort((a, b) => club.get(b)!.c - club.get(a)!.c);
     league.clubs.forEach((id, i) => (club.get(id)!.rank = i + 1));
   }
-  return { version, leagues, league: new Map(leagues.map((l) => [l.code, l])), club, countries: [...new Set(leagues.map((l) => l.country))] };
+  const data = { version, leagues, league: new Map(leagues.map((l) => [l.code, l])), club, countries: [...new Set(leagues.map((l) => l.country))] };
+  // Some feeds count only automatic places. In Career's single tables the next
+  // highest finishers fill the remaining vacancies instead of playing a playoff.
+  for (const country of data.countries) {
+    const ladder = countryLeagues(data, country);
+    for (let i = 1; i < ladder.length; i++) {
+      const upper = ladder[i - 1]!;
+      const lower = ladder[i]!;
+      upper.down = lower.up = Math.max(upper.down, lower.up);
+    }
+  }
+  return data;
 }
 
 /** A club's level bars, 1-5. */

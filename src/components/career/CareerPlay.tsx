@@ -1,13 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
-import { START_OVR } from "../../lib/career/constants.ts";
-import { choose, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import type { MatchResult } from "../../lib/career/engine.ts";
+import { choose, expectedOvr, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
-import { BTN, CareerHeader, DecisionCard, EndSummary, Timeline } from "./CareerParts.tsx";
+import { Icon } from "../Icon.tsx";
+import { BTN, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -39,20 +40,34 @@ export interface CareerCountry {
 /** A new career (its set-up) or a saved one. */
 export type CareerStart = { setup: CareerSetup } | { saved: CareerState };
 
-export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: () => void }) {
+export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: (failed?: boolean) => void }) {
   const t = useTranslations("Career");
   const [data, setData] = useState<CareerData | null>(null);
   const [state, setState] = useState<CareerState | null>(null);
   const [error, setError] = useState(false);
+  const [screen, setScreen] = useState<"play" | "seasons" | "history" | number>("play");
+  const [outcome, setOutcome] = useState(false);
   const [live, setLive] = useState("");
+  const gameRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+
+  const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
+  const finish = useCallback(() => { setRevealing(null); setScreen("play"); }, []);
 
   function show(next: CareerState, line: string) {
     setState(next);
     saveCareer(next);
     setLive(line);
-    requestAnimationFrame(() => resultRef.current?.focus());
   }
+
+  useEffect(() => {
+    if (!state || revealing || outcome) return;
+    const frame = requestAnimationFrame(() => {
+      (resultRef.current ?? gameRef.current)?.focus({ preventScroll: true });
+      gameRef.current?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state, revealing, screen, outcome]);
 
   useEffect(() => {
     let live = true;
@@ -79,7 +94,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     return (
       <section className="lp-card space-y-3 p-4" role="alert">
         <p className="text-sm text-zinc-800 dark:text-zinc-100">{t("loadError")}</p>
-        <button type="button" onClick={onExit} className={BTN}>
+        <button type="button" onClick={() => onExit(true)} className={BTN}>
           {t("back")}
         </button>
       </section>
@@ -94,7 +109,9 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   function pick(index: number) {
     if (!data || !state) return;
     const before = seasons(state).length;
-    const next = choose(data, state, index);
+    const highlights: MatchResult[][] = [];
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = choose(data, state, index, reduced ? undefined : highlights);
     const played = seasons(next).slice(before);
     let line = "";
     if (next.lastEvent && played.length === 0) line = t(`events.${next.lastEvent.kind}.${next.lastEvent.accepted ? (next.lastEvent.outcome ?? "accepted") : "declined"}`);
@@ -107,18 +124,45 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
+    setRevealing(played.length ? highlights : null);
+    setOutcome(!!next.lastEvent?.outcome);
     show(next, line);
   }
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
+  if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
   return (
-    <div className="space-y-3" data-testid="career-game">
-      <CareerHeader view={view} ovr={seasons(state).at(-1)?.ovr ?? START_OVR} />
-      <div ref={resultRef} tabIndex={-1} aria-live="polite" className="px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100" data-testid="career-live">
-        {live}
-      </div>
-      {state.retired ? <EndSummary view={view} onPlayAgain={onExit} /> : <DecisionCard view={view} onPick={pick} />}
-      <Timeline view={view} />
+    <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
+      {(state.blocks.length > 0 || screen !== "play") && (
+        <div data-game-nav="">
+          {(screen !== "play" || state.retired) && <button type="button" data-testid="view-play" aria-pressed={screen === "play"} onClick={() => setScreen("play")}>
+            <Icon name={state.retired ? "trophy" : "play"} size={16} />{t(state.retired ? "end.title" : "nextDecision")}
+          </button>}
+          <button type="button" data-testid="view-seasons" aria-pressed={screen === "seasons"} onClick={() => setScreen("seasons")}>
+            <Icon name="table" size={16} />{t("seasonHistory")}
+          </button>
+          <button type="button" data-testid="view-history" aria-pressed={screen === "history"} onClick={() => setScreen("history")}>
+            <Icon name="trending-up" size={16} />{t("timeline.title")}
+          </button>
+        </div>
+      )}
+      {typeof screen === "number" ? <SeasonDetail view={view} index={screen} />
+        : screen === "seasons" ? <SeasonHistory view={view} onSeason={setScreen} />
+        : screen === "history" ? <CareerHistory view={view} />
+        : state.retired ? <EndSummary view={view} onPlayAgain={() => onExit()} />
+        : <>
+          <div data-side="">
+            <CareerHeader onHistory={() => setScreen("history")} key={state.blocks.length} view={view} ovr={expectedOvr(state)} />
+            <div ref={resultRef} tabIndex={-1} aria-live="polite" className={!state.lastEvent || state.lastEvent.outcome ? "sr-only" : "px-1 text-sm font-semibold text-zinc-800 outline-none dark:text-zinc-100"} data-testid="career-live">
+              {!state.lastEvent?.outcome && live}
+            </div>
+            {outcome && state.lastEvent?.outcome
+              ? <EventReveal event={state.lastEvent.kind} result={state.lastEvent.outcome} onDone={() => setOutcome(false)} />
+              : <DecisionCard key={`decision-${state.step}`} view={view} onPick={pick} />}
+            <NationalTeam view={view} />
+          </div>
+          <CareerLedger view={view} onSeason={setScreen} />
+        </>}
     </div>
   );
 }

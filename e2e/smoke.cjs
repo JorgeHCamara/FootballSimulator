@@ -1667,7 +1667,7 @@ async function step(name, fn) {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
-      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Latest odds", "My World", "Quiz"]);
+      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Career", "My World", "Quiz"]);
       const overflow = await menu.evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.equal(overflow, 0, "no horizontal scroll in the menu");
 
@@ -1734,8 +1734,8 @@ async function step(name, fn) {
       assert.deepEqual(await rows.nth(0).locator("[data-flag]").evaluateAll((els) => els.map((e) => e.dataset.flag)), ["eu", "gb-eng", "es", "de", "it", "fr"]);
       assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.firstElementChild.textContent.trim())), ["Europe", "South America", "North America", "Asia", "World"]);
       // Closed: no competition links, only the latest odds and the quiz.
-      assert.equal(await mobile.locator('a:not([data-testid="mobile-latest-odds"]):not([data-testid="mobile-quiz"]):not([data-testid="mobile-my-world"])').count(), 0, "continents start closed");
-      assert.equal(await mobile.getByTestId("mobile-latest-odds").getAttribute("href"), "/en/odds");
+      assert.equal(await mobile.locator('a:not([data-testid="mobile-career"]):not([data-testid="mobile-quiz"]):not([data-testid="mobile-my-world"])').count(), 0, "continents start closed");
+      assert.equal(await mobile.getByTestId("mobile-career").getAttribute("href"), "/en/career");
       assert.equal(await mobile.getByTestId("mobile-quiz").getAttribute("href"), "/en/quiz");
       assert.equal(await mobile.getByTestId("mobile-my-world").getAttribute("href"), "/en/my-world");
       const countriesShown = async () => (await mobile.locator("li > div > p").allInnerTexts()).map((x) => x.trim().toLowerCase());
@@ -2725,7 +2725,7 @@ async function step(name, fn) {
       await p.goto(`${BASE_URL}/en/premier-league`);
       assert.equal(await p.getByTestId("league-latest-odds").getAttribute("href"), "/en/premier-league/odds");
       assert.match(await p.getByTestId("league-latest-odds").innerText(), /^Latest odds: what changed after Matchday \d+$/);
-      assert.equal(await p.getByTestId("nav-latest-odds").getAttribute("href"), "/en/odds");
+      assert.equal(await p.getByTestId("nav-career").getAttribute("href"), "/en/career");
       await p.getByTestId("league-latest-odds").click();
       await p.waitForURL(`${BASE_URL}/en/premier-league/odds`);
       await p.goto(`${BASE_URL}/en/premier-league/odds`);
@@ -2835,7 +2835,7 @@ async function step(name, fn) {
           assert.deepEqual(cut, [], `${path} at ${width}px`);
         }
         await m.getByTestId("mobile-menu-button").click();
-        assert.equal(await m.getByTestId("mobile-latest-odds").getAttribute("href"), "/pt/odds");
+        assert.equal(await m.getByTestId("mobile-career").getAttribute("href"), "/pt/career");
         await ctx.close();
       }
     });
@@ -4579,8 +4579,12 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
       // The game modes side by side.
-      const [mw, quiz] = await Promise.all([d.getByTestId("home-my-world").boundingBox(), d.getByTestId("home-quiz").boundingBox()]);
-      assert.ok(Math.abs(mw.y - quiz.y) < 2 && quiz.x > mw.x + mw.width, "desktop: the mode cards side by side");
+      const [mw, career, quiz, competitions, oddsSection] = await Promise.all(
+        ["home-my-world", "home-career", "home-quiz", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
+      );
+      assert.ok(Math.abs(mw.y - quiz.y) < 2 && Math.abs(mw.y - career.y) < 2 && career.x > mw.x + mw.width && quiz.x > career.x + career.width, "desktop: the mode cards side by side");
+      assert.ok(mw.y < competitions.y && competitions.y < oddsSection.y, "game modes and competitions precede odds");
+      assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
       // Every competition: the regions as tabs, Europe's first twelve, the filter.
       const cards = () => d.locator('[data-testid="competition-card"]:visible').count();
@@ -4625,7 +4629,7 @@ async function step(name, fn) {
       const bar = phone.getByTestId("tab-bar");
       assert.ok(await bar.isVisible());
       assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
-      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Odds", "My World", "Quiz"]);
+      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Career", "My World", "Quiz"]);
       const height = await phone.evaluate(() => document.documentElement.scrollHeight);
       // Raised from 5600 for "Next up"'s whole round on phones (ten rows and the movers under them, not three games).
       assert.ok(height <= 6200, `the phone page is ${height}px`);

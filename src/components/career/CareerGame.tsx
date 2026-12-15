@@ -1,8 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { FEET, PITCH, POSITIONS, SPEEDS, type Foot, type Position, type Speed } from "../../lib/career/constants.ts";
+import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from "react";
+import { START_AGE, FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
+import { academyCountry } from "../../lib/career/origins.ts";
 import { clearCareer, loadCareer } from "../../lib/career/save.ts";
 import type { CareerState } from "../../lib/career/game.ts";
 import { Icon } from "../Icon.tsx";
@@ -20,38 +21,47 @@ export type { CareerCountry };
 /** The page's main button (CareerParts' BTN: the same classes, kept here so the set-up doesn't load the game's screens). */
 const BTN = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60";
 
-/** A row of the set-up's grid on its own. */
-const FULL_ROW = { gridColumn: "1 / -1" } as const;
-
 interface Setup {
   name: string;
   number: string;
   foot: Foot;
   country: string;
   position: Position;
-  speed: Speed;
-  seed: string;
 }
 
-export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sprite: string; countries: CareerCountry[] }) {
+export function CareerGame({ dataUrl, sprite, countries, children }: { children: ReactNode; dataUrl: string; sprite: string; countries: CareerCountry[] }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const locale = useLocale();
+  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const sortedCountries = [...countries].sort((a, b) => collator.compare(tc(a.country), tc(b.country)));
   const [saved, setSaved] = useState<CareerState | null>(null);
   const [start, setStart] = useState<CareerStart | null>(null);
-  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST", speed: "normal", seed: "" });
+  const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST" });
+
+  const replace = useRef<HTMLDialogElement>(null);
 
   useEffect(() => setSaved(loadCareer()), []);
 
+  /** A career in progress is replaced only once the player confirms it in the modal. */
   function begin() {
-    const typed = Number.parseInt(setup.seed, 10);
-    const seed = Number.isFinite(typed) && typed >= 0 ? typed % 4294967296 : Math.floor(Math.random() * 4294967296);
-    const shirt = Number.parseInt(setup.number, 10);
-    const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
-    setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: setup.speed, seed } });
+    if (saved && !saved.retired) replace.current?.showModal();
+    else startNew();
   }
 
-  function exit() {
+  function startNew() {
+    replace.current?.close();
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    const shirt = Number.parseInt(setup.number, 10);
+    const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
+    setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: "intense", seed } });
+  }
+
+  function exit(failed = false) {
+    if (failed) {
+      setStart(null);
+      return;
+    }
     clearCareer();
     setSaved(null);
     setStart(null);
@@ -70,88 +80,153 @@ export function CareerGame({ dataUrl, sprite, countries }: { dataUrl: string; sp
       </Suspense>
     );
 
-  const field = "mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-  const label = "block text-xs font-semibold text-zinc-700 dark:text-zinc-300";
+  const host = academyCountry(setup.country);
   return (
-    <section className="lp-card space-y-4 p-4" aria-labelledby="career-setup-title" data-testid="career-setup">
-      <h2 id="career-setup-title" className="lp-h2 text-base">
-        {t("setupTitle")}
-      </h2>
-      {saved && !saved.retired && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-pitch-500/30 bg-pitch-50 p-3 text-sm dark:border-pitch-700 dark:bg-pitch-900/40">
-          <span className="text-zinc-800 dark:text-zinc-100">{t("savedCareer", { age: saved.age })}</span>
-          <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
-            <Icon name="play" size={14} />
-            {t("continue")}
-          </button>
-        </div>
-      )}
-      <form
-        className="grid gap-3 sm:grid-cols-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          begin();
-        }}
-      >
-        <label className={label}>
-          {t("name")}
-          <input className={field} value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
-        </label>
-        <label className={label}>
-          {t("country")}
-          <select className={field} value={setup.country} onChange={(e) => setSetup({ ...setup, country: e.target.value })} data-testid="career-country">
-            {countries.map((c) => (
-              <option key={c.country} value={c.country}>
-                {tc(c.country)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={label}>
-          {t("number")}
-          <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
-        </label>
-        <fieldset>
-          <legend className={label}>{t("foot")}</legend>
-          <div className="mt-1 grid grid-cols-2 gap-2">
-            {FEET.map((foot) => (
-              <label key={foot} className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold text-zinc-900 dark:text-white ${setup.foot === foot ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
-                <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
-                {t(`feet.${foot}`)}
-              </label>
-            ))}
+    <div className="space-y-4">
+      <section aria-labelledby="career-setup-title" data-testid="career-setup">
+        {saved && (
+          <div data-resume="">
+            <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}</span>
+            <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
+              <Icon name="play" size={14} />
+              {saved.retired ? t("history") : t("continue")}
+            </button>
           </div>
-        </fieldset>
-        <fieldset style={FULL_ROW}>
-          <legend className={label}>{t("position")}</legend>
-          <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
-        </fieldset>
-        <label className={label}>
-          {t("seed")}
-          <input className={field} inputMode="numeric" pattern="[0-9]*" value={setup.seed} placeholder={t("seedPlaceholder")} onChange={(e) => setSetup({ ...setup, seed: e.target.value.replace(/\D/g, "").slice(0, 10) })} data-testid="career-seed" />
-        </label>
-        <fieldset style={FULL_ROW}>
-          <legend className={label}>{t("speed")}</legend>
-          <div className="mt-1 grid grid-cols-3 gap-2">
-            {(Object.keys(SPEEDS) as Speed[]).map((speed) => (
-              <label key={speed} className={`flex cursor-pointer flex-col rounded-lg border p-2.5 text-xs ${setup.speed === speed ? "border-pitch-600 bg-pitch-50 dark:bg-pitch-900/40" : "border-zinc-300 dark:border-zinc-700"}`}>
-                <span className="flex items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
-                  <input type="radio" name="career-speed" value={speed} checked={setup.speed === speed} onChange={() => setSetup({ ...setup, speed })} data-testid={`career-speed-${speed}`} />
-                  {t(`speeds.${speed}`)}
-                </span>
-                <span className="mt-0.5 text-zinc-500 dark:text-zinc-400">{t("speedSeasons", { count: SPEEDS[speed] })}</span>
-              </label>
-            ))}
+        )}
+        <form
+          data-builder=""
+          onSubmit={(event) => {
+            event.preventDefault();
+            begin();
+          }}
+        >
+          <div data-kit="">
+            <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
+            <div>
+              <h2 id="career-setup-title">{t("setupTitle")}</h2>
+              <p>
+                <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
+                  <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
+                </svg>
+                {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
+              </p>
+            </div>
           </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-3" style={FULL_ROW}>
-          <button type="submit" className={BTN} data-testid="career-start">
-            <Icon name="play" size={14} />
-            {saved && !saved.retired ? t("newCareer") : t("start")}
-          </button>
+          <label>
+            {t("name")}
+            <input value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
+          </label>
+          <div data-origin="">
+            <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
+            {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
+          </div>
+          <label>
+            {t("number")}
+            <input inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
+          </label>
+          <fieldset>
+            <legend>{t("foot")}</legend>
+            <div data-feet="">
+              {FEET.map((foot) => (
+                <label key={foot}>
+                  <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
+                  {t(`feet.${foot}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset data-field="">
+            <legend>{t("position")}</legend>
+            <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
+          </fieldset>
+          <div data-submit="">
+            <button type="submit" className={BTN} data-testid="career-start">
+              <Icon name="play" size={14} />
+              {saved && !saved.retired ? t("newCareer") : t("start")}
+            </button>
+          </div>
+        </form>
+        {saved && !saved.retired && (
+          <dialog ref={replace} data-replace="" aria-labelledby="career-replace-title" aria-describedby="career-replace-text" data-testid="career-replace"
+            onClick={e => { if (e.target === e.currentTarget) replace.current?.close(); }}>
+            <div>
+              <header>
+                <span data-replace-icon="" aria-hidden="true"><Icon name="rotate-ccw" size={20} /></span>
+                <button type="button" aria-label={t("close")} onClick={() => replace.current?.close()}><Icon name="x" size={18} /></button>
+              </header>
+              <h2 id="career-replace-title">{t("replace.title")}</h2>
+              <p id="career-replace-text">{t("replace.text", { name: saved.setup.name || t("namePlaceholder"), age: saved.age })}</p>
+              <div data-replace-card="" aria-hidden="true">
+                <span>{saved.setup.number}</span>
+                <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{t(`pos.${saved.setup.position}`)} · {t("age", { age: saved.age })}</span>
+              </div>
+              <div data-replace-actions="">
+                <button type="button" data-replace-confirm="" onClick={startNew} data-testid="career-replace-confirm">
+                  <Icon name="play" size={14} />{t("replace.confirm")}
+                </button>
+                <button type="button" onClick={() => { replace.current?.close(); setStart({ saved }); }} data-testid="career-replace-keep">
+                  {t("replace.keep", { name: saved.setup.name || t("namePlaceholder") })}<Icon name="arrow-right" size={16} />
+                </button>
+              </div>
+            </div>
+          </dialog>
+        )}
+      </section>
+      {children}
+    </div>
+  );
+}
+
+function CountryPicker({ countries, sprite, value, onChange }: {
+  countries: CareerCountry[]; sprite: string; value: string; onChange: (country: string) => void;
+}) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const normalize = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const matches = countries.filter(c => normalize(tc(c.country)).includes(normalize(query.trim())));
+  function select(country: string) {
+    onChange(country);
+    dialog.current?.close();
+  }
+  const flag = (code: string) => (
+    <svg width="24" height="16" viewBox="0 0 30 20" aria-hidden="true"><use href={`${sprite}#${code}`} /></svg>
+  );
+  return (
+    <>
+      <span id="country-label">{t("country")}</span>
+      <button type="button" aria-haspopup="dialog" aria-labelledby="country-label country-name" data-testid="career-country"
+        onClick={() => { setOpen(true); dialog.current?.showModal(); dialog.current?.querySelector("input")?.focus(); }}>
+        {flag(countries.find(c => c.country === value)!.flag)}<span id="country-name">{tc(value)}</span><Icon name="chevron-down" size={17} />
+      </button>
+      <dialog ref={dialog} aria-label={t("country")} onClose={() => { setOpen(false); setQuery(""); }}
+        onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+        <div>
+          <header>
+            <h2>{t("country")}</h2>
+            <button type="button" aria-label={t("close")} onClick={() => dialog.current?.close()}><Icon name="x" size={18} /></button>
+          </header>
+          <input type="search" aria-label={t("findCountry")} placeholder={t("findCountry")} value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (matches[0]) select(matches[0].country);
+              }
+            }} />
+          <div data-countries="">
+            {open && matches.map(c => (
+              <button key={c.country} type="button" data-country={c.country} aria-pressed={value === c.country} onClick={() => select(c.country)}>
+                {flag(c.flag)}{tc(c.country)}{value === c.country && <Icon name="check" size={17} />}
+              </button>
+            ))}
+            {!matches.length && <p>{t("noCountries")}</p>}
+          </div>
         </div>
-      </form>
-    </section>
+      </dialog>
+    </>
   );
 }
 
@@ -162,22 +237,19 @@ const LINES = "M2 2h96v130H2zM2 67h96M34 2v14h32V2M34 132v-14h32v14";
 function PitchMap({ value, onChange }: { value: Position; onChange: (position: Position) => void }) {
   const t = useTranslations("Career");
   return (
-    <div className="mt-1 flex flex-col items-center gap-2">
-      <div className="relative w-full max-w-xs overflow-hidden rounded-xl bg-pitch-700" style={{ aspectRatio: "100 / 134" }} data-testid="career-pitch">
-        <svg viewBox="0 0 100 134" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
+    <div>
+      <div className="relative w-full overflow-hidden rounded-xl" data-testid="career-pitch">
+        <svg viewBox="0 0 100 134" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
           <path d={LINES} />
           <circle cx="50" cy="67" r="12" />
         </svg>
         {POSITIONS.map((position) => {
           const [left, top] = PITCH[position];
-          const on = position === value;
           return (
-            <label
-              key={position}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full px-2 py-1 text-xs font-bold focus-within:ring-2 ${on ? "bg-white text-pitch-900" : "bg-white/[0.12] text-white"}`}
+            <label key={position}
               style={{ left: `${left}%`, top: `${top}%` }}
             >
-              <input type="radio" name="career-position" value={position} checked={on} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
+              <input type="radio" name="career-position" value={position} checked={position === value} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
               <span aria-hidden="true">{t(`posShort.${position}`)}</span>
             </label>
           );

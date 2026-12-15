@@ -21,10 +21,8 @@ export const AVG_HOME_GOALS = 1.5;
 export const AVG_AWAY_GOALS = 1.2;
 /** Each club's form for a season: attack and defence × e^N(0, this). */
 export const SEASON_NOISE = 0.15;
-/** The player's pull on his club: × e^(PULL·(OVR − Q)), at most PULL_MIN..PULL_MAX, in full for a starter. */
-export const PULL = 0.012;
-export const PULL_MIN = 0.94;
-export const PULL_MAX = 1.12;
+/** Maximum log change in the club's scoring and conceding rates combined. */
+export const FORM_IMPACT = 0.24;
 
 /** Minutes: a logistic of (OVR − Q)/MINUTES_SCALE, within MINUTES_MIN..MINUTES_MAX, halved under YOUTH_AGE. */
 export const MINUTES_SCALE = 4;
@@ -36,14 +34,10 @@ export const STARTER = 0.7;
 export const ROTATION = 0.4;
 /** A starter's share of the minutes (goals, assists and clean sheets scale with minutes / this). */
 export const FULL_SHARE = 0.85;
-/** Appearances: (league games + CUP_GAMES) × minutes. */
-export const CUP_GAMES = 8;
 /** Goals: × min(GOALS_CAP, e^(GOALS_SKILL·(OVR − Q))); assists the same with ASSISTS_CAP. */
 export const GOALS_SKILL = 0.025;
 export const GOALS_CAP = 1.6;
 export const ASSISTS_CAP = 1.5;
-/** A title counts as the player's when his club won the league and he played at least this share. */
-export const TITLE_MINUTES = 0.3;
 
 /** Hidden potential: N(POTENTIAL_MEAN, POTENTIAL_SD), within POTENTIAL_MIN..POTENTIAL_MAX. */
 export const POTENTIAL_MEAN = 74;
@@ -57,31 +51,12 @@ export const SCOUT_BANDS = [66, 71, 77, 83] as const;
 /** Development D, each season while age ≤ DEV_AGE: += DEV_MINUTES·(m − DEV_PIVOT) + DEV_LEVEL·clamp((Q − 60)/30, −1, 1). */
 export const DEV_AGE = 24;
 export const DEV_MINUTES = 1.2;
-export const DEV_PIVOT = 0.4;
+export const DEV_PIVOT = 0.28;
 export const DEV_LEVEL = 0.6;
 export const DEV_MIN = -6;
 export const DEV_MAX = 8;
-/** After this age only half of D counts. */
-export const DEV_HALF_AGE = 27;
-/** A season's OVR: round(P·curve(age − peak shift) + D + N(0, OVR_NOISE)). */
-export const OVR_NOISE = 1.2;
-/** The ageing curve: share of the potential by age (linear between). */
-export const CURVE: readonly (readonly [number, number])[] = [
-  [16, 0.64],
-  [18, 0.75],
-  [20, 0.84],
-  [22, 0.92],
-  [24, 0.975],
-  [26, 1.0],
-  [28, 0.99],
-  [30, 0.96],
-  [32, 0.91],
-  [34, 0.85],
-  [36, 0.78],
-  [38, 0.72],
-  [40, 0.66],
-];
-
+/** Typical share of league games ending in a clean sheet. */
+export const CLEAN_SHEET_RATE = 0.27;
 /** Market value: VALUE_BASE € × e^(VALUE_SKILL·(OVR − 50)) × the age's factor. */
 export const VALUE_BASE = 100_000;
 export const VALUE_SKILL = 0.17;
@@ -96,25 +71,34 @@ export const VALUE_AGE: readonly (readonly [number, number])[] = [
   [99, 0.25],
 ];
 
-/** The game's ages: starts at 16, a loan from 18 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
+/** The game's ages: starts at 16, a loan from 17 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
 export const START_AGE = 16;
-/** What the header shows before his first season: OVR 50, worth VALUE_BASE. */
-export const START_OVR = 50;
-export const LOAN_AGE = 18;
+/** Baseline for saves made before starting ratings varied. */
+export const LEGACY_START_OVR = 50;
+export const LOAN_AGE = 17;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
+/** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
+export const LONG_DEAL = 3;
+/**
+ * After LOAN_LAST and up to LOAN_SENIOR_LAST, a club loans out a player who hardly played for it last season (minutes
+ * under LOAN_BENCH) or played badly (season form at most LOAN_FORM). Before, a youngster who didn't get much time
+ * (minutes under ROTATION) is offered loans, from his first season on.
+ */
+export const LOAN_SENIOR_LAST = 30;
+export const LOAN_BENCH = 0.25;
+export const LOAN_FORM = -0.35;
 export const RETIRE_AGE = 34;
 export const LAST_AGE = 40;
 /** Offers: clubs with Q within OVR − OFFER_BELOW..OVR + OFFER_ABOVE. */
-export const OFFER_BELOW = 12;
+export const OFFER_BELOW = 9;
+/** Established players only move to top flights, even after clubs change divisions. */
+export const TOP_FLIGHT_OVR = 78;
+export const PROVEN_GAP = 5;
 export const OFFER_ABOVE = 10;
 /** Offers come only from the player's country under this age or below this OVR. */
 export const ABROAD_AGE = 19;
 export const ABROAD_OVR = 72;
-
-/** Seasons a decision plays, by speed. */
-export const SPEEDS = { intense: 1, normal: 2, express: 4 } as const;
-export type Speed = keyof typeof SPEEDS;
 
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;

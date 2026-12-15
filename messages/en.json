@@ -32,6 +32,7 @@
     "closeMenu": "Close menu",
     "latestOdds": "Latest odds",
     "quiz": "Quiz",
+    "career": "Career",
     "myWorld": "My World",
     "cups": "Cups",
     "oddsNav": "Latest odds",
@@ -62,7 +63,8 @@
     "heading": "Football Simulator",
     "tagline": "Simulate the season before it happens",
     "quizTitle": "Daily quiz",
-    "quizBody": "Six questions a day on past champions and this season's chances.",
+    "careerBody": "You’re 16. Can you go from the academy to the national team?",
+    "quizBody": "Know your champions? Try for a perfect score today.",
     "quizCta": "Play today's quiz",
     "badge": "Free football simulator",
     "headline": "The football simulator for every season",
@@ -713,6 +715,14 @@
     ]
   },
   "Countries": {
+    "Canada": "Canada",
+    "Bolivia": "Bolivia",
+    "Czechia": "Czechia",
+    "Denmark": "Denmark",
+    "Hungary": "Hungary",
+    "Luxembourg": "Luxembourg",
+    "Poland": "Poland",
+    "Switzerland": "Switzerland",
     "England": "England",
     "Spain": "Spain",
     "Germany": "Germany",
@@ -2008,7 +2018,7 @@
       "message": "This world will be deleted from this browser, and you go back to the set-up to pick your countries and a club."
     },
     "homeTitle": "My World",
-    "homeBody": "Pick a club and play season after season, every result your way: leagues, cups, play-offs, promotion and relegation.",
+    "homeBody": "Pick a club. Take it wherever you want, season after season. It’s your world.",
     "homeCta": "Start your world",
     "playOutCancelled": "No play-out this season: {lower} finished {gap} or more points behind {upper} and go straight down.",
     "serieC": {
@@ -2145,12 +2155,72 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "nationalTeam": "National team",
+    "calledUp": "Called up",
+    "competitions": "Competitions",
+    "topScorer": "Top scorer",
+    "awards": "Individual awards",
+    "fifa": "FIFA Player of the Year",
+    "ballon": "Ballon d’Or",
+    "runnerUp": "Runner-up",
+    "lastRound": "Last {count}",
+    "pens": "pens",
+    "titlesCount": "{count, plural, one {# title} other {# titles}}",
+    "leaguePicker": "Choose a league",
+    "findCountry": "Find a country",
+    "noCountries": "No countries found",
+    "close": "Close",
+    "startingLeague": "Starting league system",
+    "growth": "Growth",
+    "setbackResult": "Setback",
+    "noInjury": "No injury",
+    "showOutcome": "Show result",
+    "matchday": "Matchday",
+    "showResult": "Show season results",
+    "growthChance": "{percent}% growth chance",
+    "setback": "{percent}% setback risk",
+    "lessTime": "{percent}% fewer minutes",
+    "teamBoost": "Stronger team",
+    "academyLabel": "Academy",
+    "sign": "Sign for",
+    "previousClubs": "Previous clubs",
+    "nextClubs": "Next clubs",
+    "previousSeason": "Previous season",
+    "pauseRun": "Pause",
+    "resumeRun": "Resume",
+    "seasonNumber": "Season {number}",
+    "seasonStats": "Season stats",
+    "champions": "League champions",
+    "qualified": "Qualified for the {competition}",
+    "midTable": "Mid-table finish",
+    "stayed": "Stayed in the {league}",
+    "nextReport": "Next season",
+    "unchanged": "No change",
+    "seasonHistory": "Season history",
+    "fixtures": "Fixtures",
+    "missingFixtures": "This save only includes the final standings and player stats for this season.",
+    "noSeasons": "Finish your first season to see your history.",
+    "openSeason": "Select a season for the full table",
+    "ageLabel": "Age",
+    "sheets": "CS",
+    "ast": "Ast",
+    "totals": "Career totals",
+    "nextDecision": "Next decision",
+    "replace": {
+      "title": "Start a new career?",
+      "text": "{name}'s career is saved at age {age}. A new career replaces it, and it can't be recovered.",
+      "confirm": "Replace and start",
+      "keep": "Continue with {name}"
+    },
+    "minutes": "Expected minutes",
+    "history": "Rating history",
+    "finish": "League finish",
     "setupTitle": "Create your player",
     "savedCareer": "You have a career in progress, at age {age}.",
     "continue": "Continue",
     "newCareer": "Start a new career",
     "start": "Start career",
-    "name": "Last name",
+    "name": "Name",
     "namePlaceholder": "Your player",
     "number": "Shirt number",
     "foot": "Preferred foot",
@@ -2179,15 +2249,6 @@
     },
     "country": "Country",
     "position": "Position",
-    "seed": "Seed (optional)",
-    "seedPlaceholder": "Random",
-    "speed": "Speed",
-    "speeds": {
-      "intense": "Intense",
-      "normal": "Normal",
-      "express": "Express"
-    },
-    "speedSeasons": "{count, plural, one {# season} other {# seasons}} per decision",
     "loading": "Loading the clubs",
     "back": "Back",
     "loadError": "The clubs didn't load. Check your connection and try again.",
@@ -2217,11 +2278,6 @@
       "rotation": "Rotation",
       "bench": "Bench"
     },
-    "offer": {
-      "level": "Level {bars} of 5",
-      "rank": "{rank} of {count} in its league",
-      "odds": "Title odds {odds}%"
-    },
     "scoutStars": "{stars} of 5 stars",
     "scoutNote": "Scouting note. Scouts can be wrong.",
     "decision": {
@@ -2230,13 +2286,16 @@
       "return": "Back from your loan",
       "transfer": "Transfer window",
       "relegation": "Your club went down",
-      "continue": "Next season"
+      "continue": "Next season",
+      "free": "Free agent",
+      "renew": "Contract renewal",
+      "sale": "Transfer listed"
     },
     "intro": {
-      "academy": "Three clubs in {country} want you at 16. A big club means a better level and fewer minutes.",
-      "loan": "Clubs a level or two below {club} want you on loan. Minutes now help you grow.",
+      "academy": "Three academies are interested in you at 16. A bigger club means tougher competition for minutes.",
+      "loan": "A loan could give you more minutes than staying at {club}.",
       "return": "Your loan is over. Sign for a new club or go back to {club}.",
-      "transfer": "Two clubs made an offer. Stay at {club} or move on.",
+      "transfer": "Review your options for next season at {club}.",
       "relegation": "{club} were relegated to {league}. Leave or stay one level lower.",
       "continue": "Another season at {club} in {league}."
     },
@@ -2251,11 +2310,11 @@
     "events": {
       "nutrition": {
         "title": "A nutrition plan",
-        "text": "A specialist offers a strict plan. 60% chance: +3 OVR for good. 40% chance: -2 OVR.",
+        "text": "A specialist offers a new diet. There’s a 60% chance it helps your development and a 40% chance it sets you back.",
         "accept": "Take the plan",
         "decline": "Say no",
-        "good": "The plan worked: +3 OVR.",
-        "bad": "The plan backfired: -2 OVR.",
+        "good": "The new diet is helping your development.",
+        "bad": "The new diet has slowed your progress.",
         "declined": "You kept your routine."
       },
       "mentor": {
@@ -2268,11 +2327,11 @@
       },
       "pain": {
         "title": "Play through the pain",
-        "text": "A knock before a big run of games. Play on: 30% chance of a lasting -2 OVR. Rest: half the minutes next season.",
+        "text": "You picked up a knock. Playing on carries a 30% risk of a lasting setback. Resting halves your minutes next season.",
         "accept": "Play through it",
         "decline": "Rest",
         "good": "You played through it, no harm done.",
-        "bad": "Playing hurt cost you: -2 OVR for good.",
+        "bad": "Playing through the injury has hurt your development.",
         "declined": "You rested. Fewer minutes next season."
       },
       "captain": {
@@ -2327,40 +2386,53 @@
       "goals": "Goals",
       "assists": "Assists",
       "cleanSheets": "Clean sheets",
-      "titles": "League titles",
+      "titles": "Titles",
       "clubs": "Clubs",
       "clubLine": "{seasons, plural, one {# season} other {# seasons}}, {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}",
       "trophies": "Trophies",
       "trophy": "{league} with {club}, at {age}",
-      "noTrophies": "No league titles this time.",
-      "playAgain": "Play again",
-      "seed": "Seed {seed}: the same seed and the same choices replay this career."
+      "noTrophies": "No titles yet.",
+      "playAgain": "Play again"
+    },
+    "contract": "Contract",
+    "term": "{count, plural, =0 {Expired} one {# season} other {# seasons}}",
+    "extend": "Extend for {term}",
+    "contractReason": {
+      "expired": "{club} did not renew. Sign for free.",
+      "released": "{club} released you after a run of poor form or limited minutes. Sign for free.",
+      "renew": "{club} offered a new deal. Renew or leave on a free transfer.",
+      "finance": "{club} must sell you to cover a financial shortfall.",
+      "youth": "{club} want a younger squad and have decided to sell you.",
+      "bench": "{club} want you to play regularly after a season with very few minutes. On loan, your contract keeps running.",
+      "form": "{club} were unhappy with your form last season and want you to play elsewhere on loan. Your contract keeps running.",
+      "settling": "{club} signed you on a long deal a season ago and won't take offers yet. Only a forced sale or relegation would change that."
     }
   },
   "CareerPage": {
-    "metaTitle": "FootSimu Career: play a football career from 16 to retirement",
-    "metaDescription": "Create a player, pick an academy and choose loans and transfers across 36 real leagues. Every season is simulated with full league tables.",
+    "metaTitle": "Free Football Player Career Simulator",
+    "metaDescription": "Create a footballer at 16 and play through retirement. Choose transfers, win trophies and earn a national team call-up in this free browser game.",
     "badge": "Game mode",
     "title": "FootSimu Career",
-    "intro": "Create a player at 16 and steer the career all the way to retirement. Every season is simulated with real clubs from 36 leagues, and every choice changes what comes next.",
+    "heading": "Free Football Career Simulator",
+    "intro": "Start at 16 with a real club. Simulate each season, choose between loans and transfers, and compete for titles across 36 leagues. Play free without signing up.",
     "startButton": "Start a career",
     "howTitle": "How it works",
     "how": [
       {
         "title": "Create your player",
-        "text": "Pick a name, one of 24 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
+        "text": "Pick a name, one of 32 countries and one of 12 positions. A scout rates your potential from one to five stars, but scouts can be wrong."
       },
       {
         "title": "Choose an academy",
-        "text": "Three clubs from your country want you: a big one, a mid-table one and a small one. Big clubs play at a higher level, small ones give you minutes."
+        "text": "You get three academy offers. If your country has no league in the game, you start in a neighbouring league. Canadian players start in MLS."
       },
       {
         "title": "Make your decisions",
-        "text": "Loans at 18, transfer windows from 20, and the odd event along the way: a nutrition plan, a knock to play through, the captain's armband."
+        "text": "Loans from 17, transfer windows from 20, and the odd event along the way: a nutrition plan, a knock to play through, the captain's armband."
       },
       {
         "title": "Watch the seasons play out",
-        "text": "Each decision plays one, two or four seasons, by the speed you chose. Your club's full league table is simulated game by game."
+        "text": "Play one season at a time. Every match in your league counts towards the final table."
       },
       {
         "title": "Retire and look back",
@@ -2371,39 +2443,43 @@
     "drives": [
       {
         "title": "Minutes",
-        "text": "Your rating against your club's level decides how much you play. Rated well above your club, you start every week; rated below it, you sit on the bench. Under 18 you play half as much."
+        "text": "Your rating and recent performances at the club shape your role. A breakout season can earn you a starting spot. If you barely play at 16, you may get loan offers at 17."
       },
       {
         "title": "Development",
-        "text": "Until 24 you grow with the minutes you get and with the level you play at. Regular football at a decent club is the fastest way up. After 27, what you gained counts for less."
+        "text": "Your playing time and individual performances shape your development. A breakout season can come early or after years of waiting. Some players never reach their projected potential."
       },
       {
         "title": "Age",
-        "text": "Every player follows the same ageing curve, shifted by position: goalkeepers and centre-backs peak later, strikers and wingers a little earlier."
+        "text": "Players age at different rates. Some slow down in their twenties, while others stay at their best into their mid-thirties. Goalkeepers tend to peak later."
       },
       {
         "title": "Your club",
-        "text": "A strong player lifts the team, up to a point. Titles come when your club finishes first and you played your part."
+        "text": "First place earns every squad member a league title. Domestic cups and continental competitions use knockout rounds. Continental places go to the top finishers in the previous season’s top divisions."
       }
     ],
     "rulesTitle": "The rules",
     "rules": [
       "The clubs and their strength come from FootSimu's ratings of 36 real leagues for this season, the same ones the simulators use.",
-      "Your own league is simulated in full every season. Other leagues are not played.",
-      "Clubs only sign you when your rating is close to their level. Until 19, or while your rating is below 72, only clubs from your country call.",
+      "Every season, clubs move between divisions based on their final standings. Where promotion spots fall short, the next highest finishers go up too.",
+      "Clubs look at your level and form. Until you turn 19 and reach 72 OVR, offers come from your starting league system.",
       "Finishing in a promotion or relegation place moves your club up or down, where the country has a league above or below.",
       "Your career is saved in your browser. Nothing is sent to FootSimu.",
-      "A seed fixes every random draw: the same seed and the same choices play the same career, tables included."
+      "Each new player starts with a randomly drawn potential. Your choices shape how far they go."
     ],
     "faqTitle": "Career mode questions",
     "faq": [
+      {
+        "q": "How do I get called up to the national team?",
+        "a": "Your performances matter most, followed by your overall rating and club level. Each country has its own selection standards."
+      },
       {
         "q": "Is FootSimu Career free?",
         "a": "Yes. It runs in your browser with no sign-up, and your career is saved on your device."
       },
       {
         "q": "Are the clubs real?",
-        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data. The ratings stay the same all season, so a career started today can be replayed with its seed."
+        "a": "Yes. Every club from the 36 leagues FootSimu covers is in the game, rated from this season's data."
       },
       {
         "q": "Why do I play so little at a big club?",
@@ -2414,20 +2490,20 @@
         "a": "It is a rough read of your hidden potential, from one to five stars. It is right more often than not, but a three-star player can become a star, and a five-star one can fade."
       },
       {
-        "q": "What do the speed modes change?",
-        "a": "How many seasons each decision plays: one in Intense, two in Normal and four in Express. The model is the same in all three."
+        "q": "Where can I find past results?",
+        "a": "Select a completed season to see your stats, the final table and fixtures. Pick a matchday to see every league result that round."
       },
       {
-        "q": "Can I replay a career?",
-        "a": "Yes. The seed is on the end card. Type it in the set-up and make the same choices to get the same career and the same league tables."
+        "q": "Can I start a new career?",
+        "a": "Yes. Choose Play again when you retire, or start a new career from the setup screen. Starting over replaces your saved career."
       },
       {
         "q": "Which leagues are in the game?",
         "a": "The 36 domestic leagues FootSimu simulates, from the Premier League, LaLiga and the Bundesliga to the Brasileirão Série C, the J1 League and the Saudi Pro League. Countries with more than one division, like England, Brazil or Argentina, have promotion and relegation between them."
       },
       {
-        "q": "What do the level bars and the role on an offer mean?",
-        "a": "The bars show the club's level from one to five, with its rank in its own league beside them. The role is how much you would play there with your rating today: starter, rotation or bench."
+        "q": "How do contracts work?",
+        "a": "The role estimates playing time. Loans last one or two seasons and permanent deals last one to five. Renew to stay. If your club lets you go, you can sign elsewhere for free. After a deal of three seasons or more, your club won't sell you after just one season, unless it is forced to sell or goes down. If you barely play or have a poor season, it may loan you out instead."
       },
       {
         "q": "Does my player help the club win?",

@@ -1,0 +1,15 @@
+import type { FlagCode } from "../../config/leagues.ts";
+
+/** Nationality stays on the player. The neighbouring league system supplies clubs. */
+export const ORIGINS: Readonly<Record<string, { flag: FlagCode; host: string }>> = {
+  Canada: { flag: "ca", host: "USA" },
+  Bolivia: { flag: "bo", host: "Peru" },
+  Czechia: { flag: "cz", host: "Germany" },
+  Denmark: { flag: "dk", host: "Germany" },
+  Hungary: { flag: "hu", host: "Austria" },
+  Luxembourg: { flag: "lu", host: "Belgium" },
+  Poland: { flag: "pl", host: "Germany" },
+  Switzerland: { flag: "ch", host: "France" },
+};
+
+export const academyCountry = (country: string) => ORIGINS[country]?.host ?? country;

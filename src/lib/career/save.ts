@@ -4,7 +4,7 @@ import type { CareerState } from "./game.ts";
 /*
  * FootSimu Career's save (issue #267): the game's state in localStorage, with the save's version (another version
  * starts over) and the data file's (a career saved with an older file is carried over: storage.ts, reconcile). Only club
- * ids, each season's final table (ids with P W D L GF GA), the seed and the choices' results: no match results. Light on
+ * ids, final tables, league fixtures, the seed and the choices' results. Light on
  * purpose: the set-up reads it before the game's own code loads.
  */
 

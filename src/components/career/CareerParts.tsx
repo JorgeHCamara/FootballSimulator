@@ -1,12 +1,19 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import type { CSSProperties } from "react";
+import { nations } from "../../lib/career/national.ts";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
-import { levelBars, type CareerData } from "../../lib/career/data.ts";
-import { points, roleOf, type TableRow } from "../../lib/career/engine.ts";
-import { expectedMinutes, summary, type BlockRecord, type CareerState, type Option, type SeasonRecord } from "../../lib/career/game.ts";
+import { academyCountry } from "../../lib/career/origins.ts";
+import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
+import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
+import { contractTerm, expectedMinutes, seasons, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
+import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
+import { continentalZones, leagueFinish, type Award } from "../../lib/career/competitions.ts";
+import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { crestLoader } from "../../lib/crestImage.ts";
+import { Honour } from "./Honour.tsx";
 import { Icon } from "../Icon.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
@@ -21,10 +28,6 @@ export interface CareerView {
 }
 
 export const BTN = "inline-flex items-center justify-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60";
-/** A second choice (decline, retire): outlined. Only classes the site already has (its one stylesheet doesn't grow). */
-const BTN_SECOND =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-bold text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800";
-
 const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
 
 /**
@@ -34,18 +37,20 @@ const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
  */
 function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
-  const [failed, setFailed] = useState(false);
-  if (SHOW_CRESTS && club?.crest && !failed) {
-    const one = crestLoader({ src: club.crest, width: size });
-    const two = crestLoader({ src: club.crest, width: size * 2 });
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- ESPN's resizer or the site's own small crests, as TeamBadge
-      <img src={two} {...(one !== club.crest ? { srcSet: `${one} 1x, ${two} 2x` } : {})} alt="" width={size} height={size} loading="lazy" className={`crest-${size}`} onError={() => setFailed(true)} />
-    );
-  }
+  const [loaded, setLoaded] = useState("");
+  const src = SHOW_CRESTS && club?.crest;
+  const width = size === 32 ? 50 : size;
+  const one = src && crestLoader({ src, width });
+  const two = src && crestLoader({ src, width: width * 2 });
   return (
-    <span aria-hidden className={`team-disc disc-${size} hue-${id % 10}`}>
-      {(club?.tla ?? "?").slice(0, 3)}
+    <span aria-hidden style={{ width: size, height: size, position: "relative", flexShrink: 0 }}>
+      <span style={{ opacity: two && loaded === two ? 0 : 1 }} className={`team-disc disc-${size} hue-${id % 10}`}>{(club?.tla ?? "?").slice(0, 3)}</span>
+      {two && (
+        // eslint-disable-next-line @next/next/no-img-element -- ESPN resizer or a local crest
+        <img key={two} src={two} srcSet={one !== src ? `${one} 1x, ${two} 2x` : undefined} alt="" width={size} height={size}
+          loading="lazy" className={`crest-${size}`} style={{ position: "absolute", inset: 0, opacity: loaded === two ? 1 : 0 }}
+          onLoad={() => setLoaded(two)} onError={() => setLoaded("")} />
+      )}
     </span>
   );
 }
@@ -63,109 +68,575 @@ function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
 
 const money = (value: number, locale: string) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 }).format(value);
 
-/** 1-5 filled bars, with the level said in words. */
-function Bars({ count, label }: { count: number; label: string }) {
-  return (
-    <span className="inline-flex items-end gap-0.5" role="img" aria-label={label}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={`rounded-sm ${i <= count ? "bg-pitch-600" : "bg-zinc-200 dark:bg-zinc-700"}`} style={{ width: 4, height: 4 + i * 2 }} />
-      ))}
-    </span>
-  );
-}
+/** Keep club colours stable across the player card, the offers and the season list. */
+const tint = (club: number | null) => club === null ? 0 : club % 8;
+const grade = (ovr: number) => ovr >= 80 ? "elite" : ovr >= 70 ? "high" : "base";
 
-/** The player: name, position, country, age, rating and value, and his club. */
-export function CareerHeader({ view, ovr }: { view: CareerView; ovr: number }) {
+export function NationalTeam({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
-  const { state, data } = view;
-  const last = state.blocks.at(-1)?.seasons.at(-1);
+  const { country, position } = view.state.setup;
+  const nation = nations[country];
+  const stats = { apps: 0, goals: 0, assists: 0, cleanSheets: 0 };
+  for (const { international } of seasons(view.state)) {
+    if (!international) continue;
+    stats.apps += international.apps;
+    stats.goals += international.goals;
+    stats.assists += international.assists;
+    stats.cleanSheets += international.cleanSheets;
+  }
+  const active = stats.apps > 0 && !!nation;
   return (
-    <section className="lp-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" aria-label={t("player")} data-testid="career-header">
-      <div className="min-w-0">
-        <p className="text-base font-extrabold text-zinc-900 dark:text-white">
-          {state.setup.name || t("namePlaceholder")}
-          {state.setup.number ? <span className="ml-1.5 font-semibold text-zinc-500 dark:text-zinc-400">{t("shirt", { number: state.setup.number })}</span> : null}
-        </p>
-        <p className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          <SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />
-          {tc(state.setup.country)} · {t(`pos.${state.setup.position}`)}
-          {state.setup.foot ? ` · ${t(`footed.${state.setup.foot}`)}` : ""} · {t("age", { age: state.retired ? (last?.age ?? state.age) : state.age })}
-        </p>
-      </div>
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        <div>
-          <dt className="text-zinc-500 dark:text-zinc-400">{t("ovr")}</dt>
-          <dd className="text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white" data-testid="career-ovr">
-            {ovr}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500 dark:text-zinc-400">{t("value")}</dt>
-          <dd className="text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white" data-testid="career-value">
-            {money(last?.value ?? K.VALUE_BASE, view.locale)}
-          </dd>
-        </div>
-        {state.club !== null && (
-          <div>
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("club")}</dt>
-            <dd className="flex items-center gap-1.5 pt-1 font-bold text-zinc-900 dark:text-white">
-              <CrestBadge data={data} id={state.club} size={20} />
-              {clubName(data, state.club)}
-              {state.parent !== null && <span className="font-normal text-zinc-500 dark:text-zinc-400">({t("onLoan")})</span>}
-            </dd>
-          </div>
-        )}
+    <section data-national={active} data-testid="career-national" aria-label={t("nationalTeam")}
+      style={active ? { "--kit": nation.primary, "--trim": nation.accent } as CSSProperties : undefined}>
+      <SpriteFlag sprite={view.sprite} code={view.flagOf(country)} />
+      <div><small>{t("nationalTeam")}</small><strong>{tc(country)}</strong></div>
+      <dl>
+        <div><dt>{t("end.apps")}</dt><dd>{stats.apps}</dd></div>
+        <div><dt>{t("end.goals")}</dt><dd>{stats.goals}</dd></div>
+        {K.PROFILES[K.PROFILE[position]].cleanSheets
+          ? <div><dt>{t("sheets")}</dt><dd>{stats.cleanSheets}</dd></div>
+          : <div><dt>{t("ast")}</dt><dd>{stats.assists}</dd></div>}
       </dl>
     </section>
   );
 }
 
-/** A club offer: crest, club, league and country, level and rank, the role he'd expect, the title odds (the opening offers). */
+export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (index: number) => void }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const years = seasons(state);
+  const defensive = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
+  const rating = years.at(-1)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
+  return (
+    <section data-ledger="" data-testid="career-ledger" aria-label={t("timeline.title")}>
+      <div data-ledger-head="">
+        <span>{t("ageLabel")}</span><span>{t("club")}</span><span>{t("ovr")}</span>
+        <span>{t("end.apps")}</span><span>{t(defensive ? "sheets" : "end.goals")}</span><span>{t(defensive ? "end.goals" : "ast")}</span>
+      </div>
+      {years.map((s, i) => (
+        <button type="button" key={s.age} data-tint={tint(s.club)} data-old={i < years.length - 4}
+          data-testid="career-line" onClick={() => onSeason(i)}
+          aria-label={`${t("age", { age: s.age })}, ${clubName(data, s.club)}, ${t("ovr")} ${s.ovr}, ${t("stats.apps", { count: s.apps })}, ${t("stats.goals", { count: s.goals })}, ${t("stats.assists", { count: s.assists })}`}>
+          <b>{s.age}</b>
+          <span>
+            <CrestBadge data={data} id={s.club} size={16} />
+            <strong>{clubName(data, s.club)}</strong>
+            {s.loan && <Icon name="shuffle" size={13} />}
+            {(s.title || s.cups?.some(c => c.winner === s.club)) && <Icon name="trophy" size={14} className="text-amber-300" />}
+            {s.promoted && <Icon name="trending-up" size={14} className="text-emerald-300" />}
+            {s.relegated && <Icon name="trending-down" size={14} className="text-red-300" />}
+          </span>
+          <b data-grade={grade(s.ovr)}>{s.ovr}</b><span>{s.apps}</span>
+          <span>{defensive ? s.cleanSheets : s.goals}</span><span>{defensive ? s.goals : s.assists}</span>
+        </button>
+      ))}
+      <div data-now="" aria-current="step">
+        <b>{state.age}</b><span><Icon name="clock" size={14} />{t("nextDecision")}</span>
+        <b data-grade={grade(rating)}>{rating}</b>
+      </div>
+      {Array.from({ length: K.LAST_AGE - state.age }, (_, i) => (
+        <div key={i} data-future="" aria-hidden="true"><b>{state.age + 1 + i}</b></div>
+      ))}
+    </section>
+  );
+}
+
+/** The player: name, position, country, age, rating and value, and his club. */
+export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; view: CareerView; ovr: number }) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const { state, data } = view;
+  const last = state.blocks.at(-1)?.seasons.at(-1);
+  const [showTotals, setShowTotals] = useState(false);
+  const years = seasons(state);
+  const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
+  return (
+    <section aria-label={t("player")} data-testid="career-header" data-tint={tint(state.club)}>
+      <button type="button" onClick={onHistory} title={t("timeline.title")} data-rating="" data-grade={grade(ovr)}>
+        {t("ovr")}
+        <strong key={ovr} data-testid="career-ovr">{ovr}</strong>
+        {last && <RatingChange before={before} after={ovr} />}
+      </button>
+      <button type="button" onClick={onHistory} title={t("timeline.title")} data-id-card="">
+        <span>
+          <small><SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />{state.setup.name || t("namePlaceholder")} {state.setup.number ? t("shirt", { number: state.setup.number }) : ""}</small>
+          <strong>{state.club !== null ? <><CrestBadge data={data} id={state.club} size={24} />{clubName(data, state.club)}</> : state.decision?.kind === "free" ? t("decision.free") : tc(state.setup.country)}</strong>
+          <small>{t(`pos.${state.setup.position}`)}{state.setup.foot ? ` · ${t(`footed.${state.setup.foot}`)}` : ""} · {t("age", { age: state.retired ? (last?.age ?? state.age) : state.age })}</small>
+        </span>
+        <span>
+          {state.parent !== null && <small>{t("onLoan")}</small>}
+          <small>{t("value")}</small>
+          <b data-testid="career-value">{money(last?.value ?? K.VALUE_BASE, view.locale)}</b>
+        </span>
+      </button>
+      {state.club !== null && state.until !== undefined && (
+        <div data-deal="">
+          {state.parent !== null && state.loanUntil !== undefined && <span>{t("loan")} · {t("term", { count: Math.max(0, state.loanUntil - state.age) })}</span>}
+          <span>{state.parent !== null ? clubName(data, state.parent) : t("contract")} · {t("term", { count: Math.max(0, state.until - state.age) })}</span>
+        </div>
+      )}
+      {last && (
+        <div data-scope="">
+          <button type="button" aria-pressed={!showTotals} onClick={() => setShowTotals(false)}>
+            {t("seasonNumber", { number: last.age - K.START_AGE + 1 })} · {t("age", { age: last.age })}
+          </button>
+          <button type="button" aria-pressed={showTotals} onClick={() => setShowTotals(true)}>{t("totals")}</button>
+        </div>
+      )}
+      {last && <PlayerStats view={view} season={showTotals ? undefined : last} />}
+      {last && !showTotals && <div data-honour-row="">
+        <span>{data.league.get(last.league)?.name} · #{last.place}</span>
+        <span><Icon name="trophy" size={16} />{t("titlesCount", { count: summary(state).titles.length })}</span>
+      </div>}
+    </section>
+  );
+}
+
+function RatingChange({ before, after }: { before: number; after: number }) {
+  const t = useTranslations("Career");
+  const diff = after - before;
+  return (
+    <b data-delta={Math.sign(diff)} data-testid="career-delta">
+      {diff !== 0 && <Icon name={diff > 0 ? "trending-up" : "trending-down"} size={16} />}
+      {diff === 0 ? t("unchanged") : diff > 0 ? `+${diff}` : diff}
+    </b>
+  );
+}
+
+function PlayerStats({ view, season }: { view: CareerView; season?: PlayerLine }) {
+  const t = useTranslations("Career");
+  const stats: PlayerLine & { titles?: SeasonRecord[] } = season ?? summary(view.state);
+  return (
+    <dl data-totals="" data-testid={season ? "season-stats" : "career-totals"}>
+      <div><dt>{t("end.apps")}</dt><dd>{stats.apps}</dd></div>
+      <div><dt>{t("end.goals")}</dt><dd>{stats.goals}</dd></div>
+      <div><dt>{t("end.assists")}</dt><dd>{stats.assists}</dd></div>
+      {K.PROFILES[K.PROFILE[view.state.setup.position]].cleanSheets &&
+        <div><dt>{t("end.cleanSheets")}</dt><dd>{stats.cleanSheets}</dd></div>}
+      {stats.titles && !season && <div><dt>{t("end.titles")}</dt><dd><Icon name="trophy" size={16} />{stats.titles.length}</dd></div>}
+    </dl>
+  );
+}
+
+/** Read only the archived table. Later promotions can change the club's current league. */
+function ClubRecord({ season }: { season: SeasonRecord }) {
+  const t = useTranslations("Career");
+  const row = season.table.find(r => r[0] === season.club);
+  if (!row) return null;
+  return (
+    <dl data-record="" data-testid="club-record">
+      <div><dt>{t("finish")}</dt><dd>#{season.place}/{season.table.length}</dd></div>
+      <div><dt>{t("table.pts")}</dt><dd>{points(row)}</dd></div>
+      <div><dt>{t("table.w")}</dt><dd>{row[2]}</dd></div>
+      <div><dt>{t("table.d")}</dt><dd>{row[3]}</dd></div>
+      <div><dt>{t("table.l")}</dt><dd>{row[4]}</dd></div>
+      <div><dt>{t("table.gd")}</dt><dd>{row[5] - row[6]}</dd></div>
+    </dl>
+  );
+}
+
+function AwardName({ award, data }: { award: Award; data: CareerData }) {
+  const t = useTranslations("Career");
+  if (award.kind !== "scorer") return <>{t(award.kind)}</>;
+  return <>{t("topScorer")} · {data.league.get(award.competition)?.name ?? award.competition} · {t("stats.goals", { count: award.goals })}</>;
+}
+
+function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerView }) {
+  const { data } = view;
+  const tc = useTranslations("Countries");
+  const t = useTranslations("Career");
+  if (!year.leagueStats) return null;
+  const line = (name: string, stats: PlayerLine, outcome: string, won: boolean) => (
+    <span data-comp-line="">
+      <span><strong>{name}</strong><small data-win={won}>{won && <Icon name="trophy" size={13} />}{outcome}</small></span>
+      <b>{stats.apps}</b><b>{stats.goals}</b><b>{stats.assists}</b>
+    </span>
+  );
+  return (
+    <div data-cups="" data-testid="competition-results">
+      <span data-comp-line=""><strong>{t("competitions")}</strong><span>{t("end.apps")}</span><span>{t("end.goals")}</span><span>{t("ast")}</span></span>
+      {line(data.league.get(year.league)?.name ?? year.league, year.leagueStats, year.title ? t("champions") : "#" + year.place, year.title)}
+      {year.cups?.map(c => {
+        const won = c.winner === year.club;
+        const round = c.games.at(-1)!.round;
+        return <details key={c.name}>
+          <summary>{line(c.name, c, won ? t("champions") : round === 2 ? t("runnerUp") : t("lastRound", { count: round }), won)}</summary>
+          {c.games.map(g => <div key={g.round} data-cup-game="">
+            <b data-win={g.won}>{t(g.won ? "table.w" : "table.l")}</b>
+            <CrestBadge data={data} id={g.opponent} size={16} />
+            {clubName(data, g.opponent)}
+            <strong>{g.gf} – {g.ga} {g.gf === g.ga && t("pens")}</strong>
+          </div>)}
+          <small>{t("champions")} · {clubName(data, c.winner)}</small>
+        </details>;
+      })}
+      {year.international && <div data-callup="">
+        {line(tc(view.state.setup.country), year.international, t("calledUp"), false)}
+      </div>}
+      {year.awards?.map((award, i) => <div data-prize="" key={i}><Icon name="trophy" size={16} /><AwardName data={data} award={award} /></div>)}
+    </div>
+  );
+}
+
+/** Fast-forward through actual fixtures in groups, without announcing every score. */
+function SeasonRun({ view, season, games, onDone }: {
+  view: CareerView; season: SeasonRecord; games: MatchResult[]; onDone: () => void;
+}) {
+  const t = useTranslations("Career");
+  const { data, state } = view;
+  const [paused, setPaused] = useState(false);
+  const [round, setRound] = useState(0);
+  const batches = Math.ceil(games.length / 5);
+  const played = Math.round(games.length * (round + 1) / batches);
+  const recent = games.slice(0, played);
+  const wins = recent.filter(m => m.gf > m.ga).length;
+  const draws = recent.filter(m => m.gf === m.ga).length;
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(() => {
+      if (round + 1 === batches) onDone();
+      else setRound(round + 1);
+    }, 5200 / batches);
+    return () => clearTimeout(timer);
+  }, [paused, round, batches, onDone]);
+  return (
+    <div data-testid="career-run">
+      <div data-live-player="">
+        <div data-team="">
+          <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
+          <div>
+            <small>{clubName(data, season.club)} · {t(`posShort.${state.setup.position}`)}</small>
+            <h3>{state.setup.name || t("namePlaceholder")}</h3>
+          </div>
+          <button type="button" data-testid="career-pause" onClick={() => setPaused(!paused)}>
+            {t(paused ? "resumeRun" : "pauseRun")}
+          </button>
+        </div>
+        <PlayerStats view={view} season={playerProgress(season.leagueStats ?? season, games, played)} />
+      </div>
+      <div data-ticker="" aria-hidden="true">
+        <div data-run-head=""><span><small>{data.league.get(season.league)?.name}</small>{t("matchday")} {played} / {games.length}</span><b>{3 * wins + draws} {t("table.pts")}</b></div>
+        <div data-track=""><div style={{ transform: `scaleX(${played / games.length})` }} /></div>
+        <div data-scoreboard="" key={round}>
+          {recent.slice(-5).map(({ opponent, gf, ga }, i) => (
+            <div key={i}>
+              <strong data-result={Math.sign(gf - ga)}>{t(gf > ga ? "table.w" : gf === ga ? "table.d" : "table.l")}</strong>
+              <b>{gf} – {ga}</b>
+              <CrestBadge data={data} id={opponent} size={20} />
+              <span>{clubName(data, opponent)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div data-controls="">
+        <button type="button" data-testid="career-show-result" onClick={onDone}>
+          {t("showResult")} <Icon name="arrow-right" size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A completed season stays on screen until the player moves on. */
+export function SeasonReveal({ view, highlights, onFinish }: { highlights: MatchResult[][]; view: CareerView; onFinish: () => void }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const years = seasons(state);
+  const [seen, setSeen] = useState(false);
+  const games = seen ? undefined : highlights[0];
+  const season = years.at(-1)!;
+  const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
+  const direction = season.promoted ? "up" : season.relegated ? "down" : null;
+  const league = data.league.get(season.league);
+  const finish = leagueFinish(season.league, season.place, season.table.length, league?.down ?? 0);
+  const destination = direction && neighbourLeague(data, season.league, direction);
+  const panel = useRef<HTMLElement>(null);
+  const showResult = useCallback(() => setSeen(true), []);
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView({ block: "center" });
+  }, [games]);
+
+  return (
+    <section ref={panel} tabIndex={-1} aria-label={t("seasonStats")} data-testid="career-reveal"
+      data-outcome={games ? "normal" : direction ?? (season.place === 1 ? "title" : "normal")}
+      onKeyDown={event => { if (event.key === "Escape") onFinish(); }}>
+      <div data-season-head="">
+        <strong>{t("seasonNumber", { number: season.age - K.START_AGE + 1 })} · {t("age", { age: season.age })}</strong>
+      </div>
+      {games ? (
+        <SeasonRun key={season.age} games={games} season={season} view={view} onDone={showResult} />
+      ) : (
+        <>
+          <div aria-live="polite" aria-atomic="true">
+            <div data-recap="" key={season.age}>
+              <div data-person="">
+                <div>
+                  <p>{t("seasonStats")}</p>
+                  <h2>{state.setup.name || t("namePlaceholder")}</h2>
+                  <small>{t(`pos.${state.setup.position}`)} · {money(season.value, view.locale)}</small>
+                </div>
+                <div data-evolution="">
+                  <p>{t("ovr")}</p>
+                  <div><span>{before}</span><Icon name="arrow-right" size={20} /><strong data-testid="season-ovr">{season.ovr}</strong></div>
+                  <RatingChange before={before} after={season.ovr} />
+                </div>
+              </div>
+              <PlayerStats view={view} season={season} />
+              <div data-team="">
+                <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
+                <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
+              </div>
+              <ClubRecord season={season} />
+              <CompetitionResults year={season} view={view} />
+              <div data-moment="">
+                {season.place === 1 && <strong><Icon name="trophy" size={18} />{t("champions")}</strong>}
+                {direction && <strong>
+                  <Icon name={season.promoted ? "trending-up" : "trending-down"} size={18} />
+                  {t(season.promoted ? "timeline.promoted" : "timeline.relegated")} · {destination?.name}
+                </strong>}
+                {!direction && finish.kind === "qualified" && <strong>{t("qualified", { competition: finish.competition })}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "stayed" && <strong>{t("stayed", { league: league?.name ?? season.league })}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "position" && <strong>{t("finish")} · #{season.place}</strong>}
+                {!direction && season.place !== 1 && finish.kind === "midTable" && <strong>{t("midTable")}</strong>}
+              </div>
+            </div>
+          </div>
+          <div data-controls="">
+            <button type="button" data-testid="career-next" onClick={onFinish}>
+              {t("continue")} <Icon name="arrow-right" size={16} />
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: (index: number) => void }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const years = seasons(state);
+  const [index, select] = useState(years.length - 1);
+  const selected = years[index];
+  const defensive = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
+  const id = useId();
+  return (
+    <section data-history="" data-seasons="" aria-labelledby={id}>
+      <header>
+        <h2 id={id}>{t("seasonHistory")}</h2>
+        <span>{state.setup.name || t("namePlaceholder")} · {t("end.seasons")} {years.length}</span>
+      </header>
+      {!selected ? <p>{t("noSeasons")}</p> : (
+        <div data-browser="">
+          <div data-results="" aria-label={t("openSeason")} role="group">
+            {years.map((s, i) => {
+              const delta = s.ovr - (years[i - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR);
+              return (
+                <button key={s.age} type="button" data-testid="career-result" data-tint={tint(s.club)}
+                  aria-pressed={i === index} aria-controls={id + "-table"} onClick={() => select(i)}>
+                  <span data-stamp="">
+                    {t("seasonNumber", { number: i + 1 })} · {t("age", { age: s.age })}
+                    <b>{t("ovr")} {s.ovr} <span data-change={Math.sign(delta)}>{delta > 0 ? "+" : ""}{delta || "–"}</span></b>
+                  </span>
+                  <span data-club-line="">
+                    <CrestBadge data={data} id={s.club} size={32} />
+                    <span><strong>{clubName(data, s.club)}</strong><small>{data.league.get(s.league)?.name ?? s.league}</small></span>
+                    <b>#{s.place}</b>
+                  </span>
+                  <span data-season-line="">
+                    <span>{t("end.apps")} <b>{s.apps}</b></span>
+                    <span>{t("end.goals")} <b>{s.goals}</b></span>
+                    <span>{t("ast")} <b>{s.assists}</b></span>
+                    {defensive && <span>{t("sheets")} <b>{s.cleanSheets}</b></span>}
+                  </span>
+                  <span data-badges="">
+                    {s.title && <span><Icon name="trophy" size={14} />{t("champions")}</span>}
+                    {s.promoted && <span><Icon name="trending-up" size={14} />{t("timeline.promoted")}</span>}
+                    {s.relegated && <span data-drop=""><Icon name="trending-down" size={14} />{t("timeline.relegated")}</span>}
+                    {s.captain && <span><Icon name="shield" size={14} />{t("timeline.captain")}</span>}
+                  </span>
+                </button>
+              );
+            }).reverse()}
+          </div>
+          <div data-standings="" id={id + "-table"}>
+            <div data-selected="">
+              <strong aria-live="polite">{t("seasonNumber", { number: index + 1 })} · {clubName(data, selected.club)}</strong>
+              <button type="button" onClick={() => onSeason(index)}>{t("fixtures")} <Icon name="arrow-right" size={16} /></button>
+            </div>
+            <CompetitionResults year={selected} view={view} />
+            <SeasonTable season={selected} data={data} />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function SeasonDetail({ view, index }: { view: CareerView; index: number }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const years = seasons(state);
+  const year = years[index]!;
+  const tc = useTranslations("Countries");
+  const [code, setCode] = useState(year.league);
+  const [round, setRound] = useState("");
+  const other = year.leagues?.[code];
+  const table = other?.table ?? year.table;
+  const fixtures = useMemo(() => other ? leagueFixtures(other) : year.fixtures, [other, year]);
+  const rounds = [...new Set(fixtures?.map(f => f[0]))];
+  const games = fixtures?.filter(([day, home, away]) =>
+    round ? day === Number(round) : home === year.club || away === year.club);
+  const homeCountry = data.league.get(year.league)?.country;
+  const countries = data.countries.slice().sort((a, b) =>
+    Number(b === homeCountry) - Number(a === homeCountry) || tc(a).localeCompare(tc(b), view.locale));
+  return (
+    <section data-history="" data-testid="season-detail">
+      <div data-team="">
+        <CrestBadge data={data} id={year.club} size={32} />
+        <div>
+          <small>{t("seasonNumber", { number: index + 1 })} · {t("age", { age: year.age })} · {data.league.get(year.league)?.name}</small>
+          <h2>{state.setup.name || t("namePlaceholder")} · {clubName(data, year.club)}</h2>
+        </div>
+        <div data-archive-ovr="">
+          <small>{t("ovr")}</small><strong>{year.ovr}</strong>
+          <RatingChange before={years[index - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR} after={year.ovr} />
+        </div>
+      </div>
+      <PlayerStats view={view} season={year} />
+      <ClubRecord season={year} />
+      <CompetitionResults year={year} view={view} />
+      <div data-competition="">
+        <div data-standings="">
+          {year.leagues && (
+            <label data-league-picker="">
+              <Icon name="globe" size={18} />
+              <select data-testid="season-league" aria-label={t("leaguePicker")} value={code} onChange={e => {
+                setCode(e.target.value);
+                setRound(e.target.value === year.league ? "" : "1");
+              }}>
+                {countries.map(country => (
+                  <optgroup key={country} label={tc(country)}>
+                    {data.leagues.filter(l => l.country === country && (l.code === year.league || year.leagues?.[l.code])).map(l =>
+                      <option key={l.code} value={l.code}>{l.name}{l.code === year.league ? " · " + t("table.you") : ""}</option>
+                    )}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
+          <SeasonTable data={data} season={{ league: code, table, age: year.age, club: year.club }} />
+        </div>
+        <section data-fixtures="">
+          <h3>{t("fixtures")}</h3>
+          {games?.length ? <>
+            <select aria-label={t("fixtures")} value={round} onChange={event => setRound(event.target.value)}>
+              {!other && <option value="">{clubName(data, year.club)}</option>}
+              {rounds.map(day => <option key={day} value={day}>{t("matchday")} {day}</option>)}
+            </select>
+            <ol key={code + round}>
+              {games.map(([day, home, away, hg, ag]) => (
+                <li key={day + "-" + home}>
+                  <small aria-label={t("matchday")}>{day}</small>
+                  <span data-own={home === year.club}>{clubName(data, home)}</span>
+                  <b>{hg} – {ag}</b>
+                  <span data-own={away === year.club}>{clubName(data, away)}</span>
+                </li>
+              ))}
+            </ol>
+          </> : <p>{t("missingFixtures")}</p>}
+        </section>
+      </div>
+    </section>
+  );
+}
+
+/** The role is projected. The term is the deal signed when selected. */
 function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club: number; loan: boolean; onPick: (i: number) => void; index: number }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const { data, state } = view;
   const c = data.club.get(club)!;
-  const league = data.league.get(c.league)!;
-  const bars = levelBars(c.q);
-  const role = roleOf(expectedMinutes(data, state, club));
+  const league = data.league.get(divisionOf(data, state, club))!;
+  const minutes = expectedMinutes(data, state, club);
+  const role = roleOf(minutes);
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onPick(index)}
-        className="flex h-full w-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:border-pitch-600 dark:border-zinc-700 dark:bg-zinc-900"
-        data-testid="career-offer"
-      >
-        <span className="flex items-center gap-2">
-          <CrestBadge data={data} id={club} size={32} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-extrabold text-zinc-900 dark:text-white">{c.name}</span>
-            <span className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <SpriteFlag sprite={view.sprite} code={league.flag} />
-              <span className="truncate">
-                {league.name} · {tc(league.country)}
-              </span>
-            </span>
-          </span>
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
-          <span className="inline-flex items-center gap-1">
-            <Bars count={bars} label={t("offer.level", { bars })} />
-            {t("offer.rank", { rank: c.rank, count: league.clubs.length })}
-          </span>
-          <span className="font-semibold">{t(`role.${role}`)}</span>
-          {loan && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="shuffle" size={12} />
-              {t("loan")}
-            </span>
-          )}
-          {state.decision?.kind === "academy" && c.odds !== undefined && <span>{t("offer.odds", { odds: c.odds })}</span>}
-        </span>
+    <li data-tint={tint(club)}>
+      <button type="button" onClick={() => onPick(index)} data-testid="career-offer">
+        <small>{loan ? t("loan") : state.decision?.kind === "academy" ? t("academyLabel") : t("sign")}</small>
+        <strong>{c.name}</strong>
+        <span data-badge=""><CrestBadge data={data} id={club} size={32} /></span>
+        <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
+        <span data-fit="">{t(`role.${role}`)}</span>
+        <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
       </button>
     </li>
+  );
+}
+
+/** Describe event tradeoffs without promising an immediate rating change. */
+function EventEffects({ event, accept }: { event: EventKind; accept: boolean }) {
+  const t = useTranslations("Career");
+  const effects: [string, boolean][] = [];
+  if (event === "pain") {
+    effects.push(accept ? [t("setback", { percent: Math.round(K.PAIN_RISK * 100) }), true]
+      : [t("lessTime", { percent: Math.round((1 - K.REST_MINUTES) * 100) }), true]);
+  } else if (accept && event === "nutrition") {
+    effects.push([t("growthChance", { percent: Math.round(K.NUTRITION_GOOD * 100) }), false],
+      [t("setback", { percent: Math.round((1 - K.NUTRITION_GOOD) * 100) }), true]);
+  } else if (accept) {
+    effects.push([t("teamBoost"), false]);
+    if (event === "mentor") effects.push([t("lessTime", { percent: Math.round((1 - K.MENTOR_MINUTES) * 100) }), true]);
+    if (event === "captain") effects.push([t("role.starter"), false]);
+  } else {
+    return <span data-effects=""><small><Icon name="equal" size={14} />{t("unchanged")}</small></span>;
+  }
+  return <span data-effects="">{effects.map(([text, cost]) => (
+    <small key={text} data-cost={cost}><Icon name={cost ? "trending-down" : "trending-up"} size={14} />{text}</small>
+  ))}</span>;
+}
+
+const eventIcons = { nutrition: "sparkles", pain: "goal", mentor: "target", captain: "shield" } as const;
+
+/** The choice is committed before the animation starts. The marker only illustrates its result. */
+export function EventReveal({ event, result, onDone }: { event: EventKind; result: "good" | "bad"; onDone: () => void }) {
+  const t = useTranslations("Career");
+  const good = result === "good";
+  const chance = Math.round(100 * (event === "nutrition" ? K.NUTRITION_GOOD : 1 - K.PAIN_RISK));
+  const positive = t(event === "nutrition" ? "growth" : "noInjury");
+  const [settled, setSettled] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <section ref={card} tabIndex={-1} data-testid="event-reveal" data-event-result={settled ? result : "pending"}
+      onKeyDown={e => { if (e.key === "Escape") settled ? onDone() : setSettled(true); }}>
+      <small>{t(`events.${event}.title`)}</small>
+      <div data-medallion="">
+        <Icon name={settled ? good ? event === "pain" ? "check" : "trending-up" : "trending-down" : eventIcons[event]} size={38} />
+      </div>
+      <div data-odds="">
+        <span style={{ width: chance + "%" }}>{positive} · {chance}%</span>
+        <span>{t("setbackResult")} · {100 - chance}%</span>
+      </div>
+      <div data-meter="" aria-hidden="true">
+        <span style={{ width: chance + "%" }} />
+        <i style={{ left: (good ? chance / 2 : (100 + chance) / 2) + "%" }} onAnimationEnd={() => setSettled(true)} />
+      </div>
+      <div role="status" aria-atomic="true">
+        {settled && <>
+          <h3>{good ? positive : t("setbackResult")}</h3>
+          <p>{t(`events.${event}.${result}`)}</p>
+        </>}
+      </div>
+      <button type="button" onClick={() => settled ? onDone() : setSettled(true)}>
+        {t(settled ? "continue" : "showOutcome")} <Icon name="arrow-right" size={16} />
+      </button>
+    </section>
   );
 }
 
@@ -178,15 +649,17 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const current = state.club === null ? "" : clubName(data, state.club);
   const league = state.league ? data.league.get(state.league)!.name : "";
   const title = decision.kind === "event" ? t(`events.${decision.event}.title`) : t(`decision.${decision.kind}`);
-  const intro =
-    decision.kind === "event"
+  const intro = decision.reason
+    ? t(`contractReason.${decision.reason}`, { club: clubName(data, seasons(state).at(-1)!.club) })
+    : decision.kind === "event"
       ? t(`events.${decision.event}.text`)
-      : t(`intro.${decision.kind}`, { country: tc(state.setup.country), club: current, league, age: state.age });
+      : t(`intro.${decision.kind}`, { country: tc(academyCountry(state.setup.country)), club: current, league, age: state.age });
   const label = (option: Option): string => {
     if (option.kind === "retire") return t("option.retire");
     if (option.kind === "accept") return t(`events.${decision.event}.accept`);
     if (option.kind === "decline") return t(`events.${decision.event}.decline`);
     if (option.kind === "stay") {
+      if (decision.kind === "renew") return t("extend", { term: t("term", { count: contractTerm(state, state.club!) }) });
       if (decision.kind === "return") return t("option.return", { club: clubName(data, state.parent!) });
       if (decision.kind === "relegation") return t("option.stayDown", { club: current, league });
       if (decision.kind === "loan") return t("option.noLoan", { club: current });
@@ -195,10 +668,11 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
     }
     return "";
   };
+  const stayClub = decision.kind === "return" ? state.parent : state.club;
   const clubs = decision.options.flatMap((o, i) => (o.kind === "club" ? [{ o, i }] : []));
   const others = decision.options.flatMap((o, i) => (o.kind === "club" ? [] : [{ o, i }]));
   return (
-    <section className="lp-card space-y-3 p-4" aria-labelledby="career-decision-title" data-testid="career-decision" data-kind={decision.kind}>
+    <section aria-labelledby="career-decision-title" data-testid="career-decision" data-kind={decision.kind}>
       <div>
         <h2 id="career-decision-title" className="lp-h2 text-base">
           {title}
@@ -216,16 +690,23 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
         )}
       </div>
       {clubs.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul data-offers="">
           {clubs.map(({ o, i }) => (
             <OfferCard key={i} view={view} club={(o as { club: number }).club} loan={Boolean((o as { loan?: boolean }).loan)} onPick={onPick} index={i} />
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div data-actions="" data-tint={tint(decision.kind === "return" ? state.parent : state.club)}>
         {others.map(({ o, i }) => (
-          <button key={i} type="button" onClick={() => onPick(i)} className={o.kind === "decline" || o.kind === "retire" ? BTN_SECOND : BTN} data-testid={`career-option-${o.kind}`}>
-            {label(o)}
+          <button key={i} type="button" onClick={() => onPick(i)} data-option={o.kind} data-testid={`career-option-${o.kind}`}>
+            {o.kind === "stay" && state.club !== null && <CrestBadge data={data} id={decision.kind === "return" ? state.parent! : state.club} size={28} />}
+            {decision.event && <span data-event-art="">
+              <Icon name={o.kind === "decline" ? "undo-2" : eventIcons[decision.event]} size={42} />
+            </span>}
+            <strong>{label(o)}{o.kind === "stay" && stayClub !== null &&
+              <> · {t(`role.${roleOf(expectedMinutes(data, state, stayClub))}`)}</>}</strong>
+            {decision.event && <EventEffects event={decision.event} accept={o.kind === "accept"} />}
+            {o.kind === "stay" && <Icon name="arrow-right" size={16} />}
           </button>
         ))}
       </div>
@@ -234,17 +715,31 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
 }
 
 /** A season's final table: Pos, Club, P, W, D, L, GF, GA, GD, Pts (phones: Pos, Club, Pts, GD, P). */
-function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord }) {
+function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRecord, "league" | "age" | "table" | "club"> }) {
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
+  const continental = continentalZones(season.league);
+  const zoneOf = (i: number) => {
+    if (league && i < league.up) return "up";
+    if (league && i >= season.table.length - league.down) return "down";
+    const place = continental.find((z) => i + 1 >= z.from && i + 1 <= z.to);
+    return place ? `c${place.tone}` : undefined;
+  };
   const cell = "px-1.5 py-1 text-right tabular-nums";
   const wide = `${cell} hidden sm:table-cell`;
   const narrow = `${cell} sm:hidden`;
   const gd = (r: TableRow) => (r[5] - r[6] > 0 ? `+${r[5] - r[6]}` : String(r[5] - r[6]));
   return (
     <table className="w-full text-xs" data-testid="career-table">
-      <caption className="pb-1 text-left text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("table.caption", { league: league?.name ?? season.league, age: season.age })}</caption>
-      <thead className="text-[11px] text-zinc-500 dark:text-zinc-400">
+      <caption className="text-left font-bold">
+        {t("table.caption", { league: league?.name ?? season.league, age: season.age })}
+        {(league || continental.length > 0) && <span data-zones="">
+          {continental.map((z) => <span key={z.name} data-zone={`c${z.tone}`}>{z.name}</span>)}
+          {league && league.up > 0 && <span data-zone="up">{t("timeline.promoted")}</span>}
+          {league && league.down > 0 && <span data-zone="down">{t("timeline.relegated")}</span>}
+        </span>}
+      </caption>
+      <thead className="text-[11px]">
         <tr>
           <th scope="col" className="px-1.5 py-1 text-left">
             {t("table.pos")}
@@ -278,8 +773,8 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
         {season.table.map((r, i) => {
           const own = r[0] === season.club;
           return (
-            <tr key={r[0]} className={`border-t border-zinc-100 dark:border-zinc-800 ${own ? "bg-pitch-50 font-bold dark:bg-pitch-900/40" : ""}`} {...(own ? { "data-testid": "career-table-own" } : {})}>
-              <td className="px-1.5 py-1 tabular-nums">{i + 1}</td>
+            <tr key={r[0]} {...(own ? { "data-testid": "career-table-own" } : {})}>
+              <td data-zone={zoneOf(i)} className="px-1.5 py-1 tabular-nums">{i + 1}</td>
               <td className="px-1.5 py-1">
                 <span className="flex items-center gap-1.5">
                   <CrestBadge data={data} id={r[0]} size={16} />
@@ -310,171 +805,190 @@ function SeasonTable({ data, season }: { data: CareerData; season: SeasonRecord 
   );
 }
 
-/** A block of the timeline: club, ages, rating, apps, goals, assists, loan and title markers, its tables in a drawer. */
-function BlockRow({ data, block }: { data: CareerData; block: BlockRecord }) {
+/** One season at a time, even at retirement. The graph always covers the entire career. */
+export function CareerHistory({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
+  const { data, state } = view;
+  const years = seasons(state);
+  const [index, select] = useState(years.length - 1);
   const [open, setOpen] = useState(false);
   const id = useId();
-  const first = block.seasons[0]!;
-  const last = block.seasons.at(-1)!;
-  const sum = (k: "apps" | "goals" | "assists" | "cleanSheets") => block.seasons.reduce((n, s) => n + s[k], 0);
-  const titles = block.seasons.filter((s) => s.title).length;
-  const ages = first.age === last.age ? String(first.age) : `${first.age}-${last.age}`;
+  const year = years[index]!;
+  if (!year) return <section data-history=""><h2>{t("totals")}</h2><PlayerStats view={view} /><p>{t("noSeasons")}</p></section>;
+  const peak = Math.max(...years.map(s => s.ovr));
+  const low = Math.min(...years.map(s => s.ovr)) - 3;
+  const x = (i: number) => (i + 0.5) * 100 / years.length;
+  const y = (s: SeasonRecord) => 88 - 74 * (s.ovr - low) / (peak - low);
+  const line = years.map((s, i) => `${x(i)},${y(s)}`).join(" ");
   return (
-    <li className="py-2.5" data-testid="career-block">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <CrestBadge data={data} id={block.club} size={24} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-zinc-900 dark:text-white">{clubName(data, block.club)}</span>
-            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">{t("timeline.ages", { ages, seasons: block.seasons.length })}</span>
-          </span>
-        </span>
-        <span className="flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-zinc-700 dark:text-zinc-300">
-          <span>
-            {t("ovr")} {last.ovr}
-          </span>
-          <span>{t("stats.apps", { count: sum("apps") })}</span>
-          <span>{t("stats.goals", { count: sum("goals") })}</span>
-          <span>{t("stats.assists", { count: sum("assists") })}</span>
-          {block.loan && (
-            <span className="inline-flex items-center gap-1 font-semibold">
-              <Icon name="shuffle" size={12} />
-              {t("loan")}
-            </span>
-          )}
-          {titles > 0 && (
-            <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
-              <Icon name="trophy" size={12} />
-              {t("timeline.titles", { count: titles })}
-            </span>
-          )}
-          {block.seasons.some((s) => s.promoted) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="trending-up" size={12} />
-              {t("timeline.promoted")}
-            </span>
-          )}
-          {block.seasons.some((s) => s.relegated) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="trending-down" size={12} />
-              {t("timeline.relegated")}
-            </span>
-          )}
-          {block.seasons.some((s) => s.captain) && (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="shield" size={12} />
-              {t("timeline.captain")}
-            </span>
-          )}
-        </span>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
-          className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          data-testid="career-full-table"
-        >
-          <Icon name="table" size={12} />
-          {t("timeline.fullTable")}
-          <Icon name="chevron-down" size={12} className={open ? "rotate-180" : ""} />
+    <section data-history="" aria-label={t("timeline.title")}>
+      <h2>{state.setup.name || t("namePlaceholder")} · {t("totals")}</h2>
+      <PlayerStats view={view} />
+      <div data-chart="">
+        <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
+        <div data-plot="">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points={`${x(0)},100 ${line} ${x(years.length - 1)},100`} fill="currentColor" opacity=".12" />
+            <polyline points={line} stroke="currentColor" fill="none" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {years.map((s, i) => (
+            <button type="button" key={s.age} data-testid="career-year" aria-pressed={i === index} onClick={() => select(i)}
+              aria-label={`${t("age", { age: s.age })}, ${clubName(data, s.club)}, ${t("ovr")} ${s.ovr}`}>
+              <span style={{ top: y(s) + "%" }} />
+              {(years.length <= 9 || i === 0 || i === years.length - 1 || (i % 5 === 0 && years.length - i > 3)) && <small>{s.age}</small>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div data-season-nav="">
+        <button type="button" data-testid="career-prev" disabled={!index} aria-label={t("previousSeason")} onClick={() => select(index - 1)}>
+          <Icon name="chevron-left" size={20} />
+        </button>
+        <select aria-label={t("history")} value={index} onChange={e => select(Number(e.target.value))}>
+          {years.map((s, i) => <option key={s.age} value={i}>{t("age", { age: s.age })} · {clubName(data, s.club)}</option>)}
+        </select>
+        <button type="button" data-testid="career-forward" disabled={index === years.length - 1} aria-label={t("nextReport")} onClick={() => select(index + 1)}>
+          <Icon name="chevron-right" size={20} />
         </button>
       </div>
-      <div id={id} hidden={!open} className="mt-2 space-y-3 overflow-x-auto">
-        {open && block.seasons.map((s) => <SeasonTable key={s.age} data={data} season={s} />)}
+      <div data-archive="" data-testid="career-block" aria-live="polite">
+        <div data-team="">
+          <div data-emblem=""><CrestBadge data={data} id={year.club} size={32} /></div>
+          <div><small>{data.league.get(year.league)?.name}</small><h3>{clubName(data, year.club)}</h3></div>
+          <div data-archive-ovr="">
+            <small>{t("ovr")}</small><strong>{year.ovr}</strong>
+            <RatingChange before={years[index - 1]?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR} after={year.ovr} />
+          </div>
+        </div>
+        <div data-honours="">
+          {year.title && <b><Icon name="trophy" size={14} />{t("timeline.titles", { count: 1 })}</b>}
+          {year.loan && <b>{t("loan")}</b>}
+          {year.captain && <b>{t("timeline.captain")}</b>}
+          {year.promoted && <b>{t("timeline.promoted")}</b>}
+          {year.relegated && <b data-down="">{t("timeline.relegated")}</b>}
+        </div>
+        <PlayerStats view={view} season={year} />
+        <ClubRecord season={year} />
+      <CompetitionResults year={year} view={view} />
       </div>
-    </li>
-  );
-}
-
-export function Timeline({ view }: { view: CareerView }) {
-  const t = useTranslations("Career");
-  const { state, data } = view;
-  if (!state.blocks.length) return null;
-  return (
-    <section className="lp-card p-4" aria-labelledby="career-timeline-title">
-      <h2 id="career-timeline-title" className="lp-h2">
-        {t("timeline.title")}
-      </h2>
-      <ol className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
-        {[...state.blocks].reverse().map((block, i) => (
-          <BlockRow key={state.blocks.length - i} data={data} block={block} />
-        ))}
-      </ol>
+      <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <Icon name="table" size={16} /> {t("timeline.fullTable")}
+        <Icon name="chevron-down" size={16} className={open ? "rotate-180" : ""} />
+      </button>
+      <div id={id} hidden={!open} data-standings="">
+        {open && <SeasonTable data={data} season={year} />}
+      </div>
     </section>
   );
 }
 
-/** The end card: peaks, totals, clubs, trophies, the seed, and a new game. */
+function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; data: CareerData }) {
+  const t = useTranslations("Career");
+  const id = useId();
+  const [active, setActive] = useState<string>();
+  const [pinned, setPinned] = useState<string>();
+  const groups = new Map<string, { name: string; kind: string; wins: string[] }>();
+  const add = (key: string, name: string, kind: string, age: number, club: number, goals?: number) => {
+    const group = groups.get(key) ?? { name, kind, wins: [] as string[] };
+    const year = t("seasonNumber", { number: age - K.START_AGE + 1 });
+    group.wins.push([year, t("age", { age }), clubName(data, club), goals === undefined ? "" : t("stats.goals", { count: goals })].filter(Boolean).join(" · "));
+    groups.set(key, group);
+  };
+  for (const { league, age, club } of career.titles) {
+    const competition = data.league.get(league);
+    const kind = competition && league !== "BL1" && league !== "PL" ? "league" : league;
+    add(league, competition?.name ?? league, kind, age, club);
+  }
+  for (const { award, age, club } of career.awards) {
+    if (award.kind === "scorer") {
+      const name = data.league.get(award.competition)?.name ?? award.competition;
+      add("scorer-" + award.competition, t("topScorer") + " · " + name, award.kind, age, club, award.goals);
+    } else add(award.kind, t(award.kind), award.kind, age, club);
+  }
+  const close = () => { setActive(undefined); setPinned(undefined); };
+  return (
+    <div data-cabinet="" onPointerLeave={() => setActive(pinned)}
+      onKeyDown={e => { if (e.key === "Escape") close(); }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
+      <div data-shelf="">
+        {[...groups].map(([key, { name, kind, wins }], i) => (
+          <button key={key} type="button" data-honour={kind} aria-label={name + " × " + wins.length}
+            aria-controls={id + i} aria-expanded={active === key}
+            onPointerEnter={e => { if (e.pointerType === "mouse") setActive(key); }}
+            onFocus={() => setActive(key)}
+            onClick={() => {
+              if (pinned === key) close();
+              else { setPinned(key); setActive(key); }
+            }}>
+            <Honour kind={kind} />
+            {wins.length > 1 && <b>{wins.length}×</b>}
+          </button>
+        ))}
+      </div>
+      <div data-honours="" hidden={!!active}>
+        <span>{career.titles.length ? t("titlesCount", { count: career.titles.length }) : t("end.noTrophies")}</span>
+        {career.awards.length > 0 && <span>{t("awards")} · {career.awards.length}</span>}
+      </div>
+      {[...groups].map(([key, { name, wins }], i) => (
+        <div key={key} id={id + i} hidden={active !== key} data-wins="">
+          <strong>{name}</strong>
+          <ul>{wins.map(win => <li key={win}>{win}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Club cards combine separate spells at the same club, in order of first appearance. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
   const { state, data } = view;
-  const s = summary(state);
-  const keeper = K.PROFILES[K.PROFILE[state.setup.position]].cleanSheets;
-  const stats: [string, string][] = [
-    [t("end.peakOvr"), String(s.peakOvr)],
-    [t("end.peakValue"), money(s.peakValue, view.locale)],
-    [t("end.seasons"), String(s.seasons)],
-    [t("end.apps"), String(s.apps)],
-    [t("end.goals"), String(s.goals)],
-    [t("end.assists"), String(s.assists)],
-    ...(keeper ? [[t("end.cleanSheets"), String(s.cleanSheets)] as [string, string]] : []),
-    [t("end.titles"), String(s.titles.length)],
-  ];
+  const career = summary(state);
+  const years = seasons(state);
+  const last = years.at(-1)!;
+  const [page, setPage] = useState(0);
+  const pages = Math.ceil(career.clubs.length / 3);
   return (
-    <section className="lp-card space-y-4 p-4" aria-labelledby="career-end-title" data-testid="career-end">
-      <h2 id="career-end-title" className="lp-h2 text-base">
-        {t("end.title")}
-      </h2>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {stats.map(([k, v]) => (
-          <div key={k} className="rounded-xl bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-            <dt className="text-[11px] text-zinc-500 dark:text-zinc-400">{k}</dt>
-            <dd className="text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white">{v}</dd>
+    <section data-testid="career-end" aria-labelledby="career-end-title">
+      <div data-final-head="">
+        <div data-final-player="">
+          <div>
+            <h2 id="career-end-title">{t("end.title")}</h2>
+            <strong>{state.setup.name || t("namePlaceholder")}</strong>
+            <small><SpriteFlag sprite={view.sprite} code={view.flagOf(state.setup.country)} />{tc(state.setup.country)} · {t(`posShort.${state.setup.position}`)} · {t("age", { age: last.age })}</small>
           </div>
-        ))}
-      </dl>
-      <div>
-        <h3 className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("end.clubs")}</h3>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-3">
-          {s.clubs.map((c) => (
-            <li key={c.club} className="flex items-center gap-2 rounded-xl border border-zinc-200 p-2.5 dark:border-zinc-700">
-              <CrestBadge data={data} id={c.club} size={28} />
-              <span className="min-w-0 text-xs">
-                <span className="block truncate font-bold text-zinc-900 dark:text-white">{clubName(data, c.club)}</span>
-                <span className="text-zinc-500 dark:text-zinc-400">
-                  {t("end.clubLine", { seasons: c.seasons, apps: c.apps, goals: c.goals })}
-                  {c.loan ? ` · ${t("loan")}` : ""}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+          <span data-peak-value="">{t("end.peakValue")}<strong>{money(career.peakValue, view.locale)}</strong></span>
+          <b data-grade={grade(career.peakOvr)}>{t("end.peakOvr")}<strong>{career.peakOvr}</strong></b>
+          <PlayerStats view={view} season={career} />
+        </div>
+        <TrophyCabinet career={career} data={data} />
       </div>
-      <div>
-        <h3 className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{t("end.trophies")}</h3>
-        {s.titles.length ? (
-          <ul className="mt-2 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
-            {s.titles.map((title) => (
-              <li key={title.age} className="flex items-center gap-1.5">
-                <Icon name="trophy" size={14} className="text-amber-600 dark:text-amber-400" />
-                {t("end.trophy", { league: data.league.get(title.league)?.name ?? title.league, club: clubName(data, title.club), age: title.age })}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("end.noTrophies")}</p>
-        )}
+      <NationalTeam view={view} />
+      <div data-club-grid="" aria-live="polite">
+        {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
+          const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);
+          const prizes = career.awards.filter(a => a.club === c.club).length;
+          return (
+            <article data-tint={tint(c.club)} key={c.club} data-testid="career-club-card">
+              <span data-watermark=""><CrestBadge data={data} id={c.club} size={32} /></span>
+              <span data-badge=""><CrestBadge data={data} id={c.club} size={32} /></span>
+              <h3>{clubName(data, c.club)}</h3>
+              <small>{t("end.seasons")} · {c.seasons}{c.loan ? ` · ${t("loan")}` : ""}</small>
+              <PlayerStats view={view} season={{ apps: c.apps, goals: c.goals, assists: c.assists, cleanSheets }} />
+              {c.titles > 0 && <b><Icon name="trophy" size={18} />{t("titlesCount", { count: c.titles })}</b>}
+              {prizes > 0 && <b>{t("awards")} · {prizes}</b>}
+            </article>
+          );
+        })}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onPlayAgain} className={BTN} data-testid="career-play-again">
-          <Icon name="rotate-ccw" size={14} />
-          {t("end.playAgain")}
-        </button>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400" data-testid="career-seed-line">
-          {t("end.seed", { seed: state.setup.seed })}
-        </p>
+      <div data-end-actions="">
+        {pages > 1 && <div>
+          <button type="button" data-testid="career-previous-clubs" aria-label={t("previousClubs")} disabled={!page} onClick={() => setPage(page - 1)}><Icon name="chevron-left" size={18} /></button>
+          {page + 1} / {pages}
+          <button type="button" data-testid="career-next-clubs" aria-label={t("nextClubs")} disabled={page + 1 === pages} onClick={() => setPage(page + 1)}><Icon name="chevron-right" size={18} /></button>
+        </div>}
+        <button type="button" onClick={onPlayAgain} data-testid="career-play-again"><Icon name="rotate-ccw" size={14} />{t("end.playAgain")}</button>
       </div>
     </section>
   );

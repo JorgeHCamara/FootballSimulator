@@ -5,7 +5,7 @@ import { routing } from "../i18n/routing.ts";
 import { clubAndMatchPaths, latestResults } from "./clubPage.ts";
 import { INDEX_PAST_DAYS } from "./matches.ts";
 import { reportPaths } from "./oddsPage.ts";
-import { CAREER_LISTED, HREFLANG, MY_WORLD_LISTED, SITE_PAGES, SITE_URL } from "./site.ts";
+import { HREFLANG, MY_WORLD_LISTED, SITE_PAGES, SITE_URL } from "./site.ts";
 import { lastModifiedOf, type SitemapDates } from "./sitemapDates.ts";
 import { leaguesWithPieces, SITE_SITEMAP, sitemapIds } from "./sitemapIds.ts";
 import { historySlugs } from "./winnersData.ts";
@@ -14,7 +14,7 @@ import { historySlugs } from "./winnersData.ts";
  * The sitemap, in pieces (src/lib/sitemapIds.ts; src/app/sitemap.xml/route.ts is their index,
  * src/app/sitemaps/sitemap.ts serves each one):
  * - "site": the home page, every competition's page, the site's own pages,
- *   Past Winners, the odds hub, the quiz and My World;
+ *   Past Winners, the odds hub, the quiz, My World and Career;
  * - one per league with club pages, by its slug: its club and match pages,
  *   its league chance pages (a club's are out of search: src/lib/indexPolicy.ts)
  *   and its odds reports.
@@ -62,7 +62,7 @@ async function siteEntries(now: number): Promise<MetadataRoute.Sitemap> {
   // Past winners: a page per league or cup with a history file (src/data/history); it changes once a season.
   const pastWinners = new Set(historySlugs().map((slug) => `/${slug}/past-winners`));
   const sitePages = new Set(SITE_PAGES.map((p) => `/${p}`));
-  const paths = ["", ...COMPETITIONS.map((c) => `/${c.slug}`), ...sitePages, ...pastWinners, "/odds", "/quiz", ...(MY_WORLD_LISTED ? ["/my-world"] : []), ...(CAREER_LISTED ? ["/career"] : [])];
+  const paths = ["", ...COMPETITIONS.map((c) => `/${c.slug}`), ...sitePages, ...pastWinners, "/odds", "/quiz", ...(MY_WORLD_LISTED ? ["/my-world"] : []), "/career"];
   return paths.flatMap((path) =>
     entries(path, dates, {
       // About, Privacy, Contact: rarely change.

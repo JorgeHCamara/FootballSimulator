@@ -14,6 +14,7 @@ import { ROUTE_FILES, TRACED_FILES, type TracedGroup } from "../src/config/fileT
 const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const app = join(root, ".next/server/app");
 const GROUP_DIRS: Record<TracedGroup, RegExp> = {
+  leagueTables: /\/src\/data\/history\.json$/,
   history: /\/src\/data\/history\//,
   honours: /\/src\/data\/honours\//,
   snapshots: /\/src\/data\/snapshots\//,

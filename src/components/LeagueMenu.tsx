@@ -66,7 +66,7 @@ const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill")
 
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then
- * the latest odds, My World and the quiz. Leagues: the continents on the left,
+ * Career, My World and the quiz. Leagues: the continents on the left,
  * the chosen one's countries on the right, each with its leagues only; Cups:
  * the continental competitions and every domestic cup (each competition in
  * one menu). A menu opens on mouse hover, or on click/tap/Enter; closes on
@@ -241,8 +241,7 @@ export function LeagueMenu() {
       <ul ref={menuRef} className="flex items-center gap-0.5" data-testid="league-menu">
         {trigger("leagues", nav("leagues"), "table-2")}
         {trigger("cups", nav("cups"), "trophy")}
-        {/* Every league's latest "what changed" report. */}
-        {link("/odds", nav("oddsNav"), "trending-up", "nav-latest-odds", pathname === "/odds" || pathname.endsWith("/odds") || pathname.includes("/odds/"))}
+        {link("/career", nav("career"), "gamepad-2", "nav-career", pathname === "/career")}
         {/* My World: a club's seasons up the pyramids (unlisted for now, see MY_WORLD_LISTED). */}
         {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "globe", "nav-my-world", pathname === "/my-world")}
         {/* The daily quiz. */}
