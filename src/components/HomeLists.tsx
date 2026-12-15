@@ -54,24 +54,6 @@ function Flag({
   );
 }
 
-/** The chips under the header: [slug, name, flag]. */
-export function HomeChipList({
-  chips,
-  sprite,
-}: {
-  chips: readonly (readonly [slug: string, name: string, flag: FlagCode])[];
-  sprite: string;
-}) {
-  return chips.map(([slug, name, flag]) => (
-    <li key={slug} className="shrink-0">
-      <IntentLink href={`/${slug}`} className="chip">
-        <Flag sprite={sprite} code={flag} width={20} height={14} />
-        {name}
-      </IntentLink>
-    </li>
-  ));
-}
-
 /** An odds card: [league code, report path, flag, league name, "Matchday 15 · 29 Nov", leader, race, chance ("64%"), ring fill (%)]. */
 export type OddsCardTuple = readonly [
   code: string,

@@ -48,12 +48,6 @@ body {
   .tab-link[aria-current] {
     @apply text-pitch-600 dark:text-pitch-500;
   }
-  .lang-pill {
-    @apply flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white;
-  }
-  .lang-pill[aria-current] {
-    @apply bg-slate-900 text-white hover:bg-slate-900 hover:text-white dark:bg-white dark:text-slate-900;
-  }
   .search-field {
     @apply h-10 min-w-0 max-w-[26rem] flex-1 items-center gap-2 rounded-full border border-slate-200 bg-slate-100/70 px-3.5 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700;
   }
@@ -76,9 +70,6 @@ body {
     border-radius: 3px;
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
   }
-  .hero-flag {
-    border-radius: 1.8px;
-  }
   /* An FAQ's question (src/components/Faq.tsx): the <details>, its summary, the plus that turns, the answer. */
   .faq-item {
     @apply px-4 py-3.5 md:px-[18px] md:py-4;
@@ -92,21 +83,9 @@ body {
   .faq-a {
     @apply mt-2 text-sm leading-relaxed text-slate-700 dark:text-zinc-400;
   }
-  /* A home section's heading (with .hub-h2's size) and the hero's badge and two buttons (HomeHero). */
+  /* A home section's heading (with .hub-h2's size). */
   .hub-head {
     @apply font-display font-extrabold text-slate-900 dark:text-white;
-  }
-  .hero-badge {
-    @apply inline-flex items-center gap-2 rounded-full bg-green-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.04em] sm:text-[12.5px] sm:tracking-[0.06em] text-pitch-600 dark:bg-pitch-900/60 dark:text-green-300;
-  }
-  .hero-cta {
-    @apply flex h-[52px] items-center justify-center gap-2 rounded-xl px-[22px] text-base font-bold transition;
-  }
-  .hero-cta-main {
-    @apply bg-pitch-600 text-white shadow-[0_8px_20px_-8px_rgba(21,128,61,0.7)] hover:bg-pitch-800;
-  }
-  .hero-cta-alt {
-    @apply border border-slate-300 bg-white text-slate-900 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white;
   }
   /* A home section's link beside its heading ("All match previews", "All 37 reports", "About FootSimu"). */
   .hub-more {
@@ -252,10 +231,6 @@ body {
   }
   .hero-bar > span {
     @apply block h-full rounded-full bg-gradient-to-r from-green-600 to-green-400;
-  }
-  /* The home page's competition chips (CompetitionChips). */
-  .chip {
-    @apply flex h-8 shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full border border-slate-200 bg-white pl-2 pr-3 text-[13px] font-semibold text-slate-700 transition hover:border-pitch-500 hover:text-pitch-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:text-white;
   }
   .footer-link {
     @apply hover:text-white hover:underline;
@@ -784,25 +759,6 @@ html[data-world-playing] .world-hero .world-hero-extra {
   display: none;
 }
 
-/* The hero's dark simulator card: near-black green with a soft glow at the top right. */
-.sim-card {
-  background-color: #0b1410;
-  background-image: radial-gradient(600px 220px at 85% -10%, rgb(34 197 94 / 0.22), transparent 60%);
-}
-
-/* A row the simulation changed flashes once. */
-@keyframes row-flash {
-  from {
-    background-color: rgb(34 197 94 / 0.25);
-  }
-  to {
-    background-color: transparent;
-  }
-}
-.row-flash {
-  animation: row-flash 0.7s ease-out;
-}
-
 /* The mobile tab bar sits over the bottom of the page: the footer keeps clear of it (and of the home indicator). */
 /*
  * Room for a bottom anchor ad (none today: the site adds no ad slots while
@@ -832,18 +788,6 @@ html[data-world-playing] .world-hero .world-hero-extra {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .row-flash {
-    animation: none;
-  }
-}
-
-/* The home page's H1: 38px on phones, 58px on desktops, fluid in between (Inter Tight 800). */
-.hub-h1 {
-  font-size: clamp(2.375rem, 1.6rem + 2.6vw, 3.625rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-}
 /* The sections' H2: 23px on phones, 28px from md. */
 .hub-h2 {
   font-size: 1.4375rem;
@@ -853,98 +797,6 @@ html[data-world-playing] .world-hero .world-hero-extra {
 @media (min-width: 768px) {
   .hub-h2 {
     font-size: 1.75rem;
-  }
-}
-
-/*
- * The competition chips' strip (ChipStrip): it scrolls sideways without a
- * scrollbar; a fade in the band's colour marks a clipped edge, and from md up
- * a chevron button sits over that edge. Both are laid over the strip, so
- * showing or hiding them moves nothing.
- */
-.chip-strip {
-  position: relative;
-  flex: 1 1 0%;
-  min-width: 0;
-}
-.chip-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  /* Room for the chips' focus ring, inside the strip (the fades cover its edges). */
-  padding: 2px;
-  margin: -2px 0;
-}
-.chip-strip::before,
-.chip-strip::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2.5rem;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-  z-index: 1;
-}
-.chip-strip::before {
-  left: 0;
-  background: linear-gradient(to right, var(--bleed, #fff), transparent);
-}
-.chip-strip::after {
-  right: 0;
-  background: linear-gradient(to left, var(--bleed, #fff), transparent);
-}
-.chip-strip[data-left]::before,
-.chip-strip[data-right]::after {
-  opacity: 1;
-}
-.chip-arrow {
-  display: none;
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  width: 2rem;
-  height: 2rem;
-  align-items: center;
-  justify-content: center;
-  transform: translateY(-50%);
-  border-radius: 9999px;
-  border: 1px solid var(--color-slate-200);
-  background: #fff;
-  color: var(--color-slate-700);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.12);
-}
-.chip-arrow:hover {
-  color: var(--color-pitch-800);
-  border-color: var(--color-pitch-500);
-}
-.chip-arrow:focus-visible {
-  outline: 2px solid var(--color-pitch-600);
-  outline-offset: 1px;
-}
-.chip-arrow-left {
-  left: 0;
-}
-.chip-arrow-right {
-  right: 0;
-}
-@media (prefers-color-scheme: dark) {
-  .chip-arrow {
-    border-color: var(--color-zinc-700);
-    background: var(--color-zinc-900);
-    color: var(--color-zinc-200);
-  }
-}
-@media (min-width: 768px) {
-  .chip-strip[data-left] .chip-arrow-left,
-  .chip-strip[data-right] .chip-arrow-right {
-    display: flex;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chip-strip::before,
-  .chip-strip::after {
-    transition: none;
   }
 }
 
@@ -1909,9 +1761,6 @@ html[data-world-playing] .world-hero .world-hero-extra {
   .tile {
     @apply rounded-xl border border-zinc-200/70 bg-zinc-50 px-3 py-2 dark:border-zinc-700/60 dark:bg-zinc-800;
   }
-  .chip {
-    @apply inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold hover:border-pitch-500 dark:border-zinc-700 dark:bg-zinc-900;
-  }
   .swing {
     @apply mt-3 flex items-start gap-2 rounded-xl border border-amber-200/70 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200;
   }
@@ -2209,4 +2058,102 @@ html[data-world-playing] .world-hero .world-hero-extra {
     .cp-filters button {padding:7px;font-size:12px}
     .cp-sheet-head {font-size:21px}
   }
+}
+
+/* Full-width pitch behind the homepage's constrained content column. */
+main:has(.stadium-hero) {padding-top:0;overflow-x:clip}
+body:has(.stadium-hero) main {max-width:none;padding-inline:max(16px,calc((100% - 1120px)/2))}
+.stadium-hero {
+  position:relative;isolation:isolate;display:grid;align-items:center;
+  grid-template-columns:minmax(0,.89fr) minmax(0,1.11fr);gap:3.2%;
+  padding:56px 0;color:white;
+}
+.stadium-hero::before {
+  content:"";position:absolute;inset:0 calc(50% - 50vw);z-index:-1;
+  background:linear-gradient(90deg,#000b, #00101070 42%,#0001 76%),linear-gradient(0deg,#00100c77,transparent 40%),#001410 url(/stadium-hero.webp) center/cover;
+}
+.stadium-live {font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#72ffb0}
+.stadium-live::before {content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#38f790;margin-right:10px;box-shadow:0 0 16px #29ff87aa}
+.stadium-copy h1 {font:850 clamp(40px,4.7vw,60px)/1.02 var(--font-display);letter-spacing:-.045em;margin:24px 0 16px}
+.stadium-copy h1 span {display:block;color:#23f58a}
+html:not([lang=en]) .stadium-copy h1 {font-size:clamp(38px,4.15vw,52px)}
+.stadium-intro {font-size:19px;color:#e1e6ec;line-height:1.55;max-width:440px;text-wrap:pretty}
+.stadium-explore {display:inline-flex;align-items:center;gap:11px;padding:14px 19px;border-radius:12px;background:#ffffff0e;border:1px solid #ffffffb0;margin-top:28px;font-weight:700}
+.stadium-explore:hover {background:#ffffff24}
+.stadium-copy ul {display:flex;flex-wrap:wrap;gap:12px;color:#e4eee9;margin-top:17px;font-size:13px;font-weight:500}
+.stadium-copy li+li::before {content:"·";margin-right:12px}
+.stadium-hero .sim-card {background:#080e13f7;color:#e9f2ff;border:1px solid #ffffff48;border-radius:24px;padding:23px 24px 18px;box-shadow:0 18px 60px #0006;min-width:0}
+.stadium-selector,.stadium-actions,.stadium-open,.stadium-play,.stadium-change,.winner,.locale-menu summary,.locale-menu a {display:flex;align-items:center;gap:10px}
+.stadium-selector {justify-content:space-between;gap:24px}
+.stadium-selector fieldset {max-width:72%}
+.stadium-selector .cp-trigger,.stadium-selector>b {border:1px solid #ffffff40;color:white;background:#ffffff12;border-radius:10px;height:44px;font-size:16px;display:flex;align-items:center}
+.stadium-selector .cp-trigger {width:100%}
+.stadium-selector .cp-trigger:hover {border-color:#78fdb8}
+.stadium-selector>b {padding:0 12px;font-size:14px}
+.stadium-status {margin:6px 0 15px;font-size:13px;color:#c0cbd8}
+.stadium-pending {min-height:220px;display:grid;place-items:center}
+.sim-card [role=alert] {padding:12px 0;color:#ffd297;font-size:14px}
+.sim-card .hero-row {height:44px;border-color:#ffffff21;font-size:15px}
+.sim-card .hero-bar {background:#ffffff1a;height:7px}
+.sim-card .hero-bar>span {background:#28ee88}
+.stadium-actions {margin-top:17px}
+.stadium-play,.stadium-open {justify-content:center;font-weight:750}
+.stadium-play {background:linear-gradient(110deg,#31faa0,#17f57b);color:#02190e;min-height:48px;flex:1;border-radius:11px;font-size:16px;text-align:center;padding:6px}
+.stadium-play svg {fill:currentColor;flex:none}
+.stadium-play:hover {filter:brightness(1.1)}
+.stadium-play:disabled {opacity:.65}
+.stadium-actions button:last-child {height:48px;width:48px;border:1px solid #ffffff40}
+.stadium-open {margin:12px auto 0;width:fit-content;font-weight:550;font-size:14px}
+.stadium-open:hover {color:#66efb0}
+.stadium-change {justify-content:flex-end;color:#bcc8d4;font-weight:700;gap:6px}
+.stadium-change[data-direction="1"] {color:#5ff3a2}
+.stadium-change[data-direction="-1"] {color:#ff988d}
+.winner {color:#ffdb74;gap:4px;font-size:13px}
+.sim-card [data-kind=simulated] {overflow:clip}
+.sim-card [data-kind=simulated] tbody tr:first-child {background:#ffbf2015}
+@media(prefers-reduced-motion:no-preference) {
+  .sim-card [data-kind=simulated] .hero-row {animation:rise-table .65s cubic-bezier(.2,.85,.3,1) both}
+  .winner svg {animation:win-cup .8s .4s both}
+}
+@keyframes rise-table {from{transform:translateY(calc(var(--move) * 100%));opacity:.2}}
+@keyframes win-cup {0%{opacity:0;transform:scale(.3)}60%{transform:scale(1.6) rotate(-14deg);filter:drop-shadow(0 0 9px gold)}100%{transform:scale(1)}}
+.locale-menu {position:relative;font-size:13px;font-weight:700}
+.locale-menu summary {list-style:none;cursor:pointer;gap:5px;border:1px solid #88919e66;border-radius:9px;padding:8px}
+.locale-menu summary::-webkit-details-marker {display:none}
+.locale-menu details>div {position:absolute;right:0;top:calc(100% + 8px);background:#fff;box-shadow:0 12px 35px #0003;border:1px solid #8596a64d;border-radius:12px;padding:6px;min-width:145px}
+.locale-menu a {justify-content:space-between;border-radius:7px;padding:10px}
+.locale-menu a:hover,.locale-menu a[aria-current] {background:#18b66a25}
+@media(prefers-color-scheme:dark){.locale-menu details>div{background:#141b22}}
+@media(max-width:1023px){
+  .stadium-hero {grid-template-columns:minmax(0,1fr);gap:22px;padding:30px 0;justify-items:center}
+  .stadium-copy {text-align:center}
+  .stadium-copy ul {justify-content:center}
+  .stadium-copy h1 {margin:14px 0 10px}
+  .stadium-hero::before {background-position:60% center}
+  .stadium-intro {font-size:16px;margin:auto}
+  .stadium-explore {margin-top:14px;padding:10px 15px;font-size:14px}
+  .stadium-hero .sim-card {width:100%;max-width:610px}
+}
+@media(max-width:639px){
+  .stadium-hero {padding:22px 0;gap:16px}
+  .stadium-live {font-size:11px}
+  .stadium-hero::before {background:linear-gradient(#001210aa,#0008),#01130e url(/stadium-hero.webp) 58% center/cover}
+  .stadium-copy h1,html:not([lang=en]) .stadium-copy h1 {font-size:clamp(32px,10vw,40px)}
+  .stadium-intro {font-size:14px}
+  .stadium-copy ul {gap:7px;font-size:11px;margin-top:10px}
+  .stadium-copy li+li::before {margin-right:7px}
+  .stadium-hero .sim-card {padding:12px;border-radius:17px}
+  .sim-card .hero-row {height:37px;font-size:13px}
+  .sim-card .hero-bar {width:34px}
+  .stadium-selector {gap:6px}
+  .stadium-selector .cp-trigger,.stadium-selector>b {padding:0 8px;font-size:13px;gap:6px}
+  .stadium-selector fieldset {max-width:none}
+  .stadium-play {font-size:14px}
+  .stadium-status {margin:6px 0 10px;font-size:12px}
+  .stadium-open {font-size:13px}
+  .stadium-actions {margin-top:10px}
+}
+
+@media(min-width:1024px) {
+  .stadium-hero::before {background-size:cover,cover,100% 142%;background-position:center,center,center bottom}
 }

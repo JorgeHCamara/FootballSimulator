@@ -1,7 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot } from "../../components/AdSlot.ts";
 import { ClientMessages } from "../../components/ClientMessages.tsx";
-import { CompetitionChips } from "../../components/CompetitionChips.tsx";
 import { HomeFaq } from "../../components/HomeGuide.tsx";
 import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
 import { HomeGameModes } from "../../components/HomeGameModes.tsx";
@@ -101,14 +100,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         ]}
       />
 
-      {/* The most followed competitions, under the header. */}
-      <CompetitionChips locale={lang} />
-
-      {/* The hero: the page's one H1, the buttons and the three leagues' simulator card. */}
-      <HomeHero locale={lang} tabs={tabs} />
-
-      {/* Matchday, biggest movers and the optional rail slot. */}
       <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
+        <HomeHero locale={lang} tabs={tabs} />
         <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
       </ClientMessages>
 

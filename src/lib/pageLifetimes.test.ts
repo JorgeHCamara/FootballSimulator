@@ -148,6 +148,7 @@ const CLOCKS: Record<string, string[]> = {
   "lib/cardCache.ts": ['604800"', '604800"'],
   "lib/impactCache.ts": ["604800`", '86400"', "${clamp(untilNear"],
   "lib/nextRoundRoute.ts": ['86400"'],
+  "app/api/hero/[locale]/[slug]/route.ts": ['3600"'], // Stale window for the homepage league switcher.
   "lib/cardCrests.ts": ["604800", "604800"],
   // Signatures, not clocks.
   "lib/espn.ts": ["number): Promise<EspnGameState | null> {"],

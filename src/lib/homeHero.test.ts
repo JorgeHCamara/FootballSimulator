@@ -7,7 +7,7 @@ import { outcomeChance } from "./chancePages.ts";
 import { leagueOutlook } from "./clubOutlook.ts";
 import { withClubPages } from "./clubs.ts";
 import { HISTORY } from "./history.ts";
-import { CARD_ROWS, FEATURED_LEAGUE, competitionCount, featuredLeague, heroLinks, titleCard } from "./homeHero.ts";
+import { CARD_ROWS, FEATURED_LEAGUE, competitionCount, featuredLeague, titleCard } from "./homeHero.ts";
 import type { LeagueData } from "./leagueData.ts";
 
 const load = (code: "PL" | "PD" | "BSA", file: string, season: string): LeagueData => {
@@ -37,7 +37,7 @@ describe("home hero: the featured league", () => {
 });
 
 describe("home hero: the title-chances card", () => {
-  it("live: the top seven of the table now, in order, with the shared outlook's title chances, games played, goal difference and zones", () => {
+  it("live: the top six of the table now, in order, with the shared outlook's title chances, games played, goal difference and zones", () => {
     const card = titleCard(pl, plData, plOutlook)!;
     assert.equal(card.kind, "live");
     assert.equal(card.league.code, "PL");
@@ -45,7 +45,7 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.rows.length, CARD_ROWS);
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5, 6, 7],
+      [1, 2, 3, 4, 5, 6],
     );
     const byPosition = [...plOutlook.clubs.values()].sort((a, b) => a.row.position - b.row.position);
     for (const [i, row] of card.rows.entries()) {
@@ -60,10 +60,10 @@ describe("home hero: the title-chances card", () => {
     // The Premier League's places (its config's zones): the stripes on the left.
     assert.deepEqual(
       card.rows.map((r) => r.zone ?? null),
-      ["championsLeague", "championsLeague", "championsLeague", "championsLeague", "europaLeague", "conferenceLeague", null],
+      ["championsLeague", "championsLeague", "championsLeague", "championsLeague", "europaLeague", "conferenceLeague"],
     );
     const total = card.rows.reduce((sum, r) => sum + r.chance!, 0);
-    assert.ok(total > 0.5 && total <= 1, `the top seven hold most of the title: ${total}`);
+    assert.ok(total > 0.5 && total <= 1, `the top six hold most of the title: ${total}`);
   });
 
   it("the same for the other languages' leagues", () => {
@@ -80,7 +80,7 @@ describe("home hero: the title-chances card", () => {
     }
   });
 
-  it("before the first game: the simulation's favourites, likeliest first, numbered 1–7, without table columns or zones", () => {
+  it("before the first game: the simulation's favourites, likeliest first, numbered 1–6, without table columns or zones", () => {
     const preseason: LeagueData = { ...plData, fixtures: plData.fixtures.map((f) => ({ ...f, result: null })) };
     const outlook = leagueOutlook(pl, preseason, 500)!;
     const card = titleCard(pl, preseason, outlook)!;
@@ -88,15 +88,15 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.rows.length, CARD_ROWS);
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5, 6, 7],
+      [1, 2, 3, 4, 5, 6],
     );
     const chances = card.rows.map((r) => r.chance!);
     assert.deepEqual(chances, [...chances].sort((a, b) => b - a), "likeliest first");
-    assert.ok(chances[0]! > chances[6]!);
+    assert.ok(chances[0]! > chances[CARD_ROWS - 1]!);
     assert.ok(card.rows.every((r) => r.points === 0 && r.played === undefined && r.goalDifference === undefined && r.zone === undefined));
   });
 
-  it("once the season is over: its final top seven", () => {
+  it("once the season is over: its final top six", () => {
     const over: LeagueData = { ...plData, fixtures: plData.fixtures.map((f) => ({ ...f, result: f.result ?? { home: 1, away: 0 } })) };
     const outlook = leagueOutlook(pl, over, 200)!;
     assert.equal(outlook.complete, true);
@@ -104,13 +104,13 @@ describe("home hero: the title-chances card", () => {
     assert.equal(card.kind, "final");
     assert.deepEqual(
       card.rows.map((r) => r.position),
-      [1, 2, 3, 4, 5, 6, 7],
+      [1, 2, 3, 4, 5, 6],
     );
     assert.equal(card.rows[0]!.chance, 1, "the champion");
     assert.equal(card.rows[1]!.chance, 0);
   });
 
-  it("without an outlook: last season's final top seven from the history, never an empty card", () => {
+  it("without an outlook: last season's final top six from the history, never an empty card", () => {
     const card = titleCard(pl, undefined, null)!;
     assert.equal(card.kind, "lastSeason");
     assert.match(card.season, /^\d{4}\/\d{2}$/);
@@ -135,34 +135,16 @@ describe("home hero: the title-chances card", () => {
 });
 
 describe("home hero: the buttons and the words", () => {
-  it("the featured league's simulator first; My World only while it is listed, as in the menus", () => {
-    const listed = heroLinks(pl, true);
-    assert.deepEqual(
-      listed.map((l) => [l.kind, l.href, l.icon, l.testId]),
-      [
-        ["primary", "/premier-league", "chevron-right", "hero-simulate"],
-        ["secondary", "/my-world", "globe", "hero-my-world"],
-      ],
-    );
-    const unlisted = heroLinks(pl, false);
-    assert.deepEqual(
-      unlisted.map((l) => l.href),
-      ["/premier-league"],
-    );
-    assert.ok(!unlisted.some((l) => l.href === "/my-world" || l.testId === "hero-my-world"), "no My World button when unlisted");
-    assert.equal(heroLinks(getLeagueByCode("BSA")!, false)[0]!.href, "/brasileirao");
-  });
-
-  it("one headline per language (two lines), with the pill, the buttons and the trust line", () => {
+  it("one headline per language (two lines), with the badge, the link and the trust line", () => {
     const expected: Record<SiteLocale, Record<string, string>> = {
-      en: { trustUpdated: "Real results, updated hourly", headlineA: "Predict the table.", headlineB: "Simulate the season.", simulateFeatured: "Simulate the Premier League", startMyWorld: "Start My World", trustFree: "Free", trustNoSignup: "No sign-up", colTitle: "Title chance", colChampion: "Champion" },
-      pt: { trustUpdated: "Resultados reais, atualizados a cada hora", headlineA: "Preveja a tabela.", headlineB: "Simule a temporada.", simulateFeatured: "Simular o Brasileirão", startMyWorld: "Começar Meu Mundo", trustFree: "Grátis", trustNoSignup: "Sem cadastro", colTitle: "Chance de título", colChampion: "Campeão" },
-      es: { trustUpdated: "Resultados reales, actualizados cada hora", headlineA: "Predice la tabla.", headlineB: "Simula la temporada.", simulateFeatured: "Simular LaLiga", startMyWorld: "Empezar Mi Mundo", trustFree: "Gratis", trustNoSignup: "Sin registro", colTitle: "Prob. de título", colChampion: "Campeón" },
+      en: { trustUpdated: "Updated hourly", headlineA: "Predict the table.", headlineB: "Play the season.", explore: "Explore competitions", trustFree: "Free", trustNoSignup: "No sign-up", colTitle: "Title chance", colChampion: "Champion" },
+      pt: { trustUpdated: "Atualização a cada hora", headlineA: "Preveja a tabela.", headlineB: "Jogue a temporada.", explore: "Explorar competições", trustFree: "Grátis", trustNoSignup: "Sem cadastro", colTitle: "Chance de título", colChampion: "Campeão" },
+      es: { trustUpdated: "Actualizado cada hora", headlineA: "Predice la tabla.", headlineB: "Juega la temporada.", explore: "Explorar competiciones", trustFree: "Gratis", trustNoSignup: "Sin registro", colTitle: "Prob. de título", colChampion: "Campeón" },
     };
     for (const locale of ["en", "pt", "es"] as const) {
       const home = messages(locale).Home;
       for (const [key, value] of Object.entries(expected[locale])) assert.equal(home[key], value, `${locale}.Home.${key}`);
-      assert.match(home.lede!, /\{count\}.*\{season\}/);
+      assert.match(home.lede!, /\{count\}/);
       assert.match(home.finalTable!, /\{season\}/);
       assert.match(home.afterRound!, /\{round\}/);
     }
