@@ -8,6 +8,7 @@ import { CupSimulator } from "../../../components/CupSimulator.tsx";
 import { LeagueFactsSection } from "../../../components/LeagueFactsSection.tsx";
 import { ProjectedSection, projectedSlot } from "../../../components/ProjectedSection.tsx";
 import { ClampedIntro } from "../../../components/ClampedIntro.tsx";
+import { LeagueFaq } from "../../../components/LeagueFaq.tsx";
 import { Faq } from "../../../components/Faq.tsx";
 import { Flag } from "../../../components/Flag.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
@@ -455,36 +456,29 @@ export default async function LeaguePage({ params }: { params: Params }) {
     </section>
   );
   const faqSection = <Faq title={seo("faqTitle")} items={faq} />;
-  // The Info & FAQ view (issue #257 mockup): the format and places, how FootSimu models the league, the related
-  // competitions and "right now" with the whole intro on the left; the FAQ and the steps on the right (one column on
-  // phones). Each a card.
   const nowProps = { competition: config, ...(nowLeague ? { league: nowLeague } : {}), ...(nowCup ? { cup: nowCup } : {}), teams: nowTeams, lang };
   const info = tabbed ? (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start" data-testid="league-info">
-      <div className="min-w-0 space-y-4">
-        {loaded.kind === "league" && <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} card />}
-        <CompetitionNow {...nowProps} part="model" />
-        <CompetitionNow {...nowProps} part="links" />
-        <CompetitionNow {...nowProps} part="now">
-          <div className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-testid={introTestId}>
-            <p>{introText}</p>
-          </div>
+    <div className="league-handbook" data-testid="league-info">
+      <section className="league-guide">
+        <h2>{seo("howTitle", values)}</h2>
+        <ol>
+          {(["step1", "step2", "step3"] as const).map((step, i) => (
+            <li key={step}>
+              <span><Icon name={i === 0 ? "dices" : i === 1 ? "fast-forward" : "chart-column"} size={22} /></span>
+              {seo(stepKey(step), values)}
+            </li>
+          ))}
+        </ol>
+      </section>
+      {loaded.kind === "league" && <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} card />}
+      <div className="lp-card league-extras">
+        <CompetitionNow {...nowProps} part="now" collapsible>
+          <div data-testid={introTestId}><p>{introText}</p></div>
         </CompetitionNow>
+        <CompetitionNow {...nowProps} part="model" collapsible />
       </div>
-      <div className="min-w-0 space-y-4">
-        <Faq title={seo("faqTitle")} items={faq} card />
-        <section className="lp-card space-y-3 p-5">
-          <h2 className="lp-h2">{seo("howTitle", values)}</h2>
-          <ol className="space-y-2">
-            {(["step1", "step2", "step3"] as const).map((step, i) => (
-              <li key={step} className="flex gap-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pitch-600 text-[10px] font-bold text-white">{i + 1}</span>
-                <span className="pt-0.5">{seo(stepKey(step), values)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
+      <LeagueFaq title={seo("faqTitle")} items={faq} search={seo("faqSearch")} empty={seo("faqEmpty")} />
+      <CompetitionNow {...nowProps} part="links" />
     </div>
   ) : null;
 
