@@ -170,6 +170,27 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("loan return names Tottenham as the parent club after a Stuttgart loan", async () => {
+      const page = await browser.newPage();
+      await watchCrests(page);
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        Object.assign(save, { club: 134, league: "BL1", parent: 367, parentLeague: "PL",
+          decision: { kind: "return", options: [{ kind: "club", club: 134 }, { kind: "stay" }] } });
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      assert.match(await page.getByTestId("career-decision").locator("p").first().innerText(), /go back to Tottenham/i);
+      assert.match(await page.getByTestId("career-option-stay").innerText(), /go back to Tottenham/i);
+      assert.match(await page.getByTestId("career-offer").innerText(), /Stuttgart/i);
+      await page.close();
+    });
+
     await step("Canadian nationality, MLS academies and saved decision outcomes", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
       await watchCrests(page);

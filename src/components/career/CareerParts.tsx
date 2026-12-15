@@ -654,7 +654,8 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const tc = useTranslations("Countries");
   const { data, state } = view;
   const decision = state.decision!;
-  const current = state.club === null ? "" : clubName(data, state.club);
+  const stayClub = decision.kind === "return" ? state.parent : state.club;
+  const current = stayClub === null ? "" : clubName(data, stayClub);
   const league = state.league ? data.league.get(state.league)!.name : "";
   const title = decision.kind === "event" ? t(`events.${decision.event}.title`) : t(`decision.${decision.kind}`);
   const intro = decision.reason
@@ -668,7 +669,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
     if (option.kind === "decline") return t(`events.${decision.event}.decline`);
     if (option.kind === "stay") {
       if (decision.kind === "renew") return t("extend", { term: t("term", { count: contractTerm(state, state.club!) }) });
-      if (decision.kind === "return") return t("option.return", { club: clubName(data, state.parent!) });
+      if (decision.kind === "return") return t("option.return", { club: current });
       if (decision.kind === "relegation") return t("option.stayDown", { club: current, league });
       if (decision.kind === "loan") return t("option.noLoan", { club: current });
       if (decision.kind === "continue") return t("option.next", { club: current });
@@ -676,7 +677,6 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
     }
     return "";
   };
-  const stayClub = decision.kind === "return" ? state.parent : state.club;
   const clubs = decision.options.flatMap((o, i) => (o.kind === "club" ? [{ o, i }] : []));
   const others = decision.options.flatMap((o, i) => (o.kind === "club" ? [] : [{ o, i }]));
   return (
@@ -697,7 +697,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
       <div data-actions="" data-tint={tint(decision.kind === "return" ? state.parent : state.club)}>
         {others.map(({ o, i }) => (
           <button key={i} type="button" onClick={() => onPick(i)} data-option={o.kind} data-testid={`career-option-${o.kind}`}>
-            {o.kind === "stay" && state.club !== null && <CrestBadge data={data} id={decision.kind === "return" ? state.parent! : state.club} size={28} />}
+            {o.kind === "stay" && stayClub !== null && <CrestBadge data={data} id={stayClub} size={28} />}
             {decision.event && <span data-event-art="">
               <Icon name={o.kind === "decline" ? "undo-2" : eventIcons[decision.event]} size={42} />
             </span>}
