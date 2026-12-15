@@ -429,7 +429,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             </h1>
             {heroSummary && (
               <span className="hidden text-xs text-zinc-500 xl:inline dark:text-zinc-400" data-testid="hero-summary">
-                · {heroSummary}
+                {heroSummary}
               </span>
             )}
           </div>
@@ -511,7 +511,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {values.simulator} <span className="lp-season">{values.season}</span>
           </h1>
           <span className="hidden text-xs text-zinc-500 lg:inline dark:text-zinc-400" data-testid="cup-summary">
-            · {cupSummary}
+            {cupSummary}
           </span>
         </div>
         {sourceLine && <div className="lp-source">{sourceLine}</div>}
@@ -616,7 +616,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       </nav>
 
       {tabbed || cupTabbed ? null : (
-        <header className="space-y-1.5 sm:space-y-2">
+        <header className="annual-heading space-y-1.5 sm:space-y-2">
           {title}
           {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
               lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);

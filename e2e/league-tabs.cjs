@@ -180,6 +180,55 @@ const pane = (html, view) => {
       await page.close();
     });
 
+    await step("compare real standings with a prediction, complete the season and undo", async () => {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+      await p.goto(BASE_URL + "/en/premier-league", { waitUntil: "networkidle" });
+      const standings = () => p.getByTestId("standings-row").allInnerTexts();
+      const original = await standings();
+      const waitForGames = count => p.waitForFunction(expected =>
+        [...document.querySelectorAll('[data-testid="standings-row"]')].reduce((sum, row) => sum + Number(row.cells[2].textContent), 0) === expected * 2, count);
+      const played = await p.getByTestId("standings-row").evaluateAll(rows => rows.reduce((sum, row) => sum + Number(row.cells[2].textContent), 0) / 2);
+      const controls = p.getByTestId("table-comparison").getByRole("button");
+      const game = p.getByTestId("match-row").first();
+      assert.ok(await game.getByTestId("match-preview-link").isVisible());
+      assert.ok(await game.getByTestId("match-dice-button").isVisible());
+      await game.locator("input").first().fill("2");
+      await game.locator("input").last().fill("0");
+      await waitForGames(played + 1);
+      const predicted = await standings();
+      assert.notDeepEqual(predicted, original);
+      await controls.first().click();
+      await waitForGames(played);
+      assert.deepEqual(await standings(), original);
+      assert.equal(await game.locator("input").first().inputValue(), "2");
+      await controls.last().click();
+      await waitForGames(played + 1);
+      assert.deepEqual(await standings(), predicted);
+      await p.getByRole("button", { name: "Simulate rest of season" }).click();
+      await waitForGames(380);
+      assert.equal(await p.locator(".desk-delta, [data-testid=season-recap]").count(), 0);
+      assert.equal(await game.locator("input").first().inputValue(), "2");
+      await p.getByRole("button", { name: "Undo" }).click();
+      await waitForGames(played + 1);
+      assert.deepEqual(await standings(), predicted);
+      await p.close();
+    });
+
+    await step("playoff results remain visible on mobile", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      for (const [slug, result] of [["mls", "champion-team"], ["championship", "promoted-team"]]) {
+        await p.goto(BASE_URL + "/en/" + slug, { waitUntil: "networkidle" });
+        await p.getByRole("button", { name: "Simulate rest of season" }).click();
+        await p.getByTestId(result).first().waitFor();
+        await p.locator(".desk-expand").first().click();
+        await p.locator(".desk-stats").waitFor();
+        await p.locator(".desk-table-head .desk-jump").click();
+        await p.locator("#fixtures .desk-jump").click();
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+      }
+      await p.close();
+    });
+
     await step("the command bar: the title row, the views and the labelled actions, stuck on a desktop; each desktop view stays short", async () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(`${BASE_URL}/en/premier-league`);
@@ -187,7 +236,8 @@ const pane = (html, view) => {
       assert.ok(odds.x > h1.x + h1.width - 1 && Math.abs(odds.y - h1.y) < 60, "the chips beside the title");
       assert.ok(await page.getByTestId("hero-summary").isVisible(), "the summary beside the title");
       const bar = await page.locator(".lp-bar").innerText();
-      for (const name of ["Simulate matchday", "Rest of season", "Undo", "Reset", "Share"]) assert.ok(bar.includes(name), `${name}, labelled: ${bar}`);
+      assert.ok(await page.getByTestId("fixtures").getByRole("button", { name: "Simulate matchday" }).isVisible());
+      for (const name of ["Rest of season", "Undo", "Reset", "Share"]) assert.ok(bar.includes(name), `${name}, labelled: ${bar}`);
       await page.evaluate(() => window.scrollTo(0, 1200));
       await page.waitForTimeout(200);
       const top = await page.locator(".lp-top").boundingBox();

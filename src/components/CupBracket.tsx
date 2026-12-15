@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { bracketColumns, type CupRound } from "../engine/cup.ts";
+import { bracketColumns, tieWinner, type CupRound } from "../engine/cup.ts";
 import { PendingRound, TieCard, type CupViewProps } from "./CupRounds.tsx";
 
 interface Props extends CupViewProps {
@@ -22,11 +22,22 @@ export function CupBracket(props: Props) {
   const { rounds, highlight, cup, fullRounds, predictions } = props;
   const t = useTranslations("Cup");
   const columns = bracketColumns(rounds, predictions);
+  // Only connect confirmed pairings. A fresh draw can send either winner anywhere.
+  const links = columns.map((ties, i) => {
+    const next = columns[i + 1];
+    return props.page && next && ties.length === 2 * next.length && next.every((tie, j) => {
+      const pair = [tieWinner(ties[j * 2]!, predictions), tieWinner(ties[j * 2 + 1]!, predictions)];
+      return pair.includes(tie.homeId) && pair.includes(tie.awayId);
+    });
+  });
   return (
     <div className={`grid gap-4 ${rounds.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`} data-testid="cup-bracket">
       {rounds.map((round, column) => {
         return (
-          <section key={round.config.key} className={`flex flex-col ${highlight === column ? "" : "lg:opacity-90"}`} data-testid="bracket-round">
+          <section key={round.config.key} className={`flex flex-col ${highlight === column ? "" : "lg:opacity-90"}`} data-testid="bracket-round"
+            data-selected={column === highlight}
+            data-outgoing={links[column] || undefined}
+            data-incoming={links[column - 1] || undefined}>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-600 dark:text-zinc-300">
               {t(`round.${round.config.key}`)}
               {round.config.venue && <span className="ml-1 font-medium normal-case text-zinc-500"> · {round.config.venue}</span>}
