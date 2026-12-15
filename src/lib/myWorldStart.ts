@@ -1,3 +1,5 @@
+import { LEAGUES } from "../config/leagues.ts";
+import { clubHistory } from "./clubHistory.ts";
 import { unstable_cache } from "next/cache.js";
 import { outlookSetup } from "./clubOutlook.ts";
 import { currentSeasonYear as cupSeasonYear, getCupData } from "./cupData.ts";
@@ -20,6 +22,7 @@ import { countRead } from "./requestScope.ts";
  */
 export async function worldStartPack(): Promise<StartPack> {
   const leagues: StartLeague[] = [];
+  const realIds = new Set<number>();
   const cups: StartCup[] = [];
   const missing: (DivisionCode | WorldCupCode)[] = [];
   const loadCup = async (code: WorldCupCode) => {
@@ -60,6 +63,8 @@ export async function worldStartPack(): Promise<StartPack> {
         // A zone league's zones, as ESPN's standings have them (zone A first).
         const zones = isZoneDivision(code) ? data.groups?.map((g) => g.teamIds.filter((id) => playing.has(id))) : undefined;
         if (isZoneDivision(code) && (zones?.length !== 2 || zones.flat().length !== teams.length)) throw new Error(`${code}: no zones`);
+        // Generated sample clubs reuse IDs across leagues.
+        if (data.source === "live") for (const team of teams) realIds.add(team.id);
         const { model } = setup;
         leagues.push({
           code,
@@ -89,7 +94,13 @@ export async function worldStartPack(): Promise<StartPack> {
   leagues.sort((a, b) => WORLD_LEAGUES.indexOf(a.code) - WORLD_LEAGUES.indexOf(b.code));
   cups.sort((a, b) => WORLD_CUPS.indexOf(a.code) - WORLD_CUPS.indexOf(b.code));
   missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  return { leagues, cups, missing };
+  const history = clubHistory(LEAGUES.filter(l => !l.continental));
+  const heritage: Record<number, number> = {};
+  for (const id of realIds) {
+    const value = history(id);
+    if (value) heritage[id] = value;
+  }
+  return { leagues, cups, missing, heritage };
 }
 
 /** Outside a Next.js server or build (scripts, tests) there is no data cache: the cup is loaded on the spot. */

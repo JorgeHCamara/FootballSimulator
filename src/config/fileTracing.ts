@@ -29,6 +29,7 @@
  */
 
 export const TRACED_FILES = {
+  leagueTables: ["./src/data/history.json"],
   history: ["./src/data/history/**/*"],
   // The cup and continental titles of the club pages' honours block (issue #244).
   honours: ["./src/data/honours/**/*"],
@@ -56,7 +57,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   // My World (issue #179): the page (static) hashes the history for its link; the two static files carry the data.
   "/[locale]/my-world/page": ["history", "xg"],
   "/data/my-world/winners.json/route": ["history"],
-  "/data/my-world/start.json/route": ["xg"],
+  "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables"],
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
   "/[locale]/[league]/past-winners/page": ["history"],
@@ -103,8 +104,9 @@ export function tracingIncludes(): Record<string, string[]> {
  * (NEVER_TRACED), and the card files (fonts) out of every listed entry that
  * doesn't draw a card. A page imports its own card's module for the card's
  * size and alt text in its metadata, so Turbopack's tracing finds the card's
- * file reads in the page too; the page never draws it.
+ * file reads in the page too; the page never draws it. My World start only
+ * reads published xG, but the shared reader also traces odds snapshots.
  */
 export function tracingExcludes(): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
 }

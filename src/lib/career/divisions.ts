@@ -1,3 +1,4 @@
+import { historicalLift } from "../clubStrength.ts";
 import { createRng } from "../../engine/rng.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
 import { TIER_FACTOR } from "./constants.ts";
@@ -42,8 +43,7 @@ export function clubForm(data: CareerData, history: SeasonRecord[]) {
       for (const id of league.clubs) {
         const club = data.club.get(id)!;
         if (!club.heritage) continue;
-        const target = top - 0.16 + 0.37 * club.heritage;
-        const lift = Math.min(0.34, Math.max(0, target - club.c) * club.heritage);
+        const lift = historicalLift(club.heritage, club.c - top);
         if (lift) form.set(id, lift);
       }
     }

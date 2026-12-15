@@ -416,6 +416,31 @@ describe("My World: a season played your way", () => {
   /** Every league's rest of the season, as the page plays it: Simulate rest of season in each. */
   const playOut = (world: World, seed = 3) => ENGLAND.reduce((w, code, i) => simulateRest(w, code, createRng(seed + i)), world);
 
+  it("uses history on resume but lets current league results outweigh it when simulating the rest", () => {
+    const world = startNextSeason(playSeason(start()));
+    const id = world.divisions[0]!.clubs[0]!;
+    const club = world.clubs[id]!;
+    delete club.heritage;
+    world.ratings[id] = [1, 1];
+    const historical = upgradeWorld(world, { ...pack, heritage: { [club.realId!]: 100 } });
+    const attack = (w: World) => divisionState(w, "PL").model.strengths.get(id)!.attack;
+    assert.ok(attack(historical) > attack(world));
+    assert.equal(club.heritage, undefined);
+    const games = divisionState(world, "PL").fixtures.filter(f => f.homeId === id || f.awayId === id).slice(0, 12);
+    const run = (w: World, win: boolean) => games.reduce((next, f) =>
+      setScore(next, "PL", f, (f.homeId === id) === win ? { home: 3, away: 0 } : { home: 0, away: 3 }), w);
+    const strong = run(world, true);
+    const weak = run(historical, false);
+    assert.ok(attack(strong) > attack(weak));
+    assert.ok(attack(weak) < attack(world));
+    const done = simulateRest(weak, "PL", createRng(93));
+    const results = divisionState(done, "PL").results;
+    for (const f of games) assert.deepEqual(results[f.id], divisionState(weak, "PL").results[f.id]);
+    assert.deepEqual(done, simulateRest(weak, "PL", createRng(93)));
+    assert.deepEqual(done.ratings, world.ratings);
+    assert.deepEqual(done.levels, world.levels);
+  });
+
   it("games left: every league game and play-off game, counted down as they're played", () => {
     const world = startNextSeason(playSeason(start()));
     // A new season: 380 Premier League games; 552 in each EFL league, plus 7 play-off games in the Championship (eliminators too) and 5 below.
