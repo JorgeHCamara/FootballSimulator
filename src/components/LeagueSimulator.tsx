@@ -1154,11 +1154,10 @@ export function LeagueSimulator({
               {projected.node}
             </div>
           )}
-          {/* The races beside the chart, the table under both (issue #257, src/app/globals.css: .chances-layout). */}
           <div id="view-chances" role="tabpanel" aria-labelledby="tab-chances" data-pane="chances" className={chances ? "chances-layout" : "space-y-4"}>
+            {chances}
             {/* Worked out in the browser, only while it's open. */}
             {view === "chances" && <ProbabilityGrid card={page} league={chancesLeague} input={monteCarloInput} rows={rows} teams={teamMap} {...(gridLinks ? { links: gridLinks } : {})} />}
-            {chances}
           </div>
           {winners && (
             <div id="view-winners" role="tabpanel" aria-labelledby="tab-winners" data-pane="winners">

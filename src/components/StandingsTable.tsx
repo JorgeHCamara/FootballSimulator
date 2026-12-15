@@ -283,7 +283,7 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
   }, [rows, filter, query]);
   const [expanded, setExpanded] = useState<TeamId>();
   return (
-    <div className="lp-card" data-testid="standings-card">
+    <div className="lp-card" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
       <div className="desk-table-head">
         <h2>{t("standingsHeading")}</h2>
         {comparison && <div className="lp-seg" data-testid="table-comparison">

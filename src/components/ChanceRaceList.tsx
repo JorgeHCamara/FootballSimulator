@@ -14,25 +14,20 @@ export type ChanceRaceRow = readonly [Pick<Team, "id" | "name" | "tla"> & { slug
  * props only once more.
  */
 export function ChanceRaceList({ rows, color, compact = false, rel }: { rows: readonly ChanceRaceRow[]; color: string; compact?: boolean; /** The rows' links' rel: "nofollow" for noindex chance pages. */ rel?: "nofollow" }) {
-  // The league page's race cards (issue #257 mockup): a line a club, its bar under it.
   if (compact)
     return (
-      <ol className="space-y-2.5" data-testid="chance-race">
-        {rows.map(([team, href, standing, width, chance, own]) => (
+      <ol className="race-podium" data-testid="chance-race">
+        {rows.map(([team, href, standing, width, chance, own], i) => (
           <li key={team.id} data-testid="chance-row" data-team={team.slug} aria-current={own ? "true" : undefined}>
-            <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5 font-bold text-zinc-900 dark:text-white">
-                <TeamBadge team={team as Team} size={16} />
-                <span className="min-w-0 truncate">
-                  {href ? <IntentLink href={href} rel={rel} className="hover:underline">{team.name}</IntentLink> : team.name}{" "}
-                  <span className="font-normal text-zinc-400">({standing})</span>
-                </span>
-              </span>
-              <span className="shrink-0 font-extrabold tabular-nums">{chance}</span>
+            <TeamBadge team={team as Team} size={i === 0 ? 44 : 24} />
+            <div>
+              {href ? <IntentLink href={href} rel={rel}>{team.name}</IntentLink> : team.name}
+              <small>{standing}</small>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-              <div className="h-full rounded-full" style={{ width, background: color }} />
-            </div>
+            <span className="tabular-nums font-extrabold">
+              {i === 0 && <i aria-hidden style={{ backgroundImage: `conic-gradient(var(--race) ${width}, var(--inset) 0)` }} />}
+              {chance}
+            </span>
           </li>
         ))}
       </ol>

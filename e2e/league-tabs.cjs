@@ -102,6 +102,57 @@ const pane = (html, view) => {
       await page.close();
     });
 
+    await step("multi-day fixtures align with standings and the projection follows a club across tabs", async () => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.goto(BASE_URL + "/en/premier-league", { waitUntil: "networkidle" });
+      // The sample schedule has only one day. Reproduce a weekend split across three dates.
+      await page.locator("#fixtures .desk-day").first().waitFor();
+      await page.locator("#fixtures").evaluate((rail) => {
+        const games = rail.querySelectorAll("[data-fixture]");
+        for (const n of [5, 9]) games[n].before(rail.querySelector(".desk-day").cloneNode(true));
+      });
+      for (const width of [1440, 1024]) {
+        await page.setViewportSize({ width, height: 900 });
+        const table = await page.getByTestId("standings-card").boundingBox();
+        const fixtures = await page.locator("#fixtures > .lp-card").boundingBox();
+        assert.ok(Math.abs(table.height - fixtures.height) < 1, JSON.stringify({ width, table, fixtures }));
+      }
+      await page.locator("#tab-projected").click();
+      const focus = page.locator(".projection-focus");
+      const trends = page.getByTestId("projected-table").locator(".projection-trend button");
+      await trends.nth(2).click();
+      assert.equal(await trends.nth(2).getAttribute("aria-pressed"), "true");
+      const [id] = await focus.locator("select").selectOption({ index: 3 });
+      await focus.locator("input").press("Home");
+      assert.equal(await page.getByTestId("projected-round").inputValue(), "0");
+      await page.locator("#tab-rounds").click();
+      assert.equal(await focus.locator("select").inputValue(), id);
+      assert.equal(await page.getByTestId("projected-grid").locator("tbody tr[data-tracked]").count(), 1);
+      await page.close();
+    });
+
+    await step("the guide searches questions and answers and keeps league details accessible", async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(BASE_URL + "/en/premier-league#info");
+      const guide = page.getByTestId("league-info");
+      const search = guide.getByRole("searchbox");
+      await search.waitFor();
+      const questions = guide.locator(".league-faq details");
+      const count = await questions.count();
+      await search.fill("zzzzzz");
+      assert.equal(await questions.count(), 0);
+      await search.fill("lÉague");
+      assert.ok(await questions.count() > 0);
+      await questions.first().locator("summary").click();
+      assert.ok(await questions.first().locator("p").isVisible());
+      await search.clear();
+      assert.equal(await questions.count(), count);
+      await guide.getByTestId("competition-now").locator("summary").click();
+      assert.ok(await guide.getByTestId("league-intro").isVisible());
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      await page.close();
+    });
+
     await step("the chances chart switches metric and the table sorts", async () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(`${BASE_URL}/en/premier-league#chances`);
