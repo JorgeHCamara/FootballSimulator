@@ -32,7 +32,24 @@ export function initialRosters(data: CareerData, state: CareerState): Rosters {
  * top-flight title strength. Missing archives contribute no evidence. */
 export function clubForm(data: CareerData, history: SeasonRecord[]) {
   const form = new Map<number, number>();
-  const weights = [0.5, 0.16, 0.06];
+  // Blend the opening squad with institutional strength. No bonus for a
+  // club already stronger than its history implies. Keep the original Q
+  // for transfer pricing and use the adjustment only in matches and cups.
+  for (const country of data.countries) {
+    const ladder = countryLeagues(data, country);
+    const top = ladder[0]!.tier * Math.log(TIER_FACTOR);
+    for (const league of ladder) {
+      for (const id of league.clubs) {
+        const club = data.club.get(id)!;
+        if (!club.heritage) continue;
+        const target = top - 0.16 + 0.37 * club.heritage;
+        const lift = Math.min(0.34, Math.max(0, target - club.c) * club.heritage);
+        if (lift) form.set(id, lift);
+      }
+    }
+  }
+  const baseline = new Map(form);
+  const weights = [0.42, 0.1, 0.06, 0.04, 0.02];
   for (const [offset, weight] of weights.entries()) {
     const year = history.at(-1 - offset);
     if (!year) break;
@@ -47,7 +64,11 @@ export function clubForm(data: CareerData, history: SeasonRecord[]) {
         const finish = 1 - 2 * index / (table.length - 1);
         const margin = clamp((gf - ga) / games, -1.5, 1.5);
         const observed = level + 0.18 * finish + 0.08 * margin;
-        form.set(id, (form.get(id) ?? 0) + weight * (observed - club.c));
+        const reference = club.c + (baseline.get(id) ?? 0);
+        // A bad year costs form, but a single drop cannot erase the squad
+        // advantage. Sustained poor finishes still accumulate over five years.
+        const loss = 0.32 - 0.15 * club.heritage;
+        form.set(id, (form.get(id) ?? 0) + weight * Math.max(-loss, observed - reference));
       }
     }
   }

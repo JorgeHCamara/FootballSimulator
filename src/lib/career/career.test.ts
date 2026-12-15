@@ -1,6 +1,6 @@
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, finishRating, qualifiers } from "./competitions.ts";
-import { clubForm, leagueFixtures } from "./divisions.ts";
+import { advanceDivisions, clubForm, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -782,15 +782,46 @@ describe("Club continuity", () => {
     return { ...year, leagues: { PL: { table, results: "" } } };
   }
 
+  it("allows Brazilian giants to drop but usually recover before another relegation", () => {
+    const brazil = { ...data, countries: ["Brazil"], leagues: data.leagues.filter(l => l.country === "Brazil") };
+    const names = ["Grêmio", "São Paulo", "Cruzeiro", "Atlético-MG", "Athletico-PR", "Internacional"];
+    const ids = [...data.club.values()].filter(c => names.includes(c.name)).map(c => c.id);
+    assert.equal(ids.length, names.length);
+    let drops = 0, returns = 0, third = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const state = newCareer(brazil, { ...player.setup, seed });
+      state.rosters = initialRosters(brazil, state);
+      state.club = ids[0]!;
+      const history: typeof year[] = [];
+      state.blocks = [{ club: year.club, league: "PL", q: 75, loan: false, seasons: history }];
+      let down: number[] = [];
+      let reachedThird = false;
+      for (let age = 16; age < 24; age++) {
+        // The player is abroad. All three Brazilian divisions run independently.
+        const played = { ...year, age, league: "PL" };
+        advanceDivisions(seasonData(brazil, state), state, played);
+        history.push(played);
+        drops += down.length;
+        returns += down.filter(id => state.rosters!.BSA!.includes(id)).length;
+        down = played.leagues!.BSA!.table.slice(-4).map(row => row[0]).filter(id => ids.includes(id));
+        reachedThird ||= ids.some(id => state.rosters!.BSC!.includes(id));
+      }
+      if (reachedThird) third++;
+    }
+    assert.ok(drops > 0 && returns > drops / 2);
+    assert.ok(third < 6, `${third}/60 careers reached Série C`);
+  });
+
   it("remembers archived results by club across divisions and fades older seasons", () => {
     const high = finish(3), low = finish(18);
     const form = (...years: typeof year[]) => clubForm(data, years).get(saints.id)!;
     assert.ok(form(low, high) > form(high, low));
     assert.ok(form(high, low) > form(low, low));
-    assert.equal(form(high, low, low, low), form(low, low, low));
+    assert.ok(form(high, low, low, low) > form(low, low, low, low));
+    assert.equal(form(high, low, low, low, low, low), form(low, low, low, low, low));
     assert.ok(form(high) > form({ ...high, league: "ELC", table: high.leagues.PL.table, leagues: {} }));
     assert.equal(form(high), clubForm(data, JSON.parse(JSON.stringify([high]))).get(saints.id));
-    assert.equal(clubForm(data, [{ ...year, leagues: undefined }]).has(saints.id), false);
+    assert.equal(clubForm(data, [{ ...year, leagues: undefined }]).get(saints.id), form());
   });
 
   it("makes a recent third-place finish matter in the next Premier League simulation", () => {
