@@ -24,14 +24,15 @@ export async function HomeCompetitions({ locale }: { locale: SiteLocale }) {
     cards: competitions.map((c) => [c.slug, c.name, c.flag, isCup(c) ? countries(c.country) : t("teams", { count: c.teams }), c.simulatorName[locale], searchExtra(c, locale)] as const),
   }));
   return (
-    <section id={COMPETITIONS_ANCHOR} aria-labelledby="competitions-title" className="scroll-mt-20" data-testid="home-competitions">
-      <div className="mb-4">
+    <section id={COMPETITIONS_ANCHOR} aria-labelledby="competitions-title" className="directory scroll-mt-20" data-testid="home-competitions">
+      <div className="directory-title">
         <h2 id="competitions-title" className="hub-h2 hub-head">
           {t("compsTitle", { count: COMPETITIONS.length })}
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">{t("compsSub")}</p>
       </div>
       <CompetitionBrowser
+        names={Object.fromEntries(COMPETITIONS.map(c => [c.flag, countries(c.country)]))}
         regions={regions}
         sprite={flagSpriteUrl()}
         labels={{ regions: t("regionsLabel"), filter: t("filterLabel"), none: t("filterNone", { query: "{query}" }), showOthers: t("showOthers", { count: "{count}" }) }}

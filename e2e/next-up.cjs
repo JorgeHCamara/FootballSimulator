@@ -91,9 +91,9 @@ async function checkRound(p, locale, { cup }) {
         assert.ok(m.y >= s.y + s.height, "movers follow the schedule");
         assert.equal(await movers.getByTestId("mover-row").count(), 4);
 
-        // The picker: every competition, by continent then country (a federation first, with a globe).
+        // The picker: every competition, once each, with quick picks first.
         const trigger = p.getByTestId("picker-trigger");
-        assert.equal(await trigger.getAttribute("aria-haspopup"), "listbox");
+        assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
         assert.match(await trigger.innerText(), new RegExp(l.league));
         await (device === "phone" ? trigger.tap() : trigger.click());
         const panel = p.getByTestId("picker-panel");
@@ -105,21 +105,29 @@ async function checkRound(p, locale, { cup }) {
         assert.ok(all >= 49, `${all} competitions`);
         assert.equal(await p.getByRole("option").count(), all);
         assert.match(await p.getByTestId("picker-count").innerText(), new RegExp(`^${all} `));
-        assert.deepEqual((await list.locator(".cp-continent").allInnerTexts()).map((x) => x.trim().toLowerCase()), l.continents.map((x) => x.toLowerCase()));
-        assert.equal(await list.locator(".cp-country").first().locator(".cp-globe").count(), 1, "UEFA first, with a globe");
-        assert.ok((await list.locator(".cp-country .cp-tag").count()) > 20, "country code tags");
+        assert.deepEqual((await list.locator(".cp-continent").allInnerTexts()).slice(1).map(x => x.trim().toLowerCase()), l.continents.map(x => x.toLowerCase()));
+        assert.equal(await list.getByRole("group").first().getByRole("option").count(), 6);
+        assert.equal(await list.locator(".sflag").count(), all);
+        assert.equal(new Set(await opts.evaluateAll(rows => rows.map(row => row.dataset.slug))).size, all);
+        const filters = panel.locator(".cp-filters button");
+        await filters.last().click();
+        assert.equal(await list.locator('[data-slug="premier-league"]').count(), 0);
+        assert.equal(await list.locator('[data-slug="fa-cup"]').count(), 1);
+        await filters.first().click();
+        assert.equal(await opts.count(), all);
         assert.equal(await p.locator('[data-testid="picker-option"][aria-selected="true"]').getAttribute("data-slug"), l.slug);
         assert.equal(await p.locator('[data-testid="picker-option"][data-slug="fa-cup"] svg.cp-trophy').count(), 1, "a cup's trophy");
         assert.equal(await p.locator('[data-testid="picker-option"][data-slug="premier-league"] svg.cp-trophy').count(), 0);
-        // The search box has the focus; a fixed-height list.
+        // Touch devices keep the keyboard closed until the user searches.
+        if (device === "phone") await p.getByTestId("picker-search").tap();
         assert.equal(await p.evaluate(() => document.activeElement?.dataset.testid), "picker-search");
         const { height } = await list.boundingBox();
-        assert.ok(height >= 250 && height <= 330, `list height ${height}`);
+        assert.ok(height >= 250 && height <= 460, `list height ${height}`);
         if (device === "phone") {
           // A sheet at the bottom over the dimmed page (the header too).
           const box = await panel.boundingBox();
           assert.ok(Math.abs(box.y + box.height - 844) <= 1 && box.width >= 389, "a bottom sheet");
-          assert.equal(await p.evaluate(() => document.elementFromPoint(195, 10)?.className), "cp-backdrop");
+          assert.ok(await panel.evaluate(el => el.matches(":modal")));
         }
         // Arrows move the active option; Esc closes and gives the focus back to the button.
         const search = p.getByTestId("picker-search");
