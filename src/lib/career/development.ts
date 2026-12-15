@@ -58,7 +58,7 @@ export function nextPotential(state: CareerState, year: SeasonRecord, prior: Sea
   // Cap recognition at one bonus, even when the same goals win several awards.
   const honoured = year.awards?.length || year.title || year.cups?.some(c => c.apps >= 3 && (c.winner === year.club || c.topScorer));
   const repeat = previous > expected ? 0.35 : 0;
-  const evidence = Math.min(2, excess * (2.6 + repeat + (honoured && year.minutes >= 0.6 ? 0.5 : 0)));
+  const evidence = excess * (2.6 + repeat + (honoured && year.minutes >= 0.6 ? 0.5 : 0));
   const maturity = year.age - PROFILES[PROFILE[position]].peakShift - (state.traits.timing - 10.5) * 0.3;
   const opportunity = 1 / (1 + Math.max(0, maturity - 23) ** 2 / 30);
   const elite = 1 + Math.max(0, ability - 80) ** 2 / 120;

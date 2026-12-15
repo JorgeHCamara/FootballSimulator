@@ -1168,6 +1168,21 @@ describe("Hidden characteristics and dynamic potential", () => {
     assert.ok(adaptation(data, [template], abroad, "BSA", 1) > adaptation(data, [template], abroad, "BSA", 20));
   });
 
+  it("allows single-season breakthroughs above +2 even at an established 85 OVR", () => {
+    for (const age of [22, 26]) {
+      const state = { ...start, potential: 85, dynamicPotential: 85, traits: { ...start.traits, timing: 1 } };
+      const season = year(age);
+      finishRating(data, state, season, input);
+      assert.ok(season.ovr > input.ovr + 2, `age ${age}: ${input.ovr} to ${season.ovr}`);
+    }
+  });
+
+  it("does not truncate exceptional potential gains at two points", () => {
+    const state = { ...start, potential: 75, dynamicPotential: 75, traits: { ...start.traits, timing: 10 } };
+    const season = { ...year(20, 45), ovr: 75 };
+    assert.ok(nextPotential(state, season, year(19), 0) > 77);
+  });
+
   it("lets an early developer outgrow natural potential with diminishing returns and no relative cap", () => {
     const state = { ...start, potential: 85, dynamicPotential: 85, traits: { ...start.traits, timing: 1 } };
     const gain = (current: number) => nextPotential({ ...state, dynamicPotential: current }, year(22), year(21), 0) - current;

@@ -173,6 +173,15 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
     const progress = 4 * Math.asinh(gap / 8);
     earned = Math.round(progress * proof * maturity * Math.exp(-league.tier));
   }
+  // An exceptional full season can reveal ability even when the age curve
+  // is flat. Require sustained production as well as role-adjusted form.
+  // Compare with the existing estimates so the same season never pays twice.
+  if (output && s.age < path.decline) {
+    const form = seasonForm(input.position, s.minutes, s);
+    const surprise = Math.max(0, form - 0.6 - league.tier * 0.05);
+    const headroom = clamp((99 - input.ovr) / 14, 0, 1);
+    earned = Math.max(earned, Math.round(12 * surprise * output * headroom));
+  }
   // Credit the better estimate once. Keep the earned improvement in the
   // trajectory so the old potential does not immediately undo it.
   s.ovr = earned ? Math.max(projected, input.ovr + earned) : projected;
