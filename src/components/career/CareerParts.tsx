@@ -241,10 +241,10 @@ function ManagerFeedback({ season }: { season: SeasonRecord }) {
   const t = useTranslations("Career.manager");
   if (!season.manager) return null;
   return (
-    <blockquote className="border-l-2 border-emerald-500 pl-3 text-sm leading-relaxed" data-testid="manager-feedback">
-      <strong className="block text-xs">{t("label")}</strong>
-      {t(season.manager)}
-    </blockquote>
+    <figure data-manager="" data-testid="manager-feedback">
+      <figcaption><Icon name="message-circle" size={18} />{t("label")}</figcaption>
+      <blockquote>{t(season.manager)}</blockquote>
+    </figure>
   );
 }
 
@@ -390,13 +390,13 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 </div>
               </div>
               <PlayerStats view={view} season={season} />
+              <ManagerFeedback season={season} />
               <div data-team="">
                 <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
               </div>
               <ClubRecord season={season} />
               <CompetitionResults year={season} view={view} />
-              <ManagerFeedback season={season} />
               <div data-moment="">
                 {season.place === 1 && <strong><Icon name="trophy" size={18} />{t("champions")}</strong>}
                 {direction && <strong>

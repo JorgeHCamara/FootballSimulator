@@ -2318,7 +2318,21 @@
       "training": "“I see the extra work you put in after training. It’s paying off on the pitch.”",
       "trust": "“You’ve given me two strong seasons in a row. I know I can count on you.”",
       "struggle": "“You’ve had a tough run. Let’s sit down and work out how to get you back to your best.”",
-      "veteran": "“The younger players watch how you prepare. You’re still setting the standard out there.”"
+      "veteran": "“The younger players watch how you prepare. You’re still setting the standard out there.”",
+      "debut": "“You’ve made your first-team debut. What’s the one thing you’d do differently if you played that game again?”",
+      "academy": "“I know you’re eager to play. In training, watch how the senior players find space before the ball arrives.”",
+      "promotion": "“We’re going up! You helped us earn that. Take a moment to enjoy it with the fans.”",
+      "champions": "“When you look at that league trophy, remember the part you played in getting us here.”",
+      "loan": "“You came here on loan to play. You’ve shown exactly why I wanted you in this team.”",
+      "captain": "“That armband suits you. I like how you bring everyone together when the pressure’s on.”",
+      "rebound": "“You’ve turned things around since last season. I’m proud of how you responded.”",
+      "finishing": "“With the goals you’ve scored this season, every defender in the league knows your name.”",
+      "creator": "“Those assists say a lot about you. You spot the run before the defender does.”",
+      "defence": "“You’ve helped us keep a lot of clean sheets. Keep talking to the players around you.”",
+      "progress": "“Think back to the start of the season. You’re taking on things now that you wouldn’t have tried then.”",
+      "rotation": "“I know you want to start more often. You’re making my team selection harder, and I like that.”",
+      "bench": "“I know how tough it is to watch from the bench. Let’s go over what I need from you in training.”",
+      "form": "“I’ve seen you play better than this. Let’s go through a few clips together and see where we can improve.”"
     },
     "decision": {
       "academy": "Choose your academy",

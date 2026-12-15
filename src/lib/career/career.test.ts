@@ -1137,7 +1137,7 @@ describe("Hidden characteristics and dynamic potential", () => {
   const input = { position: setup.position, ovr: 85, minutes: 0.85, club: template.club, league: template.league };
   function year(age: number, goals = 36) {
     const stats = { goals, assists: 0, apps: 32, cleanSheets: 0 };
-    return { ...template, ...input, ...stats, age, leagueStats: stats, performance: goals ? 0.9 : -0.9,
+    return { ...template, manager: undefined, ...input, ...stats, age, leagueStats: stats, performance: goals ? 0.9 : -0.9,
       title: true, cups: [], awards: [] };
   }
 
@@ -1210,8 +1210,21 @@ describe("Hidden characteristics and dynamic potential", () => {
     assert.ok(poor.ovr >= 85);
     finishRating(data, state, poor, input, year(23, 0));
     assert.ok(poor.ovr < 85);
-    assert.equal(managerMessage(state, [year(23)], year(24), 0), "trust");
+  });
+
+  it("introduces the manager immediately and selects fresh feedback for the player’s role", () => {
+    const state = start;
+    assert.equal(template.manager, template.apps ? "debut" : "academy");
+    assert.equal(managerMessage(state, [], { ...year(16), apps: 0 }, 0), "academy");
+    const good = { ...year(24), title: false };
+    assert.equal(managerMessage(state, [year(23)], good, 0), "trust");
     assert.equal(managerMessage(state, [{ ...year(23), manager: "trust" }], year(24), 0), undefined);
+    assert.equal(managerMessage(state, [year(23)], year(24), 0), "champions");
+    const history = [{ ...year(22), manager: "champions" as const }, year(23)];
+    assert.equal(managerMessage(state, history, year(24), 0), "trust");
+    assert.equal(managerMessage(state, history, { ...good, loan: true }, 0), "loan");
+    assert.equal(managerMessage(state, history, { ...good, minutes: 0.1 }, 0), "bench");
+    assert.equal(managerMessage(state, [year(23, 0)], year(24, 0), 0), "struggle");
   });
 
   it("migrates the old scouting save deterministically without rewriting the decision or history", () => {

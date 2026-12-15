@@ -2320,7 +2320,21 @@
       "training": "«Veo cómo trabajas después de entrenar. Se nota en el campo».",
       "trust": "«Llevas dos grandes temporadas seguidas. Sé que puedo contar contigo».",
       "struggle": "«Llevas una mala racha. Hablemos de cómo recuperar tu mejor nivel».",
-      "veteran": "«Los jóvenes se fijan en cómo te preparas. Sigues siendo un ejemplo en el campo»."
+      "veteran": "«Los jóvenes se fijan en cómo te preparas. Sigues siendo un ejemplo en el campo».",
+      "debut": "«Ya has debutado con el primer equipo. Si volvieras a jugar ese partido, ¿qué harías de otra manera?»",
+      "academy": "«Sé que tienes ganas de jugar. En los entrenamientos, fíjate en cómo buscan espacios los veteranos antes de recibir el balón».",
+      "promotion": "«¡Ascendemos! Tú también te lo has ganado. Disfrútalo con la afición».",
+      "champions": "«Cuando mires ese trofeo de liga, recuerda lo que aportaste para llegar hasta aquí».",
+      "loan": "«Viniste cedido para jugar. Has demostrado por qué te quería en este equipo».",
+      "captain": "«Te sienta bien el brazalete. Me gusta cómo unes al grupo cuando hay presión».",
+      "rebound": "«Le has dado la vuelta a la situación desde la temporada pasada. Me enorgullece cómo has reaccionado».",
+      "finishing": "«Con los goles que has marcado esta temporada, todos los defensas de la liga te conocen».",
+      "creator": "«Tus asistencias dicen mucho de ti. Ves el desmarque antes que el defensa».",
+      "defence": "«Nos has ayudado a dejar la portería a cero muchas veces. Sigue hablando con tus compañeros».",
+      "progress": "«Piensa en el inicio de la temporada. Ahora te atreves a hacer cosas que entonces ni intentabas».",
+      "rotation": "«Sé que quieres ser titular más a menudo. Cada vez me cuesta más elegir el once y eso me gusta».",
+      "bench": "«Sé lo duro que es ver los partidos desde el banquillo. Repasemos lo que necesito de ti en los entrenamientos».",
+      "form": "«Te he visto jugar mejor. Vamos a repasar unas jugadas juntos para ver qué podemos mejorar»."
     },
     "decision": {
       "academy": "Elige tu cantera",

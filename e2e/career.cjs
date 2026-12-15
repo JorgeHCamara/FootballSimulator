@@ -439,6 +439,11 @@ async function playThrough(page, lang) {
       await page.waitForFunction(text => document.querySelector("[data-run-head]")?.innerText !== text, initial);
       await run.waitFor({ state: "detached" });
       await checkSeason(first, JSON.parse(await saved()).initialOvr);
+      const feedback = recap.getByTestId("manager-feedback");
+      assert.equal(await feedback.isVisible(), true);
+      assert.equal(await feedback.locator("figcaption").textContent(), "Your manager");
+      const quote = await feedback.locator("blockquote").innerText();
+      assert.ok(quote.length > 20);
       const cups = recap.getByTestId("competition-results");
       assert.match(await cups.innerText(), /Taça de Portugal/);
       const domestic = cups.locator("details").last();
@@ -470,6 +475,7 @@ async function playThrough(page, lang) {
       }
       await lines.first().click();
       await checkSeason(first, JSON.parse(await saved()).initialOvr);
+      assert.equal(await page.getByTestId("manager-feedback").locator("blockquote").innerText(), quote);
       assert.equal(await page.getByTestId("career-year").count(), 0);
       assert.match(await page.getByTestId("career-table").locator("caption").innerText(), /age 16/);
       const panels = page.locator("[data-competition] > *");

@@ -2319,7 +2319,21 @@
       "training": "“Vejo o esforço extra que você faz depois dos treinos. Está dando resultado em campo.”",
       "trust": "“Você fez duas grandes temporadas seguidas. Sei que posso contar com você.”",
       "struggle": "“A fase está difícil. Vamos conversar sobre como recuperar seu melhor futebol.”",
-      "veteran": "“Os mais jovens observam como você se prepara. Você continua dando o exemplo em campo.”"
+      "veteran": "“Os mais jovens observam como você se prepara. Você continua dando o exemplo em campo.”",
+      "debut": "“Você estreou no time principal. Se pudesse jogar aquela partida de novo, o que faria diferente?”",
+      "academy": "“Sei que você quer jogar. Nos treinos, observe como os veteranos procuram espaço antes de receber a bola.”",
+      "promotion": "“Conseguimos o acesso! Você fez parte dessa conquista. Aproveite para comemorar com a torcida.”",
+      "champions": "“Quando olhar para essa taça da liga, lembre do que você fez para chegarmos até aqui.”",
+      "loan": "“Você veio por empréstimo para jogar. Mostrou por que eu queria você neste time.”",
+      "captain": "“Essa faixa de capitão combina com você. Gosto de como você une o grupo quando a pressão aumenta.”",
+      "rebound": "“Você deu a volta por cima desde a temporada passada. Tenho orgulho da sua reação.”",
+      "finishing": "“Com tantos gols nesta temporada, todos os zagueiros do campeonato já sabem seu nome.”",
+      "creator": "“Essas assistências dizem muito sobre você. Você percebe a movimentação antes do marcador.”",
+      "defence": "“Com sua ajuda, passamos muitos jogos sem sofrer gols. Continue orientando os companheiros.”",
+      "progress": "“Pense no começo da temporada. Hoje você tem coragem de fazer coisas que nem tentava antes.”",
+      "rotation": "“Sei que você quer ser titular mais vezes. Está ficando difícil escolher a escalação, e eu gosto disso.”",
+      "bench": "“Sei como é difícil assistir do banco. Vamos conversar sobre o que espero de você nos treinos.”",
+      "form": "“Já vi você jogar melhor. Vamos rever alguns lances juntos para ver onde podemos melhorar.”"
     },
     "decision": {
       "academy": "Escolha sua base",
