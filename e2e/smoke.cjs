@@ -2666,9 +2666,22 @@ async function step(name, fn) {
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-up"]').count()) > 0);
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-down"]').count()) > 0);
       assert.doesNotMatch(await p.locator("main").innerText(), /\p{Extended_Pictographic}/u, "no emojis");
+      await p.getByTestId("odds-category").first().locator("summary").click();
+      assert.ok(await p.getByTestId("odds-sentences").first().isVisible());
       assert.match(await p.locator('[data-testid="odds-sentences"]').first().innerText(), /chances (rose|fell) from \d+% to \d+%\./);
       // Every club, the key game with its match page, the race.
       assert.equal(await p.getByTestId("odds-row").count(), 20);
+      const chances = p.getByTestId("odds-table");
+      const titleColumn = chances.getByTestId("odds-column").first();
+      await titleColumn.click();
+      const titleShares = () => chances.locator("tbody tr td:nth-child(4) .report-track i").evaluateAll((bars) => bars.map((bar) => parseFloat(bar.style.width)));
+      const descending = await titleShares();
+      assert.equal(descending.length, 20);
+      assert.deepEqual(descending, [...descending].sort((a, b) => b - a));
+      await titleColumn.click();
+      assert.deepEqual(await titleShares(), [...descending].reverse());
+      await chances.locator("th:first-child button").click();
+      assert.equal(await chances.locator("tbody td").first().innerText(), "1");
       assert.match(await p.getByTestId("odds-result-link").getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
       assert.match(await p.getByTestId("odds-result-score").innerText(), /^\d+–\d+$/);
       assert.equal(await p.locator('[data-testid="race-legend"] li').count(), 5);

@@ -1388,6 +1388,7 @@
       "relegation": "Rebaixamento"
     },
     "moversTitle": "Quem mais subiu e quem mais caiu",
+    "explanation": "O que mudou?",
     "moversShareTitle": "Compartilhe quem mais subiu e caiu",
     "moversShareBody": "Um card com quem mais subiu e quem mais caiu nesta rodada, pronto para postar no X, WhatsApp ou Instagram.",
     "moversCardAlt": "{league}: altas e baixas após a {round}",
@@ -1412,7 +1413,7 @@
     },
     "leader": "{club} lidera a {race} com {pct}.",
     "tableTitle": "As chances de cada clube",
-    "tableNote": "Chances após a {round}, em {count} temporadas simuladas; abaixo de cada uma, a mudança desde a {previous}.",
+    "tableNote": "Chances após a {round} com base em {count} temporadas simuladas. As variações desde a {previous} estão em pontos percentuais.",
     "tableNoteFirst": "Chances após a {round}, em {count} temporadas simuladas.",
     "position": "#",
     "club": "Clube",

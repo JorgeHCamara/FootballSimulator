@@ -348,7 +348,7 @@ export interface OddsCardText {
   title: string;
   /** "After the games up to 2 November 2026". */
   date: string;
-  rows: { name: string; tla: string; crest?: string; value: string; delta?: { text: string; good: boolean; up: boolean } }[];
+  rows: { name: string; tla: string; crest?: string; value: string; share?: number; delta?: { text: string; good: boolean; up: boolean } }[];
   basedOn: string;
   cta: string;
 }
@@ -370,58 +370,71 @@ const trend = (up: boolean, color: string) => (
   </svg>
 );
 
-/** A "what changed" report's card: the race after the round, its top five with their changes. */
-export async function renderOddsCard(text: OddsCardText, cache: CardCache = "live") {
-  return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
-        <div style={{ width: 520, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "48px 32px 48px 56px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <BrandMark size={48} />
-            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>FootSimu</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: 1.5, padding: "8px 16px", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#dcfce7" }}>
-                {text.pill}
-              </span>
-            </div>
-            <span style={{ fontSize: headlineSize(text.title), fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5, maxWidth: 440 }}>{text.title}</span>
-            <span style={{ fontSize: 22, color: "#bbf7d0" }}>{text.date}</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <span style={{ fontSize: 19, color: "#bbf7d0" }}>{text.basedOn}</span>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 22, fontWeight: 700, padding: "12px 22px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
-            </div>
-          </div>
+/** Reports and movers use the same 1200 × 630 layout, including archived rounds. */
+function reportFrame(text: OddsCardText | MoversCardText, content: React.ReactNode) {
+  return (
+    <div style={{
+      width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "30px 44px 24px",
+      background: "linear-gradient(125deg, #092f34, #0a1829 55%, #06101d)", color: "#ffffff", fontFamily: "Inter",
+    }}>
+      <div style={{ position: "absolute", top: -340, right: -70, width: 760, height: 760, border: "2px solid #214355", borderRadius: 380 }} />
+      <div style={{ position: "absolute", top: -290, right: -20, width: 660, height: 660, border: "2px solid #214355", borderRadius: 330 }} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 42 }}>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 27, fontWeight: 800, gap: 14 }}>
+          <BrandMark size={40} />
+          <span>FootSimu</span>
+          <span style={{ fontSize: 19, color: "#72f8be", letterSpacing: 1.3, borderLeft: "2px solid #496673", paddingLeft: 18 }}>{truncate(text.pill, 42)}</span>
         </div>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "36px 48px 36px 8px" }}>
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", background: "#ffffff", borderRadius: 24, padding: "16px 28px", color: "#18181b", boxShadow: "0 20px 40px rgba(0,0,0,0.25)" }}>
-            {text.rows.map((r, i) => (
-              <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 16, height: 92, borderBottom: i < text.rows.length - 1 ? "1px solid #f4f4f5" : "none" }}>
-                <span style={{ width: 22, fontSize: 22, fontWeight: 700, color: "#71717a" }}>{i + 1}</span>
-                {crest(r, 44)}
-                <span style={{ flex: 1, fontSize: 28, fontWeight: 700, overflow: "hidden", whiteSpace: "nowrap" }}>{truncate(r.name, 18)}</span>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-                  <span style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>{r.value}</span>
-                  {r.delta && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 20, fontWeight: 700, color: r.delta.good ? "#15803d" : "#dc2626" }}>
-                      {trend(r.delta.up, r.delta.good ? "#15803d" : "#dc2626")}
-                      {r.delta.text}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <span style={{ color: "#c0d4e4", fontSize: 18, fontWeight: 600 }}>{text.date}</span>
       </div>
-    ),
-    { ...OG_SIZE, fonts: await interFonts(), headers: CARD_CACHE_HEADERS[cache] },
+      <div style={{ height: 88, display: "flex", alignItems: "center", fontWeight: 800, letterSpacing: -1.6, fontSize: Math.min(50, 1950 / text.title.length) }}>
+        {text.title}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", height: 404, justifyContent: "center", gap: 8 }}>{content}</div>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flex: 1, fontSize: 19, fontWeight: 600 }}>
+        <span style={{ color: "#b7ccdc" }}>{text.basedOn}</span>
+        <span style={{ color: "#72f8be" }}>{text.cta}</span>
+      </div>
+    </div>
   );
 }
 
+function changeBadge(delta: MoverCardRow["delta"], small = false) {
+  const color = delta.good ? "#6bf7bc" : "#ff9dac";
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 10,
+      width: small ? 120 : 156, height: small ? 35 : 46, background: delta.good ? "#103e37" : "#422232", color,
+      fontSize: small ? 19 : 23, fontWeight: 800 }}>
+      {trend(delta.up, color)}{delta.text}
+    </div>
+  );
+}
+
+export async function renderOddsCard(text: OddsCardText, cache: CardCache = "live") {
+  return new ImageResponse(
+    reportFrame(text, text.rows.map((row, i) => {
+      const first = i === 0;
+      // Earlier cached snapshots have only the formatted integer percentage.
+      const share = row.share ?? (Number(row.value.replace(/[^0-9]/g, "")) / 100);
+      return (
+        <div key={i} style={{
+          display: "flex", alignItems: "center", gap: 19, height: first ? 92 : 70, padding: "0 22px",
+          borderRadius: 15, background: first ? "#0c3939" : "#132537", border: first ? "1px solid #39ab87" : "1px solid #294054",
+        }}>
+          <span style={{ width: 30, color: first ? "#68fbbd" : "#9bb4cc", fontWeight: 700, fontSize: 23 }}>{i + 1}</span>
+          {crest(row, first ? 54 : 44)}
+          <span style={{ width: first ? 295 : 305, fontSize: row.name.length > 16 ? 22 : first ? 31 : 27, fontWeight: 800 }}>{truncate(row.name, 22)}</span>
+          <div style={{ flex: 1, display: "flex", height: 14, borderRadius: 7, background: "#365162", overflow: "hidden" }}>
+            <div style={{ width: `${100 * share}%`, height: 14, background: first ? "#63f5bb" : "#82bfff", borderRadius: 7 }} />
+          </div>
+          <div style={{ width: 112, display: "flex", justifyContent: "flex-end", fontSize: first ? 40 : 32, fontWeight: 800, color: first ? "#63f5bb" : "#ffffff" }}>{row.value}</div>
+          {row.delta ? changeBadge(row.delta) : <div style={{ width: 156 }} />}
+        </div>
+      );
+    })),
+    { ...OG_SIZE, fonts: await interFonts(), headers: CARD_CACHE_HEADERS[cache] },
+  );
+}
 
 /** One club on the biggest-movers card: its change, and its chance before and now. */
 export interface MoverCardRow {
@@ -448,108 +461,48 @@ export interface MoversCardText {
   cta: string;
 }
 
-/** A round's biggest-movers card: up to three races, each with its biggest risers and fallers. The round never changes: kept as the share cards. */
+/** Up and down refer to probability. A falling relegation risk is good. */
 export async function renderMoversCard(text: MoversCardText, cache: CardCache = "final") {
-  const rowHeight = text.sections.length > 2 ? 46 : 54;
-  // On the white panel: the crest, or the club's initials in a grey circle.
-  const badge = (r: MoverCardRow) =>
-    r.crest ? (
-      // eslint-disable-next-line @next/next/no-img-element -- next/og renders plain img elements
-      <img src={r.crest} width={30} height={30} style={{ objectFit: "contain" }} alt="" />
-    ) : (
-      <div style={{ width: 30, height: 30, borderRadius: 15, background: "#e4e4e7", color: "#3f3f46", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800 }}>
-        {r.tla.slice(0, 3)}
-      </div>
-    );
-  // Lucide's arrow-right (Inter as bundled has no arrow character).
-  const arrow = (
-    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14" />
-      <path d="m12 5 7 7-7 7" />
-    </svg>
-  );
-  const half = (rows: MoverCardRow[]) => (
-    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-      {rows.length ? (
-        rows.map((r) => {
-          const color = r.delta.good ? "#15803d" : "#dc2626";
-          return (
-            <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 10, height: rowHeight }}>
-              {badge(r)}
-              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: 20, fontWeight: 700, overflow: "hidden", whiteSpace: "nowrap" }}>{truncate(r.name, 15)}</span>
-                <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 15, fontWeight: 600, color: "#71717a" }}>
-                  {r.from}
-                  {arrow}
-                  {r.to}
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 19, fontWeight: 800, color }}>
-                {trend(r.delta.up, color)}
-                {r.delta.text}
-              </div>
-            </div>
-          );
-        })
-      ) : (
-        <span style={{ display: "flex", alignItems: "center", height: rowHeight, fontSize: 20, color: "#a1a1aa" }}>–</span>
-      )}
+  const side = (rows: MoverCardRow[]) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, justifyContent: "center" }}>
+      {rows.map((row, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+          {crest(row, 34)}
+          <span style={{ flex: 1, fontSize: row.name.length > 12 ? 17 : 20, fontWeight: 700 }}>{truncate(row.name, 16)}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginRight: 6 }}>
+            <span style={{ fontSize: 17, color: "#b4c7da" }}>{row.from}</span>
+            <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#b4c7da" strokeWidth={2.5}>
+              <path d="M3 12h18m-7-7 7 7-7 7" />
+            </svg>
+            <span style={{ fontSize: 20, fontWeight: 800 }}>{row.to}</span>
+          </div>
+          {changeBadge(row.delta, true)}
+        </div>
+      ))}
+      {!rows.length && <span style={{ color: "#a5bccd", fontSize: 25 }}>–</span>}
     </div>
   );
   return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
-        <div style={{ width: 470, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "48px 28px 48px 56px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <BrandMark size={48} />
-            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>FootSimu</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: 1.5, padding: "8px 16px", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#dcfce7" }}>
-                {truncate(text.pill, 30)}
-              </span>
-            </div>
-            <span style={{ fontSize: text.title.length <= 36 ? 44 : 38, fontWeight: 800, lineHeight: 1.08, letterSpacing: -1.5, maxWidth: 386 }}>{text.title}</span>
-            <span style={{ fontSize: 19, color: "#bbf7d0" }}>{text.date}</span>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <span style={{ fontSize: 18, color: "#bbf7d0" }}>{text.basedOn}</span>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 21, fontWeight: 700, padding: "12px 20px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
-            </div>
-          </div>
-        </div>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "32px 44px 32px 4px" }}>
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 14, background: "#ffffff", borderRadius: 24, padding: "20px 26px 18px", color: "#18181b", boxShadow: "0 20px 40px rgba(0,0,0,0.25)" }}>
-            {/* Which way: up on the left, down on the right (arrows drawn as Lucide's trend icons). */}
-            <div style={{ display: "flex", gap: 24, fontSize: 15, fontWeight: 700, letterSpacing: 1, color: "#71717a", textTransform: "uppercase" }}>
-              {[
-                { label: text.up, up: true },
-                { label: text.down, up: false },
-              ].map((h) => (
-                <div key={h.label} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6 }}>
-                  {trend(h.up, "#71717a")}
-                  {h.label}
-                </div>
-              ))}
-            </div>
-            {text.sections.map((s, i) => (
-              <div key={s.name} style={{ display: "flex", flexDirection: "column", paddingTop: 10, borderTop: i === 0 ? "2px solid #e4e4e7" : "1px solid #f4f4f5" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 19, fontWeight: 800, color: "#3f3f46" }}>
-                  <span style={{ width: 14, height: 14, borderRadius: 4, background: s.color }} />
-                  {truncate(s.name, 40)}
-                </div>
-                <div style={{ display: "flex", gap: 24 }}>
-                  {half(s.up)}
-                  {half(s.down)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+    reportFrame(text, <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", paddingLeft: 193, height: 28, color: "#c4d6ea", fontSize: 18, fontWeight: 800, letterSpacing: 1.5 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, width: 459 }}>{trend(true, "#c4d6ea")}{text.up.toUpperCase()}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>{trend(false, "#c4d6ea")}{text.down.toUpperCase()}</div>
       </div>
-    ),
+      {text.sections.map((section, i) => (
+        <div key={i} style={{
+          display: "flex", alignItems: "center", background: "#122537", border: "1px solid #2b4254", borderRadius: 16,
+          height: text.sections.length === 3 ? 112 : 146, padding: "0 16px", gap: 16,
+        }}>
+          <div style={{ width: 160, display: "flex", alignItems: "center", gap: 12, fontSize: 21, lineHeight: 1.15, fontWeight: 800 }}>
+            <div style={{ width: 6, height: 54, borderRadius: 4, background: section.color }} />
+            <span style={{ maxWidth: 140 }}>{section.name}</span>
+          </div>
+          {side(section.up)}
+          <div style={{ width: 1, height: 76, background: "#385168" }} />
+          {side(section.down)}
+        </div>
+      ))}
+    </div>),
     { ...OG_SIZE, fonts: await interFonts(), headers: CARD_CACHE_HEADERS[cache] },
   );
 }
