@@ -8,10 +8,11 @@ import clubs from "../data/registry/clubs.json" with { type: "json" };
 import { badgeId, localCrest } from "./crestImage.ts";
 
 test("old saves and resized links resolve locally with the correct ID namespace", () => {
-  const badge = "/badges/v1/64/7635.webp";
+  const badge = "/badges/v2/64/7635.webp";
+  assert.equal(localCrest("/badges/v1/64/7635.webp"), badge);
   assert.equal(localCrest("https://a.espncdn.com/i/teamlogos/soccer/500/7635.png"), badge);
   assert.equal(localCrest("https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/7635.png&w=40&h=40"), badge);
-  assert.equal(localCrest(badge, 72), "/badges/v1/160/7635.webp");
+  assert.equal(localCrest(badge, 72), "/badges/v2/160/7635.webp");
   assert.equal(badgeId("/crests/serie-c/20043.png"), 9303);
   assert.equal(badgeId("20043"), 20043);
   for (const src of ["https://example.org/7635.png", "/crests/../7635.png", "999999999", "0"]) {

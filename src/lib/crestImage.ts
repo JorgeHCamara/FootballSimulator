@@ -31,5 +31,7 @@ export function badgeId(src?: string | null): number | undefined {
 
 export function localCrest(src?: string | null, size = 20): string | undefined {
   const id = badgeId(src);
-  return id ? `/badges/v1/${size > 32 ? 160 : 64}/${id}.webp` : undefined;
+  // Sport Recife uses the three-star crest from https://sportrecife.com.br/wp-content/uploads/2024/05/sport-clube-recife.svg
+  const version = id === 7635 ? "v2" : "v1";
+  return id ? `/badges/${version}/${size > 32 ? 160 : 64}/${id}.webp` : undefined;
 }
