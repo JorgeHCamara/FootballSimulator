@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
-import { choose, expectedOvr, newCareer, seasons, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { choose, expectedOvr, newCareer, seasons, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
@@ -54,9 +54,14 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
   const finish = useCallback(() => { setRevealing(null); setScreen("play"); }, []);
 
-  function show(next: CareerState, line: string) {
+  function show(next: CareerState, line: string, clubs: CareerData) {
     setState(next);
-    saveCareer(next);
+    const club = next.club == null ? undefined : clubs.club.get(next.club);
+    const { apps, goals, assists, titles, awards } = summary(next);
+    saveCareer({ ...next, preview: {
+      club: club?.name ?? "", ...(club?.crest ? { crest: club.crest } : {}),
+      ovr: expectedOvr(next), apps, goals, assists, titles: titles.length, awards: awards.length,
+    } });
     setLive(line);
   }
 
@@ -75,10 +80,10 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       (d) => {
         if (!live) return;
         setData(d);
-        if ("saved" in start) show(reconcile(d, start.saved), t("live.resume"));
+        if ("saved" in start) show(reconcile(d, start.saved), t("live.resume"), d);
         else {
           const career = newCareer(d, start.setup);
-          show(career, t("live.start", { stars: career.scout }));
+          show(career, t("live.start", { stars: career.scout }), d);
         }
       },
       () => live && setError(true),
@@ -126,7 +131,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
     setRevealing(played.length ? highlights : null);
     setOutcome(!!next.lastEvent?.outcome);
-    show(next, line);
+    show(next, line, data);
   }
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };

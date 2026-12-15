@@ -1500,7 +1500,7 @@
     "metaDescription": "Six questions a day on past champions and relegations, and on this season's chances from 10,000 simulated seasons. Free, in three languages.",
     "eyebrow": "Daily quiz · {date}",
     "title": "Today's football quiz",
-    "intro": "{count} questions: past champions, runners-up and relegations of Europe's and Brazil's leagues, and who is likelier this season from our 10,000 simulated seasons. A new set every day.",
+    "intro": "{count} questions. From past champions to this season’s odds. A new challenge every day.",
     "champion": "{league} {season}: who won it?",
     "runnerUp": "{league} {season}: who finished second?",
     "relegated": "{league} {season}: which of these clubs went down?",
@@ -1685,6 +1685,7 @@
     }
   },
   "World": {
+    "slogan": "Your rules.",
     "metaTitle": "My World: take your club up the pyramid",
     "metaDescription": "Pick a club in England, Spain, Germany, Italy, Brazil or Argentina and play season after season of leagues and cups, with promotion and relegation.",
     "hero": {
@@ -1710,7 +1711,7 @@
       }
     },
     "title": "My World",
-    "intro": "Pick your countries and a club, then play season after season of their leagues and cups, every result your way, as on the league pages: play-offs, promotion and relegation included. How far can you take your club?",
+    "intro": "Pick a club. Take it wherever you want, season after season. Every result is yours to decide.",
     "savedNote": "Your world is saved in this browser only.",
     "notSaved": "This browser isn't saving your world (private browsing, or storage full): it will be lost when you leave the page.",
     "reset": {
@@ -1877,6 +1878,7 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "surprise": "Surprise me",
       "title": "Create your world",
       "countries": "Pick your countries",
       "countriesHint": "Every country you pick is played in full, its leagues and cups, season after season.",
@@ -2178,6 +2180,10 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "debut": "You're 16.",
+    "future": "Who will you be?",
+    "randomize": "Randomize",
+    "localSave": "Free to play · No sign-up · Saved in this browser",
     "nationalTeam": "National team",
     "calledUp": "Called up",
     "competitions": "Competitions",

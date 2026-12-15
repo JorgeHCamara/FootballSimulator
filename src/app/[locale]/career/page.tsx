@@ -74,11 +74,7 @@ export default async function Page({ params }: { params: Params }) {
         },
         faqJsonLd(faq),
       ]} />
-      <header className={styles.hero} data-testid="career-hero">
-        <span><Icon name="trophy" size={15} /> {t("badge")}</span>
-        <h1>{t("heading")}</h1>
-        <p>{t("intro")}</p>
-      </header>
+      <h1 className="sr-only" data-testid="career-hero">{t("heading")}</h1>
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
           <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()}>
@@ -86,6 +82,7 @@ export default async function Page({ params }: { params: Params }) {
               <h2 id="career-how" className="lp-h2 text-base">
                 {t("howTitle")}
               </h2>
+              <p className="mt-2 text-sm">{t("intro")}</p>
               <ol className="career-steps mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {how.map((step, i) => (
                   <li key={step.title}>

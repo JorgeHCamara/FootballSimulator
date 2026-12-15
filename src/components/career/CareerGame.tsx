@@ -2,10 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from "react";
-import { START_AGE, FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
+import { FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
-import { clearCareer, loadCareer } from "../../lib/career/save.ts";
-import type { CareerState } from "../../lib/career/game.ts";
+import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
+import { crestLoader, isEspnCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
 import type { CareerCountry, CareerStart } from "./CareerPlay.tsx";
 
@@ -35,7 +35,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
   const locale = useLocale();
   const collator = new Intl.Collator(locale, { sensitivity: "base" });
   const sortedCountries = [...countries].sort((a, b) => collator.compare(tc(a.country), tc(b.country)));
-  const [saved, setSaved] = useState<CareerState | null>(null);
+  const [saved, setSaved] = useState<SavedCareer | null>();
   const [start, setStart] = useState<CareerStart | null>(null);
   const [setup, setSetup] = useState<Setup>({ name: "", number: "9", foot: "right", country: countries[0]?.country ?? "England", position: "ST" });
 
@@ -45,6 +45,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
 
   /** A career in progress is replaced only once the player confirms it in the modal. */
   function begin() {
+    if (saved === undefined) return;
     if (saved && !saved.retired) replace.current?.showModal();
     else startNew();
   }
@@ -80,13 +81,42 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
       </Suspense>
     );
 
+  function randomize() {
+    const pick = <T,>(values: readonly T[]) => values[Math.floor(Math.random() * values.length)]!;
+    setSetup({
+      name: pick(["Alex", "Nico", "Jo", "Max", "Dani", "Leo", "Sam", "Ari", "Rafa", "Kai"]),
+      number: String(1 + Math.floor(Math.random() * 99)),
+      foot: pick(FEET), country: pick(countries).country, position: pick(POSITIONS),
+    });
+  }
+
   const host = academyCountry(setup.country);
+  const shirt = Number(setup.number) || 9;
+  const preview = saved?.preview;
+  const crest = preview?.crest;
+  const showCrest = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && typeof crest === "string" && (isEspnCrest(crest) || crest.startsWith("/crests/"));
   return (
     <div className="space-y-4">
       <section aria-labelledby="career-setup-title" data-testid="career-setup">
         {saved && (
           <div data-resume="">
-            <span><strong>{saved.setup.name || t("namePlaceholder")}</strong>{saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}</span>
+            <div data-saved-player="">
+              {showCrest && (
+                // eslint-disable-next-line @next/next/no-img-element -- Same crest resizer as the in-game club badge.
+                <img src={crestLoader({ src: crest, width: 80 })} alt="" width="40" height="40" />
+              )}
+              <span>
+                <strong>{saved.setup.name || t("namePlaceholder")}{preview && ` · ${preview.ovr} OVR`}</strong>
+                {preview?.club && `${preview.club} · `}{saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}
+              </span>
+            </div>
+            {preview && (
+              <dl>
+                {(["apps", "goals", "assists", "titles", "awards"] as const).map(key => (
+                  <div key={key}><dt>{key === "awards" ? t("awards") : t(`end.${key}`)}</dt><dd>{preview[key]}</dd></div>
+                ))}
+              </dl>
+            )}
             <button type="button" onClick={() => setStart({ saved })} className={BTN} data-testid="career-resume">
               <Icon name="play" size={14} />
               {saved.retired ? t("history") : t("continue")}
@@ -101,49 +131,65 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           }}
         >
           <div data-kit="">
-            <div aria-hidden="true"><span>{setup.name.trim() || t("namePlaceholder")}</span>{Number(setup.number) || 9}</div>
-            <div>
-              <h2 id="career-setup-title">{t("setupTitle")}</h2>
+            <div data-portrait="" aria-hidden="true"><span>{shirt}</span></div>
+            <div data-headline="">
+              <small>FootSimu / Career</small>
+              <strong>{t("debut")}<br /><em>{t("future")}</em></strong>
+            </div>
+            <div data-identity="">
+              <small>{t("academyLabel")} / {t("shirt", { number: shirt })}</small>
+              <strong>{setup.name.trim() || t("namePlaceholder")}</strong>
               <p>
                 <svg width="21" height="14" viewBox="0 0 30 20" aria-hidden="true">
                   <use href={`${sprite}#${countries.find(c => c.country === setup.country)?.flag}`} />
                 </svg>
-                {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t("age", { age: START_AGE })}
+                {tc(setup.country)} · {t(`pos.${setup.position}`)} · {t(`footed.${setup.foot}`)}
               </p>
             </div>
           </div>
-          <label>
-            {t("name")}
-            <input value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
-          </label>
-          <div data-origin="">
-            <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
-            {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
-          </div>
-          <label>
-            {t("number")}
-            <input inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
-          </label>
-          <fieldset>
-            <legend>{t("foot")}</legend>
-            <div data-feet="">
-              {FEET.map((foot) => (
-                <label key={foot}>
-                  <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
-                  {t(`feet.${foot}`)}
-                </label>
-              ))}
+          <div data-creator="">
+            <header>
+              <h2 id="career-setup-title">{t("setupTitle")}</h2>
+              <button type="button" onClick={randomize} data-testid="career-randomize"><Icon name="dices" size={17} />{t("randomize")}</button>
+            </header>
+            <label>
+              {t("name")}
+              <input value={setup.name} maxLength={24} placeholder={t("namePlaceholder")} onChange={(e) => setSetup({ ...setup, name: e.target.value })} data-testid="career-name" />
+            </label>
+            <div data-origin="">
+              <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
+              {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
             </div>
-          </fieldset>
-          <fieldset data-field="">
-            <legend>{t("position")}</legend>
-            <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
-          </fieldset>
-          <div data-submit="">
-            <button type="submit" className={BTN} data-testid="career-start">
-              <Icon name="play" size={14} />
-              {saved && !saved.retired ? t("newCareer") : t("start")}
-            </button>
+            <div data-shirt="">
+              <label htmlFor="shirt-number">{t("number")}</label>
+              <div>
+                <button type="button" aria-label={`− 1 · ${t("number")}`} onClick={() => setSetup({ ...setup, number: String(shirt === 1 ? 99 : shirt - 1) })}>−</button>
+                <input id="shirt-number" inputMode="numeric" pattern="[0-9]*" value={setup.number} onChange={(e) => setSetup({ ...setup, number: e.target.value.replace(/\D/g, "").slice(0, 2) })} data-testid="career-number" />
+                <button type="button" aria-label={`+ 1 · ${t("number")}`} onClick={() => setSetup({ ...setup, number: String(shirt === 99 ? 1 : shirt + 1) })}>+</button>
+              </div>
+            </div>
+            <fieldset>
+              <legend>{t("foot")}</legend>
+              <div data-feet="">
+                {FEET.map((foot) => (
+                  <label key={foot}>
+                    <input type="radio" name="career-foot" value={foot} checked={setup.foot === foot} onChange={() => setSetup({ ...setup, foot })} data-testid={`career-foot-${foot}`} />
+                    {t(`feet.${foot}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset data-field="">
+              <legend>{t("position")}</legend>
+              <PitchMap value={setup.position} onChange={(position) => setSetup({ ...setup, position })} />
+            </fieldset>
+            <div data-submit="">
+              <button type="submit" disabled={saved === undefined} className={BTN} data-testid="career-start">
+                <Icon name="play" size={14} />
+                {saved && !saved.retired ? t("newCareer") : t("start")}
+              </button>
+              <small>{t("localSave")}</small>
+            </div>
           </div>
         </form>
         {saved && !saved.retired && (

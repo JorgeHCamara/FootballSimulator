@@ -1501,7 +1501,7 @@
     "metaDescription": "Seis perguntas por dia sobre campeões e rebaixados do passado e as chances desta temporada, em 10.000 temporadas simuladas. Grátis, em três idiomas.",
     "eyebrow": "Quiz diário · {date}",
     "title": "O quiz de futebol de hoje",
-    "intro": "{count} perguntas: campeões, vice-campeões e rebaixados dos campeonatos europeus e do Brasileirão, e quem tem mais chances nesta temporada segundo as nossas 10.000 temporadas simuladas. Perguntas novas todos os dias.",
+    "intro": "{count} perguntas. Dos campeões do passado às chances desta temporada. Um novo desafio por dia.",
     "champion": "{league} {season}: quem foi campeão?",
     "runnerUp": "{league} {season}: quem foi vice-campeão?",
     "relegated": "{league} {season}: qual destes clubes foi rebaixado?",
@@ -1686,6 +1686,7 @@
     }
   },
   "World": {
+    "slogan": "Suas regras.",
     "metaTitle": "Meu mundo: leve seu clube ao topo da pirâmide",
     "metaDescription": "Escolha um clube da Inglaterra, Espanha, Alemanha, Itália, Brasil ou Argentina e jogue várias temporadas de ligas e copas, com acesso e rebaixamento.",
     "hero": {
@@ -1711,7 +1712,7 @@
       }
     },
     "title": "Meu mundo",
-    "intro": "Escolha seus países e um clube e jogue temporada após temporada de suas ligas e copas, cada resultado do seu jeito, como nas páginas das ligas: com os playoffs, o acesso e o rebaixamento. Até onde você leva o seu clube?",
+    "intro": "Escolha um clube e leve-o aonde quiser, temporada após temporada. Você decide cada resultado.",
     "savedNote": "Seu mundo fica salvo só neste navegador.",
     "notSaved": "Este navegador não está salvando seu mundo (navegação privada ou armazenamento cheio): ele será perdido quando você sair da página.",
     "reset": {
@@ -1878,6 +1879,7 @@
       "ARG": "Argentina"
     },
     "setup": {
+      "surprise": "Surpreenda-me",
       "title": "Crie seu mundo",
       "countries": "Escolha seus países",
       "countriesHint": "Cada país escolhido é jogado por inteiro, com suas ligas e copas, temporada após temporada.",
@@ -2179,6 +2181,10 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "debut": "Você tem 16 anos.",
+    "future": "Quem você vai ser?",
+    "randomize": "Sortear",
+    "localSave": "Grátis · Sem cadastro · Salvo neste navegador",
     "nationalTeam": "Seleção",
     "calledUp": "Convocado",
     "competitions": "Competições",

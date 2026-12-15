@@ -226,16 +226,29 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
       cancelAnimationFrame(frame);
     };
   }, [ready]);
-  const toggle = (country: WorldCountry) => {
-    setCountries((picked) => WORLD_COUNTRIES.filter((c) => (c === country ? !picked.includes(c) : picked.includes(c))));
-    setLeague(null);
-    setClub(null);
+  // A suggestion fills the draft only. Keep any countries the player has chosen.
+  const surprise = () => {
+    const pool = countries.length ? countries : WORLD_COUNTRIES.filter(available);
+    const divisions = worldDivisions(pool);
+    const options = pack.leagues.flatMap(l => divisions.includes(l.code) ? l.teams.map(team => ({ code: l.code, id: team.id })) : []);
+    const pick = options[Math.floor(Math.random() * options.length)];
+    if (!pick) return;
+    if (!countries.length) setCountries([divisionCountry(pick.code)]);
+    setLeague(pick.code);
+    setClub(pick.id);
     setQuery("");
+  };
+  const toggle = (country: WorldCountry) => {
+    const removedLeague = league && divisionCountry(league) === country;
+    setCountries((picked) => WORLD_COUNTRIES.filter((c) => (c === country ? !picked.includes(c) : picked.includes(c))));
+    if (removedLeague) {
+      setLeague(null);
+      setClub(null);
+      setQuery("");
+    }
   };
   const selectAll = () => {
     setCountries(WORLD_COUNTRIES.filter(available));
-    setLeague(null);
-    setClub(null);
   };
   const clearAll = () => {
     setCountries([]);
@@ -246,12 +259,12 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const counts = countries.length ? `${t("setup.leaguesCount", { count: leagues.length })} · ${t("setup.cupsCount", { count: cups.length })}` : "";
   const q = query.trim().toLocaleLowerCase(locale);
   const shownClubs = [...clubs].sort((a, b) => a.name.localeCompare(b.name, locale)).filter((c) => !q || c.name.toLocaleLowerCase(locale).includes(q));
-  const stepCard = "lp-card p-4";
+  const stepCard = "world-step";
   const stepHead = "flex items-center gap-2 text-sm font-bold text-zinc-900 dark:text-white";
   const number = (active: boolean) =>
     `inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-pitch-600 text-white" : "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"}`;
   const locked = "rounded-xl border border-dashed border-zinc-200 p-4 text-center text-xs text-zinc-400 dark:border-zinc-800";
-  const tag = "inline-flex items-center gap-1 rounded border border-zinc-200/80 bg-white px-1.5 py-0.5 dark:border-zinc-700 dark:bg-zinc-900";
+  const tag = "inline-flex items-center gap-1";
   const muted = (text: string) => <span className="font-normal text-zinc-500 dark:text-zinc-400">{text}</span>;
   const rows: [string, ReactNode][] = [
     [t("setup.rowCountries"), countries.length ? countries.map((c) => t(`countries.${c}`)).join(", ") : muted(t("setup.noneYet"))],
@@ -275,8 +288,14 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
           {t("missing", { leagues: (pack.missing.length ? pack.missing : worldDivisions(WORLD_COUNTRIES)).map(name).join(", ") })}
         </p>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-12">
-          <div className="min-w-0 space-y-3.5 lg:col-span-9">
+        <div className="world-builder">
+          <div className="world-heading">
+            <strong>{t("setup.title")}</strong>
+            <button type="button" className="world-shuffle" onClick={surprise}>
+              <Icon name="dices" size={18} />{t("setup.surprise")}
+            </button>
+          </div>
+          <div className="world-choices">
             {/* Step 1: one card per country, with what it brings (counted from the config), a tick once picked. */}
             <div className={stepCard}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -299,7 +318,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                   </button>
                 </p>
               </div>
-              <ul className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
+              <ul className="nation-grid">
                 {WORLD_COUNTRIES.map((country) => {
                   const picked = countries.includes(country);
                   const ok = available(country);
@@ -315,7 +334,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                         aria-pressed={picked}
                         disabled={!ok}
                         {...(why ? { title: why, "aria-description": why } : {})}
-                        className={`flex h-full w-full flex-col items-stretch gap-1.5 rounded-xl border p-3 text-left transition ${picked ? "border-pitch-500 bg-pitch-50/70 ring-1 ring-pitch-500/30 dark:bg-pitch-900/30" : "border-zinc-200 bg-zinc-50/50 hover:border-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-200 dark:border-zinc-800 dark:bg-zinc-800/30 dark:hover:border-zinc-700 dark:disabled:hover:border-zinc-800"}`}
+                        className="flex h-full w-full flex-col items-stretch gap-1.5 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
                         data-testid="world-country"
                         data-country={country}
                         data-picked={picked}
@@ -334,7 +353,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                           <span className={tag}>{t("setup.cupsCount", { count: facts.cups })}</span>
                           <span className={tag}>{t("setup.clubs", { count: facts.clubs })}</span>
                         </span>
-                        <span className="block min-w-0 max-sm:hidden">
+                        <span className="sr-only">
                           <span className="block truncate text-[11px] text-zinc-600 dark:text-zinc-400">{COUNTRY_LEAGUES[country].map((code) => t(`leagues.${code}.name`)).join(" · ")}</span>
                           <span className="mt-0.5 block truncate text-[10px] text-zinc-400 dark:text-zinc-500">
                             {COUNTRY_CUPS[country].map((code) => t(`cups.${code}.name`)).join(" · ")} · {t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}
@@ -357,7 +376,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                   {countries.length > 0 && <span className="text-[11px] font-medium text-zinc-400">{t("setup.available", { count: leagues.length })}</span>}
                 </div>
                 {countries.length === 0 ? (
-                  <p className={locked}>{t("setup.leagueLocked")}</p>
+                  <p className={locked}><Icon name="trophy" size={32} />{t("setup.leagueLocked")}</p>
                 ) : (
                   <ul className="thin-scroll space-y-1.5 md:max-h-[250px] md:overflow-y-auto md:pr-1">
                     {leagues.map((code) => {
@@ -372,7 +391,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                               setQuery("");
                             }}
                             aria-pressed={active}
-                            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition max-sm:min-h-11 ${active ? "border-pitch-500 bg-pitch-50/70 text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" : "border-zinc-200 text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800/50"}`}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition max-sm:min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
                             data-testid="world-league"
                             data-league={code}
                           >
@@ -408,20 +427,20 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                   )}
                 </div>
                 {!league ? (
-                  <p className={locked}>{t("setup.clubLocked")}</p>
+                  <p className={locked}><Icon name="shield" size={32} />{t("setup.clubLocked")}</p>
                 ) : shownClubs.length === 0 ? (
                   <p className="p-4 text-center text-xs text-zinc-400" data-testid="world-club-none">
                     {t("setup.noClubs", { query: query.trim() })}
                   </p>
                 ) : (
-                  <ul className="thin-scroll grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:max-h-[250px] md:overflow-y-auto md:pr-1">
+                  <ul className="thin-scroll grid grid-cols-2 gap-1.5 md:max-h-[250px] md:overflow-y-auto md:pr-1">
                     {shownClubs.map((c) => (
                       <li key={c.id}>
                         <button
                           type="button"
                           onClick={() => setClub(c.id)}
                           aria-pressed={club === c.id}
-                          className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition max-sm:min-h-11 ${club === c.id ? "border-pitch-500 bg-pitch-50/80 ring-1 ring-pitch-500/30 dark:bg-pitch-900/40" : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60"}`}
+                          className="flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition max-sm:min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
                           data-testid="world-club"
                         >
                           <TeamBadge team={c} size={20} textless />
@@ -435,14 +454,16 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
             </div>
           </div>
 
-          {/* "Your world": what's picked so far, and the button. Desktop: a card beside the steps, stuck under the
-              header. Phones: a bar above the tab bar (globals.css: .world-panel), two lines and the button. */}
-          <aside ref={panelRef} className="world-panel lg:col-span-3 lg:space-y-3.5" aria-live="polite" data-testid="world-panel">
-            <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5 max-lg:hidden dark:border-zinc-800">
-              <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">{t("setup.yourWorld")}</h2>
-              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">{t("setup.draft")}</span>
+          <div className="world-pick" aria-live="polite">
+            {chosen && <TeamBadge team={chosen} size={56} textless />}
+            <div>
+              <small>{chosen ? t("yourClub") : t("setup.yourWorld")}</small>
+              <strong>{chosen?.name ?? (league ? name(league) : countries.length ? counts : t("setup.startHint"))}</strong>
+              {chosen && league && <span>{name(league)} · {season}</span>}
             </div>
-            <dl className="space-y-2.5 text-xs max-lg:hidden">
+          </div>
+          <aside ref={panelRef} className="world-panel" aria-live="polite" data-testid="world-panel">
+            <dl className="sr-only">
               {rows.map(([label, value]) => (
                 <div key={label} className="flex items-start justify-between gap-2">
                   <dt className="shrink-0 font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
@@ -469,7 +490,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                 {t("setup.summary", { club: chosen.name, league: t(`leagues.${league}.in`), season })} {t("setup.summaryCountries", { countries: countryNames(countries) })}
               </p>
             )}
-            <div className="shrink-0 lg:space-y-2 lg:border-t lg:border-zinc-100 lg:pt-2 lg:dark:border-zinc-800">
+            <div className="shrink-0 lg:space-y-2">
               <button
                 type="button"
                 className="flex h-11 items-center justify-center gap-2 rounded-xl bg-pitch-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-pitch-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-400 lg:h-auto lg:w-full lg:py-2.5 lg:text-xs dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
