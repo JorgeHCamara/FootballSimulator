@@ -49,13 +49,61 @@ const STARTING_QUALITY: Readonly<Record<number, number>> = {
   175: 75, // Lens
   176: 77, // Marseille
   174: 76, // Monaco
+  5807: 75, // Union Saint-Gilloise
+
+  // La Liga
+  86: 87, // Real Madrid
   1068: 81, // Atlético Madrid
+  93: 77, // Athletic Bilbao
+  89: 76, // Real Sociedad
+  243: 73, // Sevilla
+  94: 73, // Valencia
+
+  // Primeira Liga
   2250: 80, // Sporting
   437: 80, // Porto
   1929: 80, // Benfica
-  5807: 75, // Union Saint-Gilloise
+  2994: 76, // Braga
+  5309: 71, // Vitória de Guimarães
+  12698: 69, // Famalicão
+  3699: 68, // Gil Vicente
+  3822: 65, // Rio Ave
+
+  // Eredivisie
+  148: 79, // PSV
+  142: 77, // Feyenoord
+  139: 77, // Ajax
+  140: 74, // AZ Alkmaar
+  147: 70, // NEC
+  151: 66, // Sparta Rotterdam
+  156: 63, // Willem II
+
+  // Liga Profesional
+  16: 78, // River Plate
+  15: 75, // Racing Club
+  17: 73, // Rosario Central
+  3: 72, // Argentinos Juniors
+  8: 73, // Estudiantes
+  12: 71, // Lanús
+  18: 71, // San Lorenzo
+  21: 71, // Vélez
+  19: 70, // Talleres
+  14: 68, // Newell's
+  17702: 65, // Riestra
+
+  // Brasileirão
+  2029: 80, // Palmeiras
+  3445: 74, // Fluminense
+  7632: 74, // Atlético-MG
+  2026: 73, // São Paulo
+  874: 73, // Corinthians
+  6273: 72, // Grêmio
+  1936: 72, // Internacional
+  9967: 72, // Bahia
+  2674: 70, // Santos
+  3458: 70, // Athletico-PR
+  3454: 69, // Vasco
   9169: 68, // Mirassol
-  16: 77, // River Plate
 };
 
 const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../data");
