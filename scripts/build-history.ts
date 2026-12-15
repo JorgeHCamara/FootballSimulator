@@ -1,3 +1,4 @@
+import { espnClubId } from "../src/lib/providerIds.ts";
 // Past final tables for the quiz (src/lib/quiz.ts): every finished season since
 // 2015 of the leagues whose table decides the champion, from ESPN's official
 // standings (its final order, deductions and tiebreakers included), written to
@@ -41,7 +42,7 @@ async function season(league: LeagueConfig, year: number): Promise<HistorySeason
   const stat = (e: (typeof entries)[number], name: string) => e.stats.find((s) => s.name === name)?.value;
   const rows = [...entries].sort((a, b) => (stat(a, "rank") ?? 99) - (stat(b, "rank") ?? 99));
   const teams = applyTeamOverrides(
-    rows.map((e): Team => ({ id: Number(e.team.id), name: e.team.displayName, shortName: e.team.shortDisplayName ?? e.team.displayName, tla: e.team.abbreviation ?? "" })),
+    rows.map((e): Team => ({ id: espnClubId(e.team.id), name: e.team.displayName, shortName: e.team.shortDisplayName ?? e.team.displayName, tla: e.team.abbreviation ?? "" })),
     { league: league.code },
   );
   const notes = rows.map((e) => e.note?.description?.trim() ?? "");

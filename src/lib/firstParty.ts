@@ -1,3 +1,4 @@
+import { registeredTeams } from "./clubRegistry.ts";
 // First-party leagues: the site's own committed data, never a feed. Série C
 // 2026 was imported once from the CBF (scripts/import-serie-c.ts) into
 // src/data/serie-c/2026.json, crests included (public/crests/serie-c); Primera
@@ -130,7 +131,7 @@ function tournamentsData(league: LeagueConfig): LeagueData {
   const season = tournamentsSeason(league);
   const stages = league.firstParty?.tournaments ?? [];
   if (!season || year === undefined) throw new Error(`${league.code}: no first-party season`);
-  const teams: Team[] = season.clubs.map((c) => ({ id: c.id, name: c.name, shortName: c.shortName ?? c.name, tla: c.tla, crest: c.crest }));
+  const teams: Team[] = registeredTeams(league.code, season.clubs.map((c) => ({ id: c.id, name: c.name, shortName: c.shortName ?? c.name, tla: c.tla, crest: c.crest })));
   const index = new Map(season.clubs.map((c, i) => [c.id, i]));
   const afterRound = league.split?.afterRound ?? 0;
   const venues: Record<number, string> = {};
@@ -209,7 +210,7 @@ export function firstPartyData(league: LeagueConfig): LeagueData {
   const year = league.firstParty?.season;
   const season = firstPartySeason(league);
   if (!season || year === undefined) throw new Error(`${league.code}: no first-party season`);
-  const teams: Team[] = season.clubs.map((c) => ({ id: c.id, name: c.name, shortName: c.name, tla: c.tla, crest: c.crest }));
+  const teams: Team[] = registeredTeams(league.code, season.clubs.map((c) => ({ id: c.id, name: c.name, shortName: c.name, tla: c.tla, crest: c.crest })));
   const afterRound = league.split?.afterRound ?? 0;
   const fixture = (g: FirstPartySeason["games"][number], id: number, matchday: number): Fixture => ({
     id,

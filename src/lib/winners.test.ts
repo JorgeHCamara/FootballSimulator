@@ -10,7 +10,7 @@ import { decades, eras, filterRows, mostTitles, parseLeagueHistory, recentSeason
 import { HISTORY_DIR, crestFor, historySlugs, leagueHistory, leagueWinners } from "./winnersData.ts";
 
 const ESPN = /^https:\/\/a\.espncdn\.com\/i\/teamlogos\/soccer\/500\/\d+\.png$/;
-const LOCAL = /^\/crests\/\d+\.png$/;
+const LOCAL = /^\/crests\/(?:(?:serie-c|cutout)\/)?\d+\.png$/;
 
 describe("the Past Winners files", () => {
   const slugs = historySlugs();
@@ -61,7 +61,10 @@ describe("the Past Winners files", () => {
       for (const row of leagueWinners(slug)!) {
         for (const club of rowClubs(row)) {
           if (club.id === null) assert.ok(club.crest === null || club.crest.startsWith("/crests/serie-c/"), `${slug} ${row.season}: ${club.name} has no id, so a shield or its Série C crest`);
-          else assert.ok(club.crest && (LOCAL.test(club.crest) || ESPN.test(club.crest)), `${slug} ${row.season}: ${club.name}'s badge`);
+          else if (club.id === 900000001) {
+            assert.equal(club.currentName, "CD Logroñés (defunct 2009)");
+            assert.equal(club.crest, null, "the former club must not borrow UD Logroñés’s crest");
+          } else assert.ok(club.crest && (LOCAL.test(club.crest) || ESPN.test(club.crest)), `${slug} ${row.season}: ${club.name}'s badge`);
         }
       }
     }
