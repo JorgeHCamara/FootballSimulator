@@ -113,42 +113,91 @@
 .page [data-resume] strong { display: block; color: white; font-size: 17px; overflow-wrap: anywhere; }
 .page [data-resume] button { background: var(--mint); color: var(--night); min-height: 44px; }
 .page [data-builder] [data-field] { position: relative; }
-.page [data-testid="career-position"] { position: absolute; top: -22px; right: 0; font-size: 13px; color: var(--mint); }
+.page [data-field] { container-type: inline-size; }
+.page [data-testid="career-position"] { position:absolute; top:-22px; right:0; font-size:13px; color:#67f4be; }
 .page [data-testid="career-pitch"] {
-  height: 298px;
-  margin-top: 5px;
-  background: repeating-linear-gradient(#fff0 0 10%,#ffffff08 10% 20%), linear-gradient(140deg,#093732,#092631);
-  border: 1px solid #2b5659;
+  position:relative;
+  isolation:isolate;
+  container-type:size;
+  height:clamp(252px,57cqi,306px);
+  margin-top:8px;
+  border:1px solid #315957;
+  border-radius:16px;
+  overflow:hidden;
+  background:#092c2a;
 }
+.page [data-surface] {
+  position:absolute;
+  left:50%; top:50%;
+  width:100cqh; height:100cqw;
+  transform:translate(-50%,-50%) rotate(90deg);
+  background:
+    radial-gradient(ellipse at center,transparent 25%,#00182180),
+    repeating-linear-gradient(#b3ffdd0a 0 5%,transparent 5% 10%),
+    linear-gradient(155deg,#135c49,#0b413c);
+}
+.page [data-markings] {
+  position:absolute;
+  inset:10px;
+  color:#c0ffe74d;
+  border:1.5px solid;
+  background:linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat;
+}
+.page [data-markings]::after {
+  content:"";
+  position:absolute;
+  width:29%; aspect-ratio:1;
+  left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  border:1.5px solid;
+  border-radius:50%;
+}
+.page [data-markings] svg {
+  position:absolute; left:0; top:0;
+  width:100%; height:50%;
+  fill:none; stroke:currentColor; stroke-width:1.4;
+}
+.page [data-markings] svg:last-child { top:50%; }
 .page [data-testid="career-pitch"] label {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 42px;
-  border-radius: 50%;
+  position:absolute;
+  left:calc(100% - var(--down)); top:var(--across);
+  transform:translate(-50%,-50%);
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  width:clamp(48px,12cqw,58px);
+  height:48px;
 }
-.page [data-testid="career-pitch"] label span {
-  border-radius: 22px;
-  font-size: 12px;
-  font-weight: 800;
-  background: var(--night);
-  color: white;
-  border: 1px solid #ffffff80;
-  padding: 7px;
-  min-width: 40px;
-  text-align: center;
-  box-shadow: 0 3px 8px #001a1766;
+.page [data-testid="career-pitch"] span {
+  position:relative;
+  width:100%;
+  color:#0c2331;
+  stroke:#a2cfc6;
+  filter:drop-shadow(0 3px 3px #00131370);
 }
-.page [data-testid="career-pitch"] label:hover span { border-color: var(--mint); }
+.page [data-testid="career-pitch"] b {
+  position:absolute; inset:13% 0 0;
+  display:grid; place-items:center;
+  color:white; font-size:clamp(10px,2.5cqw,12px); font-weight:800;
+  letter-spacing:-.03em;
+}
+.page [data-testid="career-pitch"] label:hover span {stroke:white;color:#17504e}
 .page [data-testid="career-pitch"] input:checked + span {
-  background: var(--mint);
-  color: var(--night);
-  box-shadow: 0 0 0 5px #bcff7040;
+  color:var(--mint); stroke:#e0ffba;
+  filter:drop-shadow(0 0 9px #acff6970) drop-shadow(0 3px 2px #00131370);
 }
-.page [data-testid="career-pitch"] input:focus-visible + span { outline: 2px solid white; outline-offset: 3px; }
+.page [data-testid="career-pitch"] input:checked + span b { color:#072729; }
+.page [data-testid="career-pitch"] input:focus-visible + span { outline:2px solid white; border-radius:8px; }
+@media (prefers-reduced-motion:no-preference) {
+  .page [data-testid="career-pitch"] span { transition:transform .16s,color .16s; }
+  .page [data-testid="career-pitch"] input:checked + span { transform:scale(1.08); }
+}
+@container (max-width:399px) {
+  .page [data-testid="career-pitch"] { height:376px; }
+  .page [data-surface] { width:100%; height:100%; transform:translate(-50%,-50%); }
+  .page [data-testid="career-pitch"] label { left:var(--across); top:var(--down); width:54px; }
+  .page [data-testid="career-pitch"] b { font-size:11px; }
+}
 .page [data-submit] button { width: 100%; min-height: 50px; font-size: 16px; background: var(--mint); color: var(--night); }
 .page [data-submit] button:hover { filter: brightness(1.08); }
 .page [data-zones] { display: flex; gap: 12px; margin-bottom: 6px; }

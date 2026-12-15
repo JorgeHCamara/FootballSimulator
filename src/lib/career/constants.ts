@@ -128,13 +128,13 @@ export const PITCH: Readonly<Record<Position, readonly [number, number]>> = {
   RW: [83, 19],
   CAM: [50, 31],
   LM: [15, 45],
-  CM: [50, 48],
+  CM: [50, 50],
   RM: [85, 45],
   CDM: [50, 64],
   LB: [16, 75],
-  CB: [50, 79],
+  CB: [50, 78],
   RB: [84, 75],
-  GK: [50, 93],
+  GK: [50, 92],
 };
 export type Profile = "GK" | "CB" | "FB" | "CDM" | "CM" | "CAM" | "W" | "ST";
 export const PROFILE: Readonly<Record<Position, Profile>> = {
