@@ -49,32 +49,46 @@ describe("the ignored build step", () => {
   });
 });
 
-describe("vercel.json (issues #239 and #283)", () => {
+describe("vercel.json (issues #239, #283 and #334)", () => {
   const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const enabled: Record<string, boolean> = config.git.deploymentEnabled;
+
+  /** A minimatch-style branch glob: "**" crosses "/", "*" doesn't, anything else is literal. */
+  const matches = (rule: string, branch: string) => {
+    const source = rule.split("**").map((part) => part.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")).join(".*");
+    return new RegExp(`^${source}$`).test(branch);
+  };
+  /** Vercel's rule: an unmatched branch deploys; a matched one deploys if any matching rule is true. */
+  const deploys = (branch: string) => {
+    const hits = Object.keys(enabled).filter((rule) => matches(rule, branch));
+    return hits.length === 0 || hits.some((rule) => enabled[rule]);
+  };
 
   it("keeps the ignored build step", () => {
     assert.equal(config.ignoreCommand, "node scripts/vercel-ignore.mjs");
   });
 
-  it("creates no Git deployment for claude/* branches (one level or deeper) and uat, and for no other branch", () => {
-    // A glob's * doesn't cross a "/", ** does: both patterns, so neither claude/x nor claude/x/y deploys.
-    // uat is deployed prebuilt by .github/workflows/deploy-uat.yml; its Git deployment was only ever cancelled (#283).
-    assert.deepEqual(config.git.deploymentEnabled, { "claude/*": false, "claude/**": false, uat: false });
+  it("has the matcher right: * stays within one segment, ** crosses them", () => {
+    assert.ok(matches("*", "hotfix") && !matches("*", "feat/x"));
+    assert.ok(matches("**", "feat/x") && matches("**", "fix/a/b") && matches("**", "main"));
+    assert.ok(matches("claude/*", "claude/x") && !matches("claude/*", "claude/x/y"));
+    assert.ok(matches("uat", "uat") && !matches("uat", "uat2"));
   });
 
-  it("never turns off main (the production build), and has no blanket rule", () => {
-    const enabled = config.git.deploymentEnabled;
-    assert.equal(typeof enabled, "object", "not a blanket false");
-    assert.notEqual(enabled.main, false, "main is not turned off");
-    for (const rule of Object.keys(enabled)) {
-      if (enabled[rule] !== false) continue;
-      assert.ok(!(rule === "*" || rule === "**" || (rule.endsWith("*") && "main".startsWith(rule.slice(0, -1)))), `${rule} would match main`);
+  it("creates a Git deployment for main only (#334)", () => {
+    assert.equal(typeof enabled, "object", "not a blanket false: main must deploy");
+    assert.equal(enabled.main, true);
+    assert.ok(deploys("main"));
+    for (const branch of ["uat", "feat/home", "fix/a/b", "preview/stadium-hero", "claude/x", "claude/x/y", "bot/snapshot-fixtures", "hotfix", "main2", "mainline", "feat/main"]) {
+      assert.equal(deploys(branch), false, branch);
     }
   });
 
-  it("turns off uat by its exact name only (no pattern that could reach other branches)", () => {
-    assert.equal(config.git.deploymentEnabled.uat, false);
-    assert.ok(!Object.keys(config.git.deploymentEnabled).some((rule) => rule !== "uat" && rule.startsWith("uat")));
+  it("names uat explicitly: it's deployed prebuilt by .github/workflows/deploy-uat.yml (#283)", () => {
+    assert.equal(enabled.uat, false);
+  });
+
+  it("turns nothing on but main", () => {
+    assert.deepEqual(Object.keys(enabled).filter((rule) => enabled[rule]), ["main"]);
   });
 });
-
