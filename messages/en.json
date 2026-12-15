@@ -2063,6 +2063,9 @@
     "note": "The rest of the season played 1,500 times, with your predictions: every tournament, the aggregate table, and the grand final and play-off when they are held."
   },
   "NextUp": {
+    "prevGame": "Previous match",
+    "nextGame": "Next match",
+    "openGame": "Match preview",
     "filterDay": "Filter by date",
     "allDays": "All days",
     "home": "Home",

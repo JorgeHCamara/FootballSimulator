@@ -4504,7 +4504,7 @@ async function step(name, fn) {
       const matchHref = await (async () => {
         const p = await browser.newPage();
         await p.goto(`${BASE_URL}/en`);
-        const href = await p.locator('[data-testid="next-up-game"] a[href*="/match/"]').first().getAttribute("href");
+        const href = await p.locator('[data-testid="home-next-up"] a[href*="/match/"]').first().getAttribute("href");
         await p.close();
         return href;
       })();
@@ -4563,16 +4563,12 @@ async function step(name, fn) {
       // Desktop: two columns (the card beside the text).
       const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.x > tb.x + tb.width && cb.y < tb.y + tb.height, "desktop: the card beside the text");
-      // Next up: the Premier League's whole next round (e2e/next-up.cjs checks it in depth), each game linked to its
-      // match page with its chances; no dice and no big bars any more.
-      const games = d.getByTestId("next-up-game");
-      assert.ok((await games.count()) >= 9, "a full round");
-      for (let i = 0; i < (await games.count()); i++) {
-        const outcomes = await games.nth(i).getByTestId("next-up-odds").locator("span").allTextContents();
-        assert.equal(outcomes.length, 3);
-        for (const value of outcomes) assert.match(value, /^\d+%$/);
-        assert.match(await games.nth(i).locator('a[href*="/match/"]').getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
-      }
+      // The stadium shows the selected fixture and its outcome probabilities.
+      assert.ok((await d.getByTestId("next-up-game").count()) >= 9);
+      const outcomes = await d.getByTestId("next-up-odds").locator("b").allTextContents();
+      assert.equal(outcomes.length, 3);
+      for (const value of outcomes) assert.match(value, /^\d+%$/);
+      assert.match(await d.locator(".md-open").getAttribute("href"), /^\/en\/premier-league\/match\//);
       assert.equal(await d.getByTestId("home-next-up").getByTestId("match-dice").count(), 0, "no dice in Next up");
       // The biggest movers and the latest odds: real reports, linked.
       assert.ok((await d.getByTestId("mover-row").count()) > 0, "movers");
