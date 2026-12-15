@@ -2064,6 +2064,14 @@
     "note": "O resto da temporada jogado 1.500 vezes, com os seus palpites: cada torneio, a reclassificação, e a grande final e a repescagem quando acontecem."
   },
   "NextUp": {
+    "prevGame": "Jogo anterior",
+    "nextGame": "Próximo jogo",
+    "openGame": "Prévia do jogo",
+    "filterDay": "Filtrar por data",
+    "allDays": "Todos",
+    "home": "Casa",
+    "draw": "Empate",
+    "away": "Fora",
     "label": "A seguir",
     "matches": "{count, plural, one {# jogo} other {# jogos}}",
     "localTimes": "horários locais",

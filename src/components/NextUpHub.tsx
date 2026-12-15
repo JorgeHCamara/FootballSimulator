@@ -5,9 +5,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import { getCompetitionBySlug } from "../config/competitions.ts";
 import { groupByDay, type RoundClub, type RoundGameData } from "../lib/roundGames.ts";
-import type { MoverRowData, MoversView, NextUpView } from "../lib/nextUpView.ts";
+import type { NextUpView } from "../lib/nextUpView.ts";
 import { unpackCrest } from "../lib/packCrest.ts";
-import { dayHeading, dayRange } from "../lib/roundText.ts";
+import { dayHeading, dayRange, shortDay } from "../lib/roundText.ts";
 import { CompetitionPicker } from "./CompetitionPicker.tsx";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
@@ -41,8 +41,7 @@ function useZone(fallback: string): string {
  * default (the page's language's featured league), or the one picked in the
  * picker (remembered in this browser), whose round is read from
  * /api/next-round (src/lib/nextRoundRoute.ts: the data cache only, kept by the
- * CDN). The fixtures by day, each row linked to its match page; on desktops
- * the movers card beside them (with the rail's ad slot), on phones below.
+ * CDN). Selecting a fixture updates its preview. Movers follow the matchday.
  */
 export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView | null; defaultSlug: string; rail: ReactNode }) {
   const locale = useLocale() as SiteLocale;
@@ -65,12 +64,13 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         // No storage (private mode): the pick lasts as long as the page.
       }
     }
+    const ask = ++asked.current;
     const kept = cache.current.get(next);
     if (kept) {
+      setLoading(false);
       setLoaded(kept);
       return;
     }
-    const ask = ++asked.current;
     setLoading(true);
     fetch(`/api/next-round/${locale}/${next}`)
       .then((res) => (res.ok ? (res.json() as Promise<NextUpView | { none: true; page: string }>) : Promise.reject(new Error(String(res.status)))))
@@ -99,12 +99,12 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
 
   const view = loaded && "view" in loaded ? loaded.view : null;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="match-hub">
       <section aria-labelledby="next-up-title" className="min-w-0" data-testid="home-next-up" data-slug={slug} aria-busy={loading}>
-        <div className="nu-head">
+        <div className="md-head">
           <div className="min-w-0">
-            <p className="nu-kicker">{t("label")}</p>
-            <h2 id="next-up-title" className="hub-h2 hub-head truncate" data-testid="next-up-title">
+            <p className="md-kicker">{t("label")}</p>
+            <h2 id="next-up-title" className="md-title" aria-live="polite" data-testid="next-up-title">
               {view ? `${view.name} · ${view.round}` : loaded && "none" in loaded ? loaded.name : ""}
             </h2>
             {view && <RoundSub view={view} />}
@@ -113,7 +113,7 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
         </div>
         <div className={loading ? "nu-loading" : undefined}>
           {view ? (
-            <RoundList view={view} />
+            <RoundList key={view.slug} view={view} />
           ) : (
             <div className="nu-card nu-none" data-testid="next-up-fallback">
               <p>{loading || !loaded ? t("loading") : t("noData", { competition: "none" in loaded ? loaded.name : "" })}</p>
@@ -127,10 +127,8 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
           )}
         </div>
       </section>
-      <aside className="flex min-w-0 flex-col gap-[18px] lg:sticky lg:top-[84px]">
-        {rail}
-        {view && <MoversCard view={view} />}
-      </aside>
+      {view && <MoversCard view={view} />}
+      {rail}
     </div>
   );
 }
@@ -144,172 +142,118 @@ function RoundSub({ view }: { view: NextUpView }) {
   const last = view.games.at(-1)?.[1];
   const range = zone === view.tz && view.initial ? view.initial.range : first && last ? dayRange(first, last, dateLocale(locale), zone) : "";
   return (
-    <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400" data-testid="next-up-sub">
+    <p className="md-sub" data-testid="next-up-sub">
       {[t("matches", { count: view.total }), range, t("localTimes")].filter(Boolean).join(" · ")}
     </p>
   );
 }
 
-function RoundList({ view }: { view: NextUpView }) {
-  const t = useTranslations("NextUp");
-  const locale = useLocale();
-  const zone = useZone(view.tz);
-  const days = useMemo(() => groupByDay(view.games, (g) => g[1], zone), [view.games, zone]);
-  const more = view.cup && view.total > view.games.length;
-  return (
-    <>
-      {more && (
-        <p className="nu-note" data-testid="next-up-cap">
-          <span>{t("showing", { shown: view.games.length, total: view.total })}</span>
-          <IntentLink href={view.page} className="hub-more ml-0" data-testid="next-up-see-all">
-            {t("seeAll", { total: view.total })}
-            <Icon name="arrow-right" size={16} />
-          </IntentLink>
-        </p>
-      )}
-      <div className="nu-card">
-        {days.map(({ day, games }) => (
-          <div key={day} data-testid="next-up-day">
-            <h3 className="nu-day">
-              <Icon name="calendar-days" size={16} />
-              <span className="min-w-0 truncate">{zone === view.tz && view.initial?.days[day] ? view.initial.days[day] : dayHeading(games[0]![1], dateLocale(locale), zone)}</span>
-              <span className="nu-count">{t("matches", { count: games.length })}</span>
-            </h3>
-            <ol>
-              {games.map((game) => (
-                <GameRow key={game[0]} game={game} view={view} />
-              ))}
-            </ol>
-          </div>
-        ))}
-        {more && (
-          <IntentLink href={view.page} className="nu-all" data-testid="next-up-see-round">
-            {t("seeAllRound", { total: view.total, round: view.round })}
-            <Icon name="arrow-right" size={16} />
-          </IntentLink>
-        )}
-      </div>
-    </>
-  );
-}
-
 const team = ([id, name, tla, crest]: RoundClub) => ({ id, name, shortName: name, tla, ...(crest ? { crest: unpackCrest(id, crest)! } : {}) });
 
-function GameRow({ game, view }: { game: RoundGameData; view: NextUpView }) {
+function RoundList({ view }: { view: NextUpView }) {
   const t = useTranslations("NextUp");
-  const locale = useLocale();
+  const locale = dateLocale(useLocale());
+  const zone = useZone(view.tz);
+  const days = useMemo(() => groupByDay(view.games, g => g[1], zone), [view.games, zone]);
+  const [match, setMatch] = useState(view.games[0]?.[0]);
+  const index = Math.max(0, view.games.findIndex(g => g[0] === match));
+  const game = view.games[index];
+  const day = days.find(d => d.games.some(g => g[0] === match)) ?? days[0];
+  const agenda = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = agenda.current;
+    if (!root) return;
+    for (const button of root.querySelectorAll<HTMLElement>('button[aria-pressed="true"]')) {
+      const box = button.getBoundingClientRect();
+      const parent = button.parentElement!;
+      const bounds = parent.getBoundingClientRect();
+      if (box.bottom > bounds.bottom || box.top < bounds.top) parent.scrollTop += box.top - bounds.top;
+      if (box.left < bounds.left || box.right > bounds.right) parent.scrollLeft += box.left - bounds.left;
+    }
+  }, [match, zone]);
+  const initial = zone === view.tz ? view.initial : undefined;
+  if (!day || !game) return null;
   const [id, kickoff, home, away, venue, pct, href, nofollow] = game;
-  const format = useMemo(() => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }), [locale]);
-  const [h, d, a] = (pct ?? [0, 0, 0]).map((p) => format.format(p / 100));
-  // Mirrored around "vs" from md up: "Coventry [badge] vs [badge] Ipswich" (the home club's name, then its badge;
-  // .nu-home puts the badge first again on phones, where the two clubs are stacked).
-  const club = (c: RoundClub, side: "home" | "away") => (
-    <span className={side === "home" ? "nu-club nu-home" : "nu-club"} data-testid={`next-up-${side}`}>
-      {side === "home" && <span className="nu-name">{c[1]}</span>}
-      <TeamBadge team={team(c)} size={20} />
-      {side === "away" && <span className="nu-name">{c[1]}</span>}
-    </span>
+  const move = (offset: number) => setMatch(view.games[(index + offset + view.games.length) % view.games.length]![0]);
+  const clock = (fixture: RoundGameData) => (
+    <LocalKickoff iso={fixture[1]} locale={locale} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[fixture[0]]} />
   );
+  const side = (club: RoundClub) => <div className="md-side"><TeamBadge team={team(club)} size={72} /><strong>{club[1]}</strong></div>;
   return (
-    <li data-testid="next-up-game">
-      <IntentLink href={href} rel={nofollow ? "nofollow" : undefined} className="nu-row" aria-label={pct ? t("rowAria", { home: home[1], away: away[1], h: h!, d: d!, a: a! }) : `${home[1]} ${t("vs")} ${away[1]}`}>
-        <span className="nu-time">
-          <LocalKickoff iso={kickoff} locale={dateLocale(locale)} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[id]} />
-        </span>
-        <span className="nu-teams">
-          {club(home, "home")}
-          <span className="nu-vs">{t("vs")}</span>
-          {club(away, "away")}
-        </span>
-        {venue ? (
-          <span className="nu-venue">
-            <Icon name="map-pin" size={14} />
-            <span className="truncate">{venue}</span>
-          </span>
-        ) : (
-          <span className="nu-venue max-md:hidden" />
+    <div className="md-board">
+      <div className="md-stadium">
+        <div className="md-controls">
+          <button type="button" disabled={view.games.length < 2} aria-label={t("prevGame")} onClick={() => move(-1)}><Icon name="chevron-left" size={18} /></button>
+          <span>{initial?.days[day.day] ?? dayHeading(kickoff, locale, zone)}</span>
+          <button type="button" disabled={view.games.length < 2} aria-label={t("nextGame")} onClick={() => move(1)}><Icon name="chevron-right" size={18} /></button>
+        </div>
+        <div className="md-clash" aria-live="polite">
+          {side(home)}
+          <div className="md-clock">{clock(game)}<small>{t("vs")}</small></div>
+          {side(away)}
+        </div>
+        {venue && <div className="md-ground"><Icon name="map-pin" size={14} />{venue}</div>}
+        {pct && (
+          <div className="md-chances" data-testid="next-up-odds">
+            {[t("home"), t("draw"), t("away")].map((label, i) => (
+              <div key={label}>{label}<b>{pct[i]}%</b></div>
+            ))}
+            <div className="md-meter" aria-hidden>{pct.map((n,i) => <i key={i} style={{ flexGrow: n }} />)}</div>
+          </div>
         )}
-        {pct ? (
-          <span className="nu-prob" data-testid="next-up-odds">
-            <span className="nu-bar3" aria-hidden>
-              <span style={{ width: `${pct[0]}%` }} />
-              <span style={{ width: `${pct[1]}%` }} />
-              <span style={{ width: `${pct[2]}%` }} />
-            </span>
-            <span className="nu-pct">{`${h} · ${d} · ${a}`}</span>
-          </span>
-        ) : (
-          <span className="nu-prob" />
-        )}
-        <Icon name="chevron-right" size={18} className="nu-chev" />
-      </IntentLink>
-    </li>
+        <IntentLink href={href} rel={nofollow ? "nofollow" : undefined} className="md-open">
+          {view.cup ? t("goTo", { competition: view.name }) : t("openGame")} <Icon name="arrow-right" size={17} />
+        </IntentLink>
+      </div>
+      <div className="md-agenda" ref={agenda}>
+        <div className="md-tabs" role="group" aria-label={t("filterDay")}>
+          {days.map(d => (
+            <button key={d.day} type="button" aria-pressed={d === day} onClick={() => setMatch(d.games[0]![0])}>
+              {initial?.tabs[d.day] ?? shortDay(d.games[0]![1], locale, zone)} <b>{d.games.length}</b>
+            </button>
+          ))}
+        </div>
+        <div className="md-games" data-testid="next-up-day" key={day.day}>
+          {day.games.map(g => (
+            <button type="button" key={g[0]} aria-pressed={id === g[0]} onClick={() => setMatch(g[0])} data-testid="next-up-game">
+              <span>{g[2][1]}<TeamBadge team={team(g[2])} size={26} /></span>
+              {clock(g)}
+              <span><TeamBadge team={team(g[3])} size={26} />{g[3][1]}</span>
+            </button>
+          ))}
+        </div>
+        <IntentLink href={view.page} className="md-round">{t("goTo", { competition: view.name })}<Icon name="arrow-right" size={15} /></IntentLink>
+      </div>
+    </div>
   );
 }
 
-/** "Biggest movers" of the competition shown (a cup: its favourites to go through), with what the bar shows. */
 function MoversCard({ view }: { view: NextUpView }) {
   const t = useTranslations("NextUp");
-  const movers: MoversView | undefined = view.movers;
-  const cup = view.cup;
+  const movers = view.movers;
   return (
-    <section aria-labelledby="movers-title" className="nu-card p-4" data-testid="home-movers">
-      <h2 id="movers-title" className="flex items-center gap-2 text-[15px] font-bold text-slate-900 dark:text-white">
-        <Icon name={cup ? "trophy" : "trending-up"} size={18} className="text-pitch-600 dark:text-green-400" />
-        {t(cup ? "cupMoversTitle" : "moversTitle")}
-      </h2>
-      {movers && movers.rows.length > 0 ? (
-        <>
-          <p className="mb-2 mt-1 text-[12.5px] text-slate-600 dark:text-zinc-400">{movers.sub}</p>
-          <p className="mv-legend" data-testid="movers-legend">
-            <span>
-              <i className="mv-now" />
-              {movers.legend[0]}
-            </span>
-            {movers.legend[1] && (
-              <span>
-                <i className="mv-before" />
-                {movers.legend[1]}
-              </span>
-            )}
-          </p>
-          <ul>
-            {movers.rows.map((row) => (
-              <MoverRow key={row[0][0]} row={row} />
-            ))}
-          </ul>
-          {movers.link && (
-            <IntentLink href={movers.link[0]} className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-pitch-600 hover:underline dark:text-green-400" data-testid="movers-report">
-              {movers.link[1]}
-              <Icon name="arrow-right" size={16} />
-            </IntentLink>
-          )}
-        </>
-      ) : (
-        <p className="mt-1 text-[13px] text-slate-600 dark:text-zinc-400" data-testid="movers-none">
-          {t("moversNone", { competition: view.name })}
-        </p>
-      )}
+    <section className="md-movers" data-testid="home-movers" aria-labelledby="movers-title">
+      <div className="md-mhead">
+        <div><h2 id="movers-title">{t(view.cup ? "cupMoversTitle" : "moversTitle")}</h2>
+          <p>{movers?.rows.length ? (view.cup ? movers.legend[0] : movers.sub) : t("moversNone", { competition: view.name })}</p>
+        </div>
+        {movers?.link && <IntentLink href={movers.link[0]} data-testid="movers-report">{movers.link[1]} <Icon name="arrow-right" size={16} /></IntentLink>}
+      </div>
+      <ul className="md-changes">
+        {movers?.rows.map(([club, line, chip, tone, title, now, before]) => (
+          <li key={club[0]} data-testid="mover-row" data-tone={tone}>
+            <div className="md-identity">
+              <TeamBadge team={team(club)} size={32} />
+              <div><strong>{club[1]}</strong><small>{line.replace(/\s+\d+\s*%\s*→.*$/, "")}</small></div>
+            </div>
+            <div className="md-shift">
+              {before >= 0 && <>{before}% <Icon name="arrow-right" size={15} /></>}
+              <b>{now}%</b>
+              {before >= 0 && <span title={title}><Icon name={now > before ? "trending-up" : "trending-down"} size={15} />{chip}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
-  );
-}
-
-function MoverRow({ row }: { row: MoverRowData }) {
-  const [club, line, chip, tone, title, now, before] = row;
-  return (
-    <li className="mover-row" data-testid="mover-row">
-      <TeamBadge team={team(club)} size={22} />
-      <span className="min-w-0 flex-1">
-        <b className="block truncate font-semibold text-slate-900 dark:text-white">{club[1]}</b>
-        <span className="block text-xs text-slate-600 dark:text-zinc-400">{line}</span>
-        <span className="mv-bar" aria-hidden>
-          <span className="mv-now" style={{ width: `${now}%` }} />
-          {before >= 0 && <span className="mv-before" style={{ left: `${before}%` }} />}
-        </span>
-      </span>
-      <span className={tone > 0 ? "mover-chip mover-good" : tone < 0 ? "mover-chip mover-bad" : "mover-chip mover-even"} title={title} data-good={tone > 0}>
-        {chip}
-      </span>
-    </li>
   );
 }

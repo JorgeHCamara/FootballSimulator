@@ -107,7 +107,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* The hero: the page's one H1, the buttons and the three leagues' simulator card. */}
       <HomeHero locale={lang} tabs={tabs} />
 
-      {/* "Next up" and, beside it on desktops (below on phones), the rail: its ad slot (nothing unless turned on) and the biggest movers. */}
+      {/* Matchday, biggest movers and the optional rail slot. */}
       <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
         <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
       </ClientMessages>

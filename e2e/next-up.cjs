@@ -33,59 +33,36 @@ const DEVICES = {
 
 const overflowOf = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-/** Every row of the round: kick-off, odds, link, the clubs around "vs"; the day headings add up to the rows. */
+/** Selecting a match updates the stadium, outcome breakdown and destination together. */
 async function checkRound(p, locale, { cup }) {
   const section = p.getByTestId("home-next-up");
-  const rows = section.getByTestId("next-up-game");
-  const count = await rows.count();
-  assert.ok(count > 0, "games");
-  if (cup) assert.equal(count, 10, "a cup shows ten");
-  const days = section.getByTestId("next-up-day");
-  let total = 0;
-  for (let i = 0; i < (await days.count()); i++) total += await days.nth(i).getByTestId("next-up-game").count();
-  assert.equal(total, count, "the days hold every game");
-  for (let i = 0; i < count; i++) {
-    const row = rows.nth(i);
-    assert.match((await row.getByTestId("match-kickoff").innerText()).trim(), /^\d{2}:\d{2}$/);
-    const odds = (await row.getByTestId("next-up-odds").innerText()).trim();
-    assert.match(odds, /^\d+\s?% · \d+\s?% · \d+\s?%$/, odds);
-    // No "Fav" chip beside either club (removed): only the two names.
-    assert.equal(await row.locator(".nu-fav").count(), 0, "no Fav chip");
-    const href = await row.locator("a").getAttribute("href");
-    if (cup) assert.equal(href, `/${locale}/fa-cup`);
-    else assert.match(href, new RegExp(`^/${locale}/${LOCALES[locale].slug}/match/[a-z0-9-]+-vs-[a-z0-9-]+-\\d{4}-\\d{2}-\\d{2}$`));
-    // Long names end in an ellipsis rather than pushing the row wider.
-    assert.equal(await row.locator(".nu-name").first().evaluate((el) => getComputedStyle(el).textOverflow), "ellipsis");
-  }
-  // The clubs around "vs". Desktop: "Coventry [badge] vs [badge] Ipswich", the home club's name then its badge right
-  // against "vs", the away club's badge then name, and "vs" and both badges in one column down the rows. Phones: the
-  // two stacked, each badge first.
-  const layout = await rows.evaluateAll((lis) =>
-    lis.map((li) => {
-      const box = (el) => el.getBoundingClientRect();
-      const home = li.querySelector('[data-testid="next-up-home"]');
-      const away = li.querySelector('[data-testid="next-up-away"]');
-      const vs = li.querySelector(".nu-vs");
-      const badge = (club) => box(club.querySelector(".nu-name").previousElementSibling ?? club.querySelector(".nu-name").nextElementSibling);
-      return { home: { name: box(home.querySelector(".nu-name")), badge: badge(home) }, away: { name: box(away.querySelector(".nu-name")), badge: badge(away) }, vs: vs.offsetParent ? box(vs) : null };
-    }),
-  );
-  const phone = (p.viewportSize()?.width ?? 1280) < 768;
-  for (const [i, r] of layout.entries()) {
-    if (phone) {
-      assert.ok(r.home.badge.left < r.home.name.left && r.away.badge.left < r.away.name.left, `row ${i}: phone, each badge first`);
-      assert.ok(r.away.name.top >= r.home.name.bottom - 1, `row ${i}: phone, the away club under the home club`);
-      assert.equal(r.vs, null, "phone: no vs");
-    } else {
-      assert.ok(r.home.name.right <= r.home.badge.left + 0.5, `row ${i}: the home club's name, then its badge`);
-      assert.ok(r.vs.left - r.home.badge.right <= 12, `row ${i}: the home badge right against vs (${r.vs.left - r.home.badge.right}px)`);
-      assert.ok(r.away.badge.left - r.vs.right <= 12 && r.away.badge.right <= r.away.name.left + 0.5, `row ${i}: vs, the away badge, its name`);
-      for (const key of ["vs"]) assert.ok(Math.abs(r[key].left - layout[0][key].left) < 1, `row ${i}: vs in one column`);
-      assert.ok(Math.abs(r.home.badge.left - layout[0].home.badge.left) < 1 && Math.abs(r.away.badge.left - layout[0].away.badge.left) < 1, `row ${i}: the badges in one column`);
+  const tabs = section.locator(".md-tabs button");
+  let count = 0;
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    const rows = section.getByTestId("next-up-game");
+    const total = await rows.count();
+    assert.equal(total, Number(await tab.locator("b").innerText()));
+    count += total;
+    for (const row of await rows.all()) {
+      await row.click();
+      assert.equal(await row.getAttribute("aria-pressed"), "true");
+      const time = await row.locator("time").innerText();
+      assert.match(time, /^\d{2}:\d{2}$/);
+      assert.equal(await section.locator(".md-clock time").innerText(), time);
+      assert.deepEqual(await section.locator(".md-side strong").allTextContents(),
+        await row.locator(":scope > span").evaluateAll(els => els.map(el => el.innerText.replace(el.querySelector(".team-disc")?.innerText ?? "", "").trim())));
+      const values = await section.getByTestId("next-up-odds").locator("b").allTextContents();
+      assert.equal(values.length, 3);
+      assert.equal(values.reduce((sum, v) => sum + parseFloat(v), 0), 100);
+      const href = await section.locator(".md-open").getAttribute("href");
+      if (cup) assert.equal(href, `/${locale}/fa-cup`);
+      else assert.ok(href.startsWith(`/${locale}/${LOCALES[locale].slug}/match/`));
     }
   }
-  assert.equal(await overflowOf(p), 0, "no sideways scroll");
-  // No big bars, no dice.
+  assert.ok(count > 0);
+  if (cup) assert.equal(count, 10);
+  assert.equal(await overflowOf(p), 0);
   assert.equal(await section.getByTestId("match-dice").count(), 0);
   return count;
 }
@@ -109,13 +86,10 @@ async function checkRound(p, locale, { cup }) {
         assert.match(await title.innerText(), new RegExp(`^${l.league} · ${l.round.source}$`));
         const count = await checkRound(p, locale, { cup: false });
         assert.match(await section.getByTestId("next-up-sub").innerText(), new RegExp(`^${l.matches(count)} · .+ · `));
-        // The movers: beside the round on desktops, under it on phones; a legend for the bar.
         const movers = p.getByTestId("home-movers");
-        assert.equal(await movers.getByTestId("movers-legend").locator("span").count(), 2);
         const [s, m] = await Promise.all([section.boundingBox(), movers.boundingBox()]);
-        if (device === "desktop") assert.ok(m.x >= s.x + s.width && m.y < s.y + s.height, "desktop: movers on the right");
-        else assert.ok(m.y >= s.y + s.height, "phone: movers under the round");
-        if (device === "phone") assert.equal(await overflowOf(p), 0, "390px: no horizontal scroll");
+        assert.ok(m.y >= s.y + s.height, "movers follow the schedule");
+        assert.equal(await movers.getByTestId("mover-row").count(), 4);
 
         // The picker: every competition, by continent then country (a federation first, with a globe).
         const trigger = p.getByTestId("picker-trigger");
@@ -177,13 +151,7 @@ async function checkRound(p, locale, { cup }) {
         assert.equal(await p.evaluate(() => document.activeElement?.dataset.testid), "picker-trigger", "the focus back on the button");
         assert.equal(await section.getAttribute("data-slug"), "fa-cup");
         await checkRound(p, locale, { cup: true });
-        assert.equal((await section.getByTestId("next-up-cap").locator("span").innerText()).trim(), l.showing);
-        assert.equal(await section.getByTestId("next-up-see-all").getAttribute("href"), `/${locale}/fa-cup`);
-        assert.match(await section.getByTestId("next-up-see-all").innerText(), /20/);
-        assert.equal(await section.getByTestId("next-up-see-round").getAttribute("href"), `/${locale}/fa-cup`);
-        assert.match(await section.getByTestId("next-up-see-round").innerText(), /20/);
-        // The cup's card: its favourites' chance to reach the next round, one legend.
-        assert.equal(await movers.getByTestId("movers-legend").locator("span").count(), 1);
+        assert.equal(await section.locator(".md-round").getAttribute("href"), `/${locale}/fa-cup`);
         assert.equal(await movers.getByTestId("mover-row").count(), 4);
         if (device === "phone") assert.equal(await overflowOf(p), 0, "390px: no horizontal scroll with the cup");
         // The address doesn't change (the page stays the indexable home page).
@@ -202,6 +170,34 @@ async function checkRound(p, locale, { cup }) {
       });
     }
   }
+
+  await step("navigate across matchdays with the arrows and date buttons", async () => {
+    const p = await browser.newPage({ ...DEVICES.phone, timezoneId: "Europe/London" });
+    await p.route("**/api/next-round/en/fa-cup", async (route) => {
+      const view = await (await route.fetch()).json();
+      view.games.forEach((game, i) => {
+        game[1] = i < 4 ? "2027-01-09T12:00:00Z" : "2027-01-10T16:00:00Z";
+        game[4] = "Stadium of Light";
+      });
+      await route.fulfill({ json: view });
+    });
+    await p.addInitScript(() => localStorage.setItem("footsimu.nextUp", "fa-cup"));
+    await p.goto(`${BASE_URL}/en`);
+    const section = p.getByTestId("home-next-up");
+    await section.getByRole("button", { name: /Sat 9 Jan/ }).waitFor();
+    const sunday = section.getByRole("button", { name: /Sun 10 Jan/ });
+    await sunday.click();
+    assert.equal(await sunday.getAttribute("aria-pressed"), "true");
+    assert.equal(await section.getByTestId("next-up-game").count(), 6);
+    assert.equal(await section.getByTestId("next-up-day").count(), 1);
+    assert.equal(await overflowOf(p), 0);
+    await section.getByRole("button", { name: "Previous match" }).click();
+    assert.equal(await section.getByTestId("next-up-game").count(), 4);
+    assert.equal(await section.getByTestId("next-up-game").last().getAttribute("aria-pressed"), "true");
+    await section.getByRole("button", { name: "Next match" }).click();
+    assert.equal(await sunday.getAttribute("aria-pressed"), "true");
+    await p.close();
+  });
 
   await step("a competition the data cache has nothing for: a link to its page", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });

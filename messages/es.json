@@ -2065,6 +2065,14 @@
     "note": "El resto de la temporada jugado 1.500 veces, con tus pronósticos: cada torneo, la reclasificación, y la Gran Final y el repechaje cuando se juegan."
   },
   "NextUp": {
+    "prevGame": "Partido anterior",
+    "nextGame": "Próximo partido",
+    "openGame": "Previa del partido",
+    "filterDay": "Filtrar por fecha",
+    "allDays": "Todos",
+    "home": "Local",
+    "draw": "Empate",
+    "away": "Visita",
     "label": "Próximos",
     "matches": "{count, plural, one {# partido} other {# partidos}}",
     "localTimes": "horarios locales",
