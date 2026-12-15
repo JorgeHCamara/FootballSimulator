@@ -22,7 +22,6 @@ test("all competitions, clubs and season memberships have stable numeric keys", 
   assert.deepEqual(memberships.map(m => m.competitionId).sort(), ids.sort());
   for (const c of all) {
     assert.ok(Number.isSafeInteger(c.id) && c.id > 0 && c.name && c.shortName && c.tla);
-    for (const color of Object.values(c.colors ?? {})) assert.match(color, /^#[0-9A-F]{6}$/);
   }
   for (const id of ids) {
     const clubs = clubIdsForSeason(id, 2026);
@@ -35,10 +34,31 @@ test("all competitions, clubs and season memberships have stable numeric keys", 
   assert.ok(competitionsForClub(359, 2026).includes(competitionIds.PL));
   assert.ok(competitionsForClub(359, 2026).includes(competitionIds.FAC));
   assert.deepEqual(competitionsForClub(359, 2025), []);
-  for (const id of domestic) assert.ok(clubById(id)?.colors);
+  for (const id of domestic) {
+    const club = clubById(id)!;
+    assert.ok(club.stadium && club.capacity && club.founded, club.name);
+  }
   assert.deepEqual(clubById(132)?.colors, { primary: "#DC052D", secondary: "#FFFFFF", tertiary: "#0066B2" });
   assert.deepEqual(clubById(7635)?.colors, { primary: "#D71920", secondary: "#101010", tertiary: "#FFD700" });
   assert.equal(clubById(364)?.colors?.tertiary, undefined);
+});
+
+test("club profiles have distinct main colors, a locality and valid venue facts", () => {
+  for (const record of all) {
+    const c = clubById(record.id)!;
+    const label = `${c.id} ${c.name}`;
+    assert.ok(c.city?.trim(), label);
+    assert.ok(c.colors?.primary && c.colors.secondary, label);
+    assert.notEqual(c.colors.primary, c.colors.secondary, label);
+    for (const color of Object.values(c.colors)) assert.match(color, /^#[0-9A-F]{6}$/, label);
+    if (c.founded !== undefined) {
+      assert.ok(Number.isInteger(c.founded) && c.founded >= 1800 && c.founded <= new Date().getFullYear(), label);
+    }
+    if (c.stadium !== undefined) assert.ok(c.stadium.trim(), label);
+    if (c.capacity !== undefined) {
+      assert.ok(c.stadium && Number.isSafeInteger(c.capacity) && c.capacity > 0, label);
+    }
+  }
 });
 
 test("resolve legacy numbers in their own competition and preserve My World links", () => {
