@@ -1,9 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, type ReactNode, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
-import { academyCountry } from "../../lib/career/origins.ts";
 import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { crestLoader, isEspnCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
@@ -91,7 +90,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
     });
   }
 
-  const host = academyCountry(setup.country);
   const shirt = Number(setup.number) || 9;
   const preview = saved?.preview;
   const crest = preview?.crest;
@@ -132,6 +130,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           }}
         >
           <div data-kit="">
+            {children}
             <ShirtPrint name={setup.name.trim() || t("namePlaceholder")} number={shirt} />
             <div data-headline="">
               <small>FootSimu / Career</small>
@@ -159,7 +158,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             </label>
             <div data-origin="">
               <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
-              {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
             </div>
             <div data-shirt="">
               <label htmlFor="shirt-number">{t("number")}</label>
@@ -219,7 +217,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           </dialog>
         )}
       </section>
-      {children}
     </div>
   );
 }
@@ -277,27 +274,43 @@ function CountryPicker({ countries, sprite, value, onChange }: {
   );
 }
 
-/** The pitch's lines, drawn over its green (attacking upwards). */
-const LINES = "M2 2h96v130H2zM2 67h96M34 2v14h32V2M34 132v-14h32v14";
+/** Draw one half at each end. */
+function PitchLines() {
+  return (
+    <div data-surface="" aria-hidden="true">
+      <div data-markings="">
+        {[0, 180].map(angle => (
+          <svg key={angle} viewBox="0 0 300 200" preserveAspectRatio="none" style={{ transform: `rotate(${angle}deg)` }}>
+            <path vectorEffect="non-scaling-stroke" d="M98 0v61h104V0 M125 0v22h50V0 M128 61Q150 87 172 61 M0 10Q10 10 10 0 M290 0Q290 10 300 10" />
+            <circle cx="150" cy="42" r="1.8" fill="currentColor" />
+          </svg>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** The 12 positions on a pitch: a radio group (arrow keys move between them), each spot named in full for screen readers. */
 function PitchMap({ value, onChange }: { value: Position; onChange: (position: Position) => void }) {
   const t = useTranslations("Career");
   return (
     <div>
-      <div className="relative w-full overflow-hidden rounded-xl" data-testid="career-pitch">
-        <svg viewBox="0 0 100 134" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8">
-          <path d={LINES} />
-          <circle cx="50" cy="67" r="12" />
-        </svg>
+      <div data-testid="career-pitch">
+        <PitchLines />
         {POSITIONS.map((position) => {
           const [left, top] = PITCH[position];
           return (
             <label key={position}
-              style={{ left: `${left}%`, top: `${top}%` }}
+              style={{ "--across": `${left}%`, "--down": `${top}%` } as CSSProperties}
             >
               <input type="radio" name="career-position" value={position} checked={position === value} onChange={() => onChange(position)} className="sr-only" aria-label={t(`pos.${position}`)} data-testid={`career-pos-${position}`} />
-              <span aria-hidden="true">{t(`posShort.${position}`)}</span>
+              <span aria-hidden="true">
+                <svg viewBox="0 0 60 50" fill="none" strokeLinejoin="round">
+                  <path d="M22 3Q30 10 38 3L49 7L58 19L49 25L46 21V45Q30 49 14 45V21L11 25L2 19L11 7Z" fill="currentColor" strokeWidth="1.5" />
+                  <path d="M21 4Q30 16 39 4 M5 16L13 21 M47 21L55 16" strokeWidth="2.5" />
+                </svg>
+                <b>{t(`posShort.${position}`)}</b>
+              </span>
             </label>
           );
         })}
