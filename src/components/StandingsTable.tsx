@@ -233,7 +233,7 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
   const baseline = new Map(comparison?.rows.map(r => [r.teamId, r]));
   const [expanded, setExpanded] = useState<TeamId>();
   return (
-    <div className="lp-card" data-testid="standings-card">
+    <div className="lp-card" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
       {controls}
       <div className="overflow-x-auto">
         <table className="lp-table" data-testid="standings">

@@ -85,7 +85,7 @@ export function WorldTable({
           {title}
         </h3>
       )}
-      <div className="lp-card" data-testid="standings-card">
+      <div className="lp-card" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
         {main && controls}
         <div className="overflow-x-auto" data-testid="standings">
           <table className="lp-table" data-testid={testId} data-league={code}>

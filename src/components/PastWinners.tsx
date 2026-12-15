@@ -12,10 +12,11 @@ type BadgeClub = Pick<WinnerClub, "id" | "crest" | "tla"> & { name: string };
 
 /** A club's badge: its crest; the site's disc for a My World club without one; a shield for a historic club that has none. */
 function Badge({ club, size = 20 }: { club: BadgeClub; size?: number }) {
-  if (club.crest) {
+  const [failed, setFailed] = useState<string>();
+  if (club.crest && failed !== club.crest) {
     // A size class (src/app/globals.css: .crest-N) rather than an inline style: a season list draws dozens.
     const sizing = size === 20 ? { className: `crest-${size}` } : { className: "shrink-0 object-contain", style: { width: size, height: size } };
-    return <img src={club.crest} alt="" width={size} height={size} loading="lazy" {...sizing} />;
+    return <img src={club.crest} onError={() => setFailed(club.crest ?? undefined)} alt="" width={size} height={size} loading="lazy" {...sizing} />;
   }
   if (club.tla && club.id !== null) return <TeamBadge team={{ id: club.id, name: club.name, shortName: club.name, tla: club.tla }} size={size} textless />;
   return (
@@ -238,7 +239,7 @@ export function PastWinners({
               {summary.map((c, i) => {
                 const picked = fold(query) === fold(c.name);
                 return (
-                  <li key={c.key} className={i === 4 ? "max-sm:hidden" : undefined} data-testid="past-winners-title" data-titles={c.titles}>
+                  <li key={c.key} className="min-w-0" data-testid="past-winners-title" data-titles={c.titles}>
                     <button
                       type="button"
                       aria-pressed={picked}
@@ -247,10 +248,10 @@ export function PastWinners({
                     >
                       <span className="mb-1 flex items-center justify-between gap-1">
                         <span className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${RANK[i] ?? RANK_OTHER}`}>#{i + 1}</span>
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-pitch-700 tabular-nums dark:text-pitch-100">{t("titlesCount", { count: c.titles })}</span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-pitch-700 tabular-nums dark:text-pitch-100"><b>{c.titles}</b> {t("titlesWord", { count: c.titles })}</span>
                       </span>
                       <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-white">
-                        <Badge club={c} size={18} />
+                        <Badge club={c} size={32} />
                         <span className="truncate" title={c.name}>
                           {c.name}
                         </span>

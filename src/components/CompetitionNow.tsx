@@ -4,6 +4,7 @@ import { COMPETITIONS, type CompetitionConfig } from "../config/competitions.ts"
 import type { CupConfig } from "../config/cups.ts";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
+import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
 import { listOf, ordinal, percent } from "../lib/clubText.ts";
 import { competitionGender, cupNowLines, twoLegRounds, leagueNowLines, nowFaq, relatedCompetitions, type CupNow, type LeagueNow, type NowFormat } from "../lib/competitionNow.ts";
@@ -39,8 +40,10 @@ export async function CompetitionNow({
   teams,
   lang,
   part,
+  collapsible,
   children,
 }: {
+  collapsible?: boolean;
   competition: CompetitionConfig;
   league?: LeagueNow;
   cup?: CupNow;
@@ -87,29 +90,38 @@ export async function CompetitionNow({
     { key: "continental", title: t("relatedContinental"), list: related.continental },
     { key: "feeders", title: t("relatedFeeders"), list: related.feeders },
   ].filter((g) => g.list.length);
-  if (part === "now")
-    return (
-      <section className="lp-card space-y-3 p-5" data-testid="competition-now">
-        <h2 className="lp-h2">{t("title", { competition: competition.name })}</h2>
+  if (part === "now" || part === "model") {
+    const current = part === "now";
+    const title = current ? t("title", { competition: competition.name }) : t("modelTitle", { competition: competition.name, g });
+    const body = current ? (
+      <>
         {children}
         {lines.length > 0 && (
           <ul className="now-lines text-xs" data-testid="competition-now-lines">
-            {lines.map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
+            {lines.map((line, i) => <li key={i}>{line}</li>)}
           </ul>
         )}
+      </>
+    ) : (
+      <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-testid="competition-model">{model}</p>
+    );
+    const id = current ? "competition-now" : undefined;
+    return collapsible ? (
+      <details data-testid={id}>
+        <summary>
+          <Icon name={current ? "calendar-days" : "chart-column"} size={18} />
+          <h2>{title}</h2>
+          <Icon name="chevron-down" size={18} />
+        </summary>
+        {body}
+      </details>
+    ) : (
+      <section className={current ? "lp-card space-y-3 p-5" : "lp-card space-y-2 p-5"} data-testid={id}>
+        <h2 className="lp-h2">{title}</h2>
+        {body}
       </section>
     );
-  if (part === "model")
-    return (
-      <section className="lp-card space-y-2 p-5">
-        <h2 className="lp-h2">{t("modelTitle", { competition: competition.name, g })}</h2>
-        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300" data-testid="competition-model">
-          {model}
-        </p>
-      </section>
-    );
+  }
   if (part === "links")
     return groups.length ? (
       <section className="lp-card divide-y divide-zinc-100 p-5 dark:divide-zinc-800">
