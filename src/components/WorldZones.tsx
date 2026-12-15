@@ -207,7 +207,7 @@ export function ZoneColumns({
           </section>
         )}
       </div>
-      <div className="min-w-0 lg:col-start-2 lg:row-start-1" data-testid="world-fixtures">
+      <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
         <FixtureList
           compact
           matchday={shown}

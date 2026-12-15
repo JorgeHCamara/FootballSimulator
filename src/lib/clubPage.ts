@@ -1,4 +1,4 @@
-import { getLeagueBySlug, LEAGUES, type LeagueConfig, type SiteLocale, type ZoneKind } from "../config/leagues.ts";
+import { getLeagueBySlug, LEAGUES, type LeagueConfig, type SiteLocale } from "../config/leagues.ts";
 import type { CupConfig } from "../config/cups.ts";
 import type { Team } from "../engine/types.ts";
 import { clubChancePath, snapshotOpen, snapshotOutcomes } from "./chancePages.ts";
@@ -338,32 +338,28 @@ export function clubHeading(loaded: LoadedClub, locale: SiteLocale, t: Translate
   return topics.length ? t("h1", { ...values, topics: listOf(topics, locale) }) : t("h1Plain", values);
 }
 
-/** The line under the club's name: "2026/27 · Title, Champions League and relegation chances". */
-export function clubSubtitle(loaded: LoadedClub, locale: SiteLocale, t: Translate, tz: Translate): string {
-  const topics = loaded.club.headline.map((h) => topicName(h, t, tz));
-  if (!topics.length) return t("subtitlePlain", { season: loaded.season });
-  const list = listOf(topics, locale);
-  // English starts with the topics ("Title, …"); Portuguese and Spanish with "Chances de" / "Probabilidades de".
-  return t("subtitle", { season: loaded.season, topics: locale === "en" ? list.charAt(0).toUpperCase() + list.slice(1) : list });
+/** Forecast percentages belong on the card, separate from the club description. */
+export function clubCardChances(loaded: Pick<LoadedClub, "club">, locale: SiteLocale, t: Translate, tz: Translate) {
+  return featuredChances(loaded.club).map((c) => {
+    const label = c.kind === "zone"
+      ? tz(c.zone)
+      : c.kind === "continental"
+        ? t("card.chance.continental", { competition: tz(c.zone) })
+        : c.kind === "playoffWin"
+          ? t("card.chance.playoffWin", { competition: c.name ?? t("topic.playoffs") })
+          : t(`card.chance.${c.kind}`);
+    return { label, value: percent(c.chance, locale), share: c.chance, kind: c.kind };
+  });
 }
 
-/** The chances a club's card and link preview show (see featuredChances), named as the card names them. */
-export function clubCardChances(loaded: Pick<LoadedClub, "club">, locale: SiteLocale, t: Translate, tz: Translate): { label: string; value: string; chance: number; zone: ZoneKind }[] {
-  return featuredChances(loaded.club).map((c) => ({
-    label: c.kind === "continental" || c.kind === "zone" ? tz(c.zone) : c.kind === "playoffWin" ? (c.name ?? t("card.chance.playoffs")) : t(`card.chance.${c.kind}`),
-    value: percent(c.chance, locale),
-    chance: c.chance,
-    zone: c.zone,
-  }));
-}
-
-/** The meta description: the card's chances, then what's on the page. */
-export function clubDescription(loaded: LoadedClub, locale: SiteLocale, t: Translate, tz: Translate): string {
-  const stats = clubCardChances(loaded, locale, t, tz)
-    .map((c) => `${c.label} ${c.value}`)
-    .join(", ");
-  const values = { club: loaded.team.name, league: loaded.league.name, season: loaded.season, count: new Intl.NumberFormat(locale).format(loaded.outlook.iterations) };
-  return stats ? t("metaDescription", { ...values, stats }) : t("metaDescriptionPlain", values);
+/** Search, social and link descriptions stay current as the team's odds change. */
+export function clubDescription(loaded: LoadedClub, locale: SiteLocale, t: Translate): string {
+  return t("metaDescription", {
+    club: loaded.team.name,
+    league: loaded.league.name,
+    season: loaded.season,
+    count: new Intl.NumberFormat(locale).format(loaded.outlook.iterations),
+  });
 }
 
 /**

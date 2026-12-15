@@ -1,5 +1,7 @@
 "use client";
 
+import "./cup.css";
+import "./world-simulator.css";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
@@ -558,6 +560,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const playedShare = (games: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, 1 - games / total)) : 1);
   const done = states.every((s) => s.done) && cups.every((c) => c.done);
   const lowerOf = (c: WorldCountry) => ({ lower: t(`leagues.${LOWER_LEAGUE[c]}.the`), back: t(`leagues.${COUNTRY_LEAGUES[c].at(-1)!}.name`) });
+  const competition = left.find((l) => l.country === country)?.items.find((i) => i.code === viewed);
   const shownSeason = worldSeasonLabel(world, year, country);
   /** A competition's name: a league's or a cup's. */
   const name = (code: DivisionCode | WorldCupCode) => t(isWorldCup(code) ? `cups.${code}.name` : `leagues.${code}.name`);
@@ -812,26 +815,41 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
         {tab === "seasons" ? (
           <Path world={world} locale={locale} />
         ) : (
-          <>
-            <p className="px-1 text-[11px] text-zinc-500 dark:text-zinc-400" data-testid="world-note">
-              {cupShown
-                ? year !== world.year
-                  ? t("pastCup", { season: shownSeason, cup: name(cupShown.code) })
-                  : cupShown.season.real
-                    ? t("cupFirst", { cup: t(`cups.${cupShown.code}.the`) })
-                    : t("cupNew", {
-                        cup: t(`cups.${cupShown.code}.the`),
-                        outsiders: (() => {
-                          const count = outsidersNeeded(cupShown.cup, world.divisions.filter((d) => divisionCountry(d.code) === cupCountry(cupShown.code)).reduce((n, d) => n + d.clubs.length, 0));
-                          return count ? t("cupOutsiders", { count }) : "";
-                        })(),
-                      })
-                : year !== world.year
-                  ? t("pastNote", { season: shownSeason })
-                  : firstSeason
-                    ? t("firstSeason")
-                    : t("newSeason")}
-            </p>
+          <div className={`world-simulator ${cupShown ? "knockout" : "league-desk"}`}>
+            <header className={cupShown ? "cup-banner" : "world-league-banner"} data-testid={cupShown ? "cup-heading" : "league-heading"}>
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Flag code={COUNTRY_FLAG[country]} width={26} />
+                  <h2>{name(viewed)}</h2>
+                  <span className="lp-season">{shownSeason}</span>
+                </div>
+                <p className="world-description" data-testid="world-note">
+                  {cupShown
+                    ? year !== world.year
+                      ? t("pastCup", { season: shownSeason, cup: name(cupShown.code) })
+                      : cupShown.season.real
+                        ? t("cupFirst", { cup: t(`cups.${cupShown.code}.the`) })
+                        : t("cupNew", {
+                            cup: t(`cups.${cupShown.code}.the`),
+                            outsiders: (() => {
+                              const count = outsidersNeeded(cupShown.cup, world.divisions.filter((d) => divisionCountry(d.code) === cupCountry(cupShown.code)).reduce((n, d) => n + d.clubs.length, 0));
+                              return count ? t("cupOutsiders", { count }) : "";
+                            })(),
+                          })
+                    : year !== world.year
+                      ? t("pastNote", { season: shownSeason })
+                      : firstSeason
+                        ? t("firstSeason")
+                        : t("newSeason")}
+                </p>
+              </div>
+              {year === world.year && competition && (
+                <div className="world-progress">
+                  {t("left.count", { count: competition.games })}
+                  <progress aria-label={name(viewed)} value={playedShare(competition.games, competition.total)} />
+                </div>
+              )}
+            </header>
             {cupShown ? (
               <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
             ) : state ? (
@@ -848,7 +866,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                 locale={locale}
               />
             ) : null}
-          </>
+          </div>
         )}
       </section>
 

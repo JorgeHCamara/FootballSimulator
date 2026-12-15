@@ -1,0 +1,72 @@
+/* Same canvas when switching between leagues, cups and club history. */
+main:has([data-testid=world-tables]) {max-width:1280px;padding-top:12px}
+.world-simulator.knockout {--panel:var(--surface);--line:var(--edge)}
+.world-league-banner,.world-toolbar,.world-actions {display:flex;align-items:center;gap:12px}
+.world-league-banner {justify-content:space-between}
+.world-simulator header h2 {font:800 clamp(22px,2.1vw,32px)/1.12 var(--font-display);letter-spacing:-.035em}
+.world-description {max-width:76ch;margin-top:7px;font-size:12px;line-height:1.55;color:#d4e9ef}
+.world-progress {display:grid;gap:8px;min-width:178px;padding:14px 18px;background:#02101bd9;color:white;border:1px solid #ffffff30;border-radius:12px;font-size:13px;font-weight:700}
+.world-progress progress {height:5px;width:100%;border:none;appearance:none;background:#ffffff30;border-radius:5px;overflow:hidden}
+.world-progress progress::-webkit-progress-bar {background:transparent}
+.world-progress progress::-webkit-progress-value {background:#55efb1}
+.world-progress progress::-moz-progress-bar {background:#55efb1}
+.world-toolbar {position:sticky;top:64px;z-index:6;flex-wrap:wrap;min-height:58px;background:#fff;border-bottom:1px solid var(--line)}
+.world-actions {margin-left:auto;gap:6px}
+.world-simulator .world-actions .sim-btn-primary {background:#54f2ac;border-color:transparent;color:#03211b;font-weight:800}
+.world-simulator .world-actions .sim-btn-primary:hover:enabled {background:#89ffd1}
+.world-simulator.league-desk [data-testid=world-simulate-rest] {background:var(--inset);border-color:var(--accent);color:var(--accent)}
+.world-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.world-simulator #fixtures section>header {justify-content:center}
+.world-simulator #fixtures [data-testid=match-row]:has(.desk-game) [data-testid=match-actions] {width:auto}
+.world-simulator #fixtures [data-testid=match-row]:has(.desk-game):not(:has([data-testid=match-actions])) {padding-inline:12px}
+.world-simulator [data-testid=standings] .lp-table {font-size:inherit}
+.world-simulator [data-testid=standings] .lp-row[aria-current] {background:#10bc8b1c}
+.world-simulator .lp-row td:nth-child(2) {width:34%}
+@media(min-width:1024px) {
+  .world-grid {grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+  .world-grid:has([data-testid=standings-card]:only-child):has(#fixtures li[data-fixture]:nth-child(6)) {align-items:stretch}
+  .world-grid #fixtures>section.lp-card {display:flex;flex-direction:column;height:100%}
+  .world-grid #fixtures>section>ul:has(>li[data-fixture]) {display:flex;flex-direction:column;flex:1}
+  .world-grid #fixtures>section>ul>li[data-fixture] {flex:1}
+  .world-grid:has(#fixtures li[data-fixture]:nth-child(6))>div:first-child>div:only-child:has(>[data-testid=standings-card]:only-child),
+  .world-grid [data-testid=standings-card]:only-child {height:100%}
+  .world-grid [data-testid=standings-card]:only-child {display:flex;flex-direction:column}
+  .world-grid [data-testid=standings] {flex:1}
+  .world-grid [data-testid=standings-card]:not(:has([data-testid=zone-filter] button:not(:first-child)[aria-pressed=true],input:not(:placeholder-shown))) .lp-table {height:100%}
+}
+@media(max-width:1023px) {
+  .world-simulator .world-progress {min-width:0;display:flex;align-items:center;gap:10px;padding:0;background:none;border:0;font-size:12px}
+  .world-progress progress {width:90px}
+  .world-simulator .world-league-banner {align-items:start;flex-direction:column}
+  .world-toolbar {gap:6px;justify-content:space-between;padding-block:4px}
+  .world-actions {gap:4px}
+  .world-actions .sim-btn {padding:0 9px}
+  .world-simulator .world-grid,.world-simulator #fixtures {scroll-margin-top:168px}
+  .world-simulator #fixtures header {top:156px}
+}
+@media (max-width:767px) {
+  .world-toolbar {top:56px}
+  .world-actions {width:100%}
+  .world-simulator .world-actions .sim-btn {font-size:12px;height:40px;gap:4px;padding:0 6px}
+  .world-actions .sim-btn:nth-child(-n+2) {flex:1 1 auto;white-space:normal;line-height:1.15}
+  .world-actions .sim-btn:nth-child(n+3) {flex:0 0 38px}
+  .world-simulator .sim-tab {padding-inline:5px;font-size:12px}
+  .world-toolbar>label {flex:1;max-width:175px}
+  .world-toolbar select {font-size:11px}
+}
+@media(max-width:639px) {
+  .world-toolbar>label {position:relative;flex:none;justify-content:center;height:36px;padding:0 6px;font-size:11px}
+  .world-toolbar select {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .world-simulator .world-description {font-size:11px}
+  .world-simulator .lp-row td:nth-child(2) {width:53%}
+}
+@media(prefers-color-scheme:dark) {
+  .world-toolbar {background:#09090b}
+}
+.world-toolbar .sim-tab[aria-pressed=true] {color:var(--accent,var(--mint));box-shadow:inset 0 -3px currentColor}
+/* Single-leg world ties have no kickoff date. Keep the dice beside the scores. */
+.world-simulator .cup-tie [data-testid=match-row]:has(>div:first-child>span:empty) {position:relative;padding:14px}
+.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty) {display:none}
+.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button) {display:flex;position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0;padding:0;background:none}
+.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button) button {margin:0;border:1px solid var(--edge);background:var(--inlay);border-radius:10px;padding:9px}
+.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button)+.grid {margin-right:48px}

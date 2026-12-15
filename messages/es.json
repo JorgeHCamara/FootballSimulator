@@ -1144,7 +1144,6 @@
   },
   "Club": {
     "heroSimulate": "Simular la temporada",
-    "heroAvg": "{n} pts de media",
     "kpiPos": "Pos",
     "kpiPts": "Pts",
     "chancesSub": "{count} simulaciones, desde los resultados reales hasta ahora",
@@ -1175,6 +1174,7 @@
     "swingGame": "Su mayor oscilación llegó tras la {round}: {result, select, win {la victoria por {score}} draw {el empate ({score})} other {la derrota por {score}}} {venue, select, home {en casa ante {opponent}} other {a domicilio ante {opponent}}} {direction, select, up {subió} other {bajó}} {chance} del {from} al {to}.",
     "swingIdle": "Su mayor oscilación llegó tras la {round}, una jornada en la que no jugó: los demás resultados {direction, select, up {subieron} other {bajaron}} {chance} del {from} al {to}.",
     "nextTitle": "Próximos partidos",
+    "nextMatch": "Próximo partido",
     "nextPreview": "Previa del partido",
     "moreIn": "Más en {country}",
     "h1": "{club} {season}: probabilidades de {topics}",
@@ -1185,8 +1185,7 @@
       "playoffs": "playoffs",
       "relegation": "descenso"
     },
-    "metaDescription": "{club} – {league} {season}: {stats}. Forma, posición y probabilidades de cada partido restante.",
-    "metaDescriptionPlain": "{club} – {league} {season}: posición, forma y probabilidades de cada partido restante, en {count} temporadas simuladas.",
+    "metaDescription": "Sigue a {club} en {league} {season}. Consulta la tabla, los próximos partidos y el pronóstico de {count} simulaciones.",
     "breadcrumbClubs": "Clubes",
     "position": "Posición",
     "points": "Puntos",
@@ -1286,22 +1285,22 @@
     "shareTitle": "{club} {season}: probabilidades de la temporada",
     "shareText": "Las probabilidades de {club} en {league} {season} en FootSimu",
     "shareCardTitle": "Comparte las probabilidades de {club}",
-    "shareCardBody": "Una tarjeta con su posición, su puesto probable y sus probabilidades, lista para publicar en X, WhatsApp o Instagram.",
+    "shareCardBody": "Consulta la posición probable de {club} y la frecuencia de cada resultado en las temporadas simuladas.",
     "shareCardAlt": "Tarjeta de probabilidades de {club} en la temporada",
     "otherClubs": "Otros clubes – {league}",
     "card": {
-      "likeliest": "Puesto probable: {range}",
+      "forecast": "Pronóstico de la temporada",
+      "current": "Posición actual",
       "basedOn": "En {count} temporadas simuladas",
-      "cta": "Todos los clubes en footsimu.com",
       "chance": {
-        "title": "Título",
-        "promotion": "Ascenso",
-        "playoffs": "Playoffs",
-        "relegation": "Descenso"
+        "title": "Ganar la liga",
+        "continental": "Clasificar a la {competition}",
+        "promotion": "Conseguir el ascenso",
+        "playoffs": "Llegar a los playoffs",
+        "relegation": "Descenso",
+        "playoffWin": "Ganar {competition}"
       }
-    },
-    "subtitle": "{season} · Probabilidades de {topics}",
-    "subtitlePlain": "{season} · Probabilidades de la temporada"
+    }
   },
   "Match": {
     "title": "Pronóstico {home} vs {away} ({date}): probabilidades y resultados simulados",
@@ -1325,6 +1324,8 @@
     "oddsLabel": "Victoria de {home} {homeWin}, empate {draw}, victoria de {away} {awayWin}",
     "xgTitle": "Goles esperados",
     "scoresTitle": "Resultados más probables",
+    "rolledScore": "Resultado simulado",
+    "resetRoll": "Borrar marcador simulado",
     "diceTitle": "Tira un resultado probable",
     "diceButton": "Tirar el dado",
     "diceAgain": "Tirar otra vez",
@@ -1391,6 +1392,7 @@
       "relegation": "Descenso"
     },
     "moversTitle": "Los que más subieron y bajaron",
+    "explanation": "¿Qué cambió?",
     "moversShareTitle": "Comparte las mayores subidas y bajadas",
     "moversShareBody": "Una tarjeta con los que más subieron y bajaron en esta jornada, lista para publicar en X, WhatsApp o Instagram.",
     "moversCardAlt": "{league}: subidas y bajadas tras la {round}",
@@ -1415,7 +1417,7 @@
     },
     "leader": "{club} lidera la {race} con el {pct}.",
     "tableTitle": "Las probabilidades de cada club",
-    "tableNote": "Probabilidades tras la {round}, en {count} temporadas simuladas; debajo de cada una, el cambio desde la {previous}.",
+    "tableNote": "Probabilidades tras la {round} basadas en {count} temporadas simuladas. Los cambios desde la {previous} se expresan en puntos porcentuales.",
     "tableNoteFirst": "Probabilidades tras la {round}, en {count} temporadas simuladas.",
     "position": "#",
     "club": "Club",

@@ -2230,17 +2230,16 @@ async function step(name, fn) {
       await link.click();
       await p.waitForURL(`${BASE_URL}${href}`);
       await p.goto(`${BASE_URL}${href}`);
-      // One short H1 (the club), the chances wording under it; the title keeps the full wording.
+      // The club name stands alone above the actions and stats.
       assert.equal(await p.locator("h1").count(), 1);
       const h1 = (await p.locator("h1").innerText()).trim();
-      // Under the name: its card's chances and its average points (issue #254).
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       const title = await p.title();
       assert.ok(title.startsWith(`${h1} `) && title.endsWith(": title, Champions League and relegation chances | FootSimu"), title);
-      // The card's three chances (a 0% one gives way to another place the club has a chance of).
-      // Its three card chances first, short enough for a search result (issue #182).
+      // Keep changing percentages on the graphic and out of the description.
       const description = await p.locator('meta[name="description"]').getAttribute("content");
-      assert.match(description, /: [A-Z][^:%]+ \S+%, [A-Z][^%]+ \S+%, [A-Z][^%]+ \S+%\. Form, position and the odds of every game left\.$/);
+      assert.doesNotMatch(description, /%/);
+      assert.ok(description.includes(h1) && description.includes("Premier League"), description);
       assert.ok(description.length <= 160, description);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${href}`);
       for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
@@ -2250,7 +2249,7 @@ async function step(name, fn) {
       const ld = JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent());
       assert.equal(ld["@graph"][0]["@type"], "SportsTeam");
       assert.equal(ld["@graph"][0].memberOf.name, "Premier League");
-      assert.match(await p.getByTestId("club-summary").innerText(), /simulated seasons\. Their likely finish is \d+(st|nd|rd|th)(–\d+(st|nd|rd|th))? \(\d+% of seasons\)/);
+      assert.ok(await p.getByTestId("club-stats").isVisible());
       assert.equal(await p.locator('[data-testid="club-chances"] [data-zone]').count(), 5);
       assert.ok((await p.locator('[data-testid="club-form"] [data-result] svg').count()) > 0, "form badges are Lucide icons");
       const fixtures = await p.getByTestId("club-fixture").count();
@@ -2278,9 +2277,9 @@ async function step(name, fn) {
       // In Portuguese and Spanish too.
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/pt")}`);
       assert.equal((await p.locator("h1").innerText()).trim(), h1);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts em média$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/es")}`);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts de media$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       // Conferences (MLS) and annual tables (Argentina) have pages too; continental competitions don't.
       const sitemap = await fullSitemap(BASE_URL);
       // Only the home leagues' club pages are indexable and in the sitemap (src/lib/indexPolicy.ts); the others
@@ -2344,7 +2343,7 @@ async function step(name, fn) {
         assert.ok(!legend.some((x) => /play-?off/i.test(x)), legend.join(" | "));
       }
       if (await p.getByTestId("club-swing").count()) assert.doesNotMatch(await p.getByTestId("club-swing").innerText(), /play-?off/i);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), / · \d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.
       await p.goto(`${BASE_URL}${first("premier-league")}`);
@@ -2667,9 +2666,22 @@ async function step(name, fn) {
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-up"]').count()) > 0);
       assert.ok((await p.locator('[data-testid="odds-movers"] svg[data-icon="trending-down"]').count()) > 0);
       assert.doesNotMatch(await p.locator("main").innerText(), /\p{Extended_Pictographic}/u, "no emojis");
+      await p.getByTestId("odds-category").first().locator("summary").click();
+      assert.ok(await p.getByTestId("odds-sentences").first().isVisible());
       assert.match(await p.locator('[data-testid="odds-sentences"]').first().innerText(), /chances (rose|fell) from \d+% to \d+%\./);
       // Every club, the key game with its match page, the race.
       assert.equal(await p.getByTestId("odds-row").count(), 20);
+      const chances = p.getByTestId("odds-table");
+      const titleColumn = chances.getByTestId("odds-column").first();
+      await titleColumn.click();
+      const titleShares = () => chances.locator("tbody tr td:nth-child(4) .report-track i").evaluateAll((bars) => bars.map((bar) => parseFloat(bar.style.width)));
+      const descending = await titleShares();
+      assert.equal(descending.length, 20);
+      assert.deepEqual(descending, [...descending].sort((a, b) => b - a));
+      await titleColumn.click();
+      assert.deepEqual(await titleShares(), [...descending].reverse());
+      await chances.locator("th:first-child button").click();
+      assert.equal(await chances.locator("tbody td").first().innerText(), "1");
       assert.match(await p.getByTestId("odds-result-link").getAttribute("href"), /^\/en\/premier-league\/match\/[a-z0-9-]+-vs-[a-z0-9-]+-\d{4}-\d{2}-\d{2}$/);
       assert.match(await p.getByTestId("odds-result-score").innerText(), /^\d+–\d+$/);
       assert.equal(await p.locator('[data-testid="race-legend"] li').count(), 5);
@@ -3430,6 +3442,15 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-round").count(), 0);
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
       const before = await left();
+      const tableCard = p.getByTestId("standings-card");
+      assert.equal((await tableCard.boundingBox()).height, (await p.getByTestId("world-fixtures").boundingBox()).height);
+      await tableCard.getByTestId("zone-filter").getByRole("button").last().click();
+      assert.equal(await rows.count(), 6);
+      await tableCard.getByTestId("zone-filter").getByRole("button").first().click();
+      await tableCard.getByTestId("club-filter").fill("no such club");
+      assert.equal(await rows.count(), 0);
+      await tableCard.getByTestId("club-filter").clear();
+      assert.equal(await rows.count(), 20);
       assert.deepEqual(Object.keys(before), ["PL", "ELC", "EL1", "EL2", "FAC", "EFC"], "the four leagues and the two cups, part of the same season");
       assert.ok(Object.values(before).every((n) => n > 0));
       assert.deepEqual([before.FAC, before.EFC], [123, 93], "the FA Cup's 123 games (40 first-round ties to the final), the EFL Cup's 93 (two-legged semi-finals)");

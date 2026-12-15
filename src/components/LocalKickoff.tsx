@@ -15,7 +15,7 @@ interface Props {
    * Two short lines (the home page's "Next up"): the day ("Tue 1 Dec") and the
    * time with its zone ("20:00 GMT"), the visitor's own once the page runs.
    */
-  compact?: boolean;
+  compact?: boolean | "scoreboard";
   /**
    * The server's text for the first render (kickoffText, or compactKickoffText
    * when `compact`), worked out on the server and passed down: the browser's
@@ -56,7 +56,11 @@ export function LocalKickoff({ iso, locale, timeZone, yourTime, compact = false,
     return (
       <time dateTime={iso} className="contents" data-testid="match-kickoff">
         <b>{day}</b>
-        <span className="block">{time}</span>
+        <span className="block">
+          {compact === "scoreboard" ? (
+            <>{bareTime(time)} <small>{time.slice(bareTime(time).length + 1)}</small></>
+          ) : time}
+        </span>
       </time>
     );
   }
