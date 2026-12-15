@@ -22,7 +22,8 @@ function print(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string,
   ctx.drawImage(shirt, 350, 800, width, height, 0, 0, width, height);
   const fabric = ctx.getImageData(0, 0, width, height).data;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#f4f7e4";
+  const pigment = [244, 247, 228] as const;
+  ctx.fillStyle = `rgb(${pigment.join(",")})`;
   ctx.font = "900 42px Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(name.toUpperCase(), 160, 71, 255);
@@ -36,22 +37,35 @@ function print(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string,
   }
   ctx.restore();
 
-  // Curve the name over the shoulders and let the fabric modulate both the
-  // pigment and the contour of the transfer. Outside the ink, keep the photo.
   const ink = ctx.getImageData(0, 0, width, height).data;
   const result = ctx.createImageData(width, height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       const light = fabric[i + 1]!;
+      const curve = ((x - 160) / 130) ** 2;
+      const shade = Math.min(1.03, 0.73 + light / 180);
+      if (y < 100) {
+        // Shade the name with the mesh, but keep its thin strokes on a smooth
+        // shoulder curve. Blend adjacent rows for fractional pixel offsets.
+        const v = y - 14 * curve;
+        if (v < 0) continue;
+        const row = Math.floor(v);
+        const src = (row * width + x) * 4 + 3;
+        const fraction = v - row;
+        const alpha = ink[src]! * (1 - fraction) + ink[src + width * 4]! * fraction;
+        if (!alpha) continue;
+        for (let c = 0; c < 3; c++) result.data[i + c] = pigment[c]! * shade;
+        result.data[i + 3] = alpha;
+        continue;
+      }
+      // The wider numerals can follow individual fabric folds.
       const fold = (light - 28) / 38;
-      const arc = ((x - 160) / 130) ** 2 * (y < 100 ? 14 : 2);
       const u = Math.round(x + fold + (y - 160) * 0.012);
-      const v = Math.round(y - arc + fold);
+      const v = Math.round(y - 2 * curve + fold);
       if (u < 0 || u >= width || v < 0 || v >= height) continue;
       const src = (v * width + u) * 4;
       if (!ink[src + 3]) continue;
-      const shade = Math.min(1.03, 0.73 + light / 180);
       for (let c = 0; c < 3; c++) result.data[i + c] = ink[src + c]! * shade;
       result.data[i + 3] = ink[src + 3]!;
     }
