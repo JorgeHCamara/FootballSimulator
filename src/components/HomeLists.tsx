@@ -2,7 +2,7 @@
 
 import type { FlagCode } from "../config/leagues.ts";
 import type { Team } from "../engine/types.ts";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 
@@ -72,7 +72,7 @@ export function HomeChipList({
   ));
 }
 
-/** An odds card: [league code, report path, flag, league name, "Matchday 15 · 29 Nov", leader, race, chance ("64%"), bar width (%)]. */
+/** An odds card: [league code, report path, flag, league name, "Matchday 15 · 29 Nov", leader, race, chance ("64%"), ring fill (%)]. */
 export type OddsCardTuple = readonly [
   code: string,
   href: string,
@@ -104,54 +104,21 @@ export function HomeOddsCards({
     ([code, href, flag, league, round, leader, race, pct, width], i) => (
       <li key={code} className={`min-w-0 ${i >= phone ? "max-md:hidden" : ""}`}>
         <IntentLink href={href} className="odds-card" data-testid="odds-card">
-          <span className="odds-card-league">
-            <Flag sprite={sprite} code={flag} width={20} height={14} />
-            <span className="truncate">{league}</span>
+          <span className="world-league">
+            <Flag sprite={sprite} code={flag} width={21} height={14} />
+            <strong>{league}</strong>
+            <small>{round}</small>
           </span>
-          <span className="odds-card-round">{round}</span>
-          <span className="odds-card-leader">
-            {leader && <TeamBadge team={club(leader)} size={26} />}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] leading-tight">
-                {leader?.[1]}
-              </span>
-              <small>{race}</small>
-            </span>
-            <b className="odds-card-pct">{pct}</b>
+          <span className="world-leader">
+            {leader && <TeamBadge team={club(leader)} size={32} />}
+            <span><strong>{leader?.[1]}</strong><small>{race}</small></span>
           </span>
-          <span className="odds-card-track" aria-hidden>
-            <span
-              className="block h-full rounded-full bg-pitch-500"
-              style={{ width: `${width}%` }}
-            />
-          </span>
+          <b className="world-ring" style={{ backgroundImage: `conic-gradient(var(--green) ${width}%, var(--line) 0)` }}>
+            <span>{pct}</span>
+          </b>
+          <Icon name="chevron-right" size={16} />
         </IntentLink>
       </li>
     ),
   );
-}
-
-/** "How the simulator works": a card per feature, [icon, title, text]. */
-export function HomeHowCards({
-  cards,
-}: {
-  cards: readonly (readonly [icon: IconName, title: string, body: string])[];
-}) {
-  return cards.map(([icon, title, body]) => (
-    <li
-      key={title}
-      className="how-card"
-    >
-      <span
-        className="how-icon"
-        aria-hidden
-      >
-        <Icon name={icon} size={18} />
-      </span>
-      <h3 className="mb-1 text-base font-bold text-slate-900 dark:text-white">
-        {title}
-      </h3>
-      <p className="text-sm text-slate-700 dark:text-zinc-300">{body}</p>
-    </li>
-  ));
 }
