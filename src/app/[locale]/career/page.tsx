@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
 import { CareerGame, type CareerCountry } from "../../../components/career/CareerGame.tsx";
-import { Icon } from "../../../components/Icon.tsx";
+import { GameGuide } from "../../../components/GameGuide.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LEAGUES } from "../../../config/leagues.ts";
 import { CAREER_SCOPE } from "../../../i18n/clientMessages.ts";
@@ -50,7 +50,6 @@ export default async function Page({ params }: { params: Params }) {
   setRequestLocale(locale);
   const t = await getTranslations("CareerPage");
   const how = t.raw("how") as { title: string; text: string }[];
-  const icons = ["flag", "shield", "git-compare-arrows", "trophy"] as const;
   return (
     <div className={`space-y-4 ${styles.page}`} data-testid="career-page">
       <JsonLd data={[
@@ -74,20 +73,7 @@ export default async function Page({ params }: { params: Params }) {
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
           <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()}>
-            <section className={styles.guide} aria-labelledby="career-how">
-              <h2 id="career-how">{t("howTitle")}</h2>
-              <ol>
-                {how.map((step, i) => (
-                  <li key={step.title}>
-                    <span aria-hidden="true"><Icon name={icons[i]!} size={23} /></span>
-                    <div>
-                      <h3>{step.title}</h3>
-                      <p>{step.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <GameGuide mode="career" title={t("howTitle")} steps={how} />
           </CareerGame>
         </ClientMessages>
       </div>

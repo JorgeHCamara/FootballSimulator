@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
-import { academyCountry } from "../../lib/career/origins.ts";
 import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { crestLoader, isEspnCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
@@ -91,7 +90,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
     });
   }
 
-  const host = academyCountry(setup.country);
   const shirt = Number(setup.number) || 9;
   const preview = saved?.preview;
   const crest = preview?.crest;
@@ -132,6 +130,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           }}
         >
           <div data-kit="">
+            {children}
             <ShirtPrint name={setup.name.trim() || t("namePlaceholder")} number={shirt} />
             <div data-headline="">
               <small>FootSimu / Career</small>
@@ -159,7 +158,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             </label>
             <div data-origin="">
               <CountryPicker countries={sortedCountries} sprite={sprite} value={setup.country} onChange={country => setSetup({ ...setup, country })} />
-              {host !== setup.country && <small>{t("startingLeague")} · {setup.country === "Canada" ? "MLS" : tc(host)}</small>}
             </div>
             <div data-shirt="">
               <label htmlFor="shirt-number">{t("number")}</label>
@@ -219,7 +217,6 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
           </dialog>
         )}
       </section>
-      {children}
     </div>
   );
 }
@@ -277,7 +274,7 @@ function CountryPicker({ countries, sprite, value, onChange }: {
   );
 }
 
-/** Draw one half at each end. The surface rotates independently of the shirts. */
+/** Draw one half at each end. */
 function PitchLines() {
   return (
     <div data-surface="" aria-hidden="true">

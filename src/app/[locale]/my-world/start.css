@@ -20,8 +20,17 @@ html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-set
   background:#101e2a;color:white;border:1px solid #263e4d;border-radius:24px;overflow:clip;
 }
 .world-hero {
-  background:linear-gradient(0deg,#020e1c 0%,transparent 33%,transparent 52%,#030e19 93%),url(/my-world-cover.webp) center 47% / cover;
-  color:white;padding:clamp(22px,3vw,38px);margin:0;position:relative;
+  --hero-pad:clamp(22px,3vw,38px);
+  background:#030e19;color:white;margin:0;position:relative;
+  display:flex;flex-direction:column;
+}
+.world-opening {padding:var(--hero-pad) var(--hero-pad) 0}
+.world-hero details {padding:calc(var(--hero-pad) - 5px) calc(var(--hero-pad) - 6px)}
+@media(min-width:1024px) {
+  .world-hero::after {
+    content:"";flex:1;min-height:360px;
+    background:linear-gradient(#030e19,transparent 22%,transparent 52%,#030e19 90%),url(/my-world-cover.webp) center 64% / cover;
+  }
 }
 .world-opening > span,.world-pick small {display:flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#75f8cb;font-weight:800}
 .world-opening h1,.world-opening strong {display:block;font-size:clamp(40px,4.1vw,60px);font-weight:850;line-height:1;letter-spacing:-.055em}
@@ -30,11 +39,6 @@ html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-set
 .world-opening p {font-size:15px;margin-top:14px;color:#dfecf5;max-width:37ch}
 .world-opening > div {display:flex;flex-wrap:wrap;gap:0 5px;font-size:12px;margin-top:14px;color:#b3cbd9}
 .world-opening > div span {white-space:pre}
-.world-hero summary {cursor:pointer;display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;position:absolute;right:30px;top:35px;padding:5px;color:#d9e9ef}
-.world-hero details[open] {position:absolute;inset:0;z-index:3;background:#071824fa;overflow:auto;padding:64px 18px 18px}
-.world-hero details ol {border:none}
-.world-hero details li {background:#102938;border-color:#304d5c}
-.world-hero details li p {color:#dae6ef}
 .world-pick {position:absolute;bottom:36px;left:3%;width:38%;display:flex;align-items:center;gap:14px;text-shadow:0 1px 8px #000}
 .world-pick strong {display:block;font-size:clamp(22px,2vw,33px);font-weight:800;letter-spacing:-.04em;line-height:1.15;margin:5px 0}
 .world-pick > div > span {font-size:14px;color:#dfecf5}
@@ -56,13 +60,14 @@ html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-set
 }
 @media(max-width:1023px){
   html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-setup]) {grid-template-columns:minmax(0,1fr)}
-  .world-hero {padding:18px;background:linear-gradient(90deg,#02131efc 12%,#04131fce 43%,transparent 100%),url(/my-world-cover.webp) right 55%/75% auto no-repeat,#02131e}
+  .world-opening {padding:0}
+  .world-hero details {padding:9px 10px}
+  .world-hero {padding:18px;background:linear-gradient(0deg,#02131e 0%,#02131eed 18%,transparent 38%),linear-gradient(90deg,#02131efc 12%,#04131fe8 53%,#04131fb3 74%,transparent 100%),url(/my-world-cover.webp) right 55%/75% auto no-repeat,#02131e}
   .world-opening h1,.world-opening strong {font-size:32px}
   .world-opening h1 {margin-top:10px}
   .world-opening p {font-size:12px;max-width:65%;margin-top:8px}
   .world-opening > div {font-size:10px;margin-top:8px;text-shadow:0 1px 3px black}
   .world-hero summary {top:12px;right:12px;font-size:11px;background:#071520cf;border-radius:10px}
-  .world-hero details[open] {padding-top:30px}
   .world-builder {padding:16px;gap:14px;min-height:480px}
   .world-pick {display:none}
   .world-builder {padding-bottom:0}
@@ -151,4 +156,8 @@ html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-set
   .world-builder {gap:10px;padding-top:12px}
   .world-step:has(.nation-grid) .world-hint {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;margin:0}
   .world-stage-title {margin-bottom:8px}
+}
+@media(max-width:380px){
+  .world-opening > span {font-size:10px;letter-spacing:.06em;gap:5px}
+  .world-hero details summary {font-size:11px;gap:4px}
 }

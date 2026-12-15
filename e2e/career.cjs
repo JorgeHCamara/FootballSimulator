@@ -49,7 +49,7 @@ async function assertPrivate(page) {
 
 async function assertGuides(page, setup) {
   assert.equal(await page.locator("#career-how").count(), setup ? 1 : 0);
-  assert.equal(await page.locator('[aria-labelledby="career-how"] ol > li').count(), setup ? 4 : 0);
+  assert.equal(await page.locator('ol[aria-labelledby="career-how"] > li').count(), setup ? 4 : 0);
   assert.equal(await page.locator("#career-drives, #career-rules, #faq-title").count(), 0);
 }
 
@@ -125,7 +125,7 @@ async function playThrough(page, lang) {
         }
         assert.doesNotMatch(html, /"@type":"FAQPage"/, `${lang}: no stale FAQ markup`);
         assert.match(html, new RegExp(`<link rel="canonical" href="[^"]*/${lang}/career"`), `${lang}: canonical`);
-        const guide = html.match(/<section[^>]*aria-labelledby="career-how"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+        const guide = html.match(/<ol[^>]*aria-labelledby="career-how"[^>]*>([\s\S]*?)<\/ol>/)?.[1];
         assert.ok(guide, `${lang}: server-rendered guide`);
         assert.equal((guide.match(/<h3>/g) ?? []).length, 4);
         assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /[—]/, `${lang}: no em dash`);
@@ -170,7 +170,7 @@ async function playThrough(page, lang) {
       await page.getByRole("searchbox").fill("canad");
       await page.keyboard.press("Enter");
       assert.equal(await page.getByTestId("career-country").innerText(), "Canada");
-      assert.match(await page.locator("[data-origin]").innerText(), /MLS/);
+      assert.doesNotMatch(await page.locator("[data-origin]").innerText(), /MLS/);
       await page.getByTestId("career-start").click();
       const offers = page.getByTestId("career-offer");
       await offers.first().waitFor();
@@ -227,6 +227,11 @@ async function playThrough(page, lang) {
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-name").fill("Silva");
+      const guide = page.getByTestId("career-hero-how");
+      assert.equal(await guide.locator("ol").isVisible(), false);
+      await guide.locator("summary").click();
+      assert.equal(await guide.locator("ol").isVisible(), true);
+      await guide.locator("summary").click();
       const shirtNumber = page.getByTestId("career-number");
       assert.equal(await shirtNumber.getAttribute("maxlength"), "2");
       await shirtNumber.fill("");
