@@ -20,7 +20,6 @@ async function step(name, fn) {
 }
 
 const TABS = ["overview", "fixtures", "projections", "honours"];
-const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 /** A panel's HTML: from its opening tag to the next panel's (or the end). */
 const panelOf = (html, id) => {
   const start = html.indexOf(`id="${id}" role="tabpanel"`);
@@ -73,15 +72,34 @@ const panelOf = (html, id) => {
       // Honours & League: the other clubs (each to its page, filtering the fixtures on a click) and more in the country.
       assert.equal((honours.match(/data-vs="\d+"/g) ?? []).length, 19);
       assert.match(honours, /data-testid="club-more"/);
-      // The summary stays in the HTML, whole, under the name.
-      const summary = text(html.match(/data-testid="club-summary">([\s\S]*?)<\/p>/)[1]);
-      assert.ok(summary.length > 80, summary);
-      assert.ok(html.indexOf('data-testid="club-summary"') < html.indexOf('role="tablist"'), "the summary before the tabs");
+      // The club name ends the identity block. The table and forecast have their own sections.
+      assert.match(html, /class="club-profile"[\s\S]*?<h1>[^<]+<\/h1><\/div>/);
+      assert.doesNotMatch(html, /data-testid="club-(summary|subtitle)"/);
     });
   }
 
   const browser = await chromium.launch();
   try {
+    await step("club forecast, next match preview and simulated score reset", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await p.goto(`${BASE_URL}${club}`);
+      const forecast = p.getByTestId("club-distribution-top");
+      const places = forecast.locator("button");
+      await places.first().click();
+      await p.keyboard.press("ArrowRight");
+      assert.equal(await places.nth(1).getAttribute("aria-pressed"), "true");
+      assert.equal(await forecast.locator("output").innerText(), await places.nth(1).getAttribute("aria-label"));
+      const preview = p.getByTestId("club-next-preview");
+      assert.equal(await preview.getAttribute("href"), await p.getByTestId("club-next").locator("a.pv").getAttribute("href"));
+      await preview.click();
+      await p.getByTestId("match-dice").click();
+      assert.match(await p.getByTestId("match-dice-result").innerText(), /\d+–\d+/);
+      await p.getByRole("button", { name: "Clear simulated score" }).click();
+      assert.equal(await p.getByTestId("match-dice-result").innerText(), "");
+      assert.ok(await p.getByTestId("match-kickoff").locator("b").isVisible());
+      await p.close();
+    });
+
     await step("desktop: tabs by click, arrow keys and Home/End; the hash; links to other tabs", async () => {
       const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await p.goto(`${BASE_URL}${club}`);

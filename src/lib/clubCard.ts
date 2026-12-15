@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { zoneHex } from "../components/zones.ts";
 import type { SiteLocale } from "../config/leagues.ts";
 import { cardNotFound, crestsDrawn, type CardCache } from "./cardCache.ts";
 import { firstCardThatRenders } from "./cardFallback.ts";
@@ -29,15 +28,15 @@ async function takeClub(lang: SiteLocale, leagueSlug: string, teamSlug: string):
   const { league, outlook, club, team, season } = loaded;
   return {
     text: {
-      pill: `${league.name} ${season}`.toUpperCase(),
+      heading: t("card.forecast").toUpperCase(),
+      league: `${league.name} · ${season}`,
       club: team.name,
       tla: team.tla,
-      standing: `${ordinal(club.row.position, lang)} · ${club.row.points} ${tc("points")}`,
-      // The range only (no chance on the card).
-      likeliest: t("card.likeliest", { range: placeRange(club.likelyRange.from, club.likelyRange.to, lang) }),
-      chances: clubCardChances(loaded, lang, t as never, tz as never).map((c) => ({ label: c.label, value: c.value, share: c.chance, color: zoneHex(c.zone) })),
+      standing: `${t("card.current")} · ${ordinal(club.row.position, lang)} · ${club.row.points} ${tc("points")}`,
+      finishLabel: t("likeliest"),
+      finish: placeRange(club.likelyRange.from, club.likelyRange.to, lang),
+      chances: clubCardChances(loaded, lang, t as never, tz as never),
       basedOn: t("card.basedOn", { count: new Intl.NumberFormat(lang).format(outlook.iterations) }),
-      cta: t("card.cta"),
     },
     ...(team.crest ? { crestUrl: team.crest } : {}),
   };
@@ -48,7 +47,8 @@ export async function clubCard(locale: string, leagueSlug: string, teamSlug: str
   const where = cardLeague(locale, leagueSlug);
   if (!where) return cardNotFound();
   const { lang, league } = where;
-  const snap = await cardSnapshot(league.code, ["club", league.code, teamSlug, lang], () => takeClub(lang, leagueSlug, teamSlug));
+  // Version only club snapshots so the new layout never reads the old labels and colours.
+  const snap = await cardSnapshot(league.code, ["club", league.code, teamSlug, lang, "forecast-v2"], () => takeClub(lang, leagueSlug, teamSlug));
   if ("notFound" in snap) return cardNotFound();
   if ("missing" in snap) {
     note.snapshot = "missing";

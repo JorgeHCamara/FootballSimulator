@@ -81,7 +81,7 @@ export function ClubTabs({ count, note, children }: { count: number; note: strin
 
   return (
     <div onClickCapture={onClick}>
-      <div ref={bar} className="ctabs-bar bleed">
+      <div ref={bar} className="ctabs-bar">
         <nav role="tablist" aria-label={t("tabsLabel")} className="ctabs no-scrollbar" onKeyDown={onKey}>
           {CLUB_TABS.map((id, i) => (
             <a

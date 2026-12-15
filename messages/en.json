@@ -1140,7 +1140,6 @@
   },
   "Club": {
     "heroSimulate": "Simulate the season",
-    "heroAvg": "{n} avg pts",
     "kpiPos": "Pos",
     "kpiPts": "Pts",
     "chancesSub": "{count} simulations, from the real results so far",
@@ -1171,6 +1170,7 @@
     "swingGame": "Their biggest swing came after {round}: {result, select, win {a {score} win} draw {a {score} draw} other {a {score} defeat}} {venue, select, home {at home to {opponent}} other {away at {opponent}}} {direction, select, up {lifted} other {cut}} their {chance} from {from} to {to}.",
     "swingIdle": "Their biggest swing came after {round}, a round they didn't play in: results elsewhere {direction, select, up {lifted} other {cut}} their {chance} from {from} to {to}.",
     "nextTitle": "Next up",
+    "nextMatch": "Next match",
     "nextPreview": "Match preview",
     "moreIn": "More in {country}",
     "h1": "{club} {season}: {topics} chances",
@@ -1181,8 +1181,7 @@
       "playoffs": "play-off",
       "relegation": "relegation"
     },
-    "metaDescription": "{club} in the {league} {season}: {stats}. Form, position and the odds of every game left.",
-    "metaDescriptionPlain": "{club} in the {league} {season}: position, form and the odds of every game left, from {count} simulated seasons.",
+    "metaDescription": "Follow {club} in the {league} {season}. See form, fixtures and a season forecast based on {count} simulations.",
     "breadcrumbClubs": "Clubs",
     "position": "Position",
     "points": "Points",
@@ -1282,22 +1281,22 @@
     "shareTitle": "{club} {season}: season chances",
     "shareText": "{club}'s chances in the {league} {season} on FootSimu",
     "shareCardTitle": "Share {club}'s chances",
-    "shareCardBody": "A card with where it stands, its likely finish and its chances, ready to post on X, WhatsApp or Instagram.",
+    "shareCardBody": "See where {club} could finish and how often each outcome occurs in simulated seasons.",
     "shareCardAlt": "{club}'s season chances card",
     "otherClubs": "Other {league} clubs",
     "card": {
-      "likeliest": "Likely finish: {range}",
+      "forecast": "Season forecast",
+      "current": "Current standing",
       "basedOn": "Based on {count} simulated seasons",
-      "cta": "Every club at footsimu.com",
       "chance": {
-        "title": "Title",
-        "promotion": "Promotion",
-        "playoffs": "Play-offs",
-        "relegation": "Relegation"
+        "title": "Win the league",
+        "continental": "{competition} qualification",
+        "promotion": "Win promotion",
+        "playoffs": "Reach the play-offs",
+        "relegation": "Relegation",
+        "playoffWin": "Win {competition}"
       }
-    },
-    "subtitle": "{season} · {topics} chances",
-    "subtitlePlain": "{season} · Season chances"
+    }
   },
   "Match": {
     "title": "{home} vs {away} prediction ({date}): odds and simulated scores",
@@ -1321,6 +1320,8 @@
     "oddsLabel": "{home} win {homeWin}, draw {draw}, {away} win {awayWin}",
     "xgTitle": "Expected goals",
     "scoresTitle": "Most likely scores",
+    "rolledScore": "Simulated score",
+    "resetRoll": "Clear simulated score",
     "diceTitle": "Roll a likely score",
     "diceButton": "Roll the dice",
     "diceAgain": "Roll again",

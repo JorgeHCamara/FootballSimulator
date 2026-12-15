@@ -95,9 +95,9 @@ describe("the other pages' titles and descriptions fit (issue #182)", () => {
         }),
         ...check("my world", world("metaTitle"), world("metaDescription"), 65),
         ...check("quiz", quiz("metaTitle"), quiz("metaDescription")),
-        // A club with a long name, with its card's three chances (the longest kind of each).
-        ...check("club", undefined, club("metaDescription", { club: "Brighton & Hove Albion", league: "Premier League", season: "2026/27", stats: "Title 12%, Champions League 45%, Relegation 0%", count: "10,000" })),
-        ...check("club (plain)", undefined, club("metaDescriptionPlain", { club: "Brighton & Hove Albion", league: "Brasileirão Série B", season: "2026/27", count: "10,000" })),
+        // Club names and competition names can both be long.
+        ...check("club", undefined, club("metaDescription", { club: "Brighton & Hove Albion", league: "Premier League", season: "2026/27", count: "10,000" })),
+        ...check("club (long league name)", undefined, club("metaDescription", { club: "Brighton & Hove Albion", league: "Brasileirão Série B", season: "2026/27", count: "10,000" })),
       ];
       assert.deepEqual(over, [], over.join("\n"));
     });

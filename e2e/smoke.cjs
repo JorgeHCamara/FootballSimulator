@@ -2230,17 +2230,16 @@ async function step(name, fn) {
       await link.click();
       await p.waitForURL(`${BASE_URL}${href}`);
       await p.goto(`${BASE_URL}${href}`);
-      // One short H1 (the club), the chances wording under it; the title keeps the full wording.
+      // The club name stands alone above the actions and stats.
       assert.equal(await p.locator("h1").count(), 1);
       const h1 = (await p.locator("h1").innerText()).trim();
-      // Under the name: its card's chances and its average points (issue #254).
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       const title = await p.title();
       assert.ok(title.startsWith(`${h1} `) && title.endsWith(": title, Champions League and relegation chances | FootSimu"), title);
-      // The card's three chances (a 0% one gives way to another place the club has a chance of).
-      // Its three card chances first, short enough for a search result (issue #182).
+      // Keep changing percentages on the graphic and out of the description.
       const description = await p.locator('meta[name="description"]').getAttribute("content");
-      assert.match(description, /: [A-Z][^:%]+ \S+%, [A-Z][^%]+ \S+%, [A-Z][^%]+ \S+%\. Form, position and the odds of every game left\.$/);
+      assert.doesNotMatch(description, /%/);
+      assert.ok(description.includes(h1) && description.includes("Premier League"), description);
       assert.ok(description.length <= 160, description);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${href}`);
       for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
@@ -2250,7 +2249,7 @@ async function step(name, fn) {
       const ld = JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent());
       assert.equal(ld["@graph"][0]["@type"], "SportsTeam");
       assert.equal(ld["@graph"][0].memberOf.name, "Premier League");
-      assert.match(await p.getByTestId("club-summary").innerText(), /simulated seasons\. Their likely finish is \d+(st|nd|rd|th)(–\d+(st|nd|rd|th))? \(\d+% of seasons\)/);
+      assert.ok(await p.getByTestId("club-stats").isVisible());
       assert.equal(await p.locator('[data-testid="club-chances"] [data-zone]').count(), 5);
       assert.ok((await p.locator('[data-testid="club-form"] [data-result] svg').count()) > 0, "form badges are Lucide icons");
       const fixtures = await p.getByTestId("club-fixture").count();
@@ -2278,9 +2277,9 @@ async function step(name, fn) {
       // In Portuguese and Spanish too.
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/pt")}`);
       assert.equal((await p.locator("h1").innerText()).trim(), h1);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts em média$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       await p.goto(`${BASE_URL}${href.replace(/^\/en/, "/es")}`);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), /^([^·]+ (\d+|<1|>99)\s?% · ){3}\d+ pts de media$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       // Conferences (MLS) and annual tables (Argentina) have pages too; continental competitions don't.
       const sitemap = await fullSitemap(BASE_URL);
       // Only the home leagues' club pages are indexable and in the sitemap (src/lib/indexPolicy.ts); the others
@@ -2344,7 +2343,7 @@ async function step(name, fn) {
         assert.ok(!legend.some((x) => /play-?off/i.test(x)), legend.join(" | "));
       }
       if (await p.getByTestId("club-swing").count()) assert.doesNotMatch(await p.getByTestId("club-swing").innerText(), /play-?off/i);
-      assert.match(await p.getByTestId("club-subtitle").innerText(), / · \d+ avg pts$/);
+      assert.equal(await p.locator(".club-profile h1 + *").count(), 0);
       assert.match(await p.title(), /MLS Cup/);
       // A league without a play-off has none.
       await p.goto(`${BASE_URL}${first("premier-league")}`);

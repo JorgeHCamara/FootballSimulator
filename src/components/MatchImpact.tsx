@@ -10,7 +10,7 @@ const card = "rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-80
 const h2 = "flex items-center gap-2 text-[17px] font-bold";
 /** Each result's colour, as the prediction's bar: the home win green, the draw grey, the away win blue. */
 const top = { home: "#16a34a", draw: "#a1a1aa", away: "#2563eb" } as const;
-const tone = { same: "text-zinc-500 dark:text-zinc-400", better: "font-semibold text-pitch-700 dark:text-pitch-300", worse: "font-semibold text-red-600 dark:text-red-400" } as const;
+
 
 /**
  * "What this result means", fetched after the page has loaded (it takes three
@@ -32,8 +32,8 @@ export function MatchImpact({ src, title }: { src: string; title: string }) {
   if (view === null) return null;
   if (view === undefined)
     return (
-      // As tall as the finished card with its usual two rows (about 530px on phones, 482px from tablets up), so the page doesn't jump when it arrives.
-      <section className={`${card} flex min-h-[530px] flex-col gap-3 sm:min-h-[482px]`} data-testid="match-impact-loading" aria-busy="true">
+      // As tall as the finished card with its usual two rows (about 530px on phones, 295px from tablets up), so the page doesn't jump when it arrives.
+      <section className={`${card} flex min-h-[530px] flex-col gap-3 md:min-h-[295px]`} data-testid="match-impact-loading" aria-busy="true">
         <h2 className={h2}>
           <Icon name="git-compare-arrows" size={18} className="shrink-0 text-pitch-600" />
           {title}
@@ -58,9 +58,9 @@ export function MatchImpact({ src, title }: { src: string; title: string }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 space-y-2.5">
+      <div className="match-scenarios">
         {view.heads.map((h, i) => (
-          <div key={h.key} className="rounded-lg border border-t-[3px] border-zinc-200 px-3 py-2.5 dark:border-zinc-800" style={{ borderTopColor: top[h.key] }}>
+          <div key={h.key} data-scenario={h.key} className="rounded-lg border border-t-[3px] border-zinc-200 px-3 py-2.5 dark:border-zinc-800" style={{ borderTopColor: top[h.key] }}>
             <p className="flex h-5 min-w-0 items-center gap-2 text-sm font-semibold" data-testid="match-impact-head">
               {h.team ? (
                 <TeamBadge team={h.team} size={22} />
@@ -80,7 +80,7 @@ export function MatchImpact({ src, title }: { src: string; title: string }) {
                     <span className="min-w-0 truncate">{label}</span>
                   </p>
                   <p className="text-[17px] font-bold tabular-nums">{cells[i]?.value}</p>
-                  <p className={`text-[11px] tabular-nums ${tone[cells[i]?.change.tone ?? "same"]}`}>{cells[i]?.change.text}</p>
+                  <p data-tone={cells[i]?.change.tone} className="text-xs font-semibold tabular-nums">{cells[i]?.change.text}</p>
                 </div>
               ))}
             </div>

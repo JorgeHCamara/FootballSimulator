@@ -5,6 +5,7 @@ import type { LeagueConfig, ZoneKind } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
 import { CARD_CACHE_HEADERS, type CardCache } from "./cardCache.ts";
 import { interFonts } from "./cardFonts.ts";
+import type { FeaturedChance } from "./clubOutlook.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 import { cardRows, legendKinds, type ScenarioOutcome } from "./scenario.ts";
 
@@ -165,75 +166,97 @@ export async function renderGenericShareCard({ title, subtitle, cta }: { title: 
   );
 }
 
-/** A club page's card: the club (crest and name), where it stands and its chances. */
+/** One shareable club forecast. All layout text comes from the card snapshot. */
 export interface ClubCardText {
-  pill: string;
+  heading: string;
+  league: string;
   club: string;
-  /** Shown in a circle when there's no crest. */
   tla: string;
-  /** The club's crest as a data URI (crestDataUri), beside its name. */
   crest?: string;
-  /** e.g. "3rd · 24 pts". */
   standing: string;
-  likeliest: string;
-  /** The chances it shows (featuredChances): name, chance and its zone's colour. */
-  chances: { label: string; value: string; share: number; color: string }[];
+  finishLabel: string;
+  finish: string;
+  chances: { label: string; value: string; share: number; kind: FeaturedChance["kind"] }[];
   basedOn: string;
-  cta: string;
 }
 
-/** A club's name beside its crest: smaller as it gets longer, so it stays on two lines. */
-const clubNameSize = (name: string) => (name.length <= 12 ? 60 : name.length <= 18 ? 50 : name.length <= 26 ? 42 : 36);
+const cardAccents = {
+  trophy: { color: "#ffd066", path: "M6 3h12v6a6 6 0 1 1-12 0V3ZM6 5H2v2a5 5 0 0 0 5 5M18 5h4v2a5 5 0 0 1-5 5M12 15v4M7 21h10M9 21l1-2h4l1 2" },
+  up: { color: "#54efb7", path: "M5 11l7-7 7 7M5 20l7-7 7 7" },
+  down: { color: "#ff8999", path: "M5 4l7 7 7-7M5 13l7 7 7-7" },
+  ticket: { color: "#8cbcff", path: "M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6V5ZM14 5v3M14 11v2M14 16v3" },
+};
+const outcomeAccent = {
+  title: "trophy",
+  playoffWin: "trophy",
+  promotion: "up",
+  relegation: "down",
+  playoffs: "ticket",
+  zone: "ticket",
+  continental: "ticket",
+} as const;
 
-/** A chance's name: smaller as it gets longer, so "Liga dos Campeões da AFC Elite" and "… Two" both fit whole. */
-const chanceLabelSize = (label: string) => (label.length <= 24 ? 26 : label.length <= 30 ? 22 : 20);
+/** Keep the percentage prominent even when an outcome needs two lines. */
+function chanceTile({ label, value, share, kind }: ClubCardText["chances"][number]) {
+  const { color, path } = cardAccents[outcomeAccent[kind]];
+  return (
+    <div key={label} style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", padding: "22px 26px 28px", borderRadius: 24, background: "#122435", border: "2px solid #2a4051" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span style={{ fontSize: 72, fontWeight: 800, lineHeight: 1, letterSpacing: -3, color, whiteSpace: "nowrap" }}>{value}</span>
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d={path} />
+        </svg>
+      </div>
+      <span style={{ fontSize: label.length > 37 ? 23 : 28, lineHeight: 1.1, fontWeight: 700, letterSpacing: -0.6 }}>{label}</span>
+      <div style={{ display: "flex", height: 12, background: "#314658", borderRadius: 6 }}>
+        {share > 0 && <div style={{ width: `${Math.min(100, share * 100)}%`, minWidth: 5, borderRadius: 6, background: color }} />}
+      </div>
+    </div>
+  );
+}
 
-/** Club pages change with every result: the CDN keeps a card for an hour (the page's own refresh). */
 export async function renderClubCard(text: ClubCardText, cache: CardCache = "live") {
+  const nameSize = text.club.length <= 19 ? 56 : text.club.length <= 26 ? 43 : 35;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
-        <div style={{ width: 560, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "48px 40px 48px 56px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <BrandMark size={52} />
-            <span style={{ fontSize: 32, fontWeight: 800, letterSpacing: -0.5 }}>FootSimu</span>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "38px 48px 32px", backgroundImage: "linear-gradient(150deg, #0c4746 0%, #0a1d2c 48%, #06111f 90%)", fontFamily: "Inter", color: "#fff" }}>
+        <svg width="650" height="360" viewBox="0 0 650 360" style={{ position: "absolute", right: 0, top: 0 }} fill="none" stroke="#51edb4" strokeWidth="3" opacity="0.09">
+          <g transform="rotate(-22 330 180)">
+            <path d="M97 -180H657V590H97ZM97 201H657M239 -180V-2H515V-180" />
+            <circle cx="377" cy="201" r="82" />
+            <circle cx="377" cy="201" r="4" />
+          </g>
+        </svg>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 800, fontSize: 25, letterSpacing: 2.5, color: "#64f4c1" }}>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#64f4c1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 18l7-7 4 4 9-9M15 6h7v7" />
+            </svg>
+            {text.heading}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5, padding: "8px 16px", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#dcfce7" }}>
-                {text.pill}
-              </span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-              {crest({ name: text.club, tla: text.tla, ...(text.crest ? { crest: text.crest } : {}) }, 80)}
-              <span style={{ fontSize: clubNameSize(text.club), fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5, maxWidth: 370 }}>{truncate(text.club, 40)}</span>
-            </div>
-            <span style={{ fontSize: 28, fontWeight: 600, color: "#bbf7d0" }}>{text.standing}</span>
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 24, fontWeight: 700, padding: "8px 18px", borderRadius: 12, background: "#facc15", color: PITCH_900 }}>{text.likeliest}</span>
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {text.basedOn && <span style={{ fontSize: 20, color: "#bbf7d0" }}>{text.basedOn}</span>}
-            <div style={{ display: "flex" }}>
-              <span style={{ fontSize: 24, fontWeight: 700, padding: "14px 24px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
-            </div>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 32, fontWeight: 800, letterSpacing: -1 }}>
+            <BrandMark size={42} />
+            FootSimu
           </div>
         </div>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "36px 48px 36px 8px" }}>
-          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 26, background: "#ffffff", borderRadius: 24, padding: "34px 34px", color: "#18181b", boxShadow: "0 20px 40px rgba(0,0,0,0.25)" }}>
-            {text.chances.map((c) => (
-              <div key={c.label} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
-                  <span style={{ fontSize: chanceLabelSize(c.label), fontWeight: 700, color: "#3f3f46" }}>{truncate(c.label, 34)}</span>
-                  <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>{c.value}</span>
-                </div>
-                <div style={{ display: "flex", height: 14, borderRadius: 7, background: "#e4e4e7" }}>
-                  <div style={{ display: "flex", width: `${Math.max(c.share > 0 ? 2 : 0, c.share * 100)}%`, height: 14, borderRadius: 7, background: c.color }} />
-                </div>
-              </div>
-            ))}
+        <div style={{ display: "flex", alignItems: "center", gap: 28, height: 170 }}>
+          {crest({ name: text.club, tla: text.tla, ...(text.crest ? { crest: text.crest } : {}) }, 126)}
+          <div style={{ display: "flex", flex: 1, flexDirection: "column", gap: 9 }}>
+            <span style={{ fontSize: 25, fontWeight: 600, color: "#bed2df" }}>{text.league}</span>
+            <span style={{ fontSize: nameSize, fontWeight: 800, letterSpacing: -1.6, lineHeight: 1.05 }}>{text.club}</span>
+            <span style={{ fontSize: 25, fontWeight: 600, color: "#e0ebf4" }}>{text.standing}</span>
           </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 300, gap: 4, padding: "14px 12px", borderRadius: 20, background: "#0b3739", border: "2px solid #227463" }}>
+            <span style={{ fontSize: 24, color: "#c0f8e6", fontWeight: 600 }}>{text.finishLabel}</span>
+            <span style={{ fontSize: text.finish.length > 9 ? 41 : 54, fontWeight: 800, color: "#60f2bb", letterSpacing: -1.5 }}>{text.finish}</span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 18, height: 234 }}>
+          {text.chances.map(chanceTile)}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 23, color: "#b6cddd", fontWeight: 600 }}>
+          <span>{text.basedOn}</span>
+          <span style={{ color: "#64f4c1", fontWeight: 800 }}>footsimu.com</span>
         </div>
       </div>
     ),

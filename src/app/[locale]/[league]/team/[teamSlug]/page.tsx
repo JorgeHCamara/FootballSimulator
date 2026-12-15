@@ -1,3 +1,4 @@
+import "../../../../../components/football-pages.css";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Fragment } from "react";
@@ -8,6 +9,7 @@ import { ClubFixtureRows, type ClubFixtureRow, type FixtureCompetition, type Fix
 import { ClubTabs } from "../../../../../components/ClubTabs.tsx";
 import { ClubKeyGames, type KeyGameRow } from "../../../../../components/ClubKeyGames.tsx";
 import { DistChart } from "../../../../../components/DistChart.tsx";
+import { LocalKickoff } from "../../../../../components/LocalKickoff.tsx";
 import { Flag } from "../../../../../components/Flag.tsx";
 import { Icon, type IconName } from "../../../../../components/Icon.tsx";
 import { JsonLd } from "../../../../../components/JsonLd.tsx";
@@ -18,14 +20,16 @@ import { zoneHex, ZONE_STYLES } from "../../../../../components/zones.ts";
 import type { SiteLocale, ZoneKind } from "../../../../../config/leagues.ts";
 import type { FormResult, Team, TeamId } from "../../../../../engine/types.ts";
 import { CLUB_PAGE_SCOPE } from "../../../../../i18n/clientMessages.ts";
+import { compactKickoffText } from "../../../../../lib/kickoffText.ts";
+import { leagueTimeZone } from "../../../../../config/timezones.ts";
 import { Link } from "../../../../../i18n/navigation.ts";
 import { IntentLink } from "../../../../../components/IntentLink.tsx";
 import { mustWinGames, toughestGames, type ClubFixture } from "../../../../../lib/clubOutlook.ts";
 import { clubChancePath, OUTCOMES, outcomeChance } from "../../../../../lib/chancePages.ts";
 import { outcomeKey } from "../../../../../lib/chanceText.ts";
-import { clubCardChances, clubDescription, clubHeading, clubOtherGames, clubStanding, clubSubtitle, loadClub } from "../../../../../lib/clubPage.ts";
+import { clubDescription, clubHeading, clubOtherGames, clubStanding, loadClub } from "../../../../../lib/clubPage.ts";
 import { byKickoff, KIND_ORDER, type CompetitionGame } from "../../../../../lib/clubCompetitions.ts";
-import { listOf, ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
+import { ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
 import { chanceLinkRel, clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
 import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
@@ -68,7 +72,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const lang = langOf(locale);
   const [t, tz] = await Promise.all([getTranslations({ locale, namespace: "Club" }), getTranslations({ locale, namespace: "Zones" })]);
   const title = clubHeading(loaded, lang, t as never, tz as never);
-  const description = clubDescription(loaded, lang, t as never, tz as never);
+  const description = clubDescription(loaded, lang, t as never);
   const path = loaded.team.page!;
   return {
     title,
@@ -106,7 +110,7 @@ export default async function ClubPage({ params }: { params: Params }) {
   if (!loaded) notFound();
   const lang = langOf(locale);
   const { league, data, outlook, club, team, season } = loaded;
-  const [t, tz, seo, chancesT, oddsT, countryT, cupT, otherGames] = await Promise.all([
+  const [t, tz, seo, chancesT, oddsT, countryT, cupT, stats, matchT, otherGames] = await Promise.all([
     getTranslations("Club"),
     getTranslations("Zones"),
     getTranslations("Seo"),
@@ -114,6 +118,8 @@ export default async function ClubPage({ params }: { params: Params }) {
     getTranslations("Odds"),
     getTranslations("Countries"),
     getTranslations("Cup"),
+    getTranslations("Simulator"),
+    getTranslations("Match"),
     // Its games in the other competitions it's in (#269): the kept data, read cache-only and untracked.
     clubOtherGames(league, data, team),
   ]);
@@ -129,26 +135,7 @@ export default async function ClubPage({ params }: { params: Params }) {
   const honours = found && honoursView(found, team.name, lang, t as never);
   const tableName = outlook.scope === "eachTable" && club.group ? club.group[lang] : outlook.scope === "annual" && league.annual ? league.annual.name[lang] : league.name;
 
-  // The summary: where the club stands, its chances, its likeliest finish.
   const position = ordinal(row.position, lang);
-  const summary = [
-    clubStanding(loaded, lang, t as never),
-    ...(!outlook.complete && club.headline.length
-      ? [
-          t("summaryChances", {
-            club: team.shortName,
-            count,
-            clauses: listOf(
-              club.headline.map((h) => t(`clause.${h.kind}`, { pct: pct(h.chance), zone: tz(h.zone), name: h.name ?? "" })),
-              lang,
-            ),
-          }),
-        ]
-      : []),
-    ...(!outlook.complete
-      ? [t("summaryLikeliest", { range: placeRange(club.likelyRange.from, club.likelyRange.to, lang), pct: pct(club.likelyRange.chance), avgPoints: Math.round(club.averagePoints) })]
-      : []),
-  ].join(" ");
 
   const toughest = toughestGames(club.fixtures);
   const mustWin = mustWinGames(club.fixtures, row.position, toughest);
@@ -206,7 +193,13 @@ export default async function ClubPage({ params }: { params: Params }) {
   // The club's next three games, the first to its preview (out of search, linked all the same) and each opponent's page.
   const upcoming = nextGames(data.fixtures, team.id);
   // Only the next game links to its preview page (#225): the others' pages are noindex, so a club page doesn't lead crawlers to them.
-  const nextGameId = upcoming[0]?.id;
+  const next = upcoming[0];
+  const nextHome = next && teams.get(next.homeId);
+  const nextAway = next && teams.get(next.awayId);
+  const nextSlug = next && matchSlug(league, next, nextHome, nextAway);
+  const nextPath = nextSlug ? matchPath(league, nextSlug) : undefined;
+  const kickoffLocale = lang === "en" ? "en-GB" : lang;
+  const timeZone = leagueTimeZone(league.code);
   // Its country's other competitions on FootSimu and the continental ones its places lead to, and its league's latest report.
   const related = relatedCompetitions(league as never, COMPETITIONS as never) as { country: CompetitionConfig[]; continental: CompetitionConfig[] };
   const relatedLinks = [...related.country, ...related.continental];
@@ -214,11 +207,7 @@ export default async function ClubPage({ params }: { params: Params }) {
 
   // The next game's own preview page (odds, likely scores, what each result means), when it is inside the window search
   // engines are pointed at; the other games are plain text.
-  const preview = (f: ClubFixture) => {
-    if (f.fixture.id !== nextGameId || !inIndexWindow(f.fixture.utcDate)) return undefined;
-    const slug = matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId));
-    return slug ? matchPath(league, slug) : undefined;
-  };
+  const preview = (f: ClubFixture) => (f.fixture.id === next?.id && inIndexWindow(f.fixture.utcDate) ? nextPath : undefined);
   // The competitions of the Fixtures tab (#269): the league first, then those of the club's other games, cups before
   // continental ones before FIFA's (in the config's order within each).
   const otherCodes = [...new Map(otherGames.map((g) => [g.code, g])).values()].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
@@ -275,12 +264,12 @@ export default async function ClubPage({ params }: { params: Params }) {
       keyIndex.set(f.opponentId, i);
     }
     // Only the next game links to its preview page (#225).
-    const slug = f.fixture.id === nextGameId ? matchSlug(league, f.fixture, teams.get(f.fixture.homeId), teams.get(f.fixture.awayId)) : undefined;
+    const href = f.fixture.id === next?.id ? nextPath : undefined;
     return [
       f.fixture.id,
       dateFormat.format(new Date(f.fixture.utcDate)),
-      slug ? matchPath(league, slug) : "",
-      slug ? (matchLinkRel(f.fixture.utcDate) ?? "") : "",
+      href ?? "",
+      href ? (matchLinkRel(f.fixture.utcDate) ?? "") : "",
       f.home ? 1 : 0,
       i,
       pct(f.win),
@@ -303,19 +292,33 @@ export default async function ClubPage({ params }: { params: Params }) {
     .filter((g) => g.games.length > 0)
     .map(({ games, ...g }) => ({ ...g, rows: games.map(keyRow) }));
 
-  // The finishing positions, as DistChart draws them: each place's share (shown from 5%), bar height and zone colour.
-  const maxShare = (places: number) => Math.max(0.0001, ...club.distribution.slice(0, places));
-  const distChart = (places: number) => {
-    const max = maxShare(places);
-    const shares = club.distribution.slice(0, places);
+  // Keep the overview centred on the most probable run of places, even for clubs near the bottom.
+  const likelyStart = (size: number) => {
+    let start = 0;
+    let best = 0;
+    for (let i = 0; i <= club.distribution.length - size; i++) {
+      const share = club.distribution.slice(i, i + size).reduce((a, b) => a + b, 0);
+      if (share > best) {
+        best = share;
+        start = i;
+      }
+    }
+    return start;
+  };
+  const overviewStart = likelyStart(8);
+  const detailStart = likelyStart(6);
+  const distChart = (places: number, start = 0) => {
+    const shares = club.distribution.slice(start, start + places);
+    const max = Math.max(0.0001, ...shares);
     return (
       <DistChart
+        start={start}
         label={t("distributionNote", { club: team.shortName })}
         places={shares.map((share, i) => {
-          const kind = zoneAt(i + 1);
+          const kind = zoneAt(start + i + 1);
           return [share >= 0.05 ? pct(share) : "", barWidth(Math.max(share > 0 ? 0.02 : 0, share / max)), kind ? zoneHex(kind) : ""] as const;
         })}
-        titles={shares.map((share, i) => t("placeShare", { place: ordinal(i + 1, lang), pct: pct(share) }))}
+        titles={shares.map((share, i) => t("placeShare", { place: ordinal(start + i + 1, lang), pct: pct(share) }))}
       />
     );
   };
@@ -352,10 +355,6 @@ export default async function ClubPage({ params }: { params: Params }) {
   const won = honours ? [...honours.rows].filter((h) => h.titles > 0).sort((a, b) => b.titles - a.titles).slice(0, 3) : [];
   const lastLeague = honours?.rows.find((h) => h.group === "league" && h.lastSeason)?.lastSeason;
   const lastAny = honours?.rows.find((h) => h.lastSeason)?.lastSeason;
-  // The line under the name: its headline chances (as its card has them) and its average points.
-  const heroLine = outlook.complete
-    ? clubSubtitle(loaded, lang, t as never, tz as never)
-    : [...clubCardChances(loaded, lang, t as never, tz as never).map((c) => `${c.label} ${c.value}`), t("heroAvg", { n: Math.round(club.averagePoints) })].join(" · ");
 
   const overview = (
     <>
@@ -421,7 +420,7 @@ export default async function ClubPage({ params }: { params: Params }) {
           <div className="mb-3 flex items-start justify-between gap-2">
             <div>
               <h2 className="h-card">{t("distributionTitle")}</h2>
-              <p className="sub">{t("distTop", { count, n: Math.min(8, club.distribution.length) })}</p>
+              <p className="sub">{overviewStart ? t("distributionNote", { club: team.shortName }) : t("distTop", { count, n: Math.min(8, club.distribution.length) })}</p>
             </div>
             {club.distribution.length > 8 && (
               <a href="#projections" className="lnk">
@@ -430,7 +429,7 @@ export default async function ClubPage({ params }: { params: Params }) {
               </a>
             )}
           </div>
-          <div className="mt-auto">{distChart(8)}</div>
+          <div className="mt-auto">{distChart(8, overviewStart)}</div>
           <ul className="sub mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
             {club.zones
               .filter((z) => z.ranges.length > 0)
@@ -599,9 +598,9 @@ export default async function ClubPage({ params }: { params: Params }) {
           </div>
           {distChart(club.distribution.length)}
           <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {club.distribution.slice(0, 6).map((share, i) => (
+            {club.distribution.slice(detailStart, detailStart + 6).map((share, i) => (
               <li key={i} className="tile text-center">
-                <p className="sub">{ordinal(i + 1, lang)}</p>
+                <p className="sub">{ordinal(detailStart + i + 1, lang)}</p>
                 <p className="kpi-n">{pct(share)}</p>
               </li>
             ))}
@@ -609,7 +608,7 @@ export default async function ClubPage({ params }: { params: Params }) {
         </section>
       </div>
       {/* The club's card, as it's shared: one tap to share it or its link. */}
-      <ShareCardBlock title={t("shareCardTitle", { club: team.shortName })} body={t("shareCardBody")} alt={t("shareCardAlt", { club: team.name })} share={shareProps} testId="club-share-card" />
+      <ShareCardBlock title={t("shareCardTitle", { club: team.shortName })} body={t("shareCardBody", { club: team.shortName })} alt={t("shareCardAlt", { club: team.name })} share={shareProps} testId="club-share-card" />
     </>
   );
 
@@ -719,7 +718,7 @@ export default async function ClubPage({ params }: { params: Params }) {
   );
 
   const page = (
-    <div data-testid="club-page">
+    <div className="football-page club-hub" data-testid="club-page">
       <JsonLd
         data={[
           {
@@ -731,7 +730,7 @@ export default async function ClubPage({ params }: { params: Params }) {
             ...(team.crest ? { logo: team.crest } : {}),
             memberOf: { "@type": "SportsOrganization", name: league.name, sport: "Soccer", url: `${SITE_URL}/${locale}${leaguePath}` },
             inLanguage: HREFLANG[locale],
-            description: summary,
+            description: clubStanding(loaded, lang, t as never),
           },
           {
             "@type": "BreadcrumbList",
@@ -746,7 +745,7 @@ export default async function ClubPage({ params }: { params: Params }) {
       {/* Without JavaScript, every tab's panel (and every key-games list), one under the other. */}
       <noscript dangerouslySetInnerHTML={{ __html: "<style>.ctab-off{display:block!important}.ctabs{display:none!important}</style>" }} />
 
-      <header className="bleed -mt-6 border-b border-zinc-200 pb-4 pt-3 dark:border-zinc-800">
+      <header>
         <nav aria-label={seo("breadcrumb")} className="mb-3 flex min-w-0 items-center text-xs text-zinc-500">
           <Link href="/" className="shrink-0 hover:underline">
             {seo("breadcrumbHome")}
@@ -758,84 +757,100 @@ export default async function ClubPage({ params }: { params: Params }) {
           <Icon name="chevron-right" size={12} className="mx-1 shrink-0" />
           <span className="truncate">{team.name}</span>
         </nav>
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="shrink-0">
-              <TeamBadge team={team} size={52} />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h1 className="break-words text-xl font-extrabold tracking-tight sm:text-2xl">{team.name}</h1>
-                <Link
-                  href={leaguePath}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-pitch-100 bg-pitch-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-pitch-700 hover:bg-pitch-100 dark:border-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100"
-                >
-                  <Flag code={league.flag} width={16} />
-                  {league.name} {season}
+        <div className="club-stage">
+          <div className="club-banner">
+            <div className="club-profile">
+              <TeamBadge team={team} size={86} eager />
+              <div>
+                <Link href={leaguePath}>
+                  <Flag code={league.flag} width={18} />
+                  {league.name} · {season}
                 </Link>
+                <h1>{team.name}</h1>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400" data-testid="club-subtitle">
-                {heroLine}
-              </p>
+              <div className="club-actions">
+                <Link href={leaguePath} className="football-cta" data-testid="club-simulate">
+                  <Icon name="dices" size={18} />
+                  {t("heroSimulate")}
+                </Link>
+                <ShareMenu {...shareProps} variant="inline" buttonClassName="club-share" />
+              </div>
             </div>
+            {next && nextHome && nextAway && nextPath && (
+              <IntentLink href={nextPath} rel={matchLinkRel(next.utcDate)} className="club-next" data-testid="club-next-preview">
+                <div>
+                  <div>
+                    <b>{t("nextMatch")}</b>
+                    <p>{league.name}</p>
+                  </div>
+                  <LocalKickoff
+                    iso={next.utcDate}
+                    locale={kickoffLocale}
+                    timeZone={timeZone}
+                    yourTime={matchT("yourTime")}
+                    compact
+                    initial={compactKickoffText(next.utcDate, kickoffLocale, timeZone)}
+                  />
+                </div>
+                <div className="club-pair">
+                  <span>{nextHome.shortName}</span>
+                  <TeamBadge team={nextHome} size={36} />
+                  <span aria-hidden="true">–</span>
+                  <TeamBadge team={nextAway} size={36} />
+                  <span>{nextAway.shortName}</span>
+                </div>
+                <span>{t("nextPreview")} <Icon name="arrow-right" size={16} /></span>
+              </IntentLink>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-            <dl className="kpi max-sm:w-full max-sm:justify-between" data-testid="club-stats">
-              <div>
-                <dt className="kpi-l">{t("kpiPos")}</dt>
-                <dd className="kpi-n" title={tableName}>
-                  {position}
-                </dd>
-              </div>
-              <div>
-                <dt className="kpi-l">{t("kpiPts")}</dt>
-                <dd className="kpi-n">{row.points}</dd>
-              </div>
-              <div>
-                <dt className="kpi-l">{t("played")}</dt>
-                <dd className="kpi-n">
-                  {row.played}{" "}
-                  <span className="whitespace-nowrap text-[11px] font-medium text-zinc-400 max-sm:hidden">
-                    ({row.won}-{row.drawn}-{row.lost})
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt className="kpi-l">{t("form")}</dt>
-                <dd className="flex gap-1" data-testid="club-form">
-                  {row.form.length === 0 ? (
-                    <span className="text-xs text-zinc-500">{t("formEmpty")}</span>
-                  ) : (
-                    row.form.map((result, i) => (
-                      <span key={i} className={`${FORM[result].className} size-5`} data-result={result}>
-                        <Icon name={FORM[result].icon} size={12} strokeWidth={3} title={t(`formResult.${result}`)} />
-                      </span>
-                    ))
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <Link href={leaguePath} className="btn-g whitespace-nowrap max-sm:flex-1 sm:text-sm" data-testid="club-simulate">
-              <Icon name="dices" size={16} />
-              {t("heroSimulate")}
-            </Link>
-            <ShareMenu {...shareProps} variant="inline" />
-          </div>
-        </div>
-        {/* Where the club stands and its chances, in words: in the HTML whole; two lines on phones until Read more (no script). */}
-        <div className="mt-3">
-          <input type="checkbox" id="sum-more" className="peer sr-only" />
-          <p className="max-w-4xl text-sm leading-relaxed text-zinc-700 max-md:[.peer:not(:checked)~&]:line-clamp-2 dark:text-zinc-300" data-testid="club-summary">
-            {summary}
-          </p>
-          <label htmlFor="sum-more" className="lnk cursor-pointer peer-checked:hidden md:hidden">
-            {t("readMore")}
-          </label>
+          <dl data-testid="club-stats">
+            <div>
+              <dt>{t("kpiPos")}</dt>
+              <dd title={tableName}>{position}</dd>
+            </div>
+            <div>
+              <dt>{t("kpiPts")}</dt>
+              <dd>{row.points}</dd>
+            </div>
+            <div>
+              <dt>{t("played")}</dt>
+              <dd>{row.played} <small>({row.won}-{row.drawn}-{row.lost})</small></dd>
+            </div>
+            <div>
+              <dt>{stats("goalsFor")}</dt>
+              <dd>{row.goalsFor}</dd>
+            </div>
+            <div>
+              <dt>{stats("goalsAgainst")}</dt>
+              <dd>{row.goalsAgainst}</dd>
+            </div>
+            <div>
+              <dt>{stats("goalDifference")}</dt>
+              <dd>{row.goalDifference > 0 ? "+" : ""}{row.goalDifference}</dd>
+            </div>
+            <div>
+              <dt>{t("form")}</dt>
+              <dd className="flex gap-1" data-testid="club-form">
+                {row.form.length === 0 ? (
+                  <span className="text-xs text-zinc-500">{t("formEmpty")}</span>
+                ) : (
+                  row.form.map((result, i) => (
+                    <span key={i} className={`${FORM[result].className} size-5`} data-result={result}>
+                      <Icon name={FORM[result].icon} size={12} strokeWidth={3} title={t(`formResult.${result}`)} />
+                    </span>
+                  ))
+                )}
+              </dd>
+            </div>
+          </dl>
         </div>
       </header>
 
       <ClubTabs count={totalFixtures} note={t("chancesNote", { count })}>
-        {[overview, fixturesTab, projections, honoursTab]}
+        {overview}
+        {fixturesTab}
+        {projections}
+        {honoursTab}
       </ClubTabs>
     </div>
   );

@@ -207,6 +207,7 @@ export function ClubFixtureRows({
         <div>
           <p className="kpi-l">{t("planner")}</p>
           <p className="text-sm font-bold">{t("plannerHint", { club })}</p>
+          <progress value={picked} max={leagueRows.length} aria-label={t("picked")} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="kpi">

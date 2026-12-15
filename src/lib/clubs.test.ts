@@ -155,14 +155,14 @@ describe("a club's outlook", () => {
       assert.deepEqual(shown(serieB(0, 0, 0, 0)), ["title 0", "promotion 0", "relegation 0"]);
     });
 
-    it("named as on the card, in the link preview too", () => {
+    it("uses action labels on the card and keeps distinct play-off places", () => {
       const messages = JSON.parse(readFileSync(new URL("../../messages/en.json", import.meta.url), "utf8"));
       const t = createTranslator({ locale: "en", messages, namespace: "Club" }) as never;
       const tz = createTranslator({ locale: "en", messages, namespace: "Zones" }) as never;
       const club = serieB(0, 0, 0.23, 0) as ClubOutlook;
       assert.deepEqual(
         clubCardChances({ club }, "en", t, tz).map((c) => `${c.label} ${c.value}`),
-        ["Promotion 0%", "Promotion play-off 23%", "Relegation 0%"],
+        ["Win promotion 0%", "Promotion play-off 23%", "Relegation 0%"],
       );
     });
   });
@@ -199,10 +199,12 @@ describe("a club page's text", () => {
       const t = createTranslator({ locale, messages, namespace: "Club" }) as never;
       const tz = createTranslator({ locale, messages, namespace: "Zones" }) as never;
       const heading = clubHeading(loaded, locale, t, tz);
-      const description = clubDescription(loaded, locale, t, tz);
+      const description = clubDescription(loaded, locale, t);
       assert.ok(heading.startsWith(`${team.name} 2026/27: `), heading);
       assert.ok(heading.includes("Champions League"), heading);
-      assert.ok(description.includes(team.name) && description.includes("%"), description);
+      assert.ok(description.includes(team.name) && description.includes(pl.name), description);
+      assert.doesNotMatch(description, /%/);
+      assert.ok(clubCardChances(loaded, locale, t, tz).every((c) => c.value.includes("%") && c.label.length > 0));
       seen.add(heading);
     }
     assert.equal(seen.size, 3);
