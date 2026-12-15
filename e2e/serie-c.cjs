@@ -162,8 +162,18 @@ function watchRequests(page) {
           // No rest-of-season button in the row, nor under the table on a phone: there is nothing left to play.
           assert.equal(await page.locator('button[title*="resto" i], button[title*="rest of season" i]').count(), 0, `${where}: no Simulate rest button`);
           assert.equal(await page.getByRole("button", { name: REST[locale] }).count(), 0, `${where}: no Simulate rest button`);
-          // One line: every visible button of the row shares the same top.
-          const tops = await actions.locator("button").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top)));
+          // Desktop Share is anchored in the league header, outside the row visually.
+          const share = actions.locator(".share-action button");
+          if (width >= 1024) {
+            await share.click({ trial: true });
+            const box = await share.boundingBox();
+            const header = await page.getByTestId("league-heading").boundingBox();
+            assert.ok(box && header && box.y >= header.y && box.y + box.height <= header.y + header.height,
+              `${where}: Share fits inside the league header`);
+          } else {
+            assert.equal(await share.isVisible(), false, `${where}: desktop Share stays hidden`);
+          }
+          const tops = await actions.locator("button:not(.share-action button)").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top)));
           assert.ok(tops.length >= 3, `${where}: the row has its buttons (${tops})`);
           assert.ok(Math.max(...tops) - Math.min(...tops) <= 2, `${where}: the action row stays on one line (${tops})`);
           await page.close();
