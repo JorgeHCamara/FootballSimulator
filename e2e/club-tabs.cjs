@@ -65,7 +65,7 @@ const panelOf = (html, id) => {
       assert.equal((fixtures.match(/class="pk" aria-pressed="false"/g) ?? []).length, cards * 3, "three picks a card");
       // Projections: the round-by-round chart with its toggles, every finishing place, the share card.
       assert.match(projections, /data-testid="club-trend-full"/);
-      assert.match(projections, /<input type="checkbox" id="tg0"[^>]*checked=""/);
+      assert.match(projections, /<input type="checkbox" id="club-trend-full-line-0"[^>]*checked=""/);
       const dist = projections.slice(projections.indexOf('data-testid="club-distribution"'));
       assert.equal((dist.match(/class="dist-n/g) ?? []).length, 20, "1st to 20th");
       assert.match(projections, /data-testid="club-share-card"/);
@@ -97,6 +97,34 @@ const panelOf = (html, id) => {
       await p.getByRole("button", { name: "Clear simulated score" }).click();
       assert.equal(await p.getByTestId("match-dice-result").innerText(), "");
       assert.ok(await p.getByTestId("match-kickoff").locator("b").isVisible());
+      await p.close();
+    });
+
+    await step("club trends: inspect rounds and toggle lines in both views", async () => {
+      const p = await browser.newPage();
+      await p.goto(`${BASE_URL}${club}`);
+      for (const id of ["club-trend", "club-trend-full"]) {
+        if (id === "club-trend-full") await p.locator("#tab-projections").click();
+        const chart = p.getByTestId(id);
+        const slider = chart.getByRole("slider");
+        const count = await chart.locator("polyline").count();
+        await chart.locator("label").first().click();
+        await chart.locator("polyline").nth(count - 1).waitFor({ state: "detached" });
+        assert.equal(await chart.locator("polyline").count(), count - 1);
+        await chart.locator("label").first().click();
+        await chart.locator("polyline").nth(count - 1).waitFor();
+        const last = await slider.inputValue();
+        await slider.evaluate(el => el.scrollIntoView({block: "center", behavior: "instant"}));
+        await slider.hover({ position: { x: 2, y: 95 } });
+        await p.waitForFunction(id => document.querySelector(`[data-testid="${id}"] input[type="range"]`).value === "0", id, { timeout: 3000 });
+        assert.equal(await slider.inputValue(), "0");
+        const first = await slider.getAttribute("aria-valuetext");
+        await slider.press("ArrowRight");
+        assert.equal(await slider.inputValue(), "1");
+        assert.notEqual(await slider.getAttribute("aria-valuetext"), first);
+        await slider.press("End");
+        assert.equal(await slider.inputValue(), last);
+      }
       await p.close();
     });
 
