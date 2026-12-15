@@ -7,7 +7,7 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueAr
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, playerTraits, type PlayerTraits, seasonForm, simulateSeason, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
+import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, playerTraits, type PlayerTraits, seasonForm, simulateSeason, sustainedOutput, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
@@ -116,7 +116,7 @@ export interface CareerState {
   data: string;
   setup: CareerSetup;
   initialOvr?: number;
-  /** Ability demonstrated after the academy development years. */
+  /** Older saves kept late breakthroughs separate from dynamic potential. */
   lateDevelopment?: number;
   /** Immutable natural talent and the evolving forecast, both private to the simulation. */
   potential: number;
@@ -227,7 +227,6 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
 }
 
 function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
-  const homeOnly = state.age < K.ABROAD_AGE || ovr < K.ABROAD_OVR;
   const last = lastSeason(state);
   const form = last ? seasonForm(state.setup.position, last.minutes, last) : 0;
   const regular = last && last.minutes >= K.STARTER;
@@ -247,16 +246,28 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     (last.title || history.slice(-3, -1).some(s => s.ovr >= 80 && s.apps >= 20 &&
       data.league.has(s.league) && !data.league.get(s.league)!.up));
 
-  const previous = history.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
+  const prior = history.at(-2);
+  const previous = prior?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
+  // A record season can attract scouts before the usual age/OVR thresholds.
+  // If a long deal blocked the first window, keep that evidence for one more
+  // year at the same club as long as the player is still a regular.
+  const exceptional = (s: SeasonRecord) => s.apps >= 24 && s.minutes >= K.STARTER &&
+    sustainedOutput(state.setup.position, s) >= (profile.cleanSheets ? 0.35 : 0.65);
+  const delayed = prior && last && prior.club === last.club && prior.league === last.league &&
+    !prior.loan && !prior.relegated && served(state) === 2 &&
+    (state.until ?? 0) - prior.age >= K.LONG_DEAL && exceptional(prior);
+  const discovered = last && depth === 1 && regular && (exceptional(last) || delayed);
+  const homeOnly = state.age < K.ABROAD_AGE || (ovr < K.ABROAD_OVR && !discovered);
   // Exceptional second-tier seasons can earn a first top-flight move. Require
   // sustained output as well as progression, even for a promoted champion.
-  const breakout = last && depth === 1 && regular && ovr >= 78 && last.apps >= 24 &&
+  const prospectBreakout = last && depth === 1 && regular && ovr >= 78 && last.apps >= 24 &&
     ovr > previous && (last.promoted || ovr - previous >= 3) &&
     (form >= 0.45 || breakthroughForm(state.setup.position, last) >= 0.5);
+  const breakout = prospectBreakout || discovered;
   // Offers arrive after the birthday. A player promoted at 22 still earned
   // this window in the second division at 22, even if the new roster says otherwise.
   const southLower = source && depth > 0 && continentOf(source.country) === "South America";
-  const exportProspect = southLower && breakout && last.age <= 22 && ovr >= 81;
+  const exportProspect = southLower && (discovered || (prospectBreakout && last.age <= 22 && ovr >= 81));
   const highOutput = last && !profile.cleanSheets && last.apps >= 24 &&
     last.goals + last.assists >= last.apps * expected * 1.35;
   const regionalStep = southLower && depth === 1 && regular && (breakout || form > 0.12 || highOutput);
@@ -309,6 +320,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
         const foreignLeader = !league.up && country !== source?.country &&
           (index < 4 || (candidate.league === league.code && candidate.rank <= 4));
         const elite = q >= ELITE_QUALITY;
+        if (discovered && !prospectBreakout && (elite || (foreignLeader && !regionalTop))) continue;
         const regionalFit = regionalTop && !elite && q <= ovr + 2;
         if (last && (foreignLeader || elite) && !credentials && !regionalFit) continue;
         if (elite && (ovr < q - 3 || (!breakout && !pedigree && form < 0.12))) continue;
