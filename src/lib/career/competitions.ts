@@ -1,8 +1,9 @@
+import { continentOf } from "../../config/continents.ts";
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
-import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION, STARTER } from "./constants.ts";
+import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION, STARTER, type Position } from "./constants.ts";
 import type { CareerData } from "./data.ts";
-import { clamp, developmentRate, hashSeed, marketValue, seasonForm, seasonOvr, sustainedOutput, trajectory, type SeasonInput } from "./engine.ts";
+import { clamp, developmentRate, hashSeed, marketValue, outputAboveRole, seasonForm, seasonOvr, sustainedOutput, trajectory, type SeasonInput } from "./engine.ts";
 import { internationalSeason } from "./national.ts";
 import { tournament } from "./tournaments.ts";
 import type { CareerSetup, CareerState, SeasonRecord } from "./game.ts";
@@ -225,17 +226,17 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
 
 /** World voting uses the completed season. Rate output above the player's
  * role across both league and club totals so a short cup run cannot carry it. */
-export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecord): Award[] {
+export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord) {
   const league = data.league.get(s.league)!;
-  if (league.up || s.minutes < STARTER) return [];
-  const form = seasonForm(setup.position, s.minutes, s);
-  const profile = PROFILES[PROFILE[setup.position]];
+  if (league.up || s.minutes < STARTER) return { ballon: 0, fifa: 0 };
+  const form = seasonForm(position, s.minutes, s);
+  const profile = PROFILES[PROFILE[position]];
   // Clean sheets are shared with the whole defence. Require more than a
   // strong team record, especially for full-backs with attacking returns.
   const attack = profile.goals + profile.assists;
   const benchmark = profile.cleanSheets ? 0.4 + 0.5 * attack : 0.3 + 0.7 * attack;
-  const output = sustainedOutput(setup.position, s) / benchmark;
-  if (form < 0.4 || output < 0.5) return [];
+  const output = sustainedOutput(position, s) / benchmark;
+  if (form < 0.4 || output < 0.5) return { ballon: 0, fifa: 0 };
 
   // Only credit this year's medals and cups the player helped win.
   let honours = s.title ? 3 : 0;
@@ -243,16 +244,34 @@ export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecor
     if (cup.winner !== s.club || cup.apps < 3) continue;
     honours += cup.name === europe[0] || cup.name === america[0] ? 4 : 1;
   }
-  if (s.tournament?.won && s.tournament.apps >= 3) honours += s.tournament.cup === "world" ? 5 : 2;
+  const finals = s.tournament;
+  if (finals?.won && finals.apps >= 3) honours += finals.cup === "world" ? 5 : 2;
 
-  // Reputation contributes at most three points. Without a trophy only
-  // extraordinary production against strong opposition can win the vote.
-  const reputation = Math.min(3, (s.ovr - 85) / 3);
-  const score = reputation + 4 * form + 5 * Math.min(1.8, output) + honours - 4 * league.tier;
+  // A standout World Cup can put a player on the world stage even without
+  // a medal. Compare with the same positional benchmark as the club season.
+  let impact = 0;
+  if (finals?.cup === "world" && finals.apps >= 4) {
+    const performance = outputAboveRole(position, finals) / benchmark;
+    impact = clamp(2 * performance - 1, 0, 1) * Math.min(1, finals.apps / 6);
+  }
+  const visibility = continentOf(league.country) === "Europe" ? 1 : 0.4 + 0.6 * impact;
+
+  // Recognition rises fastest around 87 OVR. Above 88, each extra point
+  // carries less weight so even dominant players still face competition.
+  const rating = s.ovr <= 88 ? s.ovr : 88 + Math.log1p(s.ovr - 88) / 3;
+  const recognition = 1 / (1 + Math.exp(1.15 * (87 - rating)));
+  const score = (rating - 85) / 3 + 4 * form + 5 * Math.min(1.8, output) + honours + 2 * impact - 4 * league.tier;
+  const chance = (threshold: number, exponent: number) =>
+    visibility * recognition * clamp((score - threshold) / 9, 0, 1) ** exponent;
+  return { ballon: chance(11, 2), fifa: chance(10.5, 1.6) };
+}
+
+export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecord): Award[] {
+  const chances = worldAwardChances(data, setup.position, s);
   const rng = createRng(hashSeed(setup.seed, s.age, "world-awards"));
   const awards: Award[] = [];
-  if (score > 13 + rng() * 5) awards.push({ kind: "ballon" });
-  if (score > 12 + rng() * 6) awards.push({ kind: "fifa" });
+  if (rng() < chances.ballon) awards.push({ kind: "ballon" });
+  if (rng() < chances.fifa) awards.push({ kind: "fifa" });
   return awards;
 }
 

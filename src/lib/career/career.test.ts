@@ -2,7 +2,7 @@ import { calendar, nationalCodes, nationalRegion, tournament } from "./tournamen
 import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers, worldAwards } from "./competitions.ts";
+import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers, worldAwardChances, worldAwards } from "./competitions.ts";
 import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -951,6 +951,49 @@ describe("Career competitions", () => {
     assert.equal(votes({ ...champion, ovr: 99, leagueStats: { ...stats, goals: 12, assists: 6 } }), 0);
     const keeper = { apps: 35, cleanSheets: 23, goals: 0, assists: 0 };
     assert.ok(votes({ ...champion, ...keeper, leagueStats: keeper }, "GK") > 0);
+  });
+
+  function doubleWinner(league: string, ovr: number): SeasonRecord {
+    const division = data.league.get(league)!;
+    const club = league === "BSA" ? 6086 : division.clubs[0]!;
+    const name = league === "BSA" ? "Libertadores" : "Champions League";
+    return { ...year, age: 24, league, club, ovr, title: true, place: 1, performance: 0.8,
+      table: year.leagues![league]?.table ?? year.table, minutes: 29 / division.games,
+      apps: 34, goals: 36, assists: 16, cleanSheets: 0, tournament: undefined,
+      leagueStats: { apps: 29, goals: 31, assists: 14, cleanSheets: 0 },
+      cups: [{ name, winner: club, games: [], apps: 5, goals: 5, assists: 2, cleanSheets: 0, topScorer: false }] };
+  }
+
+  it("makes a 52-contribution double rare at 84 and keeps the vote competitive above 88", () => {
+    for (const league of ["PL", "PD", "BL1", "SA", "FL1", "BSA"]) {
+      const chances = (ovr: number) => worldAwardChances(data, "ST", doubleWinner(league, ovr));
+      for (const award of ["fifa", "ballon"] as const) {
+        const odds = (ovr: number) => chances(ovr)[award];
+        assert.ok(odds(84) > 0 && odds(84) < 0.04);
+        assert.ok(odds(86) > odds(85) && odds(87) > odds(86));
+        assert.ok(odds(89) - odds(88) < odds(88) - odds(87));
+        assert.ok(odds(92) > odds(89) && odds(99) > odds(92) && odds(99) < 0.9);
+      }
+    }
+  });
+
+  it("lets outstanding World Cup play overcome lower visibility outside Europe", () => {
+    const s = doubleWinner("BSA", 92);
+    // Portugal and Brazil have the same league strength. Only visibility differs.
+    const portugal = worldAwardChances(data, "ST", doubleWinner("PPL", 92));
+    const brazil = worldAwardChances(data, "ST", s);
+    const finals: NonNullable<SeasonRecord["tournament"]> = { cup: "world", year: 2034, won: false,
+      winner: "FR", games: [], apps: 6, goals: 5, assists: 2, cleanSheets: 0 };
+    const withFinals = (changes: Partial<typeof finals>) =>
+      worldAwardChances(data, "ST", { ...s, tournament: { ...finals, ...changes } });
+    assert.deepEqual(withFinals({ apps: 3 }), brazil);
+    assert.deepEqual(withFinals({ cup: "copa" }), brazil);
+    assert.deepEqual(withFinals({ goals: 1, assists: 0 }), brazil);
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(brazil[award] < 0.25 && brazil[award] < portugal[award]);
+      assert.ok(withFinals({})[award] > portugal[award]);
+      assert.ok(withFinals({ won: true, winner: "BR" })[award] > withFinals({})[award]);
+    }
   });
 
   it("credits league scoring leads, world honours and multiple titles at the same age", () => {
