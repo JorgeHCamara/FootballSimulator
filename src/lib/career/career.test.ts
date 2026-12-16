@@ -18,7 +18,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, lowerLeagueBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, prospectBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -942,26 +942,110 @@ describe("Náutico's teenage winger in Série B", () => {
         assert.ok(window.options.some(o => o.kind === "stay"));
         const bids = window.options.filter(o => o.kind === "club");
         assert.equal(new Set(bids.map(o => o.club)).size, 2);
-        assert.ok(bids.every(o => !o.loan && divisionOf(data, s, o.club) === "BSA" &&
-          data.club.get(o.club)!.q > data.club.get(club)!.q));
+        assert.ok(bids.every(o => !o.loan && data.club.get(o.club)!.q > data.club.get(club)!.q));
+        const domestic = bids.filter(o => divisionOf(data, s, o.club) === "BSA");
+        assert.ok(domestic.length >= (age < K.ABROAD_AGE ? 2 : 1));
         assert.ok(bids.some(o => expectedMinutes(data, s, o.club, false) >= K.ROTATION));
       }
       s.decision = { kind: "continue", options: [{ kind: "stay" }] };
       const resumed = reconcile(data, s);
       assert.deepEqual(resumed.decision, structuralDecision(data, s));
       assert.equal(resumed.blocks, s.blocks);
-      assert.equal(seasons(choose(data, resumed, 0)).at(-1)!.league, "BSA");
+      const local = resumed.decision!.options.findIndex(o => o.kind === "club" && divisionOf(data, s, o.club) === "BSA");
+      assert.equal(seasons(choose(data, resumed, local)).at(-1)!.league, "BSA");
     }
+  });
+
+  const foreign = (s: CareerState) => structuralDecision(data, s).options.flatMap(o => {
+    if (o.kind !== "club" || o.loan) return [];
+    const destination = data.league.get(divisionOf(data, s, o.club))!;
+    return destination.country === data.league.get(s.league!)!.country ? [] : [{ id: o.club, destination }];
+  });
+
+  it("draws European bids alongside Série A after 20+14 in 37 matches at 18", () => {
+    const s = winger(19);
+    const trials = 1000;
+    let europe = 0, major = 0, elite = 0;
+    for (let seed = 1; seed <= trials; seed++) {
+      s.setup.seed = seed;
+      const bids = foreign(s);
+      if (!bids.length) continue;
+      assert.equal(bids.length, 1);
+      const { id, destination } = bids[0]!;
+      assert.equal(continentOf(destination.country), "Europe");
+      assert.equal(destination.up, 0);
+      const decision = structuralDecision(data, s);
+      assert.ok(decision.options.some(o => o.kind === "club" && divisionOf(data, s, o.club) === "BSA"));
+      if (!europe) {
+        const saved = { ...s, decision };
+        assert.deepEqual(reconcile(data, saved).decision, decision);
+        assert.deepEqual(foreign({ ...s, step: s.step + 1 }), bids);
+        const index = decision.options.findIndex(o => o.kind === "club" && o.club === id);
+        assert.equal(seasons(choose(data, saved, index)).at(-1)!.league, destination.code);
+      }
+      europe++;
+      if (["PL", "PD", "BL1", "SA", "FL1"].includes(destination.code)) major++;
+      if (data.club.get(id)!.q >= 82) elite++;
+    }
+    assert.ok(europe >= trials * 0.35 && europe <= trials * 0.50, String(europe));
+    assert.ok(major >= trials * 0.10 && major <= trials * 0.20, String(major));
+    assert.ok(elite > 0 && elite <= trials * 0.02, String(elite));
+  });
+
+  it("rewards sustained output, stronger competitions and performances relative to position", () => {
+    const count = (s: CareerState) => {
+      let bids = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        s.setup.seed = seed;
+        if (foreign(s).length) bids++;
+      }
+      return bids;
+    };
+    const oneYear = winger(19);
+    oneYear.blocks = oneYear.blocks.slice(-1);
+    const sustained = count(winger(19));
+    assert.ok(sustained > count(oneYear));
+    const earlier = winger(18);
+    seasons(earlier).at(-1)!.ovr = 76;
+    assert.equal(count(earlier), 0);
+
+    // The same record in England's stronger second division attracts more interest.
+    const english = winger(19);
+    const team = data.league.get("ELC")!.clubs[10]!;
+    english.setup.country = "England";
+    english.club = team;
+    english.league = "ELC";
+    for (const block of english.blocks) {
+      block.club = team;
+      block.league = "ELC";
+      Object.assign(block.seasons[0]!, { club: team, league: "ELC" });
+    }
+    assert.ok(count(english) > sustained);
+
+    // A goalkeeper in a short top-flight schedule can earn a move on clean sheets.
+    const keeper = winger(19);
+    keeper.setup.position = "GK";
+    keeper.setup.country = "Austria";
+    keeper.league = "ABL";
+    keeper.club = data.league.get("ABL")!.clubs[5]!;
+    keeper.blocks = keeper.blocks.slice(-1);
+    const block = keeper.blocks[0]!;
+    Object.assign(block, { league: keeper.league, club: keeper.club });
+    const line = { goals: 0, assists: 0, apps: 19, cleanSheets: 10 };
+    Object.assign(block.seasons[0]!, line, { leagueStats: line, league: keeper.league, club: keeper.club });
+    assert.ok(count(keeper) > 0);
+    line.cleanSheets = 2;
+    assert.equal(count(keeper), 0);
   });
 
   it("uses the new season's Série A roster when clubs change divisions", () => {
     const s = winger(17);
     const { BSA, BSB } = s.rosters!;
     const vitoria = 3457, sport = 7635;
-    assert.ok(lowerLeagueBids(data, s).flat().includes(vitoria));
+    assert.ok(prospectBids(data, s).flat().includes(vitoria));
     const down = BSA!.indexOf(vitoria), up = BSB!.indexOf(sport);
     [BSA![down], BSB![up]] = [sport, vitoria];
-    const buyers = lowerLeagueBids(data, s).flat();
+    const buyers = prospectBids(data, s).flat();
     assert.ok(buyers.includes(sport));
     assert.ok(!buyers.includes(vitoria));
   });

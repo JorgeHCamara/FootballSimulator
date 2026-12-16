@@ -10,7 +10,7 @@ import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
-import { countryLeagues, type CareerData } from "./data.ts";
+import { countryLeagues, type CareerData, type CareerLeague } from "./data.ts";
 import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, outputAboveRole, playerTraits, type PlayerTraits, seasonForm, simulateSeason, sustainedOutput, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
@@ -317,10 +317,15 @@ function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: numb
   const previous = history.slice(-3, -1);
   const trackRecord = previous.reduce((sum, s) =>
     sum + exposure(s) * seasonForm(state.setup.position, s.minutes, s), 0) / Math.max(1, previous.length);
+  return scoutedByEurope(state, ovr, tier, form, trackRecord, exposure(last));
+}
+
+function scoutedByEurope(state: CareerState, ovr: number, tier: number, form: number, trackRecord: number, exposure: number) {
+  const k = K.EUROPE_SCOUTING;
   const age = clamp((27 - state.age) * k.age, -k.maxAgeEffect, k.maxAgeEffect);
   const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier +
     form * k.form + trackRecord * k.pastForm;
-  const current = exposure(last) / (1 + Math.exp(-logOdds));
+  const current = exposure / (1 + Math.exp(-logOdds));
   // At the top of the scale very few clubs outside Europe can afford a move.
   // Gradually give established quality more weight than a single quiet year.
   const reputation = clamp((ovr - K.TOP_FLIGHT_OVR) / (k.worldClass - K.TOP_FLIGHT_OVR), 0, 1);
@@ -328,9 +333,41 @@ function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: numb
   return createRng(hashSeed(state.setup.seed, "europe", state.age))() < chance;
 }
 
-/** Domestic scouts can move early for a standout outside the top flight.
- * Rate the season just played, but find buyers in next season's divisions. */
-export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
+/** One foreign bid at most. Draw the market separately so the number of
+ * clubs in the five strongest leagues doesn't crowd out other destinations. */
+function europeanProspectBid(data: CareerData, state: CareerState, ovr: number, source: CareerLeague,
+  depth: number, current: number, previous: number[]) {
+  // Use observed production relative to the position. A season at twice
+  // the normal rate is worth 0.25 form, with two seasons of scouting history.
+  const signal = (rate: number) => clamp(rate - 1, 0, 1.5) / 4;
+  const history = previous.slice(-2).reduce((sum, rate) => sum + signal(rate), 0) / 2;
+  if (!scoutedByEurope(state, ovr, source.tier, signal(current), history, 1)) return;
+
+  const rng = createRng(hashSeed(state.setup.seed, "europe-buyer", state.age));
+  const elite: number[] = [], major: number[] = [], other: number[] = [];
+  for (const league of data.leagues) {
+    if (league.country === source.country || continentOf(league.country) !== "Europe") continue;
+    // No jump from a third or fourth division into a foreign top flight.
+    if ((depth >= 2) !== (league.up > 0)) continue;
+    for (const id of state.rosters?.[league.code] ?? league.clubs) {
+      if (id === state.club || id === state.parent) continue;
+      const q = data.club.get(id)!.q;
+      const contender = q >= ELITE_QUALITY;
+      if (q < ovr - K.PROVEN_GAP || q > ovr + (contender ? 7 : 4)) continue;
+      if (expectedMinutes(data, state, id, false) < (contender ? 0.15 : K.LOAN_BENCH)) continue;
+      if (contender) elite.push(id);
+      else if (league.tier <= 0.6) major.push(id);
+      else other.push(id);
+    }
+  }
+  if (elite.length && history > 0 && rng() < clamp((ovr - 75) * 0.02, 0, 0.2)) return pick(elite, rng);
+  const majorShare = clamp(0.35 + (ovr - 76) * 0.04, 0.15, 0.85);
+  if (major.length && (!other.length || rng() < majorShare)) return pick(major, rng);
+  if (other.length) return pick(other, rng);
+}
+
+/** Rate the season just played, but find buyers in next season's divisions. */
+export function prospectBids(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
   const history = seasons(state);
   const last = history.at(-1);
   if (!last || last.age > 22) return [];
@@ -338,9 +375,10 @@ export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expe
   if (!source) return [];
   const ladder = countryLeagues(data, source.country);
   const depth = ladder.indexOf(source);
-  // Once normal windows open, the regular market already handles second-tier moves.
   const early = state.age < K.TRANSFER_AGE;
-  if (depth < 1 || (depth === 1 && !early)) return [];
+  const abroad = state.age >= K.ABROAD_AGE && ovr >= K.ABROAD_OVR;
+  if (depth === 0 && !(early && abroad)) return [];
+  if (depth === 1 && !early && !abroad) return [];
 
   // Compare output to the position's usual rate. Both league and overall
   // production must hold up, so a short cup run cannot open a window.
@@ -350,19 +388,30 @@ export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expe
     (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
   const production = (year: SeasonRecord) => {
     const league = year.leagueStats ?? year;
-    // Academy minutes are halved at 16. Keep the full appearance requirements.
+    // Academy minutes are halved at 16. Scale samples down for short schedules.
     const minutes = year.age === K.START_AGE ? 0.3 : 0.6;
-    if (year.minutes < minutes || year.apps < 24 || league.apps < 20) return 0;
+    if (year.minutes < minutes || year.apps < Math.min(24, source.games * 0.8) ||
+        league.apps < Math.min(20, source.games * 0.7)) return 0;
     return 1 + Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
   };
   const current = production(last);
   const debut = last.age === K.START_AGE;
   const standout = current >= (debut ? 1.8 : 1.45);
-  const proven = history.slice(-4, -1).some(s => s.league === last.league && production(s) >= 1.45);
+  const previous = history.slice(-4, -1).map(s => s.league === last.league ? production(s) : 0);
+  const proven = previous.some(rate => rate >= 1.45);
   // Scouts keep watching a breakout if the next season is still above the
   // positional baseline, even when the player's overall hasn't increased.
   const followUp = proven && current >= (early ? 1.1 : 0.85);
   if (!standout && !followUp && (early || current < 1.1)) return [];
+
+  // Keep sustained second-tier prospects on scouts' radar when standard
+  // windows open. The normal market already handles first-division adults.
+  const continuing = depth === 1 && proven && standout;
+  if (!early && depth === 1 && !continuing) return [];
+  const overseas = abroad && (early || continuing)
+    ? europeanProspectBid(data, state, ovr, source, depth, current, previous) : undefined;
+  if (depth === 0) return overseas === undefined ? [] : [[overseas]];
+  if (!early && depth === 1 && overseas === undefined) return [];
 
   // One step is normal. Two require exceptional production or a proven
   // regular already at second-tier level. Never skip into the top flight or jump twice on debut.
@@ -383,6 +432,8 @@ export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expe
     if (rotation.length) groups.push(rotation);
     if (prospects.length) groups.push(prospects);
   }
+  // Keep the first domestic step, using the second slot for Europe.
+  if (overseas !== undefined) groups.splice(1, 0, [overseas]);
   return groups;
 }
 
@@ -531,7 +582,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     if (familiar.length) preferred.push(familiar);
     if (preferRegion) preferred.push(regional);
   }
-  const steps = lowerLeagueBids(data, state, ovr);
+  const steps = prospectBids(data, state, ovr);
   for (const group of steps) for (const id of group) if (!pool.includes(id)) pool.push(id);
   return { pool, preferred: [...steps, ...preferred] };
 }
@@ -708,7 +759,7 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
   const senior = loanDecision(data, state, rng, true);
   if (senior) return senior;
   if (state.age < K.TRANSFER_AGE && !settling(state)) {
-    const steps = lowerLeagueBids(data, state, ovr);
+    const steps = prospectBids(data, state, ovr);
     if (steps.length) {
       const early = pickOffers(data, steps.flat(), 2, ovr, rng, steps);
       return { kind: "transfer", options: [...clubs(early), { kind: "stay" }] };
