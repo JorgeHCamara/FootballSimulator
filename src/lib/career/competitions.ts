@@ -1,7 +1,7 @@
 import { continentOf } from "../../config/continents.ts";
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
-import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION, STARTER, type Position } from "./constants.ts";
+import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION, STARTER, TIER_FACTOR, type Position } from "./constants.ts";
 import type { CareerData } from "./data.ts";
 import { clamp, developmentRate, hashSeed, marketValue, outputAboveRole, seasonForm, seasonOvr, sustainedOutput, trajectory, type SeasonInput } from "./engine.ts";
 import { internationalSeason } from "./national.ts";
@@ -228,6 +228,23 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
 // Only a winner can earn the full World Cup performance bonus.
 const worldCupExitWeight: Record<number, number> = { 32: 0.1, 16: 0.25, 8: 0.4, 4: 0.6, 2: 0.8 };
 
+/** Estimate expectations before the season. Never carry a lower division's
+ * title odds into the top flight or use this year's finish to predict it. */
+function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean) {
+  const club = data.club.get(s.club)!;
+  const league = data.league.get(s.league)!;
+  // A quarter of the title market or a 0.3 log-strength advantage marks
+  // a favourite. Recent form tracks the preceding five seasons on that scale.
+  const strength = (club.c - league.tier * Math.log(TIER_FACTOR)) / 0.3;
+  const opening = club.league === s.league && club.odds !== undefined
+    ? Math.sqrt(Math.min(1, club.odds / 25)) : strength;
+  const form = data.recentForm?.get(s.club) ?? 0;
+  const expectation = clamp((2 * opening + strength) / 3 + form / 0.3, 0, 1);
+  if (s.title || continental) return (continental ? 0.95 : 0.65) * (1 - expectation) ** 2;
+  const reputation = 0.3 * club.heritage + 0.7 * expectation;
+  return 0.65 * reputation - 0.51;
+}
+
 /** World voting uses the completed season. Rate output above the player's
  * role across both league and club totals so a short cup run cannot carry it. */
 export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord) {
@@ -275,6 +292,7 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   // appearance. Both league and overall production must support it.
   const dominance = clamp((output - 1.1) / 0.6, 0, 1) * form;
   const double = s.title && continentalChampion;
+  const clubWeight = double ? 0 : clubAwardWeight(data, s, continentalChampion);
   const legendary = clamp((s.ovr - 89) / 10, 0, 1) * dominance ** 2;
   // Exceptional 90+ doubles can reach half of European visibility on club
   // results alone. A standout World Cup can close the remaining gap.
@@ -292,7 +310,10 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
     const margin = score - threshold;
     const adjusted = transition > 0 && margin < transition
       ? transition * Math.exp(margin / transition - 1) : margin;
-    const base = recognition * clamp(adjusted / 9, 0, 1) ** exponent;
+    // Keep both endpoints fixed. Club standing cannot qualify a player on
+    // its own or push a single title beyond the double's voting ceiling.
+    const share = clamp(adjusted / 9, 0, 1);
+    const base = recognition * (share + clubWeight * share * (1 - share)) ** exponent;
     if (!dominance || !weight) return visibility * base;
     return visibility * (1 - (1 - base) ** (1 + dominance * weight));
   };

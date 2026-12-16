@@ -1003,10 +1003,11 @@ describe("Career competitions", () => {
     }
   });
 
-  function awardScenarios(league: string, ovr: number) {
+  function awardScenarios(league: string, ovr: number, club?: number, world = data) {
     const s = doubleWinner(league, ovr);
+    if (club !== undefined) s.club = club;
     const other = data.league.get(league)!.clubs.find(id => id !== s.club)!;
-    const vote = (title: boolean, continental: boolean) => worldAwardChances(data, "ST", {
+    const vote = (title: boolean, continental: boolean) => worldAwardChances(world, "ST", {
       ...s, title, place: title ? 1 : 2,
       cups: [{ ...s.cups![0]!, winner: continental ? s.club : other }],
     });
@@ -1031,10 +1032,51 @@ describe("Career competitions", () => {
     assert.ok(chances(89).league.fifa > 0.5 && chances(89).continental.ballon > 0.5);
     assert.ok(chances(90).league.fifa > 0.6 && chances(90).continental.ballon > 0.6);
     const { neither, league, continental, both } = chances(95);
-    assert.ok(neither.fifa >= 0.25 && neither.fifa <= 0.30 && neither.ballon >= 0.15 && neither.ballon <= 0.20);
+    assert.ok(neither.fifa >= 0.30 && neither.fifa <= 0.35 && neither.ballon >= 0.15 && neither.ballon <= 0.20);
     assert.ok(league.fifa >= 0.65 && league.fifa <= 0.75 && league.ballon >= 0.55 && league.ballon <= 0.65);
     assert.ok(continental.fifa >= 0.80 && continental.fifa <= 0.90 && continental.ballon >= 0.75 && continental.ballon <= 0.85);
     assert.ok(both.fifa > 0.99 && both.ballon > 0.99);
+  });
+
+  it("credits exposure without a major title and unexpected wins without changing the double", () => {
+    const opening = { ...data, recentForm: clubForm(data, []) };
+    const city = 382, brighton = 331, bournemouth = 349;
+    const favourite = awardScenarios("PL", 92, city, opening);
+    const outsider = awardScenarios("PL", 92, brighton, opening);
+    const longShot = awardScenarios("PL", 92, bournemouth, opening);
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(favourite.neither[award] > outsider.neither[award] && outsider.neither[award] > longShot.neither[award]);
+      for (const title of ["league", "continental"] as const)
+        assert.ok(favourite[title][award] < outsider[title][award] && outsider[title][award] < longShot[title][award]);
+      assert.equal((favourite.both[award] * 100).toFixed(2), "99.78");
+    }
+    for (const [votes, neither, league, continental] of [
+      [favourite, 30, 68, 84], [outsider, 20, 75, 90], [longShot, 17, 80, 93],
+    ] as const) {
+      assert.ok(Math.abs(votes.neither.fifa * 100 - neither) < 2);
+      assert.ok(Math.abs(votes.league.fifa * 100 - league) < 2);
+      assert.ok(Math.abs(votes.continental.fifa * 100 - continental) < 2);
+      assert.deepEqual(votes.both, favourite.both);
+    }
+  });
+
+  it("updates the club's reputation and title expectations from prior seasons", () => {
+    const club = 331;
+    const others = data.league.get("PL")!.clubs.filter(id => id !== club)
+      .map((id): SeasonRecord["table"][number] => [id, 38, 14, 10, 14, 50, 50]);
+    const after = (win: boolean) => {
+      const table: SeasonRecord["table"] = win ? [[club, 38, 28, 7, 3, 90, 30], ...others]
+        : [...others, [club, 38, 4, 8, 26, 30, 90]];
+      const history = Array.from({ length: 5 }, () => ({ ...year, league: "PL", table, leagues: undefined }));
+      return awardScenarios("PL", 92, club, { ...data, recentForm: clubForm(data, history) });
+    };
+    const rising = after(true), opening = awardScenarios("PL", 92, club), falling = after(false);
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(rising.neither[award] > opening.neither[award] && opening.neither[award] > falling.neither[award]);
+      for (const title of ["league", "continental"] as const)
+        assert.ok(rising[title][award] < opening[title][award] && opening[title][award] < falling[title][award]);
+    }
+    assert.deepEqual(rising.both, falling.both);
   });
 
   it("gives legendary Botafogo seasons a small trophyless chance and separates double winners", () => {
@@ -1094,14 +1136,15 @@ describe("Career competitions", () => {
   });
 
   it("applies the same World Cup visibility rule to all leagues outside Europe", () => {
-    // Hold the league strength and player line fixed to isolate geography.
+    // Hold the league strength, club expectations and player line fixed to isolate geography.
     const s = { ...doubleWinner("BSA", 92), cups: [] };
+    const club = new Map(data.club).set(s.club, { ...data.club.get(s.club)!, odds: undefined });
     const leagues = new Map(data.league);
     for (const league of data.leagues) leagues.set(league.code, { ...league, tier: data.league.get("PPL")!.tier });
     for (const [tournament, share] of [[worldCupRun(8), 0.64], [worldCupRun(2), 0.88], [worldCupRun(2, true), 1]] as const) {
-      const reference = worldAwardChances(data, "ST", { ...s, league: "PPL", tournament });
+      const reference = worldAwardChances({ ...data, club }, "ST", { ...s, league: "PPL", tournament });
       for (const league of data.leagues) {
-        const chances = worldAwardChances({ ...data, league: leagues }, "ST", { ...s, league: league.code, tournament });
+        const chances = worldAwardChances({ ...data, club, league: leagues }, "ST", { ...s, league: league.code, tournament });
         const visibility = league.up ? 0 : continentOf(league.country) === "Europe" ? 1 : share;
         for (const award of ["fifa", "ballon"] as const)
           assert.ok(Math.abs(chances[award] - visibility * reference[award]) < 1e-10, league.code);
