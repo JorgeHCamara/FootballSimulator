@@ -1,3 +1,4 @@
+import { matchAdjustment } from "../engine/clubEvolution.ts";
 import { sampleNormal } from "../engine/match.ts";
 import { ratingNoiseSd } from "../engine/montecarlo.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
@@ -94,14 +95,16 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
     const sd = ratingNoiseSd(SEASON_RATING_NOISE.sd, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
     const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
     const level = 0.5 * Math.log(attack / defence);
-    const history = historicalLift(heritage, level + tier * Math.log(WORLD_TIER_STEP));
+    // Legacy worlds phase out the old lift. A shared seed already accounts for history.
+    const history = world.evolution?.dataset ? 0 : Math.max(0, 1 - world.history.length / 5) *
+      historicalLift(heritage, level + tier * Math.log(WORLD_TIER_STEP));
     // Shrink small samples. Live ratings already include real results, so
     // blend toward observed form rather than adding the full signal twice.
     const row = form.get(id);
     const weight = row ? row.games / (row.games + 10) : 0;
     const observed = row ? (0.12 * row.margin + 0.15 * (row.points - 1.37 * row.games)) / row.games : level;
     const residual = Math.max(-0.3, Math.min(0.3, observed - level));
-    const adjustment = 0.35 * (1 - weight) * history + 0.5 * weight * residual;
+    const adjustment = matchAdjustment(level) + 0.35 * (1 - weight) * history + 0.5 * weight * residual;
     strengths.set(id, {
       attack: attack * Math.exp(adjustment + sd * sampleNormal(rng)),
       defence: defence * Math.exp(-adjustment + sd * sampleNormal(rng)),

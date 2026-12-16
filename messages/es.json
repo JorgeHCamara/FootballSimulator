@@ -1719,8 +1719,11 @@
     },
     "title": "Mi mundo",
     "intro": "Elige un club y llévalo adonde quieras, temporada tras temporada. Tú decides cada resultado.",
+    "limit": "Juega hasta {seasons} temporadas. Conserva todas las clasificaciones finales y los trofeos, además de los resultados detallados de las últimas {details} temporadas.",
+    "complete": "¡Enhorabuena! Has completado {seasons} temporadas. Explora la historia de tu mundo y los resultados de las últimas {details} temporadas o crea un mundo nuevo.",
     "savedNote": "Tu mundo se guarda solo en este navegador.",
-    "notSaved": "Este navegador no está guardando tu mundo (navegación privada o almacenamiento lleno): se perderá cuando salgas de la página.",
+    "notSaved": "No se ha guardado el progreso. Mantén esta pestaña abierta, permite el almacenamiento en el navegador o libera espacio y vuelve a intentarlo. Si sales ahora, perderás los cambios sin guardar.",
+    "retrySave": "Volver a guardar",
     "reset": {
       "incompatible": "Tu mundo guardado era de una versión anterior de Mi mundo, así que empieza uno nuevo.",
       "unreadable": "No se pudo leer tu mundo guardado, así que empieza uno nuevo.",
@@ -1953,6 +1956,21 @@
     "resetAction": "Reiniciar la liga",
     "resetCupTitle": "¿Reiniciar la temporada de esta copa?",
     "resetCupAction": "Reiniciar la copa",
+    "development": {
+      "future": "Esta partida requiere una versión más reciente de Mi Mundo. Tu progreso está a salvo.",
+      "ratings": "Valoraciones y posiciones previstas",
+      "progress": "Evolución de los clubes",
+      "club": "Club",
+      "expected": "Previa",
+      "current": "Ahora",
+      "finish": "Final",
+      "overall": "Nivel",
+      "next": "Inicio → Sig.",
+      "up": "Mayores subidas",
+      "down": "Mayores bajadas",
+      "method": "Las valoraciones van de 1 a 99. La previsión se basa en la fuerza de pretemporada. La proyección actual incluye los resultados importados e introducidos. Se combinan los grupos antes de las eliminatorias.",
+      "movement": "Cambiar de división puede afectar al nivel. Las subidas y bajadas solo incluyen a quienes siguen en la misma división. Un guion indica que el club salió de las ligas jugables."
+    },
     "review": {
       "title": "La temporada {season} terminó",
       "C": "¡Campeón! {club} ganó {league}.",
@@ -2241,6 +2259,8 @@
     "debut": "Tienes 16 años.",
     "future": "¿Quién serás?",
     "randomize": "Al azar",
+    "notSaved": "No se ha guardado el progreso. Mantén esta pestaña abierta, permite el almacenamiento en el navegador o libera espacio y vuelve a intentarlo. Si sales ahora, perderás los cambios sin guardar.",
+    "retrySave": "Volver a guardar",
     "localSave": "Gratis · Sin registro · Guardado en este navegador",
     "nationalTeam": "Selección",
     "tournaments": {

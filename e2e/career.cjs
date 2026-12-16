@@ -185,7 +185,7 @@ async function playThrough(page, lang) {
       await page.evaluate(() => {
         const key = "footsimu-career";
         const save = JSON.parse(localStorage.getItem(key));
-        Object.assign(save.setup, { seed: 622, country: "Brazil", position: "ST", name: "Jorginho" });
+        Object.assign(save.setup, { seed: 3556, country: "Brazil", position: "ST", name: "Jorginho" });
         Object.assign(save, { age: 35, club: 134, league: "BL1", initialOvr: 77, until: 37, signed: 32,
           traits: { professionalism: 1, consistency: 6, adaptability: 8, durability: 11, timing: 11, longevity: 20 },
           decision: { kind: "continue", options: [{ kind: "stay" }] } });

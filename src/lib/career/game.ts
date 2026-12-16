@@ -1,10 +1,11 @@
+import { careerDataForSave, developClubs, migrateClubs, seasonExpectations, type CareerEvolution, type Runs } from "./evolution.ts";
 import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
 import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import type { TournamentRecord } from "./tournaments.ts";
-import { completeSeason, type Cup, type Award } from "./competitions.ts";
+import { completeSeason, qualifiers, type Cup, type Award } from "./competitions.ts";
 import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
@@ -54,6 +55,7 @@ export interface Decision {
 }
 
 export interface SeasonRecord {
+  continentalWinners?: Record<string, number>;
   tournament?: TournamentRecord;
   international?: import("./progress.ts").PlayerLine;
   leagueStats?: import("./progress.ts").PlayerLine;
@@ -110,6 +112,7 @@ export interface EventResult {
 }
 
 export interface CareerState {
+  evolution?: CareerEvolution;
   /** Exclusive end ages. The parent deal keeps running on loan. */
   until?: number;
   /** The age the current permanent deal (a signing or a renewal) started at. */
@@ -254,6 +257,7 @@ export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
     lastEvent: null,
     retired: false,
   };
+  state.evolution = migrateClubs(data, state);
   state.decision = academyDecision(data, state);
   return state;
 }
@@ -837,6 +841,8 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
+  const baseline = seasonExpectations(world, qualifiers(lastSeason(state)));
+  const runs: Runs = new Map();
   const history = seasons(state);
   const previous = history.at(-1);
   const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
@@ -846,7 +852,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost,
     consistency: state.traits.consistency, adaptation: adjustment };
   const fixtures: LeagueFixture[] = [];
-  const out = simulateSeason(world, input, rng, matches, fixtures);
+  // Club strength changes the number of Poisson draws per fixture. Keep the
+  // player's production independent of other clubs' scorelines.
+  const scores = createRng(hashSeed(state.setup.seed, state.age, "fixtures"));
+  const out = simulateSeason(world, input, rng, matches, fixtures, scores);
   out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
   state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
   const record: SeasonRecord = {
@@ -870,11 +879,12 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, history, input);
+  completeSeason(world, state, record, history, input, runs);
   state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
   advanceDivisions(world, state, record);
+  developClubs(world, state, record, history, baseline, runs);
   state.age++;
   return record;
 }
@@ -921,8 +931,10 @@ function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
 /** Takes option `index` of the current decision: the new state (the given one is left as it was). */
 export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][]): CareerState {
   // Completed blocks are immutable. Share their archives instead of copying every league on each decision.
-  const state: CareerState = structuredClone({ ...current, blocks: [] });
+  const state: CareerState = structuredClone({ ...current, blocks: [], evolution: undefined });
   state.blocks = current.blocks.slice();
+  state.evolution = current.evolution ?? migrateClubs(data, current);
+  data = careerDataForSave(data, state);
   const decision = state.decision;
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;
@@ -991,7 +1003,7 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   if (state.age > K.LAST_AGE) {
     state.retired = true;
     state.decision = null;
-  } else state.decision = nextDecision(data, state);
+  } else state.decision = nextDecision(careerDataForSave(data, state), state);
   return state;
 }
 

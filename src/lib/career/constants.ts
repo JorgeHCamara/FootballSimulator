@@ -8,11 +8,7 @@ export const CAREER_DATA_FORMAT = 1;
 /** The save's version (localStorage). */
 export const CAREER_SAVE_VERSION = 1;
 
-/** One tier below the Premier League: × this on attack, ÷ on defence (src/lib/continental.ts's scale). */
-export const TIER_FACTOR = 0.85;
-/** Q = Q_MIN + Q_RANGE·(c − cmin)/(cmax − cmin): the weakest club 48, the strongest 88. */
-export const Q_MIN = 48;
-export const Q_RANGE = 40;
+export { Q_MIN, Q_RANGE, TIER_FACTOR } from "../../engine/clubQuality.ts";
 /** Club level bars (1-5): Q below each bound. */
 export const STAR_BANDS = [55, 62, 69, 76] as const;
 

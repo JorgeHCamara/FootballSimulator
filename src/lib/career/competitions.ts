@@ -1,3 +1,5 @@
+import type { Runs } from "./evolution.ts";
+import { slots } from "../../engine/continentalSlots.ts";
 import { continentOf } from "../../config/continents.ts";
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
@@ -22,14 +24,6 @@ const domestic: Record<string, string[]> = {
 const europe = ["Champions League", "Europa League", "Conference League"];
 const america = ["Libertadores", "Sudamericana"];
 // Exclusive places in the previous top-flight table, in competition order.
-const slots: Record<string, number[]> = {
-  PL: [4,2,1], PD: [4,2,1], BL1: [4,2,1], SA: [4,2,1], FL1: [3,2,1],
-  PPL: [2,1,2], DED: [2,1,2], BPL: [2,1,2], SPFL: [1,1,2],
-  TSL: [1,1,2], GSL: [1,1,2], ABL: [1,1,2],
-  BSA: [5,6], ARG: [6,6], CHI: [4,4], COL: [4,4], ECU: [4,4],
-  URU: [4,4], PAR: [4,4], PER: [4,4],
-};
-
 /** A top flight's continental places as table zones (1-based, inclusive), in competition order, toned as on league pages (Sudamericana green): none elsewhere. */
 export function continentalZones(code: string) {
   const sizes = slots[code];
@@ -92,8 +86,9 @@ function leads(goals: number, club: number, scores: Map<number, number>, rng: Rn
   return true;
 }
 
-function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[]): Cup {
+export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[], runs?: Runs): Cup {
   const rng = createRng(hashSeed(state.setup.seed, s.age, name));
+  const stats = runs ? createRng(hashSeed(state.setup.seed, s.age, name, "appearances")) : rng;
   const profile = PROFILES[PROFILE[state.setup.position]];
   const cup: Cup = { name, winner: 0, games: [], apps: 0, goals: 0, assists: 0, cleanSheets: 0, topScorer: false };
   const scores = new Map<number, number>();
@@ -109,20 +104,22 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
     for (let i = byes; i < field.length; i += 2) {
       const a = field[i]!, b = field[i + 1]!;
       const recentGap = (data.recentForm?.get(a) ?? 0) - (data.recentForm?.get(b) ?? 0);
-      const gap = clamp((data.club.get(a)!.q - data.club.get(b)!.q) / 32 + recentGap, -1, 1);
+      const quality = (id: number) => data.evolution?.clubs[id]?.[0] ?? data.club.get(id)!.q;
+      const gap = clamp((quality(a) - quality(b)) / 32 + recentGap, -1, 1);
       const { home, away } = sampleDixonColes({ home: 1.4 * Math.exp(gap), away: 1.25 * Math.exp(-gap) }, 0, rng);
       const winner = home === away ? (rng() < 0.5 ? a : b) : home > away ? a : b;
       next.push(winner);
+      runs?.set(winner === a ? b : a, { name, round });
       scores.set(a, (scores.get(a) ?? 0) + home);
       scores.set(b, (scores.get(b) ?? 0) + away);
       if (a !== s.club && b !== s.club) continue;
       const [opponent, gf, ga] = a === s.club ? [b, home, away] : [a, away, home];
       cup.games.push({ opponent, gf, ga, won: winner === s.club, round });
-      if (rng() >= s.minutes / FULL_SHARE) continue;
+      if (stats() >= s.minutes / FULL_SHARE) continue;
       cup.apps++;
       if (profile.cleanSheets && !ga) cup.cleanSheets++;
       for (let g = 0; g < gf; g++) {
-        const draw = rng();
+        const draw = stats();
         if (draw < profile.goals) cup.goals++;
         else if (draw < profile.goals + profile.assists) cup.assists++;
       }
@@ -130,7 +127,8 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
     field = next;
   }
   cup.winner = field[0]!;
-  cup.topScorer = leads(cup.goals, s.club, scores, rng);
+  runs?.set(cup.winner, { name, round: 1 });
+  cup.topScorer = leads(cup.goals, s.club, scores, stats);
   return cup;
 }
 
@@ -329,7 +327,7 @@ export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecor
   return awards;
 }
 
-export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, history: readonly SeasonRecord[] = [], input?: SeasonInput) {
+export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, history: readonly SeasonRecord[] = [], input?: SeasonInput, runs?: Runs) {
   const previous = history.at(-1);
   const country = data.league.get(s.league)!.country;
   const clubs = data.leagues.filter(l => l.country === country).flatMap(l => l.clubs);
@@ -343,9 +341,14 @@ export function completeSeason(data: CareerData, state: CareerState, s: SeasonRe
     awards.push({ kind: "scorer", competition: s.league, goals });
   s.cups = [];
   for (const [name, ids] of fields) {
-    const entrants = ids.filter(id => data.club.has(id));
-    if (entrants.length < 2 || !entrants.includes(s.club)) continue;
-    const cup = knockout(data, state, s, name, entrants);
+    const entrants = [...new Set(ids.filter(id => data.club.has(id)))];
+    const continental = europe.includes(name) || america.includes(name);
+    const field = continental ? runs : undefined;
+    const involved = entrants.includes(s.club);
+    if (entrants.length < 2 || (!involved && !field)) continue;
+    const cup = knockout(data, state, s, name, entrants, field);
+    if (field) (s.continentalWinners ??= {})[name] = cup.winner;
+    if (!involved) continue;
     s.cups.push(cup);
     s.apps += cup.apps;
     s.goals += cup.goals;

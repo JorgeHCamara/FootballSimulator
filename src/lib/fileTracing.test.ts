@@ -16,6 +16,7 @@ const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
 
 /** The modules that read files from disk, and which group they read. */
 const READERS: Record<string, TracedGroup[]> = {
+  "src/lib/myWorldStart.ts": ["squads"],
   "src/lib/clubHistory.ts": ["leagueTables", "history", "honours"],
   "src/lib/winnersData.ts": ["history"],
   "src/lib/oddsReports.ts": ["snapshots"],

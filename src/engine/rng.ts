@@ -30,3 +30,14 @@ export function createRng(seed: number): SeededRng {
 export function randomSeed(): number {
   return Math.floor(Math.random() * 0xffffffff) >>> 0;
 }
+
+/** FNV-1a of the parts: a season's seed from the career's, its block's and its own index. */
+export function hashSeed(...parts: (string | number)[]): number {
+  let h = 0x811c9dc5;
+  for (const part of parts)
+    for (const ch of `${part}|`) {
+      h ^= ch.charCodeAt(0);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+  return h >>> 0;
+}

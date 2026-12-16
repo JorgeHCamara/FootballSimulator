@@ -1717,8 +1717,11 @@
     },
     "title": "My World",
     "intro": "Pick a club. Take it wherever you want, season after season. Every result is yours to decide.",
+    "limit": "Play up to {seasons} seasons. Keep every final table and trophy, plus detailed results for the last {details} seasons.",
+    "complete": "Congratulations! You’ve completed {seasons} seasons. Explore your world’s history and the last {details} seasons of match results, or start a new world.",
     "savedNote": "Your world is saved in this browser only.",
-    "notSaved": "This browser isn't saving your world (private browsing, or storage full): it will be lost when you leave the page.",
+    "notSaved": "Progress wasn’t saved. Keep this tab open, allow browser storage or free up space, then try again. Leaving now will lose unsaved changes.",
+    "retrySave": "Retry save",
     "reset": {
       "incompatible": "Your saved world was from an older version of My World, so a new one starts.",
       "unreadable": "Your saved world couldn't be read, so a new one starts.",
@@ -1951,6 +1954,21 @@
     "resetAction": "Reset the league",
     "resetCupTitle": "Reset this cup's season?",
     "resetCupAction": "Reset the cup",
+    "development": {
+      "future": "This save needs a newer version of My World. Your progress is safe.",
+      "ratings": "Club ratings & predicted finishes",
+      "progress": "Club progression",
+      "club": "Club",
+      "expected": "Preseason",
+      "current": "Now",
+      "finish": "Finish",
+      "overall": "Rating",
+      "next": "Start → Next",
+      "up": "Biggest risers",
+      "down": "Biggest fallers",
+      "method": "Club ratings run from 1 to 99. Preseason ranks use opening strength. Current projections include imported and entered results. Groups use a combined table before playoffs.",
+      "movement": "Ratings can shift when clubs change divisions. Only clubs staying in the same division count as risers or fallers. A dash means the club left the playable leagues."
+    },
     "review": {
       "title": "{season} is over",
       "C": "Champions! {club} won {league}.",
@@ -2239,6 +2257,8 @@
     "debut": "You're 16.",
     "future": "Who will you be?",
     "randomize": "Randomize",
+    "notSaved": "Progress wasn’t saved. Keep this tab open, allow browser storage or free up space, then try again. Leaving now will lose unsaved changes.",
+    "retrySave": "Retry save",
     "localSave": "Free to play · No sign-up · Saved in this browser",
     "nationalTeam": "National team",
     "tournaments": {

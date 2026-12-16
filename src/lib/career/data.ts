@@ -1,3 +1,4 @@
+import { clubLevel, clubQuality } from "../../engine/clubQuality.ts";
 import { localCrest } from "../crestImage.ts";
 import { Q_MIN, Q_RANGE, STAR_BANDS, TIER_FACTOR } from "./constants.ts";
 
@@ -27,6 +28,8 @@ export interface CareerLeague {
 }
 
 export interface CareerClub {
+  canonical?: number;
+  live?: number;
   id: number;
   name: string;
   tla: string;
@@ -48,6 +51,7 @@ export interface CareerClub {
 }
 
 export interface CareerData {
+  evolution?: import("./evolution.ts").CareerEvolution;
   /** Log-strength adjustments for the current career season only. */
   recentForm?: ReadonlyMap<number, number>;
   /** The file's content hash: a save remembers it. */
@@ -78,10 +82,10 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = ""] = f;
-    const c = 0.5 * (Math.log(Number(attack)) - Math.log(Number(defence))) + current.tier * Math.log(TIER_FACTOR);
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = "", live = "", canonical = ""] = f;
+    const c = clubLevel(Number(attack), Number(defence), current.tier);
     const entry: CareerClub = {
-      id: Number(id),
+      id: Number(id), canonical: Number(canonical || id), live: Number(live) / 10,
       heritage: Number(heritage) / 100,
       name,
       tla,
@@ -105,7 +109,7 @@ export function parseCareerData(text: string, version: string): CareerData {
   const span = max - min || 1;
   for (const team of club.values()) {
     if (!team.q) {
-      team.q = Q_MIN + (Q_RANGE * (team.c - min)) / span;
+      team.q = clubQuality(team.c, min, max);
       continue;
     }
     const level = min + (team.q - Q_MIN) * span / Q_RANGE;

@@ -2079,7 +2079,7 @@ async function step(name, fn) {
       assert.equal(await y1987.count(), 2);
       assert.match(await y1987.nth(0).innerText(), /CBF[\s\S]*Sport Recife[\s\S]*Guarani/);
       assert.match(await y1987.nth(1).innerText(), /Copa União[\s\S]*Flamengo[\s\S]*Internacional/);
-      assert.equal(await y1987.nth(0).locator('[data-place="runnerUp"] img[src*="/3448.png"]').count(), 1, "Guarani's crest");
+      assert.equal(await y1987.nth(0).locator('[data-place="runnerUp"] img[src="/badges/v1/64/3448.webp"]').count(), 1, "Guarani's crest");
       assert.equal(await y1987.locator('[data-place="third"] [data-testid="shield-badge"]').count(), 0);
       // 1967: both championships, one after the other, under one heading.
       const both = rows.filter({ hasText: /^1967/ });

@@ -1,0 +1,127 @@
+import { TIER_FACTOR } from "./clubQuality.ts";
+
+// Q and log-strength must stay invertible across dataset updates.
+export const MIN_LEVEL = -0.6606032057974225;
+export const MAX_LEVEL = 0.36529617471651865;
+export const STEP = (MAX_LEVEL - MIN_LEVEL) / 40;
+export const standard = (tier: number) => 48 + (tier * Math.log(TIER_FACTOR) - MIN_LEVEL) / STEP;
+const limit = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
+const rating = (x: number) => Math.round(limit(x, 1, 99) * 100) / 100;
+
+export type Attributes = [overall: number, reputation: number, resources: number];
+
+/** Reputation measures honours and tenure. Resources are an estimate, not financial data. */
+export function starting(q: number, heritage: number, live = 0): Attributes {
+  const overall = rating(q + live);
+  const reputation = rating(heritage || 0.45 * q);
+  return [overall, reputation, rating(overall + 0.28 * limit(reputation - overall, -20, 20) - 1)];
+}
+
+/** Preserve style (geometric mean), change the strength ratio only. */
+export function strength(q: number, tier: number, style: number): [number, number] {
+  const ratio = Math.exp((q - standard(tier)) * STEP);
+  return [style * ratio, style / ratio];
+}
+
+export interface Expectation {
+  position: number;
+  domestic: number;
+  continental?: number;
+  relegation: number;
+  qualification: number;
+}
+
+export const prestige = (cup: string) => cup === "Conference League" ? 0.5 :
+  cup === "Europa League" || cup === "Sudamericana" ? 0.72 : 1;
+
+/** Contention indices (not probabilities). Measure the gap to actual contenders
+ * rather than mistaking the favourite in a small league for a continental giant. */
+export function contention(ids: number[], q: (id: number) => number, competition?: string) {
+  const best = Math.max(...ids.map(q));
+  const scale = competition ? 6 / prestige(competition) : 4;
+  return new Map(ids.map(id => [id, Math.exp((q(id) - best) / scale)]));
+}
+
+export function expectations(ids: number[], q: (id: number) => number, down: number, slots: number, field?: Map<number, number>) {
+  const title = contention(ids, q);
+  const sorted = [...ids].sort((a,b) => q(b) - q(a) || a - b);
+  const zone = (index: number, sign: number, id: number) => {
+    if (index <= 0 || index >= ids.length) return 0;
+    const line = (q(sorted[index - 1]!) + q(sorted[index]!)) / 2;
+    return 1 / (1 + Math.exp(sign * (line - q(id)) / 3));
+  };
+  return new Map(sorted.map((id, i) => [id, {
+    position: i + 1, domestic: title.get(id)!, continental: field?.get(id),
+    relegation: zone(ids.length - down, -1, id), qualification: zone(slots, 1, id),
+  }]));
+}
+
+export interface SeasonEvidence {
+  tier: number;
+  teams: number;
+  place: number;
+  expected: Expectation;
+  champion: boolean;
+  lower: boolean;
+  relegated?: boolean;
+  poorYears?: number;
+  continental?: { name: string; round: number }; // 1 won, 2 finalist, 4 semi, ...
+}
+
+/** Derived from the last two completed seasons. Never another persisted rating. */
+export function momentum(changes: number[]) {
+  return limit(((changes.at(-1) ?? 0) + 0.5 * (changes.at(-2) ?? 0)) / 5, -1, 1);
+}
+
+/** One update per completed league table. Targets follow current competition
+ * evidence, never the seed, club identity, previous trophies or real odds. */
+export function evolve([q, rep, cash]: Attributes, season: SeasonEvidence, trend = 0): Attributes {
+  const { tier, teams, place, expected, lower, champion, continental } = season;
+  const base = standard(tier);
+  const rank = (place - 1) / Math.max(1, teams - 1);
+  const surprise = (expected.position - place) / Math.max(1, teams - 1);
+  const prestigeFactor = lower ? 0.48 : 1;
+  const prize = champion ? (lower ? 9 : 18) : 6 - 12 * rank + 10 * Math.exp(-5 * rank);
+  // Routine near-misses give an established favourite less evidence than
+  // the same result from an unexpected challenger.
+  const routine = champion ? 0 : Math.min(1, Math.max(0, prize / 6)) * 2 * expected.domestic;
+  const target = base + (lower ? Math.min(8, prize * 0.65) : prize - routine);
+  // Only a deep run adds evidence. A missing tournament is neutral.
+  const run = continental ? Math.max(0, 1 - Math.log2(continental.round) / 4) * prestige(continental.name) : 0;
+  const breakthrough = run * (1 - (expected.continental ?? 0));
+  const international = run * Math.max(0, 98 - target);
+  const performance = target + international;
+  const confidence = lower ? 0.55 : champion || place <= 3 || rank >= 0.75 || run ? 1 : 0.48;
+  const sporting = (performance < q ? 0.145 : 0.255) * (performance - q) + 0.025 * (cash - q) + 0.65 * surprise;
+  const budget = 0.2 * (performance - cash) + 0.012 * (rep - cash);
+  // Protection decays as losses accumulate. A one-off relegation hurts
+  // less than repeated poor finishes or several seasons in a lower league.
+  const history = (champion ? 99 - tier : base + 26 - 53 * rank) * prestigeFactor;
+  const achievement = champion || place <= 3 || run ? 1 : 0.5;
+  const recognition = Math.max(history, run * 99);
+  const erosion = 0.023 + 0.011 * Math.min(4, season.poorYears ?? 0) + 0.006 * Math.max(0, -trend);
+  const change = (recognition - rep) * (recognition > rep ? (champion ? 0.145 : place <= 3 ? 0.135 : 0.035 * achievement) : erosion);
+  return [
+    rating(q + limit(confidence * sporting, -3, 5)),
+    rating(rep + limit(change + 4 * breakthrough, -2.6, 5 + 4 * run)),
+    rating(cash + limit(budget, -2, 4)),
+  ];
+}
+
+/** Annual evidence available in both games, including old archived tables. */
+export function poorSeasons(history: ReadonlyArray<{ ids: number[]; lower: boolean }>) {
+  const count = new Map<number, number>();
+  for (const { ids, lower } of history) {
+    ids.forEach((id, index) => {
+      if (index >= ids.length * (lower ? 0.25 : 0.7))
+        count.set(id, 1 + (count.get(id) ?? 0));
+    });
+  }
+  return count;
+}
+
+/** Convert only part of an exceptional advantage into match odds. No ceiling
+ * on development, and no knowledge of who won any previous competition. */
+export function matchAdjustment(relative: number) {
+  return -0.6 * Math.max(0, relative - 9 * STEP);
+}
