@@ -920,7 +920,7 @@ describe("Young players climbing the domestic divisions", () => {
     s.rosters = initialRosters(data, s);
     // Wycombe and QPR have both dropped into League Two in this save.
     for (const [index, club] of [wycombe, qpr].entries()) {
-      const from = s.rosters[data.club.get(club)!.league]!;
+      const from: number[] = s.rosters[data.club.get(club)!.league]!;
       const i = from.indexOf(club);
       [from[i], s.rosters.EL2![index]] = [s.rosters.EL2![index]!, club];
     }
