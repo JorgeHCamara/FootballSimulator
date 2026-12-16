@@ -679,14 +679,13 @@
 .page [data-wins] ul { max-height: 144px; overflow-y: auto; }
 .page [data-wins] li { color: white; font-size: 12px; font-weight: 500; margin-top: 5px; }
 .page [data-club-grid] { grid-template-columns: repeat(auto-fit,minmax(225px,1fr)); }
-.page [data-club-grid] article { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; flex-direction: column; justify-content: center; min-height: 320px; padding: 20px 12px; }
+.page [data-club-grid] article { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; flex-direction: column; justify-content: center; padding: 20px 12px; }
 .page [data-watermark] { position: absolute; z-index: -1; opacity: .07; transform: scale(11); display: flex; pointer-events: none; }
 .page [data-club-grid] [data-badge] { margin: 0 0 9px; }
 .page [data-club-grid] h3 { font-size: 20px; font-weight: 850; text-align: center; }
 .page [data-club-grid] small { color: var(--accent); font-size: 12px; }
-.page [data-club-grid] b { display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 13px; }
 .page [data-testid="career-end"] [data-totals] { width: 100%; background: #07121c55; border-radius: 12px; border: 0; padding: 10px 0; }
-.page [data-club-grid] [data-totals] { margin: 14px 0; }
+.page [data-club-grid] [data-totals] { margin-top: 14px; }
 .page [data-testid="career-end"] [data-totals] dd { font-size: 20px; font-weight: 800; }
 .page [data-end-actions] { flex-wrap: wrap; }
 .page [data-end-actions] > div { white-space: nowrap; }
@@ -705,12 +704,11 @@
   .page [data-ledger] > * { min-height: 30px; grid-template-columns: 28px minmax(0,1fr) 34px repeat(3,34px); }
   .page [data-final-head] { grid-template-columns: minmax(0,1fr); }
   .page [data-club-grid] { grid-template-columns: 1fr; }
-  .page [data-club-grid] article { min-height: 0; padding: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+  .page [data-club-grid] article { padding: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
   .page [data-club-grid] [data-badge] { grid-row: span 2; margin: 0; width: 48px; height: 50px; }
   .page [data-club-grid] [data-badge] > span { transform: scale(1.25); }
   .page [data-club-grid] h3 { text-align: left; font-size: 16px; }
-  .page [data-club-grid] b { grid-column: 1/-1; }
-  .page [data-club-grid] [data-totals] { margin: 8px 0; }
+  .page [data-club-grid] [data-totals] { margin-top: 8px; }
 }
 @container (max-width: 540px) {
   .page [data-rating] { min-width: 58px; padding: 6px; }

@@ -1067,7 +1067,6 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);
           const status = legacy.clubs.get(c.club)!.status;
-          const prizes = career.awards.filter(a => a.club === c.club).length;
           return (
             <article data-tint={tint(c.club)} key={c.club} data-testid="career-club-card">
               <span data-watermark=""><CrestBadge data={data} id={c.club} size={32} /></span>
@@ -1076,8 +1075,6 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
               <small>{t("end.seasons")} · {c.seasons}{c.loan ? ` · ${t("loan")}` : ""}</small>
               <strong data-standing={status}>{t(`fans.status.${status}`)}</strong>
               <PlayerStats view={view} season={{ apps: c.apps, goals: c.goals, assists: c.assists, cleanSheets }} />
-              {c.titles > 0 && <b><Icon name="trophy" size={18} />{t("titlesCount", { count: c.titles })}</b>}
-              {prizes > 0 && <b>{t("awards")} · {prizes}</b>}
             </article>
           );
         })}

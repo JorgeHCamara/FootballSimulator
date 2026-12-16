@@ -696,6 +696,9 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-resume").click();
       const plate = page.locator('[data-honour="BL1"]');
       await plate.hover();
+      // Honours belong in the cabinet. Each club card ends with its playing stats.
+      assert.ok(await cards.count() > 0);
+      assert.equal(await cards.locator("[data-totals]:last-child").count(), await cards.count());
       assert.equal(await plate.innerText(), "3×");
       const panel = page.locator("[data-wins]:visible");
       assert.equal(await panel.locator("strong").innerText(), "Bundesliga");
