@@ -46,15 +46,34 @@ export const nations: Readonly<Record<string, { floor: number; primary: string; 
   Luxembourg: { floor: 61, primary: "#962040", accent: "#70d5ff" },
 };
 
-export function internationalSeason(data: CareerData, setup: CareerSetup, s: SeasonRecord): PlayerLine | undefined {
+export function internationalSeason(data: CareerData, setup: CareerSetup, s: SeasonRecord, history: readonly SeasonRecord[] = []): PlayerLine | undefined {
   const nation = nations[setup.country];
   const league = data.league.get(s.league)!;
   const stats = s.leagueStats ?? s;
   if (!nation || s.ovr < nation.floor || stats.apps < 8 || s.minutes < 0.3) return;
   if (nation.floor >= 74 && league.up) return;
 
-  const form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
   const aboveFloor = s.ovr - nation.floor;
+  let form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
+  // Established internationals can keep their place through an ordinary club
+  // season. Recent caps matter, and the same OVR carries less weight in a
+  // stronger squad. Judge the fallback on actual position-specific production.
+  if (aboveFloor > 4 && stats.apps >= 16 && s.minutes >= 0.5) {
+    let caps = 0, recent = 0;
+    for (const year of history) {
+      const ago = s.age - year.age;
+      if (ago < 1 || ago > 4) continue;
+      const apps = year.international?.apps ?? 0;
+      caps += apps;
+      if (ago <= 2) recent += apps;
+    }
+    const standing = Math.min(1, caps / 20, recent / 6) * clamp((aboveFloor - 4) / 8, 0, 1);
+    if (standing > 0) {
+      const output = seasonForm(setup.position, s.minutes, { ...s, performance: undefined });
+      // Limit the fallback so it cannot turn a routine recall into peak form.
+      form = Math.max(form, Math.min(0.35, output + 0.55 * standing));
+    }
+  }
   if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);

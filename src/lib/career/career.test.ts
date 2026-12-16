@@ -1696,6 +1696,31 @@ describe("National teams", () => {
     }
   });
 
+  it("retains Canada's established Montréal winger for the 2039 Gold Cup", () => {
+    const setup = { ...player.setup, country: "Canada", position: "LW" as const };
+    const montreal = { ...year, age: 29, club: 9720, league: "MLS", place: 29, ovr: 81,
+      apps: 35, goals: 8, assists: 4, minutes: 0.92, performance: -0.4,
+      leagueStats: { apps: 32, goals: 8, assists: 3, cleanSheets: 0 },
+      table: [[9720, 34, 6, 10, 18, 32, 70]] as SeasonRecord["table"] };
+    // Reconstruct the 26 caps, 7 goals and 6 assists across four seasons.
+    const history = [[5,1,1], [6,2,1], [8,3,2], [7,1,2]].map(([apps,goals,assists], i) =>
+      ({ ...year, age: 25 + i, international: { apps: apps!, goals: goals!, assists: assists!, cleanSheets: 0 } }));
+    const selected = internationalSeason(data, setup, montreal, history);
+    assert.ok(selected);
+    const finals = tournament(setup, montreal.age, montreal.ovr, !!selected)!;
+    assert.equal(finals.cup, "gold");
+    assert.equal(finals.year, 2039);
+    assert.ok(finals.apps > 0);
+    assert.equal(internationalSeason(data, setup, montreal), undefined);
+    assert.equal(internationalSeason(data, setup, montreal, history.map(s => ({ ...s, age: s.age - 5 }))), undefined);
+    assert.equal(internationalSeason(data, setup, { ...montreal, minutes: 0.2 }, history), undefined);
+    assert.equal(internationalSeason(data, setup, { ...montreal, ovr: 69 }, history), undefined);
+    const barren = { ...montreal, leagueStats: { ...montreal.leagueStats, goals: 0, assists: 0 } };
+    assert.equal(internationalSeason(data, setup, barren, history), undefined);
+    for (const minutes of [0.75, 0.9, 0.97]) for (const performance of [-1, -0.5, 0, 0.5, 1])
+      assert.ok(internationalSeason(data, setup, { ...montreal, minutes, performance }, history));
+  });
+
   it("requires a top-flight breakout for Brazil at 77–80 and rewards good Canadian form at 70", () => {
     const good = { ...year, performance: 0.55, leagueStats: { ...year.leagueStats, goals: 16, assists: 5 } };
     for (const rating of [77, 78, 79, 80]) {

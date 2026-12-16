@@ -787,7 +787,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
-  const international = internationalSeason(world, state.setup, record);
+  const international = internationalSeason(world, state.setup, record, history);
   const finals = tournament(state.setup, record.age, record.ovr, !!international);
   if (finals) record.tournament = finals;
   if (international) {
