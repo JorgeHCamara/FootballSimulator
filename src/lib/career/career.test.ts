@@ -2,7 +2,7 @@ import { calendar, nationalCodes, nationalRegion, tournament } from "./tournamen
 import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
+import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers, worldAwards } from "./competitions.ts";
 import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -881,7 +881,7 @@ describe("Career competitions", () => {
       for (const i of places) {
         const club = table[i]![0];
         const s = { ...year, ...year.leagueStats!, club, league: code, table, age: 17 };
-        completeSeason(data, state, s, year);
+        completeSeason(data, state, s, [year]);
         const expected = [...fields].find(([, clubs]) => clubs.includes(club))![0];
         assert.deepEqual(s.cups!.map(c => c.name), [expected, code === "BL1" ? "DFB-Pokal" : "Copa do Brasil"]);
       }
@@ -901,11 +901,63 @@ describe("Career competitions", () => {
     assert.fail("No cup scoring award in the sample");
   });
 
+  it("keeps Botafogo's first season back in Série A out of the world awards", () => {
+    const club = 6086;
+    const setup = { ...state.setup, country: "Brazil", seed: 101 };
+    const prior = { ...year, age: 22, club, league: "BSB", ovr: 79, apps: 28, goals: 10, assists: 4,
+      title: true, promoted: true, place: 1, leagues: undefined };
+    // The screenshot doesn't show minutes or hidden form. Seed 101 reproduced
+    // the cup exit and a FIFA award under the old voting rules.
+    const s: SeasonRecord = { age: 23, club, league: "BSA", ovr: 84, minutes: 0.84, performance: 0.8,
+      apps: 32, goals: 20, assists: 12, cleanSheets: 0, title: false, place: 5, promoted: false,
+      relegated: false, loan: false, captain: false, value: 37200000,
+      table: data.league.get("BSA")!.clubs.map(id => [id, 38, 15, 17, 6, 60, 39]) };
+    completeSeason(data, { ...state, setup }, s, [prior]);
+    assert.deepEqual([s.apps, s.goals, s.assists], [34, 22, 12]);
+    assert.equal(s.cups![0]!.games.at(-1)!.round, 32);
+    assert.deepEqual(seasonTitles(s), []);
+    assert.ok(s.awards!.every(a => a.kind === "scorer"));
+
+    // Even the best possible hidden form and the full Brazil line cannot turn
+    // a fifth-place finish into either award.
+    s.performance = 1;
+    s.international = { apps: 8, goals: 6, assists: 1, cleanSheets: 0 };
+    for (let seed = 1; seed <= 1000; seed++) {
+      assert.deepEqual(worldAwards(data, { ...setup, seed }, s), []);
+    }
+  });
+
+  it("weighs competition strength, personal output and participation in winning campaigns", () => {
+    const stats = { apps: 35, goals: 38, assists: 16, cleanSheets: 0 };
+    const star = { ...year, ...stats, leagueStats: stats, league: "BSA", club: 6086, title: false,
+      table: year.leagues!.BSA!.table, ovr: 91, minutes: 0.9, performance: 0.9, cups: [], tournament: undefined };
+    function votes(s: SeasonRecord, position: K.Position = "ST") {
+      let wins = 0;
+      for (let seed = 1; seed <= 200; seed++)
+        wins += worldAwards(data, { ...state.setup, seed, position }, s).length;
+      return wins;
+    }
+    const cup = { ...year.cups![0]!, name: "Libertadores", apps: 6, winner: star.club };
+    const champion = { ...star, title: true, cups: [cup] };
+    const world: NonNullable<SeasonRecord["tournament"]> = { cup: "world", year: 2034, winner: "BR", won: true, games: [],
+      apps: 6, goals: 5, assists: 2, cleanSheets: 0 };
+    assert.equal(votes(star), 0);
+    assert.ok(votes({ ...star, league: "PL" }) > 0);
+    assert.ok(votes(champion) > votes({ ...champion, cups: [{ ...cup, apps: 0 }] }));
+    assert.ok(votes({ ...star, tournament: world }) > 0);
+    assert.equal(votes({ ...star, tournament: { ...world, apps: 0 } }), 0);
+    assert.equal(votes({ ...champion, league: "BSB" }), 0);
+    assert.equal(votes({ ...champion, minutes: 0.35 }), 0);
+    assert.equal(votes({ ...champion, ovr: 99, leagueStats: { ...stats, goals: 12, assists: 6 } }), 0);
+    const keeper = { apps: 35, cleanSheets: 23, goals: 0, assists: 0 };
+    assert.ok(votes({ ...champion, ...keeper, leagueStats: keeper }, "GK") > 0);
+  });
+
   it("credits league scoring leads, world honours and multiple titles at the same age", () => {
     const saved = structuredClone(state);
     const s = seasons(saved)[0]!;
     Object.assign(s, { league: "PL", table: s.leagues!.PL?.table ?? s.table, leagueStats: undefined,
-      minutes: 0.9, ovr: 99, goals: 65, assists: 20, performance: 1, title: true });
+      minutes: 0.9, apps: 35, ovr: 99, goals: 65, assists: 20, performance: 1, title: true });
     s.club = s.table[0]![0];
     s.table[0]![5] = 100;
     completeSeason(data, saved, s);
