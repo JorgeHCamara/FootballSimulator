@@ -55,3 +55,62 @@ export function expectations(ids: number[], q: (id: number) => number, down: num
     relegation: zone(ids.length - down, -1, id), qualification: zone(slots, 1, id),
   }]));
 }
+
+export interface SeasonEvidence {
+  tier: number;
+  teams: number;
+  place: number;
+  expected: Expectation;
+  champion: boolean;
+  lower: boolean;
+  relegated?: boolean;
+  poorYears?: number;
+  continental?: { name: string; round: number }; // 1 won, 2 finalist, 4 semi, ...
+}
+
+/** Derived from the last two completed seasons. Never another persisted rating. */
+export function momentum(changes: number[]) {
+  return limit(((changes.at(-1) ?? 0) + 0.5 * (changes.at(-2) ?? 0)) / 5, -1, 1);
+}
+
+/** One update per completed league table. Targets follow current competition
+ * evidence, never the seed, club identity, previous trophies or real odds. */
+export function evolve([q, rep, cash]: Attributes, season: SeasonEvidence, trend = 0): Attributes {
+  const { tier, teams, place, expected, lower, champion, continental } = season;
+  const base = standard(tier);
+  const rank = (place - 1) / Math.max(1, teams - 1);
+  const surprise = (expected.position - place) / Math.max(1, teams - 1);
+  const prestigeFactor = lower ? 0.48 : 1;
+  const prize = champion ? (lower ? 9 : 18) : 6 - 12 * rank + 10 * Math.exp(-5 * rank);
+  const target = base + prize;
+  // Only a deep run adds evidence. A missing tournament is neutral.
+  const run = continental ? Math.max(0, 1 - Math.log2(continental.round) / 4) * prestige(continental.name) : 0;
+  const breakthrough = run * (1 - (expected.continental ?? 0));
+  const international = run * Math.max(0, 98 - target);
+  const performance = target + international;
+  const sporting = (performance < q ? 0.145 : 0.255) * (performance - q) + 0.025 * (cash - q) + 0.65 * surprise;
+  const budget = (performance < cash ? 0.195 : 0.20) * (performance - cash) + 0.012 * (rep - cash);
+  // Protection decays as losses accumulate. A one-off relegation hurts
+  // less than repeated poor finishes or several seasons in a lower league.
+  const history = (champion ? 99 - tier : base + 26 - 53 * rank) * prestigeFactor;
+  const recognition = Math.max(history, run * 99);
+  const erosion = 0.023 + 0.011 * Math.min(4, season.poorYears ?? 0) + 0.006 * Math.max(0, -trend);
+  const change = (recognition - rep) * (recognition > rep ? (champion ? 0.145 : place <= 3 ? 0.135 : 0.05) : erosion);
+  return [
+    rating(q + limit(sporting, -3, 5)),
+    rating(rep + limit(change + 4 * breakthrough, -2.6, 5 + 4 * run)),
+    rating(cash + limit(budget, -2, 4)),
+  ];
+}
+
+/** Annual evidence available in both games, including old archived tables. */
+export function poorSeasons(history: ReadonlyArray<{ ids: number[]; lower: boolean }>) {
+  const count = new Map<number, number>();
+  for (const { ids, lower } of history) {
+    ids.forEach((id, index) => {
+      if (index >= ids.length * (lower ? 0.25 : 0.7))
+        count.set(id, 1 + (count.get(id) ?? 0));
+    });
+  }
+  return count;
+}
