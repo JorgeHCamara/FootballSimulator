@@ -4,11 +4,11 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
-import { choose, expectedOvr, newCareer, seasons, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { choose, expectedOvr, newCareer, seasons, seasonTitles, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
-import { BTN, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
+import { BTN, YouthRecap, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -83,7 +83,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
         if ("saved" in start) show(reconcile(d, start.saved), t("live.resume"), d);
         else {
           const career = newCareer(d, start.setup);
-          show(career, t("live.start", { stars: career.scout }), d);
+          show(career, t("live.start"), d);
         }
       },
       () => live && setError(true),
@@ -123,10 +123,10 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     else if (played.length) {
       const club = data.club.get(played[0]!.club)!.name;
       const sum = (k: "apps" | "goals" | "assists") => played.reduce((n, s) => n + s[k], 0);
-      const titles = played.filter((s) => s.title).length;
+      const titles = played.flatMap(seasonTitles).map(key => data.league.get(key)?.name ?? key);
       const [from, to] = [played[0]!.age, played.at(-1)!.age];
       const ages = t("timeline.ages", { ages: from === to ? String(from) : `${from}-${to}`, seasons: played.length });
-      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
+      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles: titles.length, titleNames: titles.join(", ") });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
     setRevealing(played.length ? highlights : null);
@@ -136,6 +136,11 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
   if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
+  if (state.youth && state.decision?.kind === "academy") return (
+    <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game">
+      <YouthRecap view={view} years={state.youth} onNext={() => show({ ...state, youth: undefined }, t("live.start"), data)} />
+    </div>
+  );
   return (
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
       {(state.blocks.length > 0 || screen !== "play") && (

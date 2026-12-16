@@ -44,12 +44,8 @@ export const POTENTIAL_MEAN = 74;
 export const POTENTIAL_SD = 7;
 export const POTENTIAL_MIN = 58;
 export const POTENTIAL_MAX = 92;
-/** The scouting note at 16: the potential's stars (1-5) from a noisy read, N(0, SCOUT_NOISE). */
-export const SCOUT_NOISE = 4;
-export const SCOUT_BANDS = [66, 71, 77, 83] as const;
-
-/** Development D, each season while age ≤ DEV_AGE: += DEV_MINUTES·(m − DEV_PIVOT) + DEV_LEVEL·clamp((Q − 60)/30, −1, 1). */
-export const DEV_AGE = 24;
+/** After this age, regular minutes matter more for maintaining a place in the team. */
+export const EARLY_CAREER_END = 24;
 export const DEV_MINUTES = 1.2;
 export const DEV_PIVOT = 0.28;
 export const DEV_LEVEL = 0.6;
@@ -71,11 +67,13 @@ export const VALUE_AGE: readonly (readonly [number, number])[] = [
   [99, 0.25],
 ];
 
-/** The game's ages: starts at 16, a loan from 17 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
+/** Starts at 16, loans from 17, standard transfer windows from 20 (earlier for lower-division standouts), retirement from 34, ends by 40. */
 export const START_AGE = 16;
 /** Baseline for saves made before starting ratings varied. */
 export const LEGACY_START_OVR = 50;
 export const LOAN_AGE = 17;
+/** Minimum extra share of minutes for an under-18 placement at equal selection age. */
+export const YOUTH_LOAN_GAIN = 0.1;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
 /** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
@@ -96,9 +94,19 @@ export const OFFER_BELOW = 9;
 export const TOP_FLIGHT_OVR = 78;
 export const PROVEN_GAP = 5;
 export const OFFER_ABOVE = 10;
-/** Offers come only from the player's country under this age or below this OVR. */
+/** Minimum age for overseas offers and usual OVR threshold outside scouting exceptions. */
 export const ABROAD_AGE = 19;
 export const ABROAD_OVR = 72;
+/** Chance per season that South American clubs scout European players based elsewhere.
+ * The usual eligibility and offer draws still apply. */
+export const SOUTH_AMERICA_SCOUTING_CHANCE = 0.05;
+
+/** European scouting of players in South America. Log odds for a 27-year-old
+ * 75 OVR regular in a tier-one league, with adjustments per unit. */
+export const EUROPE_SCOUTING = {
+  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1,
+  form: 3.2, pastForm: 1.2, sampleApps: 20, worldClass: 85,
+} as const;
 
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;
@@ -161,4 +169,9 @@ export const PROFILES: Readonly<Record<Profile, { goals: number; assists: number
   CAM: { goals: 0.11, assists: 0.15, peakShift: 0, cleanSheets: false },
   W: { goals: 0.13, assists: 0.15, peakShift: -1, cleanSheets: false },
   ST: { goals: 0.24, assists: 0.12, peakShift: -1, cleanSheets: false },
+};
+
+/** Central onset of natural decline. A fast start never brings this forward. */
+export const DECLINE_AGE: Record<Profile, number> = {
+  W: 29, ST: 30, FB: 30, CAM: 30, CM: 31, CDM: 31, CB: 32, GK: 34,
 };

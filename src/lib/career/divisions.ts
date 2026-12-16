@@ -9,8 +9,51 @@ export type Rosters = Record<string, number[]>;
 
 /** Static club.league remains the reference for strengthIn. Only membership changes. */
 export function divisionOf(data: CareerData, state: CareerState, id: number) {
+  if (!state.rosters) {
+    if (state.club === id && state.league) return state.league;
+    if (state.parent === id && state.parentLeague) return state.parentLeague;
+  }
   const base = data.club.get(id)!.league;
   return state.rosters ? data.leagues.find(l => state.rosters![l.code]?.includes(id))?.code ?? base : base;
+}
+
+// On the player scale a league tier is roughly seven OVR. Lower divisions
+// allow a wider range of starters, especially at newly promoted clubs.
+const leagueStandard = (tier: number) => 77 - 7 * tier;
+
+/** Selection follows the live division immediately. The squad itself changes
+ * more slowly. Discard the best and worst of five finishes, using the opening
+ * squad for missing years, so one exceptional season cannot reset a club. */
+export function squadLevel(data: CareerData, state: CareerState, id: number, history = state.blocks.flatMap(b => b.seasons)) {
+  const club = data.club.get(id)!;
+  const league = data.league.get(divisionOf(data, state, id))!;
+  const ladder = countryLeagues(data, league.country);
+  const changes = [0, 0, 0, 0, 0];
+  for (const [i, year] of history.slice(-changes.length).entries()) {
+    for (const played of ladder) {
+      const table = year.league === played.code ? year.table : year.leagues?.[played.code]?.table;
+      if (!table || table.length !== played.clubs.length || table.length < 2) continue;
+      const index = table.findIndex(row => row[0] === id);
+      if (index < 0 || !table[index]![1]) continue;
+      // A champion sits ten points above the league standard, last place two below.
+      const level = leagueStandard(played.tier) + 10 - 12 * index / (table.length - 1);
+      // At the foot of the playable pyramid there is no relegation. A
+      // struggling side should not upgrade simply for staying in the league.
+      // Phase in positive changes between the bottom fifth and mid-table.
+      const progress = 1 - index / (table.length - 1);
+      const gain = played.down ? 1 : clamp((progress - 0.2) / 0.3, 0, 1);
+      changes[i] = level > club.q ? (level - club.q) * gain : Math.max(-6, level - club.q);
+      break;
+    }
+  }
+  changes.sort((a, b) => a - b);
+  const q = club.q + Math.round((changes[1]! + changes[2]! + changes[3]!) / 3);
+  // Excellent form can bridge two points of squad quality, subject to the division.
+  const minimum = Math.round(Math.max(q - 2, leagueStandard(league.tier) - (league.up ? 5 : 0)));
+  // Thin squads in the lowest available division can give prospects a
+  // chance. Re-evaluate after promotion and as stronger finishes accumulate.
+  const opportunity = league.down ? 0 : clamp((leagueStandard(league.tier) - q) / 5, 0, 1);
+  return { q, minimum, tier: league.tier, opportunity };
 }
 
 /** Old saves only tracked the player's divisions. Honour both loan and parent before rolling forward. */

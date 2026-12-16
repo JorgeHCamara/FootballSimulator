@@ -1,6 +1,7 @@
+import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
-import { offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
+import { lowerLeagueBids, offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
 
 /*
  * FootSimu Career: a save made with another data file, carried over to this one (the save itself: save.ts).
@@ -18,6 +19,18 @@ export function similarClub(data: CareerData, league: string | null, q: number):
  * left as they were played.
  */
 export function reconcile(data: CareerData, saved: CareerState): CareerState {
+  // Upgrade in place in the existing save format, before any fast return.
+  if (!saved.traits || saved.dynamicPotential === undefined) {
+    saved = { ...saved, traits: saved.traits ?? playerTraits(saved.setup.seed),
+      dynamicPotential: saved.dynamicPotential ?? saved.potential };
+    Reflect.deleteProperty(saved, "scout");
+  }
+  // Older careers tracked late improvement separately. Preserve the higher
+  // forecast once without applying both estimates to the same season.
+  if (saved.lateDevelopment !== undefined) {
+    const { lateDevelopment, ...rest } = saved;
+    saved = { ...rest, dynamicPotential: Math.min(99, Math.max(saved.dynamicPotential, saved.potential + lateDevelopment)) };
+  }
   // Old saves withheld medals below 30% playing time. Trust the archived winner.
   const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
   if (saved.blocks.some(b => b.seasons.some(missed))) {
@@ -36,11 +49,19 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
       saved = { ...saved, rosters: { ...saved.rosters, BSC: [...brazil, maranhao] } };
     }
     // The badge-only refresh changed the packed file hash but no squad or rating.
-    if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c") return { ...saved, data: data.version };
+    if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c" && saved.decision?.kind !== "loan") return { ...saved, data: data.version };
   }
   if (saved.data === data.version) {
+    // Recheck pending loans against current rivalries without touching active loans.
+    if (!saved.retired && saved.decision?.kind === "loan")
+      return { ...saved, decision: structuralDecision(data, saved) };
     // A window saved before long deals settled a season: no bids in its first season.
     if (!saved.retired && saved.decision?.kind === "transfer" && settling(saved)) return { ...saved, decision: structuralDecision(data, saved) };
+    // Older saves can be waiting on a continuation or same-division offers
+    // despite a breakout. Preserve events, active loans and played seasons.
+    if (!saved.retired && saved.parent === null && saved.decision &&
+        ["continue", "transfer", "renew"].includes(saved.decision.kind) && lowerLeagueBids(data, saved).length)
+      return { ...saved, decision: structuralDecision(data, saved) };
     // Refresh obsolete bids without redrawing events or changing completed seasons.
     if (!saved.retired && saved.decision && ["transfer", "renew", "sale", "free", "relegation"].includes(saved.decision.kind)) {
       const eligible = offerPool(data, saved);

@@ -1,5 +1,6 @@
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
+import type { PlayerLine } from "./progress.ts";
 import * as K from "./constants.ts";
 import { strengthIn, type CareerData } from "./data.ts";
 
@@ -21,16 +22,31 @@ export function hashSeed(...parts: (string | number)[]): number {
   return h >>> 0;
 }
 
+/** Separate from potential, the opening OVR and all fixture draws. Durability is
+ * reserved for injuries, not a second penalty on development or longevity. */
+export function playerTraits(seed: number) {
+  const rng = createRng(hashSeed(seed, "traits"));
+  const draw = () => clamp(Math.round(10.5 + sampleNormal(rng) * 4), 1, 20);
+  return {
+    professionalism: draw(), consistency: draw(), adaptability: draw(),
+    durability: draw(), timing: draw(), longevity: draw(),
+  };
+}
+
+export type PlayerTraits = ReturnType<typeof playerTraits>;
+
 /** A stable personal trajectory, independent of the match draws and save format.
  * The steepest growth, how much potential is realised, and decline vary independently. */
-export function trajectory(seed: number, position: K.Position) {
+export function trajectory(seed: number, position: K.Position, traits = playerTraits(seed)) {
   const rng = createRng(hashSeed(seed, "development"));
   const shift = K.PROFILES[K.PROFILE[position]].peakShift;
-  const breakthrough = 18 + 8 * rng() ** 2 + shift * 0.65;
+  // Keep the old draw order for width and fulfilment on resumed saves.
+  const breakthrough = 20.5 + (traits.timing - 10.5) * 0.45 + shift * 0.65 + (rng() - 0.5);
   const width = 1.25 + 2 * rng();
   const fulfilment = 1 - 0.78 * rng() ** 12;
-  const decline = Math.max(breakthrough + 3, 26 + 10 * rng() + shift * 0.6);
-  const wear = 0.012 + 0.046 * rng() ** 2;
+  const longevity = (traits.longevity - 10.5) / 9.5;
+  const decline = K.DECLINE_AGE[K.PROFILE[position]] + Math.round(1.5 * longevity);
+  const wear = (0.018 + 0.022 * rng() ** 2) * (1 - 0.4 * longevity);
   return { breakthrough, width, fulfilment, decline, wear };
 }
 
@@ -38,16 +54,23 @@ export function careerTarget(path: ReturnType<typeof trajectory>, potential: num
   const { breakthrough, width, fulfilment, decline, wear } = path;
   const growth = (year: number) => 1 / (1 + Math.exp((breakthrough - year) / width));
   const start = growth(K.START_AGE);
-  const progress = (growth(age) - start) / (1 - start);
-  const developed = initial + (potential - initial) * fulfilment * progress;
+  // Early developers can reach the same milestones up to a year sooner.
+  // The lead peaks at 19 and fades by 22, leaving the adult target unchanged.
+  const early = clamp((K.EARLY_CAREER_END - breakthrough) / 5, 0, 1);
+  const lead = early * clamp(Math.min(age - K.START_AGE, 22 - age) / 3, 0, 1);
+  const progress = (growth(age + lead) - start) / (1 - start);
+  // An advanced academy graduate has already made some of the early gains.
+  // Let that head start fade as the player approaches their adult level.
+  const base = Math.min(initial, 58);
+  const headStart = initial - base;
+  const fraction = fulfilment * progress;
+  const fade = headStart ? clamp(1 + (potential - initial) / (2 * headStart), 1, 2.5) : 1;
+  const developed = base + (potential - base) * fraction + headStart * (1 - fraction) ** fade;
   return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
 
 /** The hidden potential, N(74, 7) within 58-92. */
 export const drawPotential = (rng: Rng) => clamp(K.POTENTIAL_MEAN + K.POTENTIAL_SD * sampleNormal(rng), K.POTENTIAL_MIN, K.POTENTIAL_MAX);
-
-/** The scouting note at 16: 1-5 stars from a noisy read of the potential. */
-export const scoutStars = (potential: number, rng: Rng) => 1 + K.SCOUT_BANDS.filter((b) => potential + K.SCOUT_NOISE * sampleNormal(rng) >= b).length;
 
 /** Compare the player's production with the role and minutes, independent of league finish.
  * Older saves have no individual form draw, so use the recorded stats alone. */
@@ -75,16 +98,30 @@ export function playerImpact(position: K.Position, minutes: number, performance:
   return { attack: Math.exp(influence * attack), defence: Math.exp(-influence * (1 - attack)) };
 }
 
+/** Compare per-appearance output with the position before compressing it
+ * for selection. Extreme seasons should still be distinguishable. */
+export function outputAboveRole(position: K.Position, stats: PlayerLine) {
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const expected = (profile.goals + profile.assists) * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
+  const attack = (stats.goals + stats.assists) / stats.apps - expected;
+  const defence = stats.cleanSheets / stats.apps - K.CLEAN_SHEET_RATE;
+  return profile.cleanSheets ? defence + attack * 0.5 : attack;
+}
+
+/** Both league and overall production must hold up over a substantial sample. */
+export function sustainedOutput(position: K.Position, season: SeasonOutput) {
+  const league = season.leagueStats;
+  if (!league || league.apps < 14 || season.apps < 20) return 0;
+  return Math.max(0, Math.min(outputAboveRole(position, league), outputAboveRole(position, season)));
+}
+
 /** Sustained output above the role's normal rate. A couple of cameos cannot
  * earn a starting spot, and cup minutes do not inflate the league sample. */
 export function breakthroughForm(position: K.Position, result: SeasonOutput): number {
   const stats = result.leagueStats ?? result;
   if (stats.apps < 8) return 0;
   const profile = K.PROFILES[K.PROFILE[position]];
-  const expected = (profile.goals + profile.assists) * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
-  const attack = (stats.goals + stats.assists) / stats.apps - expected;
-  const defence = stats.cleanSheets / stats.apps - K.CLEAN_SHEET_RATE;
-  const excess = profile.cleanSheets ? defence + attack * 0.5 : attack;
+  const excess = outputAboveRole(position, stats);
   const threshold = profile.cleanSheets ? 0.12 : 0.2;
   return Math.min(1, stats.apps / 16) * Math.tanh(Math.max(0, excess - threshold) * 4);
 }
@@ -99,15 +136,20 @@ export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number
   const gap = opening + dev - ovr;
   const correction = 1.8 * Math.asinh(gap / 5);
   const form = seasonForm(position, minutes, result);
-  // Once established, regular minutes alone carry less development value.
-  const role = (minutes - K.ROTATION) * (age > K.DEV_AGE && minutes < K.ROTATION ? 1 : 0.5);
+  // Established players get less credit for regular starts in poor form.
+  // Keep the full weight for a strong season, including defensive roles.
+  const role = (minutes - K.ROTATION) * (age > K.EARLY_CAREER_END && minutes < K.ROTATION ? 1 : 0.5);
+  const minutesCredit = role > 0 && form < 0 ? role * developmentRate(age) : role;
   const breakout = breakthroughForm(position, result) * clamp((25 - age) / 5, 0, 1);
   // A breakout is evidence that a late development forecast was too conservative.
   const adjustment = correction < 0 ? correction * (1 - breakout) : correction;
-  // Avoid counting the same leap twice when the curve already predicts rapid growth.
+  // Taper the youth bonus during rapid growth and for already established stars.
   const expectedGain = growth + adjustment;
-  const extra = 4.5 * breakout / (1 + Math.max(0, expectedGain - 1) * 0.35);
-  let change = expectedGain + role + 2.2 * form + extra;
+  const extra = 4.5 * breakout * clamp((86 - ovr) / 10, 0, 1) / (1 + Math.max(0, expectedGain - 1) * 0.35);
+  // Form already informs the long-term forecast. Only part of a hot streak
+  // carries straight into ability, especially for established elite players.
+  const immediate = growth < 0 ? 2.2 : 1.25 / (1 + Math.max(0, ovr - 82) * 0.08);
+  let change = expectedGain + minutesCredit + immediate * form + extra;
   if (growth < 0 && change < 0) {
     // The forecast already includes accumulated wear. A player outperforming
     // it should not pay for every missed year of decline in the next season.
@@ -130,7 +172,7 @@ export function seasonOvr(path: ReturnType<typeof trajectory>, potential: number
     const veteranLoss = change * (1 - 0.45 * resilience);
     // Strong seasons can reverse a forecast loss, without stacking another
     // growth bonus on players who are already improving.
-    const rebound = Math.max(0, currentForm) * resilience;
+    const rebound = Math.max(0, currentForm) * (resilience + developmentRate(age));
     change = (primeLoss + rebound) * (1 - veteran) + veteranLoss * veteran;
   }
   return clamp(Math.round(ovr + change), 1, 99);
@@ -145,11 +187,20 @@ export function minutesShare(ovr: number, q: number, age: number): number {
 export type Role = "starter" | "rotation" | "bench";
 export const roleOf = (m: number): Role => (m >= K.STARTER ? "starter" : m >= K.ROTATION ? "rotation" : "bench");
 
-/** Development after a season played at this age. */
-export function develop(dev: number, minutes: number, q: number, age: number): number {
-  if (age > K.DEV_AGE) return dev;
+/** Training and the ability revealed by sustained performances taper with age. */
+export function developmentRate(age: number) {
+  if (age <= 20) return 1;
+  if (age <= K.EARLY_CAREER_END) return 0.9;
+  if (age <= 27) return 0.75;
+  if (age <= 30) return 0.5;
+  return age <= 33 ? 0.3 : 0.15;
+}
+
+export function develop(dev: number, minutes: number, q: number, age: number, professionalism = 10.5): number {
   const step = K.DEV_MINUTES * (minutes - K.DEV_PIVOT) + K.DEV_LEVEL * clamp((q - 60) / 30, -1, 1);
-  return clamp(dev + step, K.DEV_MIN, K.DEV_MAX);
+  const training = step > 0 ? 1 + (professionalism - 10.5) * 0.02 : 1;
+  const room = step > 0 ? 1 - Math.max(0, dev) / K.DEV_MAX : 1;
+  return clamp(dev + step * training * developmentRate(age) * room, K.DEV_MIN, K.DEV_MAX);
 }
 
 /** Market value in €. */
@@ -174,6 +225,8 @@ export interface SeasonInput {
   position: K.Position;
   /** Extra strength for the player's club this season (events), in log terms. */
   boost?: number;
+  consistency?: number;
+  adaptation?: number;
 }
 
 export interface SeasonOutput {
@@ -285,7 +338,8 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   }
   // Draw individual form before any results. A weaker team does not automatically
   // make a player worse, nor does winning a title guarantee a good season.
-  const performance = Math.tanh(sampleNormal(rng) * 0.65);
+  const spread = 0.65 - ((input.consistency ?? 10.5) - 10.5) * 0.03;
+  const performance = Math.tanh(sampleNormal(rng) * spread - (input.adaptation ?? 0));
   const share = Math.min(1, input.minutes / K.FULL_SHARE);
   const impact = playerImpact(input.position, input.minutes, performance);
   const own = strength.get(input.club)!;

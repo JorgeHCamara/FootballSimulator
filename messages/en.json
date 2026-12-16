@@ -2185,6 +2185,52 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "fans": {
+      "stands": "From the stands",
+      "status": {
+        "villain": "Public enemy",
+        "unpopular": "Unpopular",
+        "neutral": "Neutral",
+        "appreciated": "Well liked",
+        "favourite": "Fan favourite",
+        "icon": "Club icon",
+        "legend": "Club legend"
+      },
+      "story": {
+        "home": "The fans at {club} welcome you back to where it all began.",
+        "return": "The {club} faithful are delighted to see you back.",
+        "rival": "Your move to {club} has upset fans at {other}.",
+        "loyal": "You turned down {other} to stay at {club}. The fans are singing your name.",
+        "stayed": "You stuck with {club} after relegation. The fans won’t forget it.",
+        "bounce": "You stayed after relegation and helped {club} win promotion. The fans are chanting your name.",
+        "pressure": "After a tough first season, fans at {club} expect more from you.",
+        "form": "Your performances have caught the eye of the {club} faithful.",
+        "cold": "After a difficult season, you’re losing support in the stands."
+      },
+      "bid": {
+        "home": "Return to your first club",
+        "return": "The fans want you back",
+        "stayed": "Fans hope you’ll stay and help {club} bounce back.",
+        "loyal": "Fans are urging you to turn down {other} and stay at {club}.",
+        "armband": "Turn down {other} and {club} will make you captain next season."
+      },
+      "rivalClub": "Rival club",
+      "rivalOf": "Rival of {club}",
+      "boos": "Your return to {club} was met with boos.",
+      "ovation": "Fans at {club} gave you a standing ovation on your return.",
+      "legacy": "Club legacy",
+      "farewell": "Fans at {club} sing your name one last time.",
+      "tribute": "The stands at {club} are full of banners celebrating your career.",
+      "distinction": {
+        "oneClub": "One-club player",
+        "homecoming": "Homecoming",
+        "loyal": "Through thick and thin",
+        "legend": "Club legend",
+        "captain": "Captain fantastic",
+        "enemy": "Public enemy",
+        "journeyman": "Journeyman"
+      }
+    },
     "debut": "You're 16.",
     "future": "Who will you be?",
     "randomize": "Randomize",
@@ -2214,6 +2260,16 @@
     "setback": "{percent}% setback risk",
     "lessTime": "{percent}% fewer minutes",
     "teamBoost": "Stronger team",
+    "youth": {
+      "title": "Your youth career",
+      "team": "Team",
+      "group": "U{age}",
+      "total": "Total",
+      "ready": "Your youth seasons are over. Three clubs have offered you a place in their academy.",
+      "strong": "You caught the attention of three clubs during your youth career. Now you can choose where to take your next step.",
+      "standout": "You stood out in youth football. Three clubs want to give you a chance to break into their first team.",
+      "next": "View your first offers"
+    },
     "academyLabel": "Academy",
     "sign": "Sign for",
     "previousClubs": "Previous clubs",
@@ -2223,6 +2279,8 @@
     "resumeRun": "Resume",
     "seasonNumber": "Season {number}",
     "seasonStats": "Season stats",
+    "cupWinners": "Cup winners",
+    "cupFinal": "Final",
     "champions": "League champions",
     "qualified": "Qualified for the {competition}",
     "midTable": "Mid-table finish",
@@ -2311,8 +2369,30 @@
       "rotation": "Rotation",
       "bench": "Bench"
     },
-    "scoutStars": "{stars} of 5 stars",
-    "scoutNote": "Scouting note. Scouts can be wrong.",
+    "manager": {
+      "prospect": "“You’ve impressed me in the time you’ve had. Keep it up and I’ll give you more minutes.”",
+      "label": "{club} manager",
+      "settling": "“It takes time to settle in. I’ve seen what you can do. Keep asking for the ball.”",
+      "breakthrough": "“You took your chance. You’ve earned that place in the starting eleven.”",
+      "training": "“I see the extra work you put in after training. It’s paying off on the pitch.”",
+      "trust": "“You’ve given me two strong seasons in a row. I know I can count on you.”",
+      "struggle": "“You’ve had a tough run. Let’s sit down and work out how to get you back to your best.”",
+      "veteran": "“The younger players watch how you prepare. You’re still setting the standard out there.”",
+      "debut": "“You’ve made your first-team debut. What’s the one thing you’d do differently if you played that game again?”",
+      "academy": "“I know you’re eager to play. In training, watch how the senior players find space before the ball arrives.”",
+      "promotion": "“We’re going up! You helped us earn that. Take a moment to enjoy it with the fans.”",
+      "champions": "“When you look at that league trophy, remember the part you played in getting us here.”",
+      "loan": "“You came here on loan to play. You’ve shown exactly why I wanted you in this team.”",
+      "captain": "“That armband suits you. I like how you bring everyone together when the pressure’s on.”",
+      "rebound": "“You’ve turned things around since last season. I’m proud of how you responded.”",
+      "finishing": "“With the goals you’ve scored this season, every defender in the league knows your name.”",
+      "creator": "“Those assists say a lot about you. You spot the run before the defender does.”",
+      "defence": "“You’ve helped us keep a lot of clean sheets. Keep talking to the players around you.”",
+      "progress": "“Think back to the start of the season. You’re taking on things now that you wouldn’t have tried then.”",
+      "rotation": "“I know you want to start more often. You’re making my team selection harder, and I like that.”",
+      "bench": "“I know how tough it is to watch from the bench. Let’s go over what I need from you in training.”",
+      "form": "“I’ve seen you play better than this. Let’s go through a few clips together and see where we can improve.”"
+    },
     "decision": {
       "academy": "Choose your academy",
       "loan": "Loan offers",
@@ -2377,9 +2457,9 @@
       }
     },
     "live": {
-      "start": "Your scouting note: {stars} of 5 stars. Choose your academy.",
+      "start": "Choose your academy.",
       "resume": "Welcome back. Your career is where you left it.",
-      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
+      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} other {Titles won: {titleNames}.}}",
       "retired": "You retired."
     },
     "timeline": {
@@ -2431,6 +2511,7 @@
     "term": "{count, plural, =0 {Expired} one {# season} other {# seasons}}",
     "extend": "Extend for {term}",
     "contractReason": {
+      "prospect": "You’re earning chances at {club}. You can stay and compete for a place or go on loan for more minutes.",
       "expired": "{club} did not renew. Sign for free.",
       "released": "{club} released you after a run of poor form or limited minutes. Sign for free.",
       "renew": "{club} offered a new deal. Renew or leave on a free transfer.",
@@ -2453,7 +2534,7 @@
     "how": [
       {
         "title": "Start at 16",
-        "text": "Choose your country and position. A scout will give you an early estimate of your potential."
+        "text": "Choose your nationality, position and preferred foot."
       },
       {
         "title": "Pick an academy",

@@ -1,8 +1,8 @@
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
-import { AVG_HOME_GOALS, AVG_AWAY_GOALS, CLEAN_SHEET_RATE, DEV_AGE, FULL_SHARE, PROFILE, PROFILES, type Position } from "./constants.ts";
+import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION } from "./constants.ts";
 import type { CareerData } from "./data.ts";
-import { clamp, hashSeed, marketValue, seasonForm, seasonOvr, trajectory, type SeasonInput } from "./engine.ts";
+import { clamp, developmentRate, hashSeed, marketValue, seasonForm, seasonOvr, sustainedOutput, trajectory, type SeasonInput } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 import type { PlayerLine } from "./progress.ts";
 
@@ -131,32 +131,25 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
   return cup;
 }
 
-/** Require both league and overall production so a short cup run or a medal
- * alone cannot turn a fringe player into a late developer. */
-function sustainedOutput(position: Position, season: SeasonRecord) {
-  const league = season.leagueStats;
-  if (!league || league.apps < 14 || season.apps < 20) return 0;
-  const profile = PROFILES[PROFILE[position]];
-  const expected = (profile.goals + profile.assists) * (AVG_HOME_GOALS + AVG_AWAY_GOALS) / (2 * FULL_SHARE);
-  function output(line: PlayerLine) {
-    const attack = (line.goals + line.assists) / line.apps - expected;
-    if (!profile.cleanSheets) return attack;
-    return line.cleanSheets / line.apps - CLEAN_SHEET_RATE + attack * 0.5;
-  }
-  const excess = Math.min(output(league), output(season));
-  return clamp((excess - 0.1) / 0.26, 0, 1);
-}
+const lateForm = (output: number) => clamp((output - 0.1) / 0.26, 0, 1);
 
 export function finishRating(data: CareerData, state: CareerState, s: SeasonRecord, input: SeasonInput, previous?: SeasonRecord) {
-  const path = trajectory(state.setup.seed, input.position);
-  const retained = (state.lateDevelopment ?? 0) * (s.age > 30 ? 0.8 : 1);
-  const projected = seasonOvr(path, state.potential, state.dev + retained, s.age, input, s, state.initialOvr);
-  const output = sustainedOutput(input.position, s);
+  const path = trajectory(state.setup.seed, input.position, state.traits);
+  const forecast = state.dynamicPotential;
+  // A player who has already surpassed the original projection has proved
+  // that its fulfilment estimate was too low. Keep their timing and wear.
+  if (input.ovr > state.potential) path.fulfilment = 1;
+  // Training and upward revisions often describe the same progress.
+  const revision = Math.max(0, forecast - state.potential);
+  const training = state.dev > 0 ? Math.max(0, state.dev * 0.65 - revision) : state.dev;
+  let projected = seasonOvr(path, forecast, training, s.age, input, s, state.initialOvr);
+  const excess = sustainedOutput(input.position, s);
+  const output = lateForm(excess);
   const league = data.league.get(s.league)!;
   const maturity = clamp((34 - s.age) / 4, 0, 1);
   let earned = 0;
-  if (s.age > DEV_AGE && maturity && output) {
-    const prior = previous && previous.age === s.age - 1 ? sustainedOutput(input.position, previous) : 0;
+  if (s.age > EARLY_CAREER_END && maturity && output) {
+    const prior = previous && previous.age === s.age - 1 ? lateForm(sustainedOutput(input.position, previous)) : 0;
     // A second strong year needs less spectacular per-game numbers.
     const breakout = clamp((output - 0.75) * 4, 0, 1);
     const repeat = clamp((prior - 0.75) * 4, 0, 1) * Math.sqrt(output);
@@ -168,10 +161,54 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
     const progress = 4 * Math.asinh(gap / 8);
     earned = Math.round(progress * proof * maturity * Math.exp(-league.tier));
   }
-  // Credit the better estimate once. Keep the earned improvement in the
-  // trajectory so the old potential does not immediately undo it.
-  s.ovr = earned ? Math.max(projected, input.ovr + earned) : projected;
-  if (retained || earned) state.lateDevelopment = retained + Math.min(earned, s.ovr - projected);
+  // An exceptional full season can reveal ability even when the age curve
+  // is flat. Require sustained production as well as role-adjusted form.
+  // Compare with the existing estimates so the same season never pays twice.
+  if (output && s.age < path.decline) {
+    const form = seasonForm(input.position, s.minutes, s);
+    const surprise = Math.max(0, form - 0.6 - league.tier * 0.05);
+    const headroom = clamp((99 - input.ovr) / 14, 0, 1);
+    earned = Math.max(earned, Math.round(12 * surprise * output * headroom));
+  }
+  // Normal form saturates long before a record season. Use the actual margin
+  // above the role here, with less room at high ratings and in weaker leagues.
+  if (s.apps >= 24 && s.minutes >= ROTATION && output) {
+    const advantage = Math.max(0, input.ovr - data.club.get(s.club)!.q - 9);
+    const adjusted = excess - advantage * 0.025;
+    // Sustained form can offset age-related losses before it earns an increase.
+    if (s.age >= path.decline && projected < input.ovr) {
+      const protection = lateForm(adjusted - 0.04 * league.tier);
+      projected += Math.round((input.ovr - projected) * protection);
+    }
+    const margin = Math.max(0, adjusted - 0.4);
+    const room = 1 / (1 + (Math.max(0, input.ovr - 70) / 9) ** 2);
+    // A veteran can show ability beyond the forecast even when training gains
+    // have slowed. Phase in that evidence only for sustained, exceptional output.
+    // The margin keeps scaling after the recognition weight reaches full strength.
+    const recognition = 0.4 * clamp(margin / 0.3, 0, 1) / (1 + 0.3 * league.tier);
+    const weight = Math.max(developmentRate(s.age), recognition);
+    // A full season of exceptional league production can establish a higher
+    // playing level even when age and OVR leave little natural growth.
+    // As natural growth slows, weigh top-flight performances against the
+    // strength of the opposition. Lower divisions retain the squad adjustment.
+    const sample = clamp(((s.leagueStats?.apps ?? 0) - 20) / 10, 0, 1);
+    const headroom = 1 / (1 + (Math.max(0, input.ovr - 82) / 9) ** 2);
+    // Bridge the early thirties before the usual late-career decline takes over.
+    const maturityWeight = clamp(Math.min(s.age - 27, 37 - s.age) / 4, 0, 1);
+    const exceptional = Math.max(0, (league.up ? adjusted : excess) - 0.5);
+    const proven = 2 * Math.asinh(16 * exceptional) * sample * headroom * maturityWeight / (1 + 0.4 * league.tier ** 2);
+    const gain = 20 * margin * weight * room / (1 + 0.08 * league.tier);
+    earned = Math.max(earned, Math.round(gain), Math.round(proven));
+  }
+  // Credit the better estimate once. The forecast is updated after voting.
+  s.ovr = Math.min(99, earned ? Math.max(projected, input.ovr + earned) : projected);
+  // Form still affects selection and bids immediately. Before physical decline
+  // require sustained struggles for a lasting loss of ability.
+  if (s.age < path.decline && s.ovr < input.ovr) {
+    const struggling = (y: SeasonRecord) => y.minutes < 0.2 || seasonForm(input.position, y.minutes, y) < -0.25;
+    const loss = previous && struggling(previous) && struggling(s) ? 2 : 0;
+    s.ovr = Math.max(s.ovr, input.ovr - loss);
+  }
   s.value = Math.round(marketValue(s.ovr, s.age));
 }
 

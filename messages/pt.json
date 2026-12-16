@@ -2186,6 +2186,52 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "fans": {
+      "stands": "Nas arquibancadas",
+      "status": {
+        "villain": "Inimigo público",
+        "unpopular": "Impopular",
+        "neutral": "Neutro",
+        "appreciated": "Querido pela torcida",
+        "favourite": "Ídolo da torcida",
+        "icon": "Ícone do clube",
+        "legend": "Lenda do clube"
+      },
+      "story": {
+        "home": "A torcida de {club} te recebe de volta onde tudo começou.",
+        "return": "A torcida de {club} comemora a sua volta.",
+        "rival": "Sua ida para {club} revoltou a torcida de {other}.",
+        "loyal": "Você recusou a proposta de {other} para ficar em {club}. A torcida canta seu nome.",
+        "stayed": "Você ficou em {club} após o rebaixamento. A torcida não vai esquecer.",
+        "bounce": "Você ficou após a queda e ajudou {club} a conquistar o acesso. A torcida canta seu nome.",
+        "pressure": "Após uma primeira temporada difícil, a torcida de {club} cobra mais de você.",
+        "form": "Seu desempenho chamou a atenção da torcida de {club}.",
+        "cold": "Depois de uma temporada difícil, você está perdendo o apoio da torcida."
+      },
+      "bid": {
+        "home": "Volte ao seu primeiro clube",
+        "return": "A torcida quer você de volta",
+        "stayed": "A torcida espera que você fique e ajude {club} a voltar à divisão de cima.",
+        "loyal": "A torcida pede que você recuse a oferta de {other} e fique em {club}.",
+        "armband": "Se recusar a oferta de {other}, você será o capitão de {club} na próxima temporada."
+      },
+      "rivalClub": "Clube rival",
+      "rivalOf": "Rival do {club}",
+      "boos": "A torcida de {club} te recebeu com vaias.",
+      "ovation": "A torcida de {club} te aplaudiu de pé na sua volta.",
+      "legacy": "Legado nos clubes",
+      "farewell": "A torcida de {club} canta seu nome uma última vez.",
+      "tribute": "A torcida de {club} enche as arquibancadas de faixas em homenagem à sua carreira.",
+      "distinction": {
+        "oneClub": "Jogador de um clube só",
+        "homecoming": "De volta para casa",
+        "loyal": "Na alegria e na tristeza",
+        "legend": "Lenda do clube",
+        "captain": "Capitão fantástico",
+        "enemy": "Inimigo público",
+        "journeyman": "Rodado"
+      }
+    },
     "debut": "Você tem 16 anos.",
     "future": "Quem você vai ser?",
     "randomize": "Sortear",
@@ -2215,6 +2261,16 @@
     "setback": "{percent}% de risco de regredir",
     "lessTime": "{percent}% menos minutos",
     "teamBoost": "Time mais forte",
+    "youth": {
+      "title": "Sua trajetória na base",
+      "team": "Equipe",
+      "group": "Sub-{age}",
+      "total": "Total",
+      "ready": "Você terminou essa etapa da base e recebeu propostas de três clubes.",
+      "strong": "Seu desempenho na base chamou a atenção de três clubes. Agora você pode escolher onde continuar sua trajetória.",
+      "standout": "Você se destacou na base. Três clubes querem te dar a chance de conquistar uma vaga no time principal.",
+      "next": "Ver primeiras propostas"
+    },
     "academyLabel": "Base",
     "sign": "Assinar com",
     "previousClubs": "Clubes anteriores",
@@ -2224,6 +2280,8 @@
     "resumeRun": "Continuar",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Números da temporada",
+    "cupWinners": "Campeão da copa",
+    "cupFinal": "Final",
     "champions": "Campeão da liga",
     "qualified": "Classificado para a {competition}",
     "midTable": "Terminou no meio da tabela",
@@ -2312,8 +2370,30 @@
       "rotation": "Rodízio",
       "bench": "Banco"
     },
-    "scoutStars": "{stars} de 5 estrelas",
-    "scoutNote": "Avaliação do olheiro. Olheiros também erram.",
+    "manager": {
+      "prospect": "“Você aproveitou bem as chances que teve. Continue assim e vou te dar mais minutos.”",
+      "label": "Treinador · {club}",
+      "settling": "“A adaptação leva tempo. Sei do que você é capaz. Continue pedindo a bola.”",
+      "breakthrough": "“Você aproveitou sua chance. Merece a vaga no time titular.”",
+      "training": "“Vejo o esforço extra que você faz depois dos treinos. Está dando resultado em campo.”",
+      "trust": "“Você fez duas grandes temporadas seguidas. Sei que posso contar com você.”",
+      "struggle": "“A fase está difícil. Vamos conversar sobre como recuperar seu melhor futebol.”",
+      "veteran": "“Os mais jovens observam como você se prepara. Você continua dando o exemplo em campo.”",
+      "debut": "“Você estreou no time principal. Se pudesse jogar aquela partida de novo, o que faria diferente?”",
+      "academy": "“Sei que você quer jogar. Nos treinos, observe como os veteranos procuram espaço antes de receber a bola.”",
+      "promotion": "“Conseguimos o acesso! Você fez parte dessa conquista. Aproveite para comemorar com a torcida.”",
+      "champions": "“Quando olhar para essa taça da liga, lembre do que você fez para chegarmos até aqui.”",
+      "loan": "“Você veio por empréstimo para jogar. Mostrou por que eu queria você neste time.”",
+      "captain": "“Essa faixa de capitão combina com você. Gosto de como você une o grupo quando a pressão aumenta.”",
+      "rebound": "“Você deu a volta por cima desde a temporada passada. Tenho orgulho da sua reação.”",
+      "finishing": "“Com tantos gols nesta temporada, todos os zagueiros do campeonato já sabem seu nome.”",
+      "creator": "“Essas assistências dizem muito sobre você. Você percebe a movimentação antes do marcador.”",
+      "defence": "“Com sua ajuda, passamos muitos jogos sem sofrer gols. Continue orientando os companheiros.”",
+      "progress": "“Pense no começo da temporada. Hoje você tem coragem de fazer coisas que nem tentava antes.”",
+      "rotation": "“Sei que você quer ser titular mais vezes. Está ficando difícil escolher a escalação, e eu gosto disso.”",
+      "bench": "“Sei como é difícil assistir do banco. Vamos conversar sobre o que espero de você nos treinos.”",
+      "form": "“Já vi você jogar melhor. Vamos rever alguns lances juntos para ver onde podemos melhorar.”"
+    },
     "decision": {
       "academy": "Escolha sua base",
       "loan": "Propostas de empréstimo",
@@ -2378,9 +2458,9 @@
       }
     },
     "live": {
-      "start": "Avaliação do olheiro: {stars} de 5 estrelas. Escolha sua base.",
+      "start": "Escolha sua base.",
       "resume": "Bem-vindo de volta. Sua carreira está onde você parou.",
-      "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
+      "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} other {Títulos conquistados: {titleNames}.}}",
       "retired": "Você se aposentou."
     },
     "timeline": {
@@ -2432,6 +2512,7 @@
     "term": "{count, plural, =0 {Encerrado} one {# temporada} other {# temporadas}}",
     "extend": "Renovar por {term}",
     "contractReason": {
+      "prospect": "Você está ganhando espaço no {club}. Pode ficar e disputar uma vaga ou sair por empréstimo para jogar mais.",
       "expired": "{club} não renovou. Você pode assinar sem custo.",
       "released": "{club} dispensou você após uma fase ruim ou poucas partidas. Você está livre para assinar.",
       "renew": "{club} ofereceu um novo contrato. Renove ou saia de graça.",
@@ -2454,7 +2535,7 @@
     "how": [
       {
         "title": "Comece aos 16",
-        "text": "Escolha seu país e sua posição. Um olheiro vai avaliar seu potencial."
+        "text": "Escolha sua nacionalidade, posição e pé preferido."
       },
       {
         "title": "Escolha a base",
