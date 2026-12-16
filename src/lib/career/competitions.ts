@@ -224,6 +224,10 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   s.value = Math.round(marketValue(s.ovr, s.age));
 }
 
+// Knockout rounds are recorded as the number of teams left in the draw.
+// Only a winner can earn the full World Cup performance bonus.
+const worldCupExitWeight: Record<number, number> = { 32: 0.1, 16: 0.25, 8: 0.4, 4: 0.6, 2: 0.8 };
+
 /** World voting uses the completed season. Rate output above the player's
  * role across both league and club totals so a short cup run cannot carry it. */
 export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord) {
@@ -251,12 +255,14 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   const finals = s.tournament;
   if (finals?.won && finals.apps >= 3) honours += finals.cup === "world" ? 5 : 2;
 
-  // A standout World Cup can put a player on the world stage even without
-  // a medal. Compare with the same positional benchmark as the club season.
+  // The team's last game determines progress even if the player missed a match.
+  // Appearances and output determine how much of that credit the player earns.
   let impact = 0;
   if (finals?.cup === "world" && finals.apps >= 4) {
+    const round = finals.games.at(-1)?.round ?? 0;
+    const progress = finals.won ? 1 : worldCupExitWeight[round] ?? 0;
     const performance = outputAboveRole(position, finals) / benchmark;
-    impact = clamp(2 * performance - 1, 0, 1) * Math.min(1, finals.apps / 6);
+    impact = progress * clamp(2 * performance - 1, 0, 1) * Math.min(1, finals.apps / 6);
   }
 
   // Continuous recognition across the rating bands: 80–84 good, 85–86 very

@@ -1060,22 +1060,52 @@ describe("Career competitions", () => {
     assert.deepEqual(worldAwardChances(data, "ST", good), { fifa: 0, ballon: 0 });
   });
 
-  it("lets outstanding World Cup play overcome lower visibility outside Europe", () => {
+  function worldCupRun(round: number, won = false): NonNullable<SeasonRecord["tournament"]> {
+    const games = [0, 0, 0, 32, 16, 8, 4, 2].filter(r => !r || r >= round)
+      .map(r => ({ round: r, opponent: "FR", gf: 2, ga: r === round && !won ? 3 : 0 }));
+    return { cup: "world", year: 2034, won, winner: won ? "BR" : "FR", games,
+      apps: Math.min(games.length, 6), goals: 5, assists: 2, cleanSheets: 0 };
+  }
+
+  it("scales Botafogo's double with Brazil's World Cup progress at the same individual output", () => {
     const s = doubleWinner("BSA", 92);
     // Portugal and Brazil have the same league strength. Only visibility differs.
     const portugal = worldAwardChances(data, "ST", doubleWinner("PPL", 92));
     const brazil = worldAwardChances(data, "ST", s);
-    const finals: NonNullable<SeasonRecord["tournament"]> = { cup: "world", year: 2034, won: false,
-      winner: "FR", games: [], apps: 6, goals: 5, assists: 2, cleanSheets: 0 };
+    const finals = worldCupRun(2);
     const withFinals = (changes: Partial<typeof finals>) =>
       worldAwardChances(data, "ST", { ...s, tournament: { ...finals, ...changes } });
     assert.deepEqual(withFinals({ apps: 3 }), brazil);
+    assert.deepEqual(withFinals({ games: [] }), brazil);
     assert.deepEqual(withFinals({ cup: "copa" }), brazil);
     assert.deepEqual(withFinals({ goals: 1, assists: 0 }), brazil);
+    const exits = [32, 16, 8, 4, 2].map(r => withFinals(worldCupRun(r)));
+    const champion = withFinals(worldCupRun(2, true));
     for (const award of ["fifa", "ballon"] as const) {
       assert.ok(Math.abs(brazil[award] - 0.43 * portugal[award]) < 1e-10);
-      assert.ok(withFinals({})[award] > portugal[award]);
-      assert.ok(withFinals({ won: true, winner: "BR" })[award] > withFinals({})[award]);
+      let previous = brazil[award];
+      for (const exit of exits) {
+        assert.ok(exit[award] > previous);
+        previous = exit[award];
+      }
+      assert.ok(previous > 0.8 && previous < 0.9);
+      assert.ok(champion[award] > 0.99 && champion[award] < 1);
+    }
+  });
+
+  it("applies the same World Cup visibility rule to all leagues outside Europe", () => {
+    // Hold the league strength and player line fixed to isolate geography.
+    const s = { ...doubleWinner("BSA", 92), cups: [] };
+    const leagues = new Map(data.league);
+    for (const league of data.leagues) leagues.set(league.code, { ...league, tier: data.league.get("PPL")!.tier });
+    for (const [tournament, share] of [[worldCupRun(8), 0.64], [worldCupRun(2), 0.88], [worldCupRun(2, true), 1]] as const) {
+      const reference = worldAwardChances(data, "ST", { ...s, league: "PPL", tournament });
+      for (const league of data.leagues) {
+        const chances = worldAwardChances({ ...data, league: leagues }, "ST", { ...s, league: league.code, tournament });
+        const visibility = league.up ? 0 : continentOf(league.country) === "Europe" ? 1 : share;
+        for (const award of ["fifa", "ballon"] as const)
+          assert.ok(Math.abs(chances[award] - visibility * reference[award]) < 1e-10, league.code);
+      }
     }
   });
 
