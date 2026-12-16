@@ -1,3 +1,5 @@
+import { starting, strength, standard } from "../engine/clubEvolution.ts";
+import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import { observations, observeSeason, type Evolution } from "./worldEvolution.ts";
 import type { CupRoundKey } from "../config/cups.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
@@ -666,6 +668,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
   const params = {} as Record<DivisionCode, DivisionParams>;
   const divisions: DivisionSeason[] = [];
   let next = 1;
+  const preseason: Record<number, number> = {};
   let userClub: TeamId | undefined;
   for (const code of worldDivisions(countries)) {
     const league = pack.leagues.find((l) => l.code === code)!;
@@ -676,6 +679,15 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
       clubs[id] = { id, name: team.name, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crest: team.crest } : {}), origin: "real", country: divisionCountry(code), realId: team.id, ...(pack.heritage?.[team.id] ? { heritage: pack.heritage[team.id] } : {}) };
       const s = league.model.strengths[team.id];
       ratings[id] = s ? [s[0], s[1]] : [1, 1];
+      const seed = pack.seeds?.[team.id];
+      const tier = CLUB_TIERS[code]!.tier;
+      if (seed) {
+        preseason[id] = seed[0];
+        const [q] = starting(seed[0], clubs[id]!.heritage ?? 0, seed[1]);
+        ratings[id] = strength(q, tier, s ? Math.sqrt(s[0] * s[1]) : 1);
+      } else if (league.games.some(g => g[4] !== null)) {
+        preseason[id] = standard(tier) + ((clubs[id]!.heritage ?? 50) - 50) / 10;
+      }
       if (code === user.league && team.id === user.club) userClub = id;
     }
     params[code] = { avgHomeGoals: league.model.avgHomeGoals, avgAwayGoals: league.model.avgAwayGoals, rho: league.model.rho };
@@ -738,7 +750,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
     return season ? [season] : [];
   });
   return withCups(
-    { ...world, cups: inherited, evolution: observations(world) },
+    { ...world, cups: inherited, evolution: { ...observations(world), preseason, dataset: pack.dataset } },
     worldCups(countries).filter((code) => !inherited.some((c) => c.code === code)),
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { divisionFixtures, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
-import { forecast } from "../lib/worldEvolution.ts";
+import { divisionFixtures, seasonScores, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
+import { forecast, preseason } from "../lib/worldEvolution.ts";
 import { worldQuality } from "../lib/worldQuality.ts";
 
 const change = (delta: number) => delta > 0 ? "+" + delta : String(delta);
@@ -25,7 +25,7 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
           <tr>
             <th className="w-2/5 pl-3 text-left">{t("club")}</th>
             <th>{t("expected")}</th>
-            {saved && <th>{t("finish")}</th>}
+            <th>{t(saved ? "finish" : "current")}</th>
             <th className="w-[29%]">{t(saved ? "next" : "overall")}</th>
           </tr>
         </thead>
@@ -34,7 +34,7 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
             <tr key={id} className={id === world.userClub ? "bg-pitch-50 font-bold dark:bg-pitch-950" : "border-t border-zinc-100 dark:border-zinc-800"}>
               <th scope="row" className="break-words py-2 pl-3 text-left font-medium">{world.clubs[id]!.shortName}</th>
               <td>{predicted}</td>
-              {saved && <td>{finish}</td>}
+              <td>{finish}</td>
               <td>{rating}{saved && <> → {next ?? "–"}</>}</td>
             </tr>
           ))}
@@ -45,9 +45,10 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
 }
 
 function openingRows(world: World, d: World["divisions"][number]) {
-  const positions = forecast(world, d, divisionFixtures(world, d).fixtures);
+  const baseline = preseason(world, d);
+  const positions = forecast(world, d, divisionFixtures(world, d).fixtures, seasonScores(d), true);
   return [...positions].map(([id, { position }]) => ({
-    id, predicted: position, rating: Math.round(worldQuality(d.code, ...world.ratings[id]!)), next: null, finish: null,
+    id, predicted: baseline.get(id)!.position, rating: Math.round(worldQuality(d.code, ...world.ratings[id]!)), next: null, finish: position,
   }));
 }
 

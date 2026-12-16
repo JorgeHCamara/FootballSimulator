@@ -1,3 +1,6 @@
+import { expectations, starting } from "../engine/clubEvolution.ts";
+import { continentalPlaces } from "../engine/continentalSlots.ts";
+import { divisionConfig } from "./worldCountries.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
 import { MIN_GAMES } from "../engine/offseason.ts";
 import type { Fixture, ResultMap } from "../engine/types.ts";
@@ -12,6 +15,8 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export interface Evolution {
   version: 1;
+  dataset?: string;
+  preseason?: Record<number, number>;
   clubs: Record<number, Development>;
 }
 
@@ -30,14 +35,22 @@ export function observations(world: World): Evolution {
     }
   }
   for (const [id, q] of worldClubQualities({ divisions: world.divisions, ratings: world.levels })) {
-    clubs[id] ??= [round(q), round(q), 0];
+    const [, reputation, resources] = starting(q, world.clubs[id]?.heritage ?? 0);
+    clubs[id] ??= [reputation, resources, 0];
   }
-  return { version: 1, clubs };
+  return { version: 1, clubs, ...(saved?.dataset ? {dataset: saved.dataset} : {}), ...(saved?.preseason ? {preseason: saved.preseason} : {}) };
+}
+
+/** Preseason strength cannot depend on the current table or edited scores. */
+export function preseason(world: World, d: DivisionSeason) {
+  const down = divisionConfig(d.code).zones.filter(z => z.kind === "relegation").reduce((n,z) => n + z.to - z.from + 1, 0);
+  const q = (id: number) => world.evolution?.preseason?.[id] ?? worldQuality(d.code, ...world.levels[id]!);
+  return expectations(d.clubs, q, down, continentalPlaces(d.code));
 }
 
 /** Freeze the prediction at entry. Real scores count towards projected position,
  * but only games played inside this world contribute to sporting surprise. */
-export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], results: ResultMap = {}) {
+export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], results: ResultMap = {}, current = false) {
   const strengths = new Map(d.clubs.map(id => {
     const [attack, defence] = world.ratings[id]!;
     return [id, { attack, defence }];
@@ -61,7 +74,7 @@ export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], r
       [away, p.away, score?.away, score?.home],
     ] as const) {
       const points = 3 * win + p.draw;
-      team.points += points;
+      team.points += current && goals !== undefined && conceded !== undefined ? (goals > conceded ? 3 : Number(goals === conceded)) : points;
       if (goals !== undefined && conceded !== undefined) {
         team.games++;
         team.difference += (goals > conceded ? 3 : Number(goals === conceded)) - points;
@@ -79,11 +92,13 @@ export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], r
 export function observeSeason(world: World, next: World, results: ResultMap[], schedules: Fixture[][]): World {
   const record = next.history.at(-1)!;
   const evolution = observations(world);
+  delete evolution.preseason;
   const opening = worldClubQualities(world);
   const levels = worldClubQualities({ divisions: world.divisions, ratings: world.levels });
   const incoming = worldClubQualities(next);
   const destination = new Map(next.divisions.flatMap(d => d.clubs.map(id => [id, d.code] as const)));
   for (const [i, division] of record.divisions.entries()) {
+    const baseline = preseason(world, world.divisions[i]!);
     const forecastByClub = forecast(world, world.divisions[i]!, schedules[i]!, results[i]!);
     const top = COUNTRY_LEAGUES[divisionCountry(division.code)][0] === division.code;
     const champions = next.winners?.filter(w => w.year === record.year && w.code === division.code);
@@ -96,7 +111,7 @@ export function observeSeason(world: World, next: World, results: ResultMap[], s
       const reputation = bounded(standing + 0.05 * (levels.get(id)! - standing) + Math.min(1, titles + cups * 0.25));
       const drift = target ? 0.15 * (0.6 * reputation + 0.4 * worldQuality(target, 1, 1) - resources) : 0;
       evolution.clubs[id] = [round(reputation), round(bounded(resources + Math.max(-2, Math.min(2, drift)))), round(prediction.surprise)];
-      return [Math.round(opening.get(id)!), prediction.position, target ? Math.round(incoming.get(id)!) : null];
+      return [Math.round(opening.get(id)!), baseline.get(id)!.position, target ? Math.round(incoming.get(id)!) : null];
     });
   }
   return { ...next, evolution: observations({ ...next, evolution }) };

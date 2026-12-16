@@ -22,3 +22,36 @@ export function strength(q: number, tier: number, style: number): [number, numbe
   const ratio = Math.exp((q - standard(tier)) * STEP);
   return [style * ratio, style / ratio];
 }
+
+export interface Expectation {
+  position: number;
+  domestic: number;
+  continental?: number;
+  relegation: number;
+  qualification: number;
+}
+
+export const prestige = (cup: string) => cup === "Conference League" ? 0.5 :
+  cup === "Europa League" || cup === "Sudamericana" ? 0.72 : 1;
+
+/** Contention indices (not probabilities). Measure the gap to actual contenders
+ * rather than mistaking the favourite in a small league for a continental giant. */
+export function contention(ids: number[], q: (id: number) => number, competition?: string) {
+  const best = Math.max(...ids.map(q));
+  const scale = competition ? 6 / prestige(competition) : 4;
+  return new Map(ids.map(id => [id, Math.exp((q(id) - best) / scale)]));
+}
+
+export function expectations(ids: number[], q: (id: number) => number, down: number, slots: number, field?: Map<number, number>) {
+  const title = contention(ids, q);
+  const sorted = [...ids].sort((a,b) => q(b) - q(a) || a - b);
+  const zone = (index: number, sign: number, id: number) => {
+    if (index <= 0 || index >= ids.length) return 0;
+    const line = (q(sorted[index - 1]!) + q(sorted[index]!)) / 2;
+    return 1 / (1 + Math.exp(sign * (line - q(id)) / 3));
+  };
+  return new Map(sorted.map((id, i) => [id, {
+    position: i + 1, domestic: title.get(id)!, continental: field?.get(id),
+    relegation: zone(ids.length - down, -1, id), qualification: zone(slots, 1, id),
+  }]));
+}

@@ -1958,13 +1958,14 @@
       "ratings": "Valoraciones y posiciones previstas",
       "progress": "Evolución de los clubes",
       "club": "Club",
-      "expected": "Prevista",
+      "expected": "Previa",
+      "current": "Ahora",
       "finish": "Final",
       "overall": "Nivel",
       "next": "Inicio → Sig.",
       "up": "Mayores subidas",
       "down": "Mayores bajadas",
-      "method": "El nivel va de 1 a 99. La previsión ordena a los clubes por puntos proyectados al inicio de tu temporada e incluye los resultados heredados. En ligas con grupos se usa una tabla conjunta antes de las eliminatorias.",
+      "method": "Las valoraciones van de 1 a 99. La previsión se basa en la fuerza de pretemporada. La proyección actual incluye los resultados importados e introducidos. Se combinan los grupos antes de las eliminatorias.",
       "movement": "Cambiar de división puede afectar al nivel. Las subidas y bajadas solo incluyen a quienes siguen en la misma división. Un guion indica que el club salió de las ligas jugables."
     },
     "review": {
