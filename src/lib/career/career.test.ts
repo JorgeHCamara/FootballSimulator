@@ -945,6 +945,44 @@ describe("Série B squad roles", () => {
     assert.equal(expectedOvr(state), 68);
   });
 
+  for (const [league, role] of [["BSB", "starter"], ["BSA", "rotation"]] as const) {
+    const outcome = league === "BSA" ? "remains in rotation after promotion to Série A" : "earns a starting spot in Série B";
+    it(`Ceará’s 68 OVR striker ${outcome} with 10 goals and 5 assists in 20 games`, () => {
+      const offer = standout();
+      const index = offer.decision!.options.findIndex(o => o.kind === "club" && o.club === ceara);
+      assert.ok(index >= 0);
+      const state = choose(data, offer, index);
+      const first = seasons(state).at(-1)!;
+      assert.equal(first.club, ceara);
+      assert.equal(first.league, "BSB");
+      assert.equal(first.minutes, 0.51);
+      assert.equal(roleOf(first.minutes), "rotation");
+
+      // Hold the player's season fixed and put Ceará either side of the promotion line.
+      const promoted = league === "BSA";
+      const place = data.league.get("BSB")!.up + (promoted ? 0 : 1);
+      const row = first.table[place - 1]!;
+      first.table[first.place - 1]![0] = row[0];
+      row[0] = ceara;
+      const stats = { apps: 20, goals: 10, assists: 5, cleanSheets: 0 };
+      Object.assign(first, stats, { leagueStats: stats, cups: [], performance: 0, ovr: 68, place, promoted, title: false, relegated: false });
+      advanceDivisions(data, state, first);
+      assert.equal(state.league, league);
+      assert.equal(expectedOvr(state), 68);
+      const projected = expectedMinutes(data, state, ceara);
+      assert.equal(roleOf(projected), role);
+
+      state.decision = structuralDecision(data, state);
+      const stay = state.decision.options.findIndex(o => o.kind === "stay");
+      assert.ok(stay >= 0);
+      const next = seasons(choose(data, state, stay)).at(-1)!;
+      assert.equal(next.club, ceara);
+      assert.equal(next.league, league);
+      assert.equal(next.minutes, Math.round(projected * 100) / 100);
+      assert.equal(roleOf(next.minutes), role);
+    });
+  }
+
   it("weighs consistency, minutes and the destination's live division, including loans", () => {
     const state = standout();
     const [prior, last] = seasons(state);
