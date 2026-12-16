@@ -284,7 +284,9 @@ async function playThrough(page, lang) {
         Object.assign(state.setup, { seed: 24, country: "Germany", position: "ST", name: "Jorginho", number: 9 });
         Object.assign(state, { age: 23, club: 131, league, until: 23, signed: 21,
           decision: { kind: "renew", options: [{ kind: "club", club: 132 }, { kind: "club", club: 124 }, { kind: "stay" }] },
-          blocks: [season(133, 19, 76, 0.8, 32, 18, 3), season(133, 20, 80, 0.9, 35, 20, 3),
+          // Five productive seasons establish Fan favourite status at Schalke.
+          blocks: [season(133, 16, 65, 0.7, 27, 17, 5), season(133, 17, 69, 0.8, 31, 20, 6),
+            season(133, 18, 72, 0.8, 32, 21, 6), season(133, 19, 76, 0.8, 32, 18, 3), season(133, 20, 80, 0.9, 35, 20, 3),
             season(131, 21, 84, 0.5, 19, 14, 4), season(131, 22, 86, 0.73, 31, 13, 15)],
         });
         localStorage.setItem(key, JSON.stringify(state));

@@ -83,7 +83,7 @@ function seasonCredit(s: SeasonRecord, q: number, form: number, r: Relationship)
   return gain > 0 && r.affinity >= 65 ? Math.round(gain * 0.7) : gain;
 }
 
-/** The same calculation drives the pre-signing warning and the reaction.
+/** Estimate the supporter reaction to a permanent move.
  * Permanent ownership survives loans. Never assume an old exit was voluntary. */
 function rivalCost(r: Relationship, to: number, age: number, owner?: number, exit?: Departure) {
   // Both moves must be known before blaming a former player for an indirect switch.
@@ -227,18 +227,24 @@ export function moveContext(state: CareerState, to: number) {
   const past = clubs.get(to);
   const back = past?.permanent && past.affinity >= 20 && to !== owner && past.lastAge < state.age - 1
     ? to === first ? "home" : "return" : undefined;
+  if (departure !== "transfer" || to === owner) return { back };
   let warning: number | undefined;
   let worst = 9;
+  let former: Relationship | undefined;
   for (const r of clubs.values()) {
-    const reason = r.club === owner ? departure : r.departure;
-    if (departure !== "transfer" || reason !== "transfer" || to === owner) continue;
+    if (!r.permanent || !rivalry(r.club, to)) continue;
+    if (r.club !== owner && levels.indexOf(r.status) < levels.indexOf("favourite")) continue;
     const cost = rivalCost(r, to, state.age, owner, departure);
-    if (cost > worst) {
+    if (r.club === owner && cost >= 10) return { warning: owner, back };
+    if (r.departure === "transfer" && cost > worst) {
       worst = cost;
       warning = r.club;
     }
+    // Keep the strongest qualifying connection after the reaction fades.
+    if (r.club !== owner && (!former || r.affinity > former.affinity ||
+        (r.affinity === former.affinity && r.lastAge > former.lastAge))) former = r;
   }
-  return { warning, back };
+  return { warning: warning ?? former?.club, back };
 }
 
 /** Use the existing stay/renew button. A promised armband is only offered

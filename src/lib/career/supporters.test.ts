@@ -204,3 +204,50 @@ it("recognises a return to a former club without mistaking a loan recall for a h
   assert.equal(clubLegacy(s).clubs.get(benfica)?.status, "legend");
   assert.equal(moveContext(s, madrid).back, "return");
 });
+
+it("names Dortmund on a Bayern return offer seven seasons later at Real Madrid", () => {
+  const bayern = 132, dortmund = 124, arsenal = 359, atletico = 1068;
+  const s = veteran(bayern, 0);
+  s.setup.position = "LW";
+  s.age = 24;
+  season(s, bayern, { apps: 26, goals: 7, assists: 2 });
+  season(s, bayern, { apps: 35, goals: 11, assists: 8 });
+  for (const [apps, goals, assists] of [[35, 7, 10], [36, 12, 15], [38, 11, 12], [40, 10, 13], [34, 9, 9]] as const) {
+    season(s, dortmund, { apps, goals, assists, title: s.age === 27 || s.age === 28,
+      loyalty: s.age === 26 ? { departure: "transfer" } : undefined });
+  }
+  for (const club of [arsenal, madrid]) {
+    season(s, club, { loyalty: { departure: "transfer" } });
+    while (s.age < (club === arsenal ? 33 : 38)) season(s, club);
+  }
+  s.decision = { kind: "renew", options: [{ kind: "club", club: bayern }, { kind: "club", club: atletico }, { kind: "stay" }] };
+  assert.equal(moveContext(s, bayern).warning, dortmund);
+  assert.equal(moveContext(s, atletico).warning, madrid);
+  assert.equal(moveContext(s, santa).warning, undefined);
+  const before = clubLegacy(s).clubs.get(dortmund)!.affinity;
+  season(s, bayern, { loyalty: { departure: "transfer" } });
+  assert.ok(before - clubLegacy(s).clubs.get(dortmund)!.affinity < 10);
+});
+
+it("does not revive rival badges for brief neutral spells or loan clubs", () => {
+  for (const loan of [false, true]) {
+    const s = veteran(madrid, 1);
+    season(s, benfica, loan ? { loan } : { apps: 2, minutes: 0.03, title: false });
+    season(s, madrid, { loyalty: { departure: "transfer" } });
+    for (let i = 0; i < 6; i++) season(s, madrid);
+    assert.equal(moveContext(s, sporting).warning, undefined);
+  }
+});
+
+it("requires Fan favourite for both recent and distant former-club badges only", () => {
+  for (const [count, status] of [[1, "appreciated"], [2, "favourite"], [4, "icon"], [8, "legend"]] as const) {
+    const s = veteran(santa, count);
+    assert.equal(clubLegacy(s).clubs.get(santa)?.status, status);
+    assert.equal(moveContext(s, sport).warning, santa);
+    season(s, madrid, { loyalty: { departure: "transfer" } });
+    const expected = status === "appreciated" ? undefined : santa;
+    assert.equal(moveContext(s, sport).warning, expected);
+    for (let i = 0; i < 7; i++) season(s, madrid);
+    assert.equal(moveContext(s, sport).warning, expected);
+  }
+});

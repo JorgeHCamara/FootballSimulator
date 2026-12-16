@@ -67,7 +67,7 @@ export const VALUE_AGE: readonly (readonly [number, number])[] = [
   [99, 0.25],
 ];
 
-/** The game's ages: starts at 16, a loan from 17 (until LOAN_LAST), transfer windows from 20, retirement from 34, ends by 40. */
+/** Starts at 16, loans from 17, standard transfer windows from 20 (earlier for lower-division standouts), retirement from 34, ends by 40. */
 export const START_AGE = 16;
 /** Baseline for saves made before starting ratings varied. */
 export const LEGACY_START_OVR = 50;
