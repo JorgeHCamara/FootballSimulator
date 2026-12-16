@@ -59,7 +59,13 @@ export function careerTarget(path: ReturnType<typeof trajectory>, potential: num
   const early = clamp((K.EARLY_CAREER_END - breakthrough) / 5, 0, 1);
   const lead = early * clamp(Math.min(age - K.START_AGE, 22 - age) / 3, 0, 1);
   const progress = (growth(age + lead) - start) / (1 - start);
-  const developed = initial + (potential - initial) * fulfilment * progress;
+  // An advanced academy graduate has already made some of the early gains.
+  // Let that head start fade as the player approaches their adult level.
+  const base = Math.min(initial, 58);
+  const headStart = initial - base;
+  const fraction = fulfilment * progress;
+  const fade = headStart ? clamp(1 + (potential - initial) / (2 * headStart), 1, 2.5) : 1;
+  const developed = base + (potential - base) * fraction + headStart * (1 - fraction) ** fade;
   return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
 

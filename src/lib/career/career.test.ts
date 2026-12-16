@@ -227,7 +227,7 @@ describe("FootSimu Career's game", () => {
     assert.ok(K.PITCH.LB[0] < K.PITCH.CB[0] && K.PITCH.CB[0] < K.PITCH.RB[0], "left on the left");
     const state = newCareer(data, { name: "Silva", number: 10, foot: "left", country: "Portugal", position: "CAM", speed: "intense", seed: 1 });
     assert.deepEqual([state.setup.number, state.setup.foot, state.age], [10, "left", 16]);
-    assert.ok(state.initialOvr! >= 55 && state.initialOvr! <= 58);
+    assert.ok(state.initialOvr! >= 55 && state.initialOvr! <= 68);
   });
 
   it("honours the advertised loan term and preserves the parent contract", () => {
@@ -342,7 +342,10 @@ describe("FootSimu Career's game", () => {
           i >= s.table.length - league.down ? neighbourLeague(data, s.league, "down") : league;
         assert.ok(rosters[destination!.code]!.includes(row[0]));
       }
-      assert.ok(rosters[state.league!]!.includes(state.club!));
+      if (state.club === null) {
+        assert.equal(state.decision?.kind, "free");
+        assert.equal(state.league, null);
+      } else assert.ok(rosters[state.league!]!.includes(state.club));
       if (state.parent !== null) {
         testedLoan = true;
         assert.ok(rosters[state.parentLeague!]!.includes(state.parent));
@@ -1120,15 +1123,133 @@ describe("Elite club roles", () => {
   });
 });
 
+describe("Youth career and first-team opportunities", () => {
+  const dortmund = 124, bayern = 132;
+  const german = (seed: number, position: K.Position = "LW") => newCareer(data, {
+    seed, name: "J. Camara", number: 11, country: "Germany", foot: "right", position, speed: "intense",
+  });
+
+  it("keeps the youth record repeatable, separate from senior statistics and private traits", () => {
+    for (const position of K.POSITIONS) {
+      const player = german(3458, position);
+      assert.deepEqual(player.youth, german(3458, position).youth);
+      assert.deepEqual(player.youth!.map(s => s.age), [13, 14, 15]);
+      assert.equal(player.age, 16);
+      assert.equal(summary(player).apps, 0);
+      assert.ok(player.potential >= player.initialOvr!);
+      for (const year of player.youth!) {
+        assert.ok(year.apps > 0 && year.cleanSheets <= year.apps);
+        if (position === "GK") assert.equal(year.goals + year.assists, 0);
+        if (!K.PROFILES[K.PROFILE[position]].cleanSheets) assert.equal(year.cleanSheets, 0);
+      }
+      assert.deepEqual(reconcile(data, JSON.parse(JSON.stringify(player))), player);
+    }
+    const old = german(1);
+    delete old.youth;
+    old.initialOvr = 57;
+    const resumed = reconcile(data, old);
+    assert.equal(resumed.youth, undefined);
+    assert.equal(expectedOvr(resumed), 57);
+    assert.deepEqual(resumed.decision, old.decision);
+  });
+
+  it("keeps 68 rare, rewards strong youth seasons and lets both late and early developers emerge", () => {
+    const pool = Array.from({ length: 5000 }, (_, seed) => german(seed));
+    const high = pool.filter(s => s.initialOvr! >= 65);
+    const low = pool.filter(s => s.initialOvr! <= 57);
+    const exceptional = high.filter(s => s.initialOvr === 68);
+    assert.ok(exceptional.length > 20 && exceptional.length < 110);
+    assert.ok(high.length > 300 && high.length < 700);
+    const output = (state: CareerState) => state.youth!.reduce((n, s) => n + s.goals + s.assists, 0);
+    assert.ok(avg(high.map(output)) > avg(low.map(output)));
+    assert.ok(low.some(s => s.potential >= 85));
+    assert.ok(high.some(s => s.potential <= 75));
+  });
+
+  it("gives Bayern a better chance of signing a 67-rated prospect while leaving the draw open", () => {
+    const chance = (initialOvr: number) => {
+      let hits = 0;
+      for (let seed = 1; seed <= 1000; seed++) {
+        const player = german(seed);
+        const offers = structuralDecision(data, { ...player, initialOvr }).options;
+        const clubs = offers.flatMap(o => o.kind === "club" ? [o.club] : []);
+        assert.equal(new Set(clubs).size, 3);
+        if (clubs.includes(bayern)) hits++;
+      }
+      return hits / 1000;
+    };
+    const low = chance(56), good = chance(62), great = chance(67), best = chance(68);
+    assert.ok(0 < low && low < good && good < great && great < best && best < 0.5);
+    assert.ok(great > 0.25);
+  });
+
+  it("lets a 67 OVR Dortmund winger earn rotation without leaving the club", () => {
+    const player = german(3458);
+    assert.equal(expectedOvr(player), 67);
+    const offer = player.decision!.options.findIndex(o => o.kind === "club" && o.club === dortmund);
+    assert.ok(offer >= 0);
+    let state = choose(data, player, offer);
+    const debut = seasons(state)[0]!;
+    assert.equal(state.youth, undefined);
+    assert.equal(summary(state).apps, debut.apps);
+    assert.ok(debut.apps >= 5 && debut.apps < 12);
+    assert.ok(debut.leagueStats!.apps > Math.round(debut.minutes * 34));
+    assert.equal(debut.manager, "prospect");
+    assert.notEqual(structuralDecision(data, state).kind, "loan");
+    assert.ok(expectedMinutes(data, state, dortmund) > debut.minutes);
+    while (state.age < 21) {
+      const index = state.decision!.options.findIndex(o => o.kind === "stay" || o.kind === "decline");
+      assert.ok(index >= 0);
+      state = choose(data, state, index);
+    }
+    const history = seasons(state);
+    assert.ok(history.every(s => !s.loan && s.club === dortmund));
+    assert.ok(history[1]!.apps > debut.apps);
+    assert.equal(roleOf(history.at(-1)!.minutes), "rotation");
+    assert.equal(roleOf(expectedMinutes(data, state, dortmund)), "rotation");
+  });
+
+  it("gives stronger Dortmund prospects more appearances without gifting senior minutes or goalkeeper cameos", () => {
+    for (const position of ["LW", "GK"] as const) {
+      const start = german(3458, position);
+      start.decision = { kind: "academy", options: [{ kind: "club", club: dortmund }] };
+      const debut = (initialOvr: number) => seasons(choose(data, { ...start, initialOvr }, 0))[0]!;
+      const ordinary = debut(56), standout = debut(68);
+      assert.equal(ordinary.leagueStats!.apps, 1);
+      assert.ok(standout.leagueStats!.apps > ordinary.leagueStats!.apps);
+      assert.ok(standout.minutes < K.ROTATION);
+      if (position === "GK") assert.equal(standout.leagueStats!.apps, Math.round(standout.minutes * 34));
+      const prospect = { ...start, initialOvr: 68 };
+      assert.ok(expectedMinutes(data, prospect, bayern) < expectedMinutes(data, prospect, dortmund));
+    }
+  });
+
+  it("offers a loan after a quiet spell, treats a good spell as a choice and backs a breakthrough", () => {
+    const state = choose(data, german(3458), 0);
+    const year = seasons(state)[0]!;
+    const role = (apps: number, goals: number, performance: number) => {
+      const stats = { apps, goals, assists: 0, cleanSheets: 0 };
+      Object.assign(year, stats, { leagueStats: stats, minutes: 0.07, performance });
+      return structuralDecision(data, state);
+    };
+    assert.equal(role(2, 1, 1).kind, "loan");
+    assert.equal(role(7, 0, -0.5).kind, "loan");
+    assert.equal(role(7, 1, 0.4).reason, "prospect");
+    assert.equal(role(7, 3, 0.8).kind, "continue");
+    year.minutes = 0.45;
+    assert.equal(structuralDecision(data, state).kind, "continue");
+  });
+});
+
 describe("Early opportunities", () => {
   const player = (seed: number) => newCareer(data, { seed, name: "", country: "Brazil",
     number: 11, foot: "right", position: "ST", speed: "intense" });
   const flamengo = [...data.club.values()].find(c => c.name === "Flamengo")!;
   const caxias = [...data.club.values()].find(c => c.name === "Caxias")!;
 
-  it("draws 55 through 58 and preserves the old baseline on resume", () => {
-    const ratings = new Set(Array.from({ length: 50 }, (_, seed) => expectedOvr(player(seed))));
-    assert.deepEqual(ratings, new Set([55, 56, 57, 58]));
+  it("draws 55 through 68 and preserves the old baseline on resume", () => {
+    const ratings = new Set(Array.from({ length: 1500 }, (_, seed) => expectedOvr(player(seed))));
+    assert.deepEqual(ratings, new Set(Array.from({ length: 14 }, (_, i) => 55 + i)));
     const old = player(5);
     delete old.initialOvr;
     assert.equal(expectedOvr(reconcile(data, old)), 50);

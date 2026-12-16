@@ -2260,6 +2260,16 @@
     "setback": "{percent}% setback risk",
     "lessTime": "{percent}% fewer minutes",
     "teamBoost": "Stronger team",
+    "youth": {
+      "title": "Your youth career",
+      "team": "Team",
+      "group": "U{age}",
+      "total": "Total",
+      "ready": "Your youth seasons are over. Three clubs have offered you a place in their academy.",
+      "strong": "You caught the attention of three clubs during your youth career. Now you can choose where to take your next step.",
+      "standout": "You stood out in youth football. Three clubs want to give you a chance to break into their first team.",
+      "next": "View your first offers"
+    },
     "academyLabel": "Academy",
     "sign": "Sign for",
     "previousClubs": "Previous clubs",
@@ -2360,6 +2370,7 @@
       "bench": "Bench"
     },
     "manager": {
+      "prospect": "“You’ve impressed me in the time you’ve had. Keep it up and I’ll give you more minutes.”",
       "label": "{club} manager",
       "settling": "“It takes time to settle in. I’ve seen what you can do. Keep asking for the ball.”",
       "breakthrough": "“You took your chance. You’ve earned that place in the starting eleven.”",
@@ -2500,6 +2511,7 @@
     "term": "{count, plural, =0 {Expired} one {# season} other {# seasons}}",
     "extend": "Extend for {term}",
     "contractReason": {
+      "prospect": "You’re earning chances at {club}. You can stay and compete for a place or go on loan for more minutes.",
       "expired": "{club} did not renew. Sign for free.",
       "released": "{club} released you after a run of poor form or limited minutes. Sign for free.",
       "renew": "{club} offered a new deal. Renew or leave on a free transfer.",

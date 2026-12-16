@@ -1,3 +1,4 @@
+import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
 import { clubLegacy, loyaltyChoice, loyaltyOffer, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
@@ -47,7 +48,7 @@ export interface Decision {
    * Why: a contract's end or a forced sale; "bench" or "form", a loan after a season with hardly any minutes or a poor
    * one; "settling", no bids in a long deal's first season.
    */
-  reason?: "expired" | "released" | "renew" | "finance" | "youth" | "bench" | "form" | "settling";
+  reason?: "expired" | "released" | "renew" | "finance" | "youth" | "bench" | "form" | "settling" | "prospect";
   options: Option[];
 }
 
@@ -118,6 +119,7 @@ export interface CareerState {
   data: string;
   setup: CareerSetup;
   initialOvr?: number;
+  youth?: YouthSeason[];
   /** Older saves kept late breakthroughs separate from dynamic potential. */
   lateDevelopment?: number;
   /** Immutable natural talent and the evolving forecast, both private to the simulation. */
@@ -188,7 +190,7 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
   const fit = 1 / (1 + Math.max(0, q - ovr - 3) / K.MINUTES_SCALE);
   const selection = ovr + fit * recent * (1 + prior);
   // Even a thin squad cannot guarantee starts well below the division's level.
-  const base = minutesShare(selection, q, age);
+  const base = Math.max(minutesShare(selection, q, age), youthMinutes(state.setup, state.age, ovr, club, q, last));
   const available = gap > 0 ? Math.min(base, Math.max(0.3, K.STARTER - 0.02 * gap)) : base;
   if (last?.club !== club) return available;
   const captain = state.effects.captain && gap <= 0 ? K.STARTER : 0;
@@ -201,15 +203,18 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
 
 export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
   const rng = createRng(hashSeed(setup.seed, "player"));
-  const potential = Math.round(drawPotential(rng) * 10) / 10;
+  const traits = playerTraits(setup.seed);
+  const talent = Math.round(drawPotential(rng) * 10) / 10;
+  const { youth, initialOvr } = youthCareer(setup, traits, talent);
+  const potential = Math.max(talent, initialOvr);
   const state: CareerState = {
     v: K.CAREER_SAVE_VERSION,
     data: data.version,
     setup,
-    initialOvr: 55 + Math.floor(createRng(hashSeed(setup.seed, "initial"))() * 4),
+    youth, initialOvr,
     potential,
     dev: 0,
-    traits: playerTraits(setup.seed),
+    traits,
     dynamicPotential: potential,
     age: K.START_AGE,
     club: null,
@@ -237,8 +242,19 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
     .flatMap((l) => l.clubs)
     .sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
   const n = clubs.length;
-  const slices = [clubs.slice(0, Math.ceil(n / 4)), clubs.slice(Math.floor((3 * n) / 8), Math.ceil((5 * n) / 8)), clubs.slice(Math.floor((3 * n) / 4))];
-  const chosen: number[] = [];
+  // The opening rating summarises the three youth seasons. Tilt the top
+  // offer toward the strongest academies while keeping every club possible.
+  const rating = expectedOvr(state);
+  const elite = clubs.slice(0, Math.ceil(n / 4));
+  const bias = clamp((rating - 62) * 0.6, -4, 4);
+  const weights = elite.map((_, i) => Math.exp(-bias * i / Math.max(1, elite.length - 1)));
+  let draw = rng() * weights.reduce((sum, w) => sum + w, 0);
+  const top = elite.find((_, i) => (draw -= weights[i]!) <= 0) ?? elite[0]!;
+  // A strong prospect can also attract a better second offer. Keep a small
+  // club in the mix for players who want a quicker path to regular games.
+  const middle = 0.5 - clamp((rating - 60) / 8, 0, 1) * 0.12;
+  const slices = [clubs.slice(Math.floor(n * (middle - 0.125)), Math.ceil(n * (middle + 0.125))), clubs.slice(Math.floor(3 * n / 4))];
+  const chosen: number[] = [top];
   for (const slice of slices) {
     const left = slice.filter((id) => !chosen.includes(id));
     if (left.length) chosen.push(pick(left, rng));
@@ -477,7 +493,14 @@ function loanDecision(data: CareerData, state: CareerState, rng: Rng, senior: bo
     if (last.minutes < K.LOAN_BENCH) reason = "bench";
     else if (seasonForm(state.setup.position, last.minutes, last) <= K.LOAN_FORM) reason = "form";
     else return null;
-  } else if (state.age < K.LOAN_AGE || state.age > K.LOAN_LAST || (last.minutes >= K.ROTATION && (state.loaned || state.age === K.LOAN_AGE))) return null;
+  } else {
+    if (state.age < K.LOAN_AGE || state.age > K.LOAN_LAST || last.minutes >= K.ROTATION) return null;
+    const trust = youthTrust(state.setup.position, last);
+    if (last.club === state.club && (trust >= 0.65 || expectedMinutes(data, state, state.club!) >= K.ROTATION)) return null;
+    const prior = seasons(state).at(-2);
+    if (prior?.club === last.club && last.minutes < 0.2 && prior.minutes < 0.2 && trust < 0.2) reason = "bench";
+    else if (trust >= 0.2) reason = "prospect";
+  }
   const loans = loanOffers(data, state, rng);
   if (!loans.length) return null;
   return { kind: "loan", ...(reason ? { reason } : {}), options: [...loans.map((club): Option => ({ kind: "club", club, loan: true })), { kind: "stay" }] };
@@ -525,7 +548,7 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
   const rng = createRng(hashSeed(state.setup.seed, "contract", state.age, club));
   const recent = seasons(state).slice(-3).reverse();
   const struggling = (s: SeasonRecord) => s.club === club && !s.loan &&
-    (s.minutes < 0.15 || seasonForm(state.setup.position, s.minutes, s) < -0.35);
+    ((s.minutes < 0.15 && youthTrust(state.setup.position, s) < 0.65) || seasonForm(state.setup.position, s.minutes, s) < -0.35);
   const slump = recent.findIndex(s => !struggling(s));
   const streak = slump < 0 ? recent.length : slump;
   const surplus = state.age >= 35 && last.minutes < K.STARTER;
@@ -641,6 +664,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     consistency: state.traits.consistency, adaptation: adjustment };
   const fixtures: LeagueFixture[] = [];
   const out = simulateSeason(world, input, rng, matches, fixtures);
+  out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
   state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
   const record: SeasonRecord = {
     age: state.age,
@@ -722,6 +746,7 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;
   if (state.club !== null) state.until ??= state.age + 3;
+  if (decision.kind === "academy") delete state.youth;
   state.step++;
   if (decision.kind === "event") {
     applyEvent(state, decision.event!, option.kind === "accept");

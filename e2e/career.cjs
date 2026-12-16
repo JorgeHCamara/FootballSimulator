@@ -74,6 +74,7 @@ async function playThrough(page, lang) {
   assert.equal(await page.locator("[name=career-speed]").count(), 0);
   assert.doesNotMatch(await page.getByTestId("career-setup").innerText(), /Intens[ae]/i);
   await page.getByTestId("career-start").click();
+  await page.getByTestId("youth-next").click();
   await page.getByTestId("career-decision").waitFor();
   await assertGuides(page, false);
   assert.doesNotMatch(await page.getByTestId("career-game").textContent(), /scout|olheiro|ojeador|poten[ct]ial/i);
@@ -163,6 +164,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-setup").waitFor();
       assert.equal(asked.length, 0, "not before the game starts");
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-decision").waitFor();
       assert.equal(asked.length, 1);
       const res = await fetch(asked[0]);
@@ -177,6 +179,7 @@ async function playThrough(page, lang) {
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
       // Start just before the season. This draw finishes 12th and wins the cup.
       await page.evaluate(() => {
@@ -216,6 +219,7 @@ async function playThrough(page, lang) {
       const page = await browser.newPage({ reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
       await page.evaluate(() => {
         const key = "footsimu-career";
@@ -263,6 +267,7 @@ async function playThrough(page, lang) {
       const page = await browser.newPage({ viewport: { width: 1152, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
       await page.evaluate(() => {
         const key = "footsimu-career";
@@ -301,6 +306,7 @@ async function playThrough(page, lang) {
       const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
       await page.evaluate(() => {
         const key = "footsimu-career";
@@ -348,6 +354,7 @@ async function playThrough(page, lang) {
       await watchCrests(page);
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
       await page.evaluate(() => {
         const key = "footsimu-career";
@@ -374,6 +381,7 @@ async function playThrough(page, lang) {
       assert.equal(await page.getByTestId("career-country").innerText(), "Canada");
       assert.doesNotMatch(await page.locator("[data-origin]").innerText(), /MLS/);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       const offers = page.getByTestId("career-offer");
       await offers.first().waitFor();
       const national = page.getByTestId("career-national");
@@ -455,13 +463,26 @@ async function playThrough(page, lang) {
       await tapSpot(page, "CAM");
 
       await page.getByTestId("career-start").click();
+      const youth = page.getByTestId("career-youth");
+      await youth.waitFor();
+      assert.equal(await page.getByTestId("career-offer").count(), 0);
+      assert.equal(await youth.locator("tbody tr").count(), 3);
+      const report = await youth.innerText();
+      assert.doesNotMatch(report, /scout|potential|professionalism/i);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      assert.equal(await youth.innerText(), report);
+      const initial = await page.getByTestId("youth-ovr").textContent();
+      await page.getByTestId("youth-next").click();
       const decision = page.getByTestId("career-decision");
       await decision.waitFor();
       assert.equal(await decision.getAttribute("data-kind"), "academy");
       const header = await page.getByTestId("career-header").innerText();
       assert.match(header, /Silva\s*No\. 10/);
       assert.match(header, /Attacking midfielder · Left-footed · Age 16/);
-      assert.match(await page.getByTestId("career-ovr").innerText(), /^5[5-8]$/);
+      assert.match(initial, /^OVR(5[5-9]|6[0-8])$/);
+      assert.equal(await page.getByTestId("career-ovr").innerText(), initial.slice(3));
       assert.equal(await page.getByTestId("career-value").innerText(), "€100K");
       assert.equal(await page.getByTestId("career-offer").count(), 3);
       assert.equal(await page.getByTestId("career-scout").count(), 0);
@@ -557,6 +578,7 @@ async function playThrough(page, lang) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await page.goto(`${BASE_URL}/pt/career`);
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().click();
       await page.getByTestId("career-reveal").waitFor();
       const before = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).setup.seed);
@@ -569,6 +591,7 @@ async function playThrough(page, lang) {
       await replace.waitFor({ state: "hidden" });
       await page.getByTestId("career-start").click();
       await page.getByTestId("career-replace-confirm").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-decision").waitFor();
       assert.equal(await page.getByTestId("career-decision").getAttribute("data-kind"), "academy");
       const after = await page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")).setup.seed);
@@ -583,6 +606,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-country").click();
       await page.locator('[data-country="Portugal"]').click();
       await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().click();
       const recap = page.getByTestId("career-reveal");
       await recap.getByText(/Age 16/i).waitFor();
