@@ -4,7 +4,7 @@ import { continentOf } from "../../config/continents.ts";
 import { internationalSeason } from "./national.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
 import { academyCountry } from "./origins.ts";
-import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueArchive, type Rosters } from "./divisions.ts";
+import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
@@ -176,24 +176,27 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
     outputAboveRole(state.setup.position, last) >= 0;
   const placement = loan || (state.parent !== null && club === state.club);
   const age = placement || established ? Math.max(state.age, K.YOUTH_AGE) : state.age;
-  const q = data.club.get(club)!.q;
-  if (!last) return minutesShare(expectedOvr(state), q, age);
-  const ovr = last.ovr;
+  const { q, minimum, tier } = squadLevel(data, state, club, history);
+  const ovr = last?.ovr ?? expectedOvr(state);
+  const gap = minimum - ovr;
 
   // Compare each season with the destination's live division, including promotions.
-  const tier = data.league.get(divisionOf(data, state, club))!.tier;
   const recent = selectionCredit(data, state.setup.position, tier, last);
   const prior = selectionCredit(data, state.setup.position, tier, history.at(-2));
   // Strong form can settle a close decision. A large gap in squad quality
   // still matters, even for a regular starter moving within the same league.
   const fit = 1 / (1 + Math.max(0, q - ovr - 3) / K.MINUTES_SCALE);
   const selection = ovr + fit * recent * (1 + prior);
+  // Even a thin squad cannot guarantee starts well below the division's level.
   const base = minutesShare(selection, q, age);
-  if (last.club !== club) return base;
-  const earnedStart = K.STARTER * fit * recent;
-  // Trust belongs to this club, including a loan converted to a permanent move.
-  const trust = breakthroughForm(state.setup.position, last);
-  return Math.max(base, earnedStart, Math.min(last.minutes + 0.4, 0.9) * trust);
+  const available = gap > 0 ? Math.min(base, Math.max(0.3, K.STARTER - 0.02 * gap)) : base;
+  if (last?.club !== club) return available;
+  const captain = state.effects.captain && gap <= 0 ? K.STARTER : 0;
+
+  // Reward form at this club progressively on both sides of the starting line.
+  const earned = clamp(K.STARTER - (gap > 0 ? 0.054 : 0.048) * gap, 0.3, K.MINUTES_MAX);
+  const trust = Math.min(last.minutes + 0.4, 0.9) * breakthroughForm(state.setup.position, last);
+  return Math.max(available, captain, Math.min(earned, K.MINUTES_MAX * fit) * recent, gap > 0 ? Math.min(trust, earned) : trust);
 }
 
 export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
@@ -592,11 +595,12 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
 }
 
 /** The events that can come now. */
-function eligibleEvents(state: CareerState): EventKind[] {
+function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
   const last = lastSeason(state);
   const events: EventKind[] = ["nutrition", "pain"];
   if (state.age >= 25) events.push("mentor");
-  if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan) {
+  if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan &&
+    last.ovr >= squadLevel(data, state, last.club).minimum) {
     events.push("captain");
     if ((clubLegacy(state).clubs.get(last.club)?.affinity ?? 0) >= 45) events.push("captain");
   }
@@ -616,7 +620,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
     return contract;
   }
   const rng = createRng(hashSeed(state.setup.seed, "event", state.step));
-  if (rng() < K.EVENT_CHANCE) return { kind: "event", event: pick(eligibleEvents(state), rng), options: [{ kind: "accept" }, { kind: "decline" }] };
+  if (rng() < K.EVENT_CHANCE) return { kind: "event", event: pick(eligibleEvents(data, state), rng), options: [{ kind: "accept" }, { kind: "decline" }] };
   return structuralDecision(data, state);
 }
 
@@ -628,7 +632,6 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const opening = expectedOvr(state);
   let minutes = expectedMinutes(data, state, club.id, block.loan) * state.effects.minutes;
   if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
-  if (state.effects.captain) minutes = Math.max(minutes, K.STARTER);
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
   const history = seasons(state);
@@ -734,6 +737,11 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   }
   state.rosters ??= initialRosters(data, state);
   if (option.kind === "club") {
+    // The armband stays at the club that offered it.
+    if (state.effects.captain) {
+      state.effects.captain = false;
+      state.effects.boost -= K.CAPTAIN_CLUB;
+    }
     if (option.loan) {
       state.loanUntil = state.age + contractTerm(state, option.club, true);
       state.parent = state.club;

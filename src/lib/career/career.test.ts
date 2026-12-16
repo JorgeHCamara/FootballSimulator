@@ -2,7 +2,7 @@ import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
-import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
+import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -945,43 +945,105 @@ describe("Série B squad roles", () => {
     assert.equal(expectedOvr(state), 68);
   });
 
+  // Keep the same season and rating while varying the team's league finish.
+  function finishAtCeara(before: CareerState, index: number, place: number) {
+    const state = choose(data, before, index);
+    const year = seasons(state).at(-1)!;
+    assert.equal(year.club, ceara);
+    const row = year.table[place - 1]!;
+    year.table[year.place - 1]![0] = row[0];
+    row[0] = ceara;
+    const stats = { apps: 20, goals: 10, assists: 5, cleanSheets: 0 };
+    const promoted = place <= data.league.get(year.league)!.up;
+    Object.assign(year, stats, { leagueStats: stats, cups: [], performance: 0, ovr: 68, place, promoted, title: place === 1, relegated: false });
+    advanceDivisions(before.rosters ? seasonData(data, before) : data, state, year);
+    state.decision = structuralDecision(data, state);
+    return state;
+  }
+
+  function firstAtCeara(promoted: boolean) {
+    const offer = standout();
+    const index = offer.decision!.options.findIndex(o => o.kind === "club" && o.club === ceara);
+    assert.ok(index >= 0);
+    const state = finishAtCeara(offer, index, data.league.get("BSB")!.up + (promoted ? 0 : 1));
+    const first = seasons(state).at(-1)!;
+    assert.equal(first.league, "BSB");
+    assert.equal(first.minutes, 0.51);
+    assert.equal(roleOf(first.minutes), "rotation");
+    return state;
+  }
+
+  function stayIndex(state: CareerState) {
+    const stay = state.decision!.options.findIndex(o => o.kind === "stay");
+    assert.ok(stay >= 0);
+    return stay;
+  }
+
   for (const [league, role] of [["BSB", "starter"], ["BSA", "rotation"]] as const) {
     const outcome = league === "BSA" ? "remains in rotation after promotion to Série A" : "earns a starting spot in Série B";
     it(`Ceará’s 68 OVR striker ${outcome} with 10 goals and 5 assists in 20 games`, () => {
-      const offer = standout();
-      const index = offer.decision!.options.findIndex(o => o.kind === "club" && o.club === ceara);
-      assert.ok(index >= 0);
-      const state = choose(data, offer, index);
-      const first = seasons(state).at(-1)!;
-      assert.equal(first.club, ceara);
-      assert.equal(first.league, "BSB");
-      assert.equal(first.minutes, 0.51);
-      assert.equal(roleOf(first.minutes), "rotation");
-
-      // Hold the player's season fixed and put Ceará either side of the promotion line.
-      const promoted = league === "BSA";
-      const place = data.league.get("BSB")!.up + (promoted ? 0 : 1);
-      const row = first.table[place - 1]!;
-      first.table[first.place - 1]![0] = row[0];
-      row[0] = ceara;
-      const stats = { apps: 20, goals: 10, assists: 5, cleanSheets: 0 };
-      Object.assign(first, stats, { leagueStats: stats, cups: [], performance: 0, ovr: 68, place, promoted, title: false, relegated: false });
-      advanceDivisions(data, state, first);
+      const state = firstAtCeara(league === "BSA");
       assert.equal(state.league, league);
       assert.equal(expectedOvr(state), 68);
       const projected = expectedMinutes(data, state, ceara);
       assert.equal(roleOf(projected), role);
-
-      state.decision = structuralDecision(data, state);
-      const stay = state.decision.options.findIndex(o => o.kind === "stay");
-      assert.ok(stay >= 0);
-      const next = seasons(choose(data, state, stay)).at(-1)!;
+      const next = seasons(choose(data, state, stayIndex(state))).at(-1)!;
       assert.equal(next.club, ceara);
       assert.equal(next.league, league);
       assert.equal(next.minutes, Math.round(projected * 100) / 100);
       assert.equal(roleOf(next.minutes), role);
     });
   }
+
+  function survived() {
+    const promoted = firstAtCeara(true);
+    const state = finishAtCeara(promoted, stayIndex(promoted), 16);
+    assert.equal(state.league, "BSA");
+    assert.equal(seasons(state).at(-1)!.minutes, 0.43);
+    return state;
+  }
+
+  it("rewards another 10 goals and 5 assists in 20 Série A appearances without guaranteeing starts at 68", () => {
+    const state = survived();
+    assert.equal(expectedOvr(state), 68);
+    const projected = expectedMinutes(data, state, ceara);
+    assert.ok(projected >= 0.50 && projected < 0.60);
+    const next = seasons(choose(data, state, stayIndex(state))).at(-1)!;
+    assert.equal(next.minutes, Math.round(projected * 100) / 100);
+    assert.equal(roleOf(next.minutes), "rotation");
+
+    const last = seasons(state).at(-1)!;
+    for (const [ovr, low, high] of [[65, 30, 39], [66, 40, 49], [67, 40, 49], [68, 50, 59], [69, 55, 64],
+      [70, 60, 69], [71, 70, 79], [72, 70, 79], [73, 80, 89], [74, 80, 89], [75, 80, 89], [76, 90, 95]] as const) {
+      last.ovr = ovr;
+      const share = Math.round(expectedMinutes(data, state, ceara) * 100);
+      assert.ok(share >= low && share <= high, `${ovr} OVR earned ${share}%`);
+    }
+    // Even a spectacular year and a captaincy saved under the old rules cannot bypass the minimum.
+    Object.assign(last, { ovr: 68, goals: 30, leagueStats: undefined, minutes: 0.8 });
+    state.effects.captain = true;
+    assert.equal(roleOf(seasons(choose(data, state, stayIndex(state))).at(-1)!.minutes), "rotation");
+  });
+
+  it("raises Ceará’s starter requirement only after sustained stronger Série A finishes", () => {
+    const state = survived();
+    const year = seasons(state).at(-1)!;
+    const block = state.blocks.at(-1)!;
+    for (const [place, minimum] of [[16, 71], [10, 73], [5, 76], [1, 79]] as const) {
+      const table = year.table.filter(row => row[0] !== ceara);
+      table.splice(place - 1, 0, year.table[15]!);
+      const finish = { ...year, place, table };
+      block.seasons = [year, finish];
+      assert.equal(squadLevel(data, state, ceara).minimum, 71);
+      block.seasons = Array.from({ length: 5 }, (_, i) => ({ ...finish, age: year.age + i }));
+      assert.equal(squadLevel(data, state, ceara).minimum, minimum);
+      const last = block.seasons.at(-1)!;
+      last.ovr = minimum - 1;
+      assert.equal(roleOf(expectedMinutes(data, state, ceara)), "rotation");
+      last.ovr = minimum;
+      assert.equal(roleOf(expectedMinutes(data, state, ceara)), "starter");
+    }
+  });
 
   it("weighs consistency, minutes and the destination's live division, including loans", () => {
     const state = standout();
@@ -1199,6 +1261,41 @@ describe("Club continuity", () => {
     table.splice(place - 1, 0, [saints.id, 38, 20, 10, 8, 65, 40]);
     return { ...year, leagues: { PL: { table, results: "" } } };
   }
+
+  it("applies the live starter minimum to a standout at every club", () => {
+    for (const club of data.club.values()) {
+      const last = { ...year, club: club.id, league: club.league, apps: 30, goals: 25, assists: 10,
+        minutes: 0.8, leagueStats: undefined, performance: 1 };
+      const state = { ...player, age: 24, club: club.id, league: club.league,
+        blocks: [{ club: club.id, league: club.league, q: club.q, loan: false, seasons: [last] }] };
+      const { minimum } = squadLevel(data, state, club.id);
+      last.ovr = minimum - 1;
+      assert.notEqual(roleOf(expectedMinutes(data, state, club.id)), "starter", club.name);
+      last.ovr = minimum;
+      assert.equal(roleOf(expectedMinutes(data, state, club.id)), "starter", club.name);
+    }
+  });
+
+  it("uses other countries’ archived finishes for transfers and loans and handles missing history", () => {
+    const state = { ...player, age: 24 };
+    const high = finish(1), low = finish(16);
+    const missing = { ...year, leagues: undefined };
+    const block: CareerState["blocks"][number] = { club: year.club, league: year.league, q: 65, loan: false, seasons: [missing] };
+    state.blocks = [block];
+    const opening = squadLevel(data, state, saints.id);
+    block.seasons = [missing, high];
+    assert.deepEqual(squadLevel(data, state, saints.id), opening);
+    function projection(result: SeasonRecord) {
+      block.seasons = Array.from({ length: 5 }, (_, i) => ({ ...result, age: 19 + i, ovr: 79 }));
+      const transfer = expectedMinutes(data, state, saints.id, false);
+      assert.equal(expectedMinutes(data, state, saints.id, true), transfer);
+      return { transfer, ...squadLevel(data, state, saints.id) };
+    }
+    const strong = projection(high), struggling = projection(low);
+    assert.ok(strong.minimum > struggling.minimum);
+    assert.ok(strong.transfer < struggling.transfer);
+    assert.equal(projection(missing).q, opening.q);
+  });
 
   it("allows Brazilian giants to drop but usually recover before another relegation", () => {
     const brazil = { ...data, countries: ["Brazil"], leagues: data.leagues.filter(l => l.country === "Brazil") };

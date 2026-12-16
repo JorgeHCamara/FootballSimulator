@@ -119,6 +119,20 @@ it("offers an earned captaincy for staying, never for signing elsewhere", () => 
   assert.equal(loyaltyOffer(data, s)?.kind, "loyal");
 });
 
+it("keeps captaincy tied to the offering club and the new division's starting standard", () => {
+  const state = veteran(santa);
+  state.decision = { kind: "renew", options: [{ kind: "club", club: 819 }, { kind: "stay" }] };
+  const last = seasons(state).at(-1)!;
+  last.ovr = 68;
+  assert.equal(loyaltyOffer(data, state)?.kind, "armband");
+  state.league = "BSA";
+  assert.equal(loyaltyOffer(data, state)?.kind, "loyal");
+  state.effects.captain = true;
+  const signing = seasons(choose(data, state, 0)).at(-1)!;
+  assert.equal(signing.captain, false);
+  assert.ok(signing.minutes < 0.7);
+});
+
 it("remembers staying through relegation until the player wins promotion", () => {
   const s = veteran(sport);
   seasons(s).at(-1)!.relegated = true;
