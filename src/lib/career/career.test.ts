@@ -475,6 +475,51 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
+  it("makes South American approaches rare for a German winger promoted with Pisa", () => {
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
+    const region = (id: number) => continentOf(data.league.get(data.club.get(id)!.league)!.country);
+    const winger = (country: string, name: string): CareerState => {
+      const player = newCareer(data, { name: "Jorginho", number: 11, foot: "right", country, position: "LW", speed: "intense", seed: 1 });
+      const { id: club, league, q } = named(name);
+      const promoted = name === "Pisa";
+      const season: SeasonRecord = { league, club, age: 26, ovr: 75, minutes: 0.77, performance: 0.6,
+        apps: 31, goals: 8, assists: 6, cleanSheets: 0, place: 2, promoted, relegated: false, title: false,
+        table: [[club, 38, 21, 10, 7, 62, 41]], loan: false, captain: false, value: 7000000 };
+      return { ...player, age: 27, club, league: promoted ? "SA" : league, until: 30, signed: 25, step: 15,
+        blocks: [{ club, league, q, loan: false, seasons: [
+          { ...season, age: 25, ovr: 74, apps: 30, goals: 6, assists: 8, place: 9, promoted: false }, season,
+        ] }] };
+    };
+    const pisa = winger("Germany", "Pisa");
+    const bahia = winger("Brazil", "Bahia");
+    const windows = (state: CareerState, destination: string) => {
+      let count = 0;
+      for (let seed = 1; seed <= 1000; seed++) {
+        const decision = structuralDecision(data, { ...state, setup: { ...state.setup, seed } });
+        const bids = decision.options.filter(o => o.kind === "club");
+        assert.equal(bids.length, 2);
+        if (bids.some(b => region(b.club) === destination)) count++;
+      }
+      return count;
+    };
+    const south = windows(pisa, "South America");
+    assert.ok(south > 0 && south < 40, `${south} of 1000 windows`);
+    assert.ok(windows(bahia, "Europe") > 500);
+    assert.ok(windows(winger("Brazil", "Pisa"), "South America") > 100);
+    assert.deepEqual(offerPool(data, winger("Germany", "Bahia")), offerPool(data, bahia));
+    assert.deepEqual(offerPool(data, winger("Poland", "Pisa")), offerPool(data, pisa));
+
+    // Old windows containing a now-ineligible bid are redrawn once on resume.
+    const old: CareerState = { ...pisa, decision: { kind: "transfer", options: [
+      { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Bahia").id }, { kind: "stay" },
+    ] } };
+    const resumed = reconcile(data, old);
+    assert.ok(!resumed.decision!.options.some(o => o.kind === "club" && region(o.club) === "South America"));
+    assert.deepEqual(resumed.decision, structuralDecision(data, pisa));
+    assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
+    assert.deepEqual(offerPool(data, { ...pisa, step: pisa.step + 1 }), offerPool(data, pisa));
+  });
+
   it("keeps strong veteran second-division seasons on the South American market", () => {
     for (const league of ["BSB", "PN", "COLB"]) {
       const source = data.league.get(league)!;

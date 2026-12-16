@@ -97,6 +97,9 @@ export const OFFER_ABOVE = 10;
 /** Offers come only from the player's country under this age or below this OVR. */
 export const ABROAD_AGE = 19;
 export const ABROAD_OVR = 72;
+/** Chance per season that South American clubs scout European players based elsewhere.
+ * The usual eligibility and offer draws still apply. */
+export const SOUTH_AMERICA_SCOUTING_CHANCE = 0.05;
 
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;

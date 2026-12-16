@@ -271,7 +271,8 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const breakout = prospectBreakout || discovered;
   // Offers arrive after the birthday. A player promoted at 22 still earned
   // this window in the second division at 22, even if the new roster says otherwise.
-  const southLower = source && depth > 0 && continentOf(source.country) === "South America";
+  const inSouthAmerica = source && continentOf(source.country) === "South America";
+  const southLower = inSouthAmerica && depth > 0;
   const exportProspect = southLower && (discovered || (prospectBreakout && last.age <= 22 && ovr >= 81));
   const highOutput = last && !profile.cleanSheets && last.apps >= 24 &&
     last.goals + last.assists >= last.apps * expected * 1.35;
@@ -298,10 +299,16 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     : Math.min(ovr + reach, last && !earnedStep ? level + 4 : Infinity);
   const pool: number[] = [];
   const domestic: number[] = [], regional: number[] = [], abroad: number[] = [];
-  for (const country of homeOnly ? [academyCountry(state.setup.country)] : data.countries) {
+  // One draw for the whole region, shared by loans, transfers and resumed saves.
+  // Drawing per club would make approaches common simply because there are many buyers.
+  const home = academyCountry(state.setup.country);
+  const limitSouthAmerica = !homeOnly && !inSouthAmerica && continentOf(home) === "Europe" &&
+    createRng(hashSeed(state.setup.seed, "south-america", state.age))() >= K.SOUTH_AMERICA_SCOUTING_CHANCE;
+  for (const country of homeOnly ? [home] : data.countries) {
+    const region = continentOf(country);
+    if (limitSouthAmerica && region === "South America") continue;
     const ladder = countryLeagues(data, country);
-    const region = southLower ? continentOf(country) : undefined;
-    const restrictEurope = region === "Europe" && !exportProspect;
+    const restrictEurope = southLower && region === "Europe" && !exportProspect;
     const nearby = regionalStep && region === "South America";
     const divisions = topOnly ? 1 : ovr >= K.ABROAD_OVR ? 2 : ladder.length;
     const start = nearby ? 0 : highest;
