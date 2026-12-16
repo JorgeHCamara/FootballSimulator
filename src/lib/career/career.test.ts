@@ -2,7 +2,7 @@ import { calendar, nationalCodes, nationalRegion, tournament } from "./tournamen
 import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
-import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
+import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers, worldAwardChances, worldAwards } from "./competitions.ts";
 import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
@@ -881,7 +881,7 @@ describe("Career competitions", () => {
       for (const i of places) {
         const club = table[i]![0];
         const s = { ...year, ...year.leagueStats!, club, league: code, table, age: 17 };
-        completeSeason(data, state, s, year);
+        completeSeason(data, state, s, [year]);
         const expected = [...fields].find(([, clubs]) => clubs.includes(club))![0];
         assert.deepEqual(s.cups!.map(c => c.name), [expected, code === "BL1" ? "DFB-Pokal" : "Copa do Brasil"]);
       }
@@ -901,11 +901,262 @@ describe("Career competitions", () => {
     assert.fail("No cup scoring award in the sample");
   });
 
+  it("keeps Botafogo's first season back in Série A out of the world awards", () => {
+    const club = 6086;
+    const setup = { ...state.setup, country: "Brazil", seed: 101 };
+    const prior = { ...year, age: 22, club, league: "BSB", ovr: 79, apps: 28, goals: 10, assists: 4,
+      title: true, promoted: true, place: 1, leagues: undefined };
+    // The screenshot doesn't show minutes or hidden form. Seed 101 reproduced
+    // the cup exit and a FIFA award under the old voting rules.
+    const s: SeasonRecord = { age: 23, club, league: "BSA", ovr: 84, minutes: 0.84, performance: 0.8,
+      apps: 32, goals: 20, assists: 12, cleanSheets: 0, title: false, place: 5, promoted: false,
+      relegated: false, loan: false, captain: false, value: 37200000,
+      table: data.league.get("BSA")!.clubs.map(id => [id, 38, 15, 17, 6, 60, 39]) };
+    completeSeason(data, { ...state, setup }, s, [prior]);
+    assert.deepEqual([s.apps, s.goals, s.assists], [34, 22, 12]);
+    assert.equal(s.cups![0]!.games.at(-1)!.round, 32);
+    assert.deepEqual(seasonTitles(s), []);
+    assert.ok(s.awards!.every(a => a.kind === "scorer"));
+
+    // Even the best possible hidden form and the full Brazil line cannot turn
+    // a fifth-place finish into either award.
+    s.performance = 1;
+    s.international = { apps: 8, goals: 6, assists: 1, cleanSheets: 0 };
+    for (let seed = 1; seed <= 1000; seed++) {
+      assert.deepEqual(worldAwards(data, { ...setup, seed }, s), []);
+    }
+  });
+
+  it("weighs competition strength, personal output and participation in winning campaigns", () => {
+    const stats = { apps: 35, goals: 38, assists: 16, cleanSheets: 0 };
+    const star = { ...year, ...stats, leagueStats: stats, league: "BSA", club: 6086, title: false,
+      table: year.leagues!.BSA!.table, ovr: 91, minutes: 0.9, performance: 0.9, cups: [], tournament: undefined };
+    function votes(s: SeasonRecord, position: K.Position = "ST") {
+      let wins = 0;
+      for (let seed = 1; seed <= 200; seed++)
+        wins += worldAwards(data, { ...state.setup, seed, position }, s).length;
+      return wins;
+    }
+    const cup = { ...year.cups![0]!, name: "Libertadores", apps: 6, winner: star.club };
+    const champion = { ...star, title: true, cups: [cup] };
+    const world: NonNullable<SeasonRecord["tournament"]> = { cup: "world", year: 2034, winner: "BR", won: true, games: [],
+      apps: 6, goals: 5, assists: 2, cleanSheets: 0 };
+    assert.ok(votes({ ...star, league: "PL" }) > votes(star));
+    assert.ok(votes(champion) > votes({ ...champion, cups: [{ ...cup, apps: 0 }] }));
+    assert.ok(votes({ ...star, tournament: world }) > votes(star));
+    assert.equal(votes({ ...star, tournament: { ...world, apps: 0 } }), votes(star));
+    assert.equal(votes({ ...champion, league: "BSB" }), 0);
+    assert.equal(votes({ ...champion, minutes: 0.35 }), 0);
+    assert.equal(votes({ ...champion, ovr: 99, leagueStats: { ...stats, goals: 12, assists: 6 } }), 0);
+    const keeper = { apps: 35, cleanSheets: 23, goals: 0, assists: 0 };
+    assert.ok(votes({ ...champion, ...keeper, leagueStats: keeper }, "GK") > 0);
+  });
+
+  function doubleWinner(league: string, ovr: number): SeasonRecord {
+    const division = data.league.get(league)!;
+    const club = league === "BSA" ? 6086 : division.clubs[0]!;
+    const name = league === "BSA" ? "Libertadores" : "Champions League";
+    return { ...year, age: 24, league, club, ovr, title: true, place: 1, performance: 0.8,
+      table: year.leagues![league]?.table ?? year.table, minutes: 29 / division.games,
+      apps: 34, goals: 36, assists: 16, cleanSheets: 0, tournament: undefined,
+      leagueStats: { apps: 29, goals: 31, assists: 14, cleanSheets: 0 },
+      cups: [{ name, winner: club, games: [], apps: 5, goals: 5, assists: 2, cleanSheets: 0, topScorer: false }] };
+  }
+
+  it("makes a 52-contribution double rare at 84 and a strong favourite in Europe from 88", () => {
+    for (const league of ["PL", "PD", "BL1", "SA", "FL1", "BSA"]) {
+      const chances = (ovr: number) => worldAwardChances(data, "ST", doubleWinner(league, ovr));
+      for (const award of ["fifa", "ballon"] as const) {
+        const odds = (ovr: number) => chances(ovr)[award];
+        assert.ok(odds(84) > 0 && odds(84) < 0.04);
+        assert.ok(odds(86) > odds(85) && odds(87) > odds(86));
+        assert.ok(odds(89) - odds(88) < odds(88) - odds(87));
+        if (league === "BSA") assert.ok(odds(88) > 0.25 && odds(99) < 0.5);
+        else assert.ok(odds(88) > (award === "fifa" ? 0.9 : 0.84));
+        assert.ok(odds(92) > odds(89) && odds(99) > odds(92) && odds(99) < 1);
+      }
+    }
+  });
+
+  it("separates exceptional output from the medals in a Premier League and Champions League double", () => {
+    for (const ovr of [88, 92, 99]) {
+      const s = doubleWinner("PL", ovr);
+      const cup = s.cups![0]!;
+      const votes = (changes: Partial<SeasonRecord>) => worldAwardChances(data, "ST", { ...s, ...changes });
+      const average = votes({ goals: 12, assists: 7, performance: 0,
+        leagueStats: { ...s.leagueStats!, goals: 10, assists: 6 }, cups: [{ ...cup, goals: 2, assists: 1 }] });
+      const good = votes({ goals: 22, assists: 12,
+        leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 }, cups: [{ ...cup, goals: 3, assists: 2 }] });
+      const cupHeavy = votes({ leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 },
+        cups: [{ ...cup, goals: 17, assists: 6 }] });
+      assert.deepEqual(average, { ballon: 0, fifa: 0 });
+      assert.deepEqual(cupHeavy, good);
+      for (const award of ["fifa", "ballon"] as const) {
+        assert.ok(good[award] > 0 && good[award] < 0.35);
+        assert.ok(votes({})[award] > 0.95);
+        const championsLeagueOnly = votes({ title: false })[award];
+        const leagueAndEuropa = votes({ cups: [{ ...cup, name: "Europa League" }] })[award];
+        assert.ok(leagueAndEuropa > votes({ cups: [] })[award] && leagueAndEuropa <= championsLeagueOnly);
+        assert.ok(championsLeagueOnly < (ovr === 88 ? 0.7 : 0.9));
+      }
+      assert.deepEqual(votes({ cups: [{ ...cup, apps: 2 }] }), votes({ cups: [] }));
+    }
+  });
+
+  function awardScenarios(league: string, ovr: number, club?: number, world = data) {
+    const s = doubleWinner(league, ovr);
+    if (club !== undefined) s.club = club;
+    const other = data.league.get(league)!.clubs.find(id => id !== s.club)!;
+    const vote = (title: boolean, continental: boolean) => worldAwardChances(world, "ST", {
+      ...s, title, place: title ? 1 : 2,
+      cups: [{ ...s.cups![0]!, winner: continental ? s.club : other }],
+    });
+    return { neither: vote(false, false), league: vote(true, false),
+      continental: vote(false, true), both: vote(true, true) };
+  }
+
+  it("credits exceptional seasons with one or neither major title from 89 OVR", () => {
+    const chances = (ovr: number) => awardScenarios("PL", ovr);
+    let previous = chances(80);
+    for (let ovr = 81; ovr <= 99; ovr++) {
+      const current = chances(ovr);
+      for (const award of ["fifa", "ballon"] as const) {
+        const { neither, league, continental, both } = current;
+        assert.ok(neither[award] < league[award] && league[award] < continental[award] && continental[award] < both[award]);
+        for (const result of ["neither", "league", "continental", "both"] as const)
+          assert.ok(current[result][award] > previous[result][award]);
+      }
+      previous = current;
+    }
+
+    assert.ok(chances(89).league.fifa > 0.5 && chances(89).continental.ballon > 0.5);
+    assert.ok(chances(90).league.fifa > 0.6 && chances(90).continental.ballon > 0.6);
+    const { neither, league, continental, both } = chances(95);
+    assert.ok(neither.fifa >= 0.30 && neither.fifa <= 0.35 && neither.ballon >= 0.15 && neither.ballon <= 0.20);
+    assert.ok(league.fifa >= 0.65 && league.fifa <= 0.75 && league.ballon >= 0.55 && league.ballon <= 0.65);
+    assert.ok(continental.fifa >= 0.80 && continental.fifa <= 0.90 && continental.ballon >= 0.75 && continental.ballon <= 0.85);
+    assert.ok(both.fifa > 0.99 && both.ballon > 0.99);
+  });
+
+  it("credits exposure without a major title and unexpected wins without changing the double", () => {
+    const opening = { ...data, recentForm: clubForm(data, []) };
+    const city = 382, brighton = 331, bournemouth = 349;
+    const favourite = awardScenarios("PL", 92, city, opening);
+    const outsider = awardScenarios("PL", 92, brighton, opening);
+    const longShot = awardScenarios("PL", 92, bournemouth, opening);
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(favourite.neither[award] > outsider.neither[award] && outsider.neither[award] > longShot.neither[award]);
+      for (const title of ["league", "continental"] as const)
+        assert.ok(favourite[title][award] < outsider[title][award] && outsider[title][award] < longShot[title][award]);
+      assert.equal((favourite.both[award] * 100).toFixed(2), "99.78");
+    }
+    for (const [votes, neither, league, continental] of [
+      [favourite, 30, 68, 84], [outsider, 20, 75, 90], [longShot, 17, 80, 93],
+    ] as const) {
+      assert.ok(Math.abs(votes.neither.fifa * 100 - neither) < 2);
+      assert.ok(Math.abs(votes.league.fifa * 100 - league) < 2);
+      assert.ok(Math.abs(votes.continental.fifa * 100 - continental) < 2);
+      assert.deepEqual(votes.both, favourite.both);
+    }
+  });
+
+  it("updates the club's reputation and title expectations from prior seasons", () => {
+    const club = 331;
+    const others = data.league.get("PL")!.clubs.filter(id => id !== club)
+      .map((id): SeasonRecord["table"][number] => [id, 38, 14, 10, 14, 50, 50]);
+    const after = (win: boolean) => {
+      const table: SeasonRecord["table"] = win ? [[club, 38, 28, 7, 3, 90, 30], ...others]
+        : [...others, [club, 38, 4, 8, 26, 30, 90]];
+      const history = Array.from({ length: 5 }, () => ({ ...year, league: "PL", table, leagues: undefined }));
+      return awardScenarios("PL", 92, club, { ...data, recentForm: clubForm(data, history) });
+    };
+    const rising = after(true), opening = awardScenarios("PL", 92, club), falling = after(false);
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(rising.neither[award] > opening.neither[award] && opening.neither[award] > falling.neither[award]);
+      for (const title of ["league", "continental"] as const)
+        assert.ok(rising[title][award] < opening[title][award] && opening[title][award] < falling[title][award]);
+    }
+    assert.deepEqual(rising.both, falling.both);
+  });
+
+  it("gives legendary Botafogo seasons a small trophyless chance and separates double winners", () => {
+    const chances = (ovr: number) => awardScenarios("BSA", ovr);
+    let previous = chances(89);
+    assert.deepEqual(previous.neither, { fifa: 0, ballon: 0 });
+    for (let ovr = 90; ovr <= 99; ovr++) {
+      const current = chances(ovr);
+      for (const award of ["fifa", "ballon"] as const) {
+        const { neither, league, continental, both } = current;
+        assert.ok(neither[award] > previous.neither[award] && neither[award] < 0.02);
+        assert.ok(neither[award] < league[award] && league[award] < continental[award] && continental[award] < both[award]);
+        assert.ok(both[award] > previous.both[award]);
+      }
+      previous = current;
+    }
+    for (const award of ["fifa", "ballon"] as const)
+      assert.ok(previous.both[award] - chances(90).both[award] > 0.08);
+
+    const s = doubleWinner("BSA", 99);
+    const good = { ...s, title: false, goals: 22, assists: 12, cups: [],
+      leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 } };
+    assert.deepEqual(worldAwardChances(data, "ST", good), { fifa: 0, ballon: 0 });
+  });
+
+  function worldCupRun(round: number, won = false): NonNullable<SeasonRecord["tournament"]> {
+    const games = [0, 0, 0, 32, 16, 8, 4, 2].filter(r => !r || r >= round)
+      .map(r => ({ round: r, opponent: "FR", gf: 2, ga: r === round && !won ? 3 : 0 }));
+    return { cup: "world", year: 2034, won, winner: won ? "BR" : "FR", games,
+      apps: Math.min(games.length, 6), goals: 5, assists: 2, cleanSheets: 0 };
+  }
+
+  it("scales Botafogo's double with Brazil's World Cup progress at the same individual output", () => {
+    const s = doubleWinner("BSA", 92);
+    // Portugal and Brazil have the same league strength. Only visibility differs.
+    const portugal = worldAwardChances(data, "ST", doubleWinner("PPL", 92));
+    const brazil = worldAwardChances(data, "ST", s);
+    const finals = worldCupRun(2);
+    const withFinals = (changes: Partial<typeof finals>) =>
+      worldAwardChances(data, "ST", { ...s, tournament: { ...finals, ...changes } });
+    assert.deepEqual(withFinals({ apps: 3 }), brazil);
+    assert.deepEqual(withFinals({ games: [] }), brazil);
+    assert.deepEqual(withFinals({ cup: "copa" }), brazil);
+    assert.deepEqual(withFinals({ goals: 1, assists: 0 }), brazil);
+    const exits = [32, 16, 8, 4, 2].map(r => withFinals(worldCupRun(r)));
+    const champion = withFinals(worldCupRun(2, true));
+    for (const award of ["fifa", "ballon"] as const) {
+      assert.ok(Math.abs(brazil[award] - 0.43 * portugal[award]) < 1e-10);
+      let previous = brazil[award];
+      for (const exit of exits) {
+        assert.ok(exit[award] > previous);
+        previous = exit[award];
+      }
+      assert.ok(previous > 0.8 && previous < 0.9);
+      assert.ok(champion[award] > 0.99 && champion[award] < 1);
+    }
+  });
+
+  it("applies the same World Cup visibility rule to all leagues outside Europe", () => {
+    // Hold the league strength, club expectations and player line fixed to isolate geography.
+    const s = { ...doubleWinner("BSA", 92), cups: [] };
+    const club = new Map(data.club).set(s.club, { ...data.club.get(s.club)!, odds: undefined });
+    const leagues = new Map(data.league);
+    for (const league of data.leagues) leagues.set(league.code, { ...league, tier: data.league.get("PPL")!.tier });
+    for (const [tournament, share] of [[worldCupRun(8), 0.64], [worldCupRun(2), 0.88], [worldCupRun(2, true), 1]] as const) {
+      const reference = worldAwardChances({ ...data, club }, "ST", { ...s, league: "PPL", tournament });
+      for (const league of data.leagues) {
+        const chances = worldAwardChances({ ...data, club, league: leagues }, "ST", { ...s, league: league.code, tournament });
+        const visibility = league.up ? 0 : continentOf(league.country) === "Europe" ? 1 : share;
+        for (const award of ["fifa", "ballon"] as const)
+          assert.ok(Math.abs(chances[award] - visibility * reference[award]) < 1e-10, league.code);
+      }
+    }
+  });
+
   it("credits league scoring leads, world honours and multiple titles at the same age", () => {
     const saved = structuredClone(state);
     const s = seasons(saved)[0]!;
     Object.assign(s, { league: "PL", table: s.leagues!.PL?.table ?? s.table, leagueStats: undefined,
-      minutes: 0.9, ovr: 99, goals: 65, assists: 20, performance: 1, title: true });
+      minutes: 0.9, apps: 35, ovr: 99, goals: 65, assists: 20, performance: 1, title: true });
     s.club = s.table[0]![0];
     s.table[0]![5] = 100;
     completeSeason(data, saved, s);

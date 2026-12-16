@@ -3,8 +3,7 @@ import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeas
 import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
-import { tournament, type TournamentRecord } from "./tournaments.ts";
-import { internationalSeason } from "./national.ts";
+import type { TournamentRecord } from "./tournaments.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
 import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
@@ -871,22 +870,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, previous, input);
+  completeSeason(world, state, record, history, input);
   state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
-  const international = internationalSeason(world, state.setup, record, history);
-  const finals = tournament(state.setup, record.age, record.ovr, !!international);
-  if (finals) record.tournament = finals;
-  if (international) {
-    if (finals) {
-      international.apps += finals.apps;
-      international.goals += finals.goals;
-      international.assists += finals.assists;
-      international.cleanSheets += finals.cleanSheets;
-    }
-    record.international = international;
-  }
   advanceDivisions(world, state, record);
   state.age++;
   return record;
