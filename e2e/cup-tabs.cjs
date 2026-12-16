@@ -121,6 +121,11 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       assert.equal(await p.getByTestId("new-draw").isEnabled(), true);
       await p.setViewportSize({ width: 1440, height: 900 });
       await p.goto(`${BASE_URL}/en/fa-cup`);
+      // The simulated draw follows the cup across languages after hydration.
+      await p.locator('[data-testid="new-draw"]:enabled').waitFor();
+      await p.close();
+      p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await p.goto(`${BASE_URL}/en/fa-cup`, { waitUntil: "networkidle" });
       assert.equal(await p.getByTestId("new-draw").isDisabled(), true, "New draw: off until a draw is simulated");
       assert.match(await p.getByTestId("cup-summary").innerText(), /^8 rounds · Single-match ties · Final at Wembley/);
       assert.match(await p.getByTestId("cup-pill").innerText(), /^Go to First Round$/);
