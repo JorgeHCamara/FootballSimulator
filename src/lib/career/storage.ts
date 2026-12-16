@@ -1,4 +1,4 @@
-import { offeredCaptaincy } from "./supporters.ts";
+import { canOfferCaptaincy } from "./supporters.ts";
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
@@ -56,7 +56,7 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c" && saved.decision?.kind !== "loan") return { ...saved, data: data.version };
   }
   if (saved.data === data.version) {
-    if (!saved.retired && saved.club !== null && saved.decision?.event === "captain" && offeredCaptaincy(saved, saved.club))
+    if (!saved.retired && saved.club !== null && saved.decision?.event === "captain" && !canOfferCaptaincy(saved, saved.club))
       return { ...saved, decision: structuralDecision(data, saved) };
     // Recheck pending loans against current rivalries without touching active loans.
     if (!saved.retired && saved.decision?.kind === "loan")

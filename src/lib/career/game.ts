@@ -1,6 +1,6 @@
 import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
-import { clubLegacy, loyaltyChoice, loyaltyOffer, offeredCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
+import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { tournament, type TournamentRecord } from "./tournaments.ts";
@@ -144,7 +144,7 @@ export interface CareerState {
   /** Decisions taken (offers' and events' seeds). */
   step: number;
   effects: Effects;
-  /** Clubs that offered the armband, including declined offers. */
+  /** Offers in this spell, including refusals. Older saves may list other clubs. */
   captainOffers?: number[];
   lastEvent: EventResult | null;
   retired: boolean;
@@ -171,6 +171,17 @@ function selectionCredit(data: CareerData, position: K.Position, destinationTier
   const exposure = Math.min(1, year.apps / 18, year.minutes / K.ROTATION);
   const stepUp = Math.max(0, league.tier - destinationTier);
   return performance * exposure / (1 + stepUp);
+}
+
+/** Captaincy carries across renewals and division changes. Only consecutive
+ * seasons as captain below starter minutes or in poor form end the role. */
+function keepsArmband(state: CareerState, history: SeasonRecord[]) {
+  const last = history.at(-1);
+  if (!last?.captain || last.club !== state.club || last.loan || state.parent !== null) return false;
+  const prior = history.at(-2);
+  if (!prior?.captain || prior.club !== last.club || prior.loan) return true;
+  const poor = (s: SeasonRecord) => seasonForm(state.setup.position, s.minutes, s) < -0.35;
+  return !(last.minutes < K.STARTER && prior.minutes < K.STARTER) && !(poor(last) && poor(prior));
 }
 
 /** The share of minutes he'd expect at a club this season. */
@@ -208,7 +219,7 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
   // Even a thin squad cannot guarantee starts well below the division's level.
   const available = gap > 0 ? Math.min(base, Math.max(0.3, K.STARTER - 0.02 * gap)) : base;
   if (last?.club !== club) return available;
-  const captain = state.effects.captain && gap <= 0 ? K.STARTER : 0;
+  const captain = gap <= 0 && (state.effects.captain || keepsArmband(state, history)) ? K.STARTER : 0;
 
   // Reward form at this club progressively on both sides of the starting line.
   const earned = clamp(K.STARTER - (gap > 0 ? 0.054 : 0.048) * gap, 0.3, K.MINUTES_MAX);
@@ -705,7 +716,7 @@ function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
   const events: EventKind[] = ["nutrition", "pain"];
   if (state.age >= 25) events.push("mentor");
   if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan &&
-    last.ovr >= squadLevel(data, state, last.club).minimum && !offeredCaptaincy(state, last.club)) {
+    last.ovr >= squadLevel(data, state, last.club).minimum && canOfferCaptaincy(state, last.club)) {
     events.push("captain");
     if ((clubLegacy(state).clubs.get(last.club)?.affinity ?? 0) >= 45) events.push("captain");
   }
@@ -742,7 +753,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const history = seasons(state);
   const previous = history.at(-1);
   const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
-  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost,
+  // A newly accepted offer already includes the boost for its first season.
+  const retained = !state.effects.captain && keepsArmband(state, history);
+  const boost = state.effects.boost + (retained ? K.CAPTAIN_CLUB : 0);
+  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost,
     consistency: state.traits.consistency, adaptation: adjustment };
   const fixtures: LeagueFixture[] = [];
   const out = simulateSeason(world, input, rng, matches, fixtures);
@@ -763,7 +777,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     promoted: out.promoted,
     relegated: out.relegated,
     loan: block.loan,
-    captain: state.effects.captain,
+    captain: state.effects.captain || retained,
     value: K.VALUE_BASE,
     table: out.table,
     fixtures,
@@ -863,6 +877,8 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   }
   state.rosters ??= initialRosters(data, state);
   if (option.kind === "club") {
+    // A transfer or loan starts a new spell, including a later return.
+    delete state.captainOffers;
     // The armband stays at the club that offered it.
     if (state.effects.captain) {
       state.effects.captain = false;

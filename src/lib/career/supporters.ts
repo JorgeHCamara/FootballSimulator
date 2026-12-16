@@ -247,11 +247,17 @@ export function moveContext(state: CareerState, to: number) {
   return { warning: warning ?? former?.club, back };
 }
 
-/** Older saves only retain accepted captaincies in their season records. */
-export function offeredCaptaincy(state: CareerState, club: number) {
-  return state.captainOffers?.includes(club) ||
-    (state.club === club && (state.effects.captain || state.lastEvent?.kind === "captain")) ||
-    state.blocks.some(b => b.club === club && b.seasons.some(s => s.captain));
+/** Count offers only during uninterrupted permanent service. Returned
+ * players must complete two fresh seasons before either offer can recur. */
+export function canOfferCaptaincy(state: CareerState, club: number) {
+  if (state.club !== club || state.parent !== null || state.effects.captain ||
+      state.lastEvent?.kind === "captain" || state.captainOffers?.includes(club)) return false;
+  const history = state.blocks.flatMap(b => b.seasons);
+  let breakAt = history.length - 1;
+  while (breakAt >= 0 && history[breakAt]!.club === club && !history[breakAt]!.loan) breakAt--;
+  const spell = history.slice(breakAt + 1);
+  if (spell.some(s => s.captain)) return false;
+  return spell.length >= 2 || !history.slice(0, breakAt + 1).some(s => s.club === club);
 }
 
 /** Use the existing stay/renew button. A promised armband is only offered
@@ -271,7 +277,7 @@ export function loyaltyOffer(data: CareerData, state: CareerState) {
   if (r.permanent < 2 || r.affinity < 20) return;
   const level = squadLevel(data, state, last.club);
   const captain = last.ovr >= level.minimum && state.age >= CAPTAIN_AGE && r.affinity >= 45 && last.minutes >= STARTER &&
-    minutesShare(last.ovr, level.q, state.age) >= STARTER && !offeredCaptaincy(state, last.club);
+    minutesShare(last.ovr, level.q, state.age) >= STARTER && canOfferCaptaincy(state, last.club);
   return { kind: captain ? "armband" : "loyal", other: bid.club } as const;
 }
 

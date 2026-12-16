@@ -277,12 +277,50 @@ it("remembers captaincy offers across events, renewals, transfers and saved care
   assert.equal(loyaltyOffer(data, fresh)?.kind, "armband");
   const moved = choose(data, fresh, 0);
   season(moved, santa);
-  season(moved, santa);
   moved.decision = fresh.decision;
   assert.equal(loyaltyOffer(data, moved)?.kind, "loyal");
+  season(moved, santa);
+  assert.equal(loyaltyOffer(data, moved)?.kind, "armband");
+  assert.equal(seasons(choose(data, moved, 1)).at(-1)!.captain, true);
   const old = veteran(santa);
   old.decision = fresh.decision;
   assert.equal(loyaltyOffer(data, old)?.kind, "loyal");
   for (let i = 0; i < 5; i++) season(old, sport);
   assert.equal(loyaltyOffer(data, old)?.kind, "armband");
+});
+
+it("retains an accepted armband across renewal, relegation and reload but clears it on departure", () => {
+  const state = veteran(santa, 8, false);
+  state.decision = { kind: "event", event: "captain", options: [{ kind: "accept" }] };
+  const accepted = choose(data, state, 0);
+  accepted.decision = { kind: "continue", options: [{ kind: "stay" }] };
+  const first = choose(data, accepted, 0);
+  const saved = reconcile(data, JSON.parse(JSON.stringify(first)));
+  seasons(saved).at(-1)!.relegated = true;
+  saved.decision = { kind: "renew", options: [{ kind: "stay" }, { kind: "club", club: sport }] };
+  const renewed = choose(data, saved, 0);
+  assert.deepEqual(seasons(renewed).slice(-2).map(s => s.captain), [true, true]);
+  assert.equal(renewed.effects.boost, 0);
+  for (const loan of [true, false]) {
+    saved.decision = { kind: loan ? "loan" : "transfer", options: [{ kind: "club", club: benfica, loan }] };
+    const moved = choose(data, saved, 0);
+    assert.equal(seasons(moved).at(-1)!.captain, false);
+    moved.decision = loan ? { kind: "return", options: [{ kind: "stay" }] }
+      : { kind: "transfer", options: [{ kind: "club", club: santa }] };
+    const returned = choose(data, moved, 0);
+    assert.equal(seasons(returned).at(-1)!.captain, false);
+    returned.decision = { kind: "continue", options: [{ kind: "stay" }] };
+    assert.equal(seasons(choose(data, returned, 0)).at(-1)!.captain, false);
+  }
+});
+
+it("keeps the armband through one difficult year but loses it after two consecutive struggles", () => {
+  for (const struggle of [{ minutes: 0.35 }, { goals: 0, assists: 0, performance: -1 }]) {
+    const state = veteran(santa);
+    state.decision = { kind: "continue", options: [{ kind: "stay" }] };
+    Object.assign(seasons(state).at(-1)!, struggle);
+    assert.equal(seasons(choose(data, state, 0)).at(-1)!.captain, true);
+    Object.assign(seasons(state).at(-2)!, struggle);
+    assert.equal(seasons(choose(data, state, 0)).at(-1)!.captain, false);
+  }
 });
