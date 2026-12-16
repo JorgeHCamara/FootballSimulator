@@ -128,7 +128,8 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   // Each division below the top flight raises the bar for every nation.
   // Count domestic levels separately from the strength of this season's opponents.
   const depth = league.up ? countryLeagues(data, league.country).findIndex(l => l.code === league.code) : 0;
-  const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + 0.1 * depth;
+  const penalty = depth > 0 ? 0.1 + 0.05 * (depth - 1) : 0;
+  const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + penalty;
   if (score < threshold) return;
 
   // A separate stream keeps international fixtures independent of club results.

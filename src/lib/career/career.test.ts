@@ -1751,15 +1751,17 @@ describe("National teams", () => {
       return selected / total;
     };
 
-    it("rarely calls up the uncapped 82 OVR Brazilian winger at Sport in Série B", () => {
-      const second = data.league.get("BSB")!;
-      const first = data.league.get("BSA")!;
-      const clubs = [...first.clubs.slice(0, -1), sport.id];
-      const promoted = { ...data, league: new Map(data.league).set("BSA", { ...first, clubs }) };
-      const lower = rate("Brazil", second.code, [sport.id], second.games);
-      const top = rate("Brazil", first.code, [sport.id], first.games, promoted);
-      assert.ok(lower >= 0.03 && lower <= 0.07, String(lower));
+    it("makes a first Brazil call-up progressively rarer but possible for the 82 OVR Sport winger in Série A, B and C", () => {
+      const sportRate = (code: string) => {
+        const division = data.league.get(code)!;
+        const clubs = division.clubs.includes(sport.id) ? division.clubs : [...division.clubs.slice(0, -1), sport.id];
+        const world = { ...data, league: new Map(data.league).set(code, { ...division, clubs }) };
+        return rate("Brazil", code, [sport.id], division.games, world);
+      };
+      const top = sportRate("BSA"), second = sportRate("BSB"), third = sportRate("BSC");
       assert.ok(top > 0.30 && top < 0.38, String(top));
+      assert.ok(second >= 0.03 && second <= 0.07, String(second));
+      assert.ok(third > 0 && third <= 0.02, String(third));
     });
 
     it("favours domestic regulars, especially in South America", () => {
