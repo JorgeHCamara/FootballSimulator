@@ -28,7 +28,10 @@ Let Q, R and B be opening Overall, Reputation and Resources. Let L be the qualit
 2. Continental evidence C is prestige times 1 for a win, 0.75 for reaching the final, 0.5 for a semifinal, 0.25 for a quarterfinal and zero otherwise. Move the domestic target C of the way towards 98 when below 98 to get P. A missing competition contributes zero. There is no permanent country cap.
 3. Overall moves by `confidence × (rate × (P − Q) + 0.025 × (B − Q) + 0.65 × s)`, limited to −3 through +5. Rate is 0.255 for gains and 0.145 for losses. Confidence is 0.55 below the top flight. In the top flight it is 1 for a champion, top-three finish, bottom quarter or deep continental run and 0.48 otherwise.
 4. Resources move by `0.20 × (P − B) + 0.012 × (R − B)`, limited to −2 through +4. Higher resources have a small, symmetric effect on the following season's strength.
-5. Prestige targets `99 − tier` for champions or `L + 26 − 53r` otherwise, multiplied by 0.48 below the top division. Take the greater of this and `99C`. Positive gaps close at 14.5% for champions, 13.5% for the rest of the top three, 3.5% for other deep continental runs and 1.75% otherwise. Losses close at 2.3% plus 1.1 percentage points per poor year in the prior four and up to 0.6 points for negative momentum. Poor means outside the top quarter below the top flight or in the bottom 30% of the top flight. Momentum is the last signed Overall change divided by five. Add `4C × (1 − continental contention)` for surprise. Annual limits are −2.6 and `5 + 4C`.
+5. Reputation moves towards the higher of the domestic target and `99C`. A top-flight title targets 99. Other top-flight finishes target `L + 26 exp(−3r) − 53r`. Lower divisions retain `0.48 × (99 − tier)` for champions and `0.48 × (L + 26 − 53r)` otherwise.
+   * A Champions League or Libertadores winner closes 14.5% of a positive gap. Domestic champions close `14.5% / (1 + 0.06 × tier)` in the top flight and 14.5% below it. Other top-three finishes close 13.5% through R = 65, tapering linearly to 5.4% at R = 80 and above. Other deep continental runs close 3.5% and ordinary finishes 1.75%.
+   * Top-flight losses close 1.2% of the gap plus 0.7 percentage points per poor season in the prior four and up to 0.4 points for negative momentum. Below the top flight these values remain 2.3%, 1.1 and 0.6. Poor means outside the top quarter below the top flight or in the bottom 30% of the top flight. Momentum uses the latest signed Overall change divided by five.
+   * Add `4C × (1 − continental contention)` for surprise, scaled linearly from full credit at 85 or below to half at 99. Annual limits remain −2.6 and `5 + 4C`. Only the opening Reputation matters for the tapers. An established club earns less from a first near-miss too. No trophy counter or save migration is required.
 6. Match odds reflect only 40% of strength above a nine-point advantage over the division standard. The saved quality remains intact. My World also centres attack and defence geometrically within each division. Temporary scoring form and noise are separate. No title is reserved, rotated or blocked.
 
 ## Controlled trajectories
@@ -37,20 +40,55 @@ Each triplet gives Overall / Reputation / Resources. The two reference runs star
 
 | Club | Start | 1 | 3 | 5 | 10 | 15 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sport (target) | 65/47/58 | 70/52/62 | 76/62/69 | 79/71/74 | 84/86/82 | 86/92/85 |
-| Sport | 64/47/58 | 69/52/62 | 76/62/70 | 79/71/75 | 84/86/82 | 86/92/85 |
-| Flamengo (target) | 82/99/85 | 79/98/83 | 75/94/79 | 72/89/75 | 68/78/69 | 66/70/66 |
-| Flamengo | 83/99/86 | 80/98/84 | 75/94/80 | 72/89/76 | 68/78/69 | 66/70/66 |
-| Man City | 84/99/87 | 82/98/85 | 78/95/81 | 76/90/78 | 72/81/73 | 71/74/72 |
-| Brighton | 78/33/71 | 78/34/73 | 81/44/77 | 84/54/80 | 89/77/86 | 91/89/89 |
-| Bournemouth | 75/33/69 | 80/38/73 | 79/39/73 | 78/41/73 | 77/43/73 | 76/46/73 |
-| Celtic | 73/60/69 | 75/65/71 | 78/74/75 | 80/80/78 | 82/90/81 | 82/94/82 |
+| Sport (target) | 65/47/58 | 70/52/62 | 76/61/69 | 79/69/74 | 84/85/82 | 86/92/85 |
+| Sport | 64/47/58 | 69/52/62 | 76/61/70 | 79/69/74 | 84/85/82 | 86/92/85 |
+| Flamengo (target) | 82/99/85 | 79/98/83 | 75/95/79 | 72/90/75 | 68/78/69 | 66/69/66 |
+| Flamengo | 83/99/86 | 80/98/84 | 75/95/80 | 72/90/76 | 68/78/69 | 66/69/66 |
+| Man City | 84/99/87 | 82/98/85 | 78/95/81 | 76/91/78 | 72/80/73 | 71/72/72 |
+| Brighton | 78/33/71 | 78/34/73 | 81/44/76 | 84/54/80 | 89/76/86 | 91/87/89 |
+| Bournemouth | 75/33/69 | 80/38/73 | 79/39/73 | 78/39/73 | 77/41/73 | 76/42/73 |
+| Celtic | 73/60/69 | 75/65/71 | 78/73/75 | 80/80/78 | 82/90/81 | 82/94/82 |
 | Small domestic | 59/15/46 | 63/20/50 | 69/30/58 | 72/40/64 | 75/65/72 | 76/82/75 |
-| Small international | 59/15/46 | 63/20/50 | 70/31/58 | 76/44/66 | 88/76/83 | 94/88/91 |
+| Small international | 59/15/46 | 63/20/50 | 70/31/58 | 76/44/66 | 88/75/83 | 94/88/91 |
 
-Sport finishes first, third, first, second and first, then wins ten titles. After five seasons the controlled run is one point below target in Overall and Resources. After 15 it is one point below in Reputation and Resources. Flamengo and Manchester City are held at 16th. Flamengo ends within one point of every target. Brighton finishes fourth, third and second, then wins six of the next nine before winning the last three. Bournemouth wins once then finishes tenth. Celtic wins domestically and exits in the round of 16. Two identical Peruvian clubs win their league. The international variant works through round-of-16 exits, quarterfinals and semifinals to repeated Libertadores finals and four titles.
+Sport finishes first, third, first, second and first, then wins ten titles. Flamengo and Manchester City finish 16th each season. Brighton finishes fourth, third and second, then wins six of the next nine before winning the last three. Bournemouth wins once then finishes tenth. Celtic wins domestically and exits in the round of 16. Two identical Peruvian clubs win their league. The international variant adds deep Libertadores runs and four titles.
 
-## Career balance audit
+## Reputation comparison
+
+Run `node scripts/club-scenarios.ts` for unrounded trajectories. The reference Sport starts at 47 Reputation. The continental case uses the same domestic finishes as the dominance case and adds Libertadores titles in years 5, 7, 9, 11, 13, 15, 17 and 19 against a field led by an 87 Overall club.
+
+| Sport's league finishes | 5 | 10 | 15 | 20 |
+| --- | ---: | ---: | ---: | ---: |
+| Second every year, PR #367 | 69.09 | 80.53 | 86.06 | 88.74 |
+| Second every year, moderate model before the podium taper | 67.61 | 77.85 | 82.81 | 85.21 |
+| Second every year | 67.61 | 75.73 | 79.23 | 81.26 |
+| Second, third, fourth on repeat | 63.34 | 70.91 | 74.28 | 77.09 |
+| Three titles in five, then tenth | 69.29 | 68.07 | 66.93 | 65.87 |
+| Three titles in five, then champions every year | 69.29 | 84.82 | 92.23 | 95.77 |
+| Same dominance with continental success | 75.94 | 88.37 | 94.06 | 96.69 |
+
+The taper separates consistent podium finishes from repeat titles. Sport can still reach 86.29 after 50 consecutive second places. The first five years and the domestic dominance path are unchanged from the moderate model.
+
+### Paired replays
+
+Each cell compares PR #367 (`9a9dc33`) with the adjusted engine. Each mode used seeds 7, 42, 107, 211, 517, 811, 1009 and 2017. Both sides started with packet `d977e09260` and the same six-country My World capture. The tables average per-seed measurements for active clubs. My World starts with 336 active clubs and expands to 344. Its 100-season results are offline only.
+
+| Mode | Year | Mean Reputation | Median | 85+ | 95+ | Mean Overall | Mean Resources |
+| --- | ---: | --- | --- | --- | --- | --- | --- |
+| Career | 20 | 44.17 → 41.06 | 35.66 → 31.51 | 7.94% → 6.96% | 3.65% → 3.29% | 66.73 → 66.73 | 64.65 → 64.51 |
+| Career | 50 | 50.77 → 45.67 | 42.06 → 34.05 | 16.03% → 12.59% | 4.11% → 2.42% | 67.02 → 66.99 | 65.15 → 64.87 |
+| Career | 100 | 53.37 → 47.67 | 45.58 → 34.91 | 20.50% → 16.36% | 5.32% → 2.94% | 67.04 → 67.01 | 65.32 → 65.00 |
+| My World | 20 | 40.28 → 38.72 | 31.31 → 29.98 | 8.58% → 7.27% | 3.02% → 2.80% | 65.15 → 65.13 | 63.65 → 63.58 |
+| My World | 50 | 42.56 → 39.95 | 34.94 → 32.56 | 10.14% → 7.99% | 1.42% → 0.65% | 65.12 → 65.14 | 63.88 → 63.74 |
+| My World | 100 | 43.22 → 40.39 | 35.65 → 33.16 | 10.97% → 7.99% | 1.20% → 0.87% | 64.89 → 64.95 | 63.92 → 63.76 |
+
+At year 50, the mean for clubs starting at 85+ changed from 81.62 to 79.95 in Career and 77.33 to 75.45 in My World. Clubs starting below 40 and reaching 85+ by that checkpoint became rarer. Their average count per world went from 46.25 to 26.50 in Career and 5.88 to 2.50 in My World. Career still has many top divisions without relegation and more continental opportunities. Its mean across just the six My World countries was 41.28.
+
+Domestic champions per top division over 50 years changed from 8.92 to 9.01 in Career and 10.56 to 10.29 in My World. The most successful club's average title share went from 25.95% to 26.10% and 26.77% to 26.40% respectively. Five-year returns after relegation went from 56.70% to 57.06% and 60.74% to 61.01%. Career had 29 distinct Champions League winners and 25 Libertadores winners on average, up from 28.50 and 24.25.
+
+The existing budget calculation carries a small fraction of Reputation into future seasons. Individual timelines diverge even when overall averages remain close. In 192 paired striker careers across 24 countries, non-loan club options averaged 33.26 → 33.03, loan options 9.43 → 9.36, starter seasons 9.69 → 9.85, rotation seasons 5.08 → 4.93 and peak Overall 81.68 → 81.55. Players stayed or declined whenever possible, otherwise taking the first option. This measures one decision strategy.
+
+## Original Career balance audit (PR #367)
 
 Eight independent seeds ran all 36 leagues through the regular CPU season, promotion and knockout paths without a managed club. Measurements use the same timelines at each checkpoint. Intervals give the mean of the seed-specific 5th and 95th percentiles.
 
@@ -84,7 +122,7 @@ Strong leagues have tier at most 0.6 and weak leagues have tier at least 1.5. Th
 
 An earlier calibration produced a 56-season streak. Damping exceptional match advantages and reducing the penalty for routine high finishes improved the field's chances without overriding results.
 
-## My World balance audit
+## Original My World balance audit (PR #367)
 
 Three independent worlds used seeds 7, 42 and 107, all 15 divisions and a captured real 2026 start pack. The six countries have different championship formats. The champions column averages distinct title winners per country, counting both Argentine tournaments. Sizes are JSON characters with 20 seasons of detailed results. Years beyond 50 are offline simulations only.
 
