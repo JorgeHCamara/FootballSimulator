@@ -258,7 +258,6 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
     const performance = outputAboveRole(position, finals) / benchmark;
     impact = clamp(2 * performance - 1, 0, 1) * Math.min(1, finals.apps / 6);
   }
-  const visibility = continentOf(league.country) === "Europe" ? 1 : 0.4 + 0.6 * impact;
 
   // Continuous recognition across the rating bands: 80–84 good, 85–86 very
   // good, 87–89 top level and 90+ legendary. OVR alone has diminishing returns.
@@ -269,13 +268,25 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   // For strikers the bonus builds from 1.18 to 1.51 contributions per
   // appearance. Both league and overall production must support it.
   const dominance = clamp((output - 1.1) / 0.6, 0, 1) * form;
+  const double = s.title && continentalChampion;
+  const legendary = clamp((s.ovr - 89) / 10, 0, 1) * dominance ** 2;
+  // Exceptional 90+ doubles can reach half of European visibility on club
+  // results alone. A standout World Cup can close the remaining gap.
+  const clubVisibility = double ? 0.4 + 0.1 * legendary : 0.4;
+  const visibility = continentOf(league.country) === "Europe" ? 1 : clubVisibility + (1 - clubVisibility) * impact;
   // Keep the double's advantage. From 89 OVR, outstanding players can also
   // earn extra votes with one major title or even in a trophyless season.
   const stature = 1 - Math.exp(-Math.max(0, s.ovr - 88) / 2.5);
-  const weight = s.title && continentalChampion ? 3 * recognition ** 2
+  const weight = double ? 3 * recognition ** 2
     : stature * (continentalChampion ? 1.1 : s.title ? 0.85 : 0.75);
+  // Soften the cutoff for exceptional 90+ seasons. Below the transition the
+  // margin decays exponentially, matching the ordinary curve in value and slope.
+  const transition = 2.25 * Math.sqrt(legendary);
   const chance = (threshold: number, exponent: number) => {
-    const base = recognition * clamp((score - threshold) / 9, 0, 1) ** exponent;
+    const margin = score - threshold;
+    const adjusted = transition > 0 && margin < transition
+      ? transition * Math.exp(margin / transition - 1) : margin;
+    const base = recognition * clamp(adjusted / 9, 0, 1) ** exponent;
     if (!dominance || !weight) return visibility * base;
     return visibility * (1 - (1 - base) ** (1 + dominance * weight));
   };

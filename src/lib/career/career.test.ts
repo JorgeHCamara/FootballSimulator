@@ -941,11 +941,10 @@ describe("Career competitions", () => {
     const champion = { ...star, title: true, cups: [cup] };
     const world: NonNullable<SeasonRecord["tournament"]> = { cup: "world", year: 2034, winner: "BR", won: true, games: [],
       apps: 6, goals: 5, assists: 2, cleanSheets: 0 };
-    assert.equal(votes(star), 0);
-    assert.ok(votes({ ...star, league: "PL" }) > 0);
+    assert.ok(votes({ ...star, league: "PL" }) > votes(star));
     assert.ok(votes(champion) > votes({ ...champion, cups: [{ ...cup, apps: 0 }] }));
-    assert.ok(votes({ ...star, tournament: world }) > 0);
-    assert.equal(votes({ ...star, tournament: { ...world, apps: 0 } }), 0);
+    assert.ok(votes({ ...star, tournament: world }) > votes(star));
+    assert.equal(votes({ ...star, tournament: { ...world, apps: 0 } }), votes(star));
     assert.equal(votes({ ...champion, league: "BSB" }), 0);
     assert.equal(votes({ ...champion, minutes: 0.35 }), 0);
     assert.equal(votes({ ...champion, ovr: 99, leagueStats: { ...stats, goals: 12, assists: 6 } }), 0);
@@ -972,7 +971,7 @@ describe("Career competitions", () => {
         assert.ok(odds(84) > 0 && odds(84) < 0.04);
         assert.ok(odds(86) > odds(85) && odds(87) > odds(86));
         assert.ok(odds(89) - odds(88) < odds(88) - odds(87));
-        if (league === "BSA") assert.ok(odds(88) > 0.25 && odds(99) < 0.4);
+        if (league === "BSA") assert.ok(odds(88) > 0.25 && odds(99) < 0.5);
         else assert.ok(odds(88) > (award === "fifa" ? 0.9 : 0.84));
         assert.ok(odds(92) > odds(89) && odds(99) > odds(92) && odds(99) < 1);
       }
@@ -1004,17 +1003,19 @@ describe("Career competitions", () => {
     }
   });
 
-  it("credits exceptional seasons with one or neither major title from 89 OVR", () => {
-    function chances(ovr: number) {
-      const s = doubleWinner("PL", ovr);
-      const vote = (title: boolean, continental: boolean) => worldAwardChances(data, "ST", {
-        ...s, title, place: title ? 1 : 2,
-        cups: [{ ...s.cups![0]!, winner: continental ? s.club : data.league.get("PL")!.clubs[1]! }],
-      });
-      return { neither: vote(false, false), league: vote(true, false),
-        continental: vote(false, true), both: vote(true, true) };
-    }
+  function awardScenarios(league: string, ovr: number) {
+    const s = doubleWinner(league, ovr);
+    const other = data.league.get(league)!.clubs.find(id => id !== s.club)!;
+    const vote = (title: boolean, continental: boolean) => worldAwardChances(data, "ST", {
+      ...s, title, place: title ? 1 : 2,
+      cups: [{ ...s.cups![0]!, winner: continental ? s.club : other }],
+    });
+    return { neither: vote(false, false), league: vote(true, false),
+      continental: vote(false, true), both: vote(true, true) };
+  }
 
+  it("credits exceptional seasons with one or neither major title from 89 OVR", () => {
+    const chances = (ovr: number) => awardScenarios("PL", ovr);
     let previous = chances(80);
     for (let ovr = 81; ovr <= 99; ovr++) {
       const current = chances(ovr);
@@ -1036,6 +1037,29 @@ describe("Career competitions", () => {
     assert.ok(both.fifa > 0.99 && both.ballon > 0.99);
   });
 
+  it("gives legendary Botafogo seasons a small trophyless chance and separates double winners", () => {
+    const chances = (ovr: number) => awardScenarios("BSA", ovr);
+    let previous = chances(89);
+    assert.deepEqual(previous.neither, { fifa: 0, ballon: 0 });
+    for (let ovr = 90; ovr <= 99; ovr++) {
+      const current = chances(ovr);
+      for (const award of ["fifa", "ballon"] as const) {
+        const { neither, league, continental, both } = current;
+        assert.ok(neither[award] > previous.neither[award] && neither[award] < 0.02);
+        assert.ok(neither[award] < league[award] && league[award] < continental[award] && continental[award] < both[award]);
+        assert.ok(both[award] > previous.both[award]);
+      }
+      previous = current;
+    }
+    for (const award of ["fifa", "ballon"] as const)
+      assert.ok(previous.both[award] - chances(90).both[award] > 0.08);
+
+    const s = doubleWinner("BSA", 99);
+    const good = { ...s, title: false, goals: 22, assists: 12, cups: [],
+      leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 } };
+    assert.deepEqual(worldAwardChances(data, "ST", good), { fifa: 0, ballon: 0 });
+  });
+
   it("lets outstanding World Cup play overcome lower visibility outside Europe", () => {
     const s = doubleWinner("BSA", 92);
     // Portugal and Brazil have the same league strength. Only visibility differs.
@@ -1049,7 +1073,7 @@ describe("Career competitions", () => {
     assert.deepEqual(withFinals({ cup: "copa" }), brazil);
     assert.deepEqual(withFinals({ goals: 1, assists: 0 }), brazil);
     for (const award of ["fifa", "ballon"] as const) {
-      assert.ok(Math.abs(brazil[award] - 0.4 * portugal[award]) < 1e-10);
+      assert.ok(Math.abs(brazil[award] - 0.43 * portugal[award]) < 1e-10);
       assert.ok(withFinals({})[award] > portugal[award]);
       assert.ok(withFinals({ won: true, winner: "BR" })[award] > withFinals({})[award]);
     }
