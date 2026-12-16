@@ -55,9 +55,9 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
 
   const aboveFloor = s.ovr - nation.floor;
   let form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
-  // Established internationals can keep their place through an ordinary club
-  // season. Recent caps matter, and the same OVR carries less weight in a
-  // stronger squad. Judge the fallback on actual position-specific production.
+  // Regulars well above their nation's selection floor can earn a debut
+  // on position-specific production. Recent caps add security, with the
+  // same upper bound as before so the two routes never stack.
   if (aboveFloor > 4 && stats.apps >= 16 && s.minutes >= 0.5) {
     let caps = 0, recent = 0;
     for (const year of history) {
@@ -67,11 +67,14 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
       caps += apps;
       if (ago <= 2) recent += apps;
     }
-    const standing = Math.min(1, caps / 20, recent / 6) * clamp((aboveFloor - 4) / 8, 0, 1);
-    if (standing > 0) {
+    const experience = Math.min(1, caps / 20, recent / 6);
+    const ability = 0.43 * clamp((aboveFloor - 5) / 6, 0, 1);
+    const established = 0.55 * clamp((aboveFloor - 4) / 8, 0, 1);
+    const credit = ability + experience * (established - ability);
+    if (credit > 0) {
       const output = seasonForm(setup.position, s.minutes, { ...s, performance: undefined });
       // Limit the fallback so it cannot turn a routine recall into peak form.
-      form = Math.max(form, Math.min(0.35, output + 0.55 * standing));
+      form = Math.max(form, Math.min(0.35, output + credit));
     }
   }
   if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;

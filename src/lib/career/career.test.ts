@@ -1696,7 +1696,7 @@ describe("National teams", () => {
     }
   });
 
-  it("retains Canada's established Montréal winger for the 2039 Gold Cup", () => {
+  describe("Montréal winger in the 2039 Gold Cup", () => {
     const setup = { ...player.setup, country: "Canada", position: "LW" as const };
     const montreal = { ...year, age: 29, club: 9720, league: "MLS", place: 29, ovr: 81,
       apps: 35, goals: 8, assists: 4, minutes: 0.92, performance: -0.4,
@@ -1705,20 +1705,50 @@ describe("National teams", () => {
     // Reconstruct the 26 caps, 7 goals and 6 assists across four seasons.
     const history = [[5,1,1], [6,2,1], [8,3,2], [7,1,2]].map(([apps,goals,assists], i) =>
       ({ ...year, age: 25 + i, international: { apps: apps!, goals: goals!, assists: assists!, cleanSheets: 0 } }));
-    const selected = internationalSeason(data, setup, montreal, history);
-    assert.ok(selected);
-    const finals = tournament(setup, montreal.age, montreal.ovr, !!selected)!;
-    assert.equal(finals.cup, "gold");
-    assert.equal(finals.year, 2039);
-    assert.ok(finals.apps > 0);
-    assert.equal(internationalSeason(data, setup, montreal), undefined);
-    assert.equal(internationalSeason(data, setup, montreal, history.map(s => ({ ...s, age: s.age - 5 }))), undefined);
-    assert.equal(internationalSeason(data, setup, { ...montreal, minutes: 0.2 }, history), undefined);
-    assert.equal(internationalSeason(data, setup, { ...montreal, ovr: 69 }, history), undefined);
-    const barren = { ...montreal, leagueStats: { ...montreal.leagueStats, goals: 0, assists: 0 } };
-    assert.equal(internationalSeason(data, setup, barren, history), undefined);
-    for (const minutes of [0.75, 0.9, 0.97]) for (const performance of [-1, -0.5, 0, 0.5, 1])
-      assert.ok(internationalSeason(data, setup, { ...montreal, minutes, performance }, history));
+
+    it("selects an uncapped 82 OVR Canadian with 8 goals and 4 assists in 35 games", () => {
+      const debut = { ...montreal, ovr: 82 };
+      const selected = internationalSeason(data, setup, debut, []);
+      assert.ok(selected);
+      const finals = tournament(setup, debut.age, debut.ovr, !!selected)!;
+      assert.equal(finals.cup, "gold");
+      assert.equal(finals.year, 2039);
+      assert.ok(finals.apps > 0);
+      assert.ok(internationalSeason(data, setup, montreal));
+      assert.equal(internationalSeason(data, { ...setup, country: "France" }, debut), undefined);
+      const partTime = { ...debut, minutes: 0.4, apps: 17, goals: 4, assists: 1,
+        leagueStats: { apps: 16, goals: 4, assists: 1, cleanSheets: 0 } };
+      assert.equal(internationalSeason(data, setup, partTime), undefined);
+      const poor = { ...debut, goals: 0, assists: 0, leagueStats: { ...debut.leagueStats, goals: 0, assists: 0 } };
+      assert.equal(internationalSeason(data, setup, poor), undefined);
+    });
+
+    it("judges first call-ups relative to every national team's selection floor", () => {
+      for (const [country, nation] of Object.entries(nations)) {
+        const candidate = { ...setup, country };
+        assert.ok(internationalSeason(data, candidate, { ...montreal, ovr: nation.floor + 14 }), country);
+        assert.equal(internationalSeason(data, candidate, { ...montreal, ovr: nation.floor + 3 }), undefined, country);
+      }
+    });
+
+    it("retains established players and discounts stale caps", () => {
+      const selected = internationalSeason(data, setup, montreal, history);
+      assert.ok(selected);
+      const finals = tournament(setup, montreal.age, montreal.ovr, !!selected)!;
+      assert.equal(finals.cup, "gold");
+      assert.equal(finals.year, 2039);
+      assert.ok(finals.apps > 0);
+      const borderline = { ...montreal, ovr: 77 };
+      assert.ok(internationalSeason(data, setup, borderline, history));
+      assert.equal(internationalSeason(data, setup, borderline), undefined);
+      assert.equal(internationalSeason(data, setup, borderline, history.map(s => ({ ...s, age: s.age - 5 }))), undefined);
+      assert.equal(internationalSeason(data, setup, { ...montreal, minutes: 0.2 }, history), undefined);
+      assert.equal(internationalSeason(data, setup, { ...montreal, ovr: 69 }, history), undefined);
+      const barren = { ...montreal, leagueStats: { ...montreal.leagueStats, goals: 0, assists: 0 } };
+      assert.equal(internationalSeason(data, setup, barren, history), undefined);
+      for (const minutes of [0.75, 0.9, 0.97]) for (const performance of [-1, -0.5, 0, 0.5, 1])
+        assert.ok(internationalSeason(data, setup, { ...montreal, minutes, performance }, history));
+    });
   });
 
   it("requires a top-flight breakout for Brazil at 77–80 and rewards good Canadian form at 70", () => {
