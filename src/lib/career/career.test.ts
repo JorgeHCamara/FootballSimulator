@@ -2177,3 +2177,34 @@ describe("Jorginho's Athletic-MG breakout", () => {
     assert.ok(!europeanTopFlight(cupRun));
   });
 });
+
+it("rewards professionalism through four seasons of increasing appearances at Köln without loans", () => {
+  const club = [...data.club.values()].find(c => c.name === "Köln")!;
+  const position = "CAM";
+  function ratings(professionalism: number, unused = false, potential = 78) {
+    const state = newCareer(data, { seed: 12, name: "Götze", country: "Germany", number: 10,
+      position, foot: "right", speed: "intense" });
+    state.initialOvr = 62;
+    state.potential = state.dynamicPotential = potential;
+    state.traits = { ...state.traits, professionalism, timing: 20 };
+    let previous: SeasonRecord | undefined;
+    return ([[6, 0, 0], [8, 0, 1], [9, 1, 0], [15, 1, 2]] as const).map(([apps, goals, assists], i) => {
+      const age = 16 + i;
+      const minutes = unused ? 0 : apps / 45;
+      const ovr = previous?.ovr ?? 62;
+      state.dev = develop(state.dev, minutes, club.q, age, professionalism);
+      const year: SeasonRecord = { age, club: club.id, league: club.league, ovr, minutes,
+        apps: unused ? 0 : apps, goals: unused ? 0 : goals, assists: unused ? 0 : assists,
+        cleanSheets: 0, captain: false, loan: false, promoted: false, relegated: false,
+        title: i === 1, place: i === 1 ? 1 : 11, table: [[club.id, 34, 11, 10, 13, 42, 47]], value: 0, performance: -0.2 };
+      finishRating(data, state, year, { ...year, position }, previous);
+      previous = year;
+      return year.ovr;
+    });
+  }
+  const motivated = ratings(19);
+  assert.ok(ratings(19, false, 62)[3]! > 62);
+  assert.ok(motivated[3]! >= 67 && motivated[3]! > motivated[2]!, String(motivated));
+  assert.ok(motivated[3]! > ratings(3)[3]!);
+  assert.ok(motivated[3]! > ratings(19, true)[3]!);
+});
