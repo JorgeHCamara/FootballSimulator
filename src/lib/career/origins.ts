@@ -18,3 +18,6 @@ export const ORIGINS: Readonly<Record<string, { flag: FlagCode; host: string }>>
 };
 
 export const academyCountry = (country: string) => ORIGINS[country]?.host ?? country;
+
+/** Vancouver, Toronto and Montréal play in the US league system. */
+export const canadianClubs = new Set([9727, 7318, 9720]);
