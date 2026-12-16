@@ -1153,6 +1153,15 @@ describe("Youth career and first-team opportunities", () => {
     assert.deepEqual(resumed.decision, old.decision);
   });
 
+  it("starts most graduates above 60 in every position while preserving lower-rated careers", () => {
+    for (const position of K.POSITIONS) {
+      const ratings = Array.from({ length: 1000 }, (_, seed) => expectedOvr(german(seed, position)));
+      const above60 = ratings.filter(ovr => ovr > 60).length;
+      assert.ok(above60 >= 550 && above60 <= 700, `${position}: ${above60} above 60`);
+      assert.ok(ratings.filter(ovr => ovr <= 57).length >= 60);
+    }
+  });
+
   it("keeps 68 rare, rewards strong youth seasons and lets both late and early developers emerge", () => {
     const pool = Array.from({ length: 5000 }, (_, seed) => german(seed));
     const high = pool.filter(s => s.initialOvr! >= 65);
@@ -1181,6 +1190,109 @@ describe("Youth career and first-team opportunities", () => {
     const low = chance(56), good = chance(62), great = chance(67), best = chance(68);
     assert.ok(0 < low && low < good && good < great && great < best && best < 0.5);
     assert.ok(great > 0.25);
+  });
+
+  it("offers a lower-rated academy prospect real rotation minutes where the squad allows it", () => {
+    for (const initialOvr of [55, 56]) {
+      for (const country of ["Germany", "Spain", "Italy"]) {
+        const start = german(3, "ST");
+        start.setup.country = country;
+        start.initialOvr = initialOvr;
+        start.decision = structuralDecision(data, start);
+        const option = start.decision.options[2]!;
+        assert.ok(option.kind === "club");
+        const projected = expectedMinutes(data, start, option.club);
+        assert.equal(roleOf(projected), "rotation", country);
+        assert.equal(seasons(choose(data, start, 2))[0]!.minutes, Math.round(projected * 100) / 100);
+        assert.equal(roleOf(expectedMinutes(data, start, dortmund)), "bench");
+      }
+    }
+  });
+
+  it("lets Köln's 56 OVR striker break through at Cottbus on loan and sign permanently", () => {
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!.id;
+    const koln = named("Köln"), cottbus = named("Cottbus");
+    const start = german(3, "ST");
+    start.initialOvr = 56;
+    start.decision = { kind: "academy", options: [{ kind: "club", club: koln }] };
+    const decline = (s: CareerState) => s.decision?.kind === "event" ? choose(data, s, loyal(s)) : s;
+    const state = decline(choose(data, start, 0));
+    assert.equal(seasons(state)[0]!.apps, 1);
+    assert.equal(expectedOvr(state), 56);
+    assert.equal(state.decision!.kind, "loan");
+    assert.equal(roleOf(expectedMinutes(data, state, koln)), "bench");
+    const offers = state.decision!.options;
+    const index = offers.findIndex(o => o.kind === "club" && o.club === cottbus);
+    assert.ok(index >= 0);
+    const projected = expectedMinutes(data, state, cottbus);
+    assert.equal(roleOf(projected), "rotation");
+    const loan = decline(choose(data, state, index));
+    const year = seasons(loan).at(-1)!;
+    assert.equal(year.minutes, Math.round(projected * 100) / 100);
+    assert.equal(loan.decision!.kind, "return");
+
+    // Replay the reported loan, including the minutes from the old Bench projection.
+    const stats = { apps: 19, goals: 2, assists: 3, cleanSheets: 0 };
+    Object.assign(year, stats, { leagueStats: stats, performance: 0, ovr: 56, minutes: 0.38 });
+    const permanent = expectedMinutes(data, loan, cottbus);
+    assert.equal(roleOf(permanent), "rotation");
+    assert.equal(roleOf(expectedMinutes(data, loan, koln)), "bench");
+    const signed = choose(data, loan, 0);
+    assert.equal(signed.club, cottbus);
+    assert.equal(signed.parent, null);
+    assert.equal(seasons(signed).at(-1)!.minutes, Math.round(permanent * 100) / 100);
+
+    // Poor form can cost the player his place. Promotion also raises the bar.
+    Object.assign(year, { minutes: 0.5, performance: -1, leagueStats: { ...stats, goals: 0, assists: 0 } });
+    assert.equal(roleOf(expectedMinutes(data, loan, cottbus)), "bench");
+    const { BL1, BL2 } = loan.rosters!;
+    [BL1![0], BL2![BL2!.indexOf(cottbus)]] = [cottbus, BL1![0]!];
+    assert.equal(squadLevel(data, loan, cottbus).opportunity, 0);
+  });
+
+  it("keeps a route out for a struggling 55 OVR player at the bottom of the 2. Bundesliga", () => {
+    const start = german(3, "ST");
+    const club = [...data.club.values()].find(c => c.name === "Cottbus")!;
+    start.decision = { kind: "academy", options: [{ kind: "club", club: club.id }] };
+    const state = choose(data, start, 0);
+    const year = seasons(state)[0]!;
+    // Keep the other struggling sides near the foot of the table too.
+    const table = year.table.filter(row => row[0] !== club.id)
+      .sort((a, b) => data.club.get(b[0])!.q - data.club.get(a[0])!.q);
+    table.push(year.table[year.place - 1]!);
+    state.age = 20;
+    state.until = 22;
+    state.rosters = initialRosters(data, start);
+    const stats = { apps: 15, goals: 2, assists: 1, cleanSheets: 0 };
+    const last = { ...year, ...stats, table, leagueStats: stats, leagues: undefined, performance: 0,
+      ovr: 55, minutes: 0.33, place: 18, promoted: false, relegated: false };
+    state.blocks[0]!.seasons = [16, 17, 18, 19].map(age => ({ ...last, age }));
+    assert.equal(squadLevel(data, state, club.id).q, club.q);
+    const pool = offerPool(data, state);
+    assert.ok(pool.length > 0);
+    for (const id of pool) {
+      assert.equal(divisionOf(data, state, id), "BL2");
+      assert.equal(roleOf(expectedMinutes(data, state, id)), "rotation");
+    }
+    const better = [table.at(-1)!, ...table.slice(0, -1)];
+    for (const s of seasons(state)) s.table = better;
+    assert.ok(squadLevel(data, state, club.id).q > club.q);
+    assert.equal(roleOf(expectedMinutes(data, state, club.id)), "bench");
+  });
+
+  it("still offers a 56 OVR player minutes at a struggling Braunschweig at 23", () => {
+    const club = [...data.club.values()].find(c => c.name === "Braunschweig")!;
+    const start = german(3, "ST");
+    start.decision = { kind: "academy", options: [{ kind: "club", club: club.id }] };
+    const state = choose(data, start, 0);
+    const last = seasons(state)[0]!;
+    const stats = { apps: 4, goals: 1, assists: 1, cleanSheets: 0 };
+    Object.assign(last, stats, { age: 22, minutes: 0.1, leagueStats: stats, ovr: 56, performance: 0 });
+    state.age = 23;
+    state.rosters = initialRosters(data, start);
+    assert.equal(roleOf(expectedMinutes(data, state, club.id)), "rotation");
+    state.age = 26;
+    assert.equal(roleOf(expectedMinutes(data, state, club.id)), "bench");
   });
 
   it("lets a 67 OVR Dortmund winger earn rotation without leaving the club", () => {

@@ -178,7 +178,7 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
     outputAboveRole(state.setup.position, last) >= 0;
   const placement = loan || (state.parent !== null && club === state.club);
   const age = placement || established ? Math.max(state.age, K.YOUTH_AGE) : state.age;
-  const { q, minimum, tier } = squadLevel(data, state, club, history);
+  const { q, minimum, tier, opportunity } = squadLevel(data, state, club, history);
   const ovr = last?.ovr ?? expectedOvr(state);
   const gap = minimum - ovr;
 
@@ -189,8 +189,18 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
   // still matters, even for a regular starter moving within the same league.
   const fit = 1 / (1 + Math.max(0, q - ovr - 3) / K.MINUTES_SCALE);
   const selection = ovr + fit * recent * (1 + prior);
+  // Allow a young player close to a thin squad's level to compete for
+  // rotation. Phase out the opportunity as they mature. A poor season can
+  // cost them that place, even if the club still needs cover.
+  const ordinary = minutesShare(selection, q, age);
+  const form = last?.club === club ? seasonForm(state.setup.position, last.minutes, last) : 0;
+  const backing = opportunity * clamp((K.EARLY_CAREER_END + 1 - state.age) / 3, 0, 1) *
+    clamp((11 - gap) / 4, 0, 1) * clamp(1 + 2 * form, 0, 1);
+  // A four-point deficit is roughly the limit for rotation at full backing.
+  const trial = Math.min(age < K.YOUTH_AGE ? 0.42 : 0.5, minutesShare(ovr + 2.4, q, K.YOUTH_AGE));
+  const base = Math.max(ordinary + backing * Math.max(0, trial - ordinary),
+    youthMinutes(state.setup, state.age, ovr, club, q, last));
   // Even a thin squad cannot guarantee starts well below the division's level.
-  const base = Math.max(minutesShare(selection, q, age), youthMinutes(state.setup, state.age, ovr, club, q, last));
   const available = gap > 0 ? Math.min(base, Math.max(0.3, K.STARTER - 0.02 * gap)) : base;
   if (last?.club !== club) return available;
   const captain = state.effects.captain && gap <= 0 ? K.STARTER : 0;
@@ -255,9 +265,12 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
   const middle = 0.5 - clamp((rating - 60) / 8, 0, 1) * 0.12;
   const slices = [clubs.slice(Math.floor(n * (middle - 0.125)), Math.ceil(n * (middle + 0.125))), clubs.slice(Math.floor(3 * n / 4))];
   const chosen: number[] = [top];
-  for (const slice of slices) {
+  for (const [i, slice] of slices.entries()) {
     const left = slice.filter((id) => !chosen.includes(id));
-    if (left.length) chosen.push(pick(left, rng));
+    // Keep the ambitious and middle choices. Prefer a viable path to
+    // regular minutes for the final academy when one exists.
+    const rotation = i === 1 ? left.filter(id => expectedMinutes(data, state, id) >= K.ROTATION) : [];
+    if (left.length) chosen.push(pick(rotation.length ? rotation : left, rng));
   }
   if (state.setup.country === "Canada") {
     const canadian = clubs.filter(id => [9727, 7318, 9720].includes(id)); // Vancouver, Toronto, Montréal
@@ -422,6 +435,16 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
         }
         pool.push(id);
       }
+    }
+  }
+  // Poor form can put every club above the bid ceiling. At the bottom of
+  // the domestic ladder, allow a nearby squad to offer real rotation minutes.
+  if (!pool.length && last && prospect && homeOnly && source?.country === home && !topOnly) {
+    const bottom = countryLeagues(data, home).at(-1)!;
+    for (const id of state.rosters?.[bottom.code] ?? bottom.clubs) {
+      const q = data.club.get(id)!.q;
+      if (id === state.club || id === state.parent || q < floor || q > ovr + 4 || q >= ELITE_QUALITY) continue;
+      if (expectedMinutes(data, state, id, false) >= K.ROTATION) pool.push(id);
     }
   }
   // Prefer a domestic step and a regional alternative. When only one market
