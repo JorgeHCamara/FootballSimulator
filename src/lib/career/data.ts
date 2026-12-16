@@ -51,6 +51,7 @@ export interface CareerClub {
 }
 
 export interface CareerData {
+  evolution?: import("./evolution.ts").CareerEvolution;
   /** Log-strength adjustments for the current career season only. */
   recentForm?: ReadonlyMap<number, number>;
   /** The file's content hash: a save remembers it. */

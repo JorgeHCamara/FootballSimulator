@@ -1,3 +1,4 @@
+import { careerDataForSave, migrateClubs } from "./evolution.ts";
 import { canOfferCaptaincy } from "./supporters.ts";
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
@@ -43,6 +44,9 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     })) };
   }
   if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
+  const evolution = migrateClubs(data, saved);
+  if (evolution !== saved.evolution) saved = { ...saved, evolution };
+  data = careerDataForSave(data, saved);
   // The original roster had 19 Série C clubs. Preserve the user's actual
   // divisions (including promoted clubs) and pending window across this update.
   const maranhao = 9303;

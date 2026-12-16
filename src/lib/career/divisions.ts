@@ -29,7 +29,7 @@ export function squadLevel(data: CareerData, state: CareerState, id: number, his
   const league = data.league.get(divisionOf(data, state, id))!;
   const ladder = countryLeagues(data, league.country);
   const changes = [0, 0, 0, 0, 0];
-  for (const [i, year] of history.slice(-changes.length).entries()) {
+  for (const [i, year] of (data.evolution ? [] : history.slice(-changes.length)).entries()) {
     for (const played of ladder) {
       const table = year.league === played.code ? year.table : year.leagues?.[played.code]?.table;
       if (!table || table.length !== played.clubs.length || table.length < 2) continue;
@@ -121,7 +121,7 @@ export function clubForm(data: CareerData, history: SeasonRecord[]) {
 export function seasonData(data: CareerData, state: CareerState): CareerData {
   const rosters = state.rosters!;
   const leagues = data.leagues.map(l => ({ ...l, clubs: rosters[l.code]! }));
-  const recentForm = clubForm(data, state.blocks.flatMap(b => b.seasons));
+  const recentForm = data.evolution ? undefined : clubForm(data, state.blocks.flatMap(b => b.seasons));
   return { ...data, recentForm, leagues, league: new Map(leagues.map(l => [l.code, l])) };
 }
 
