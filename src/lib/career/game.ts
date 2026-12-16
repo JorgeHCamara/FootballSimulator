@@ -685,9 +685,16 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   return state;
 }
 
+/** League codes and cup names use the same keys as the trophy cabinet. */
+export function seasonTitles(year: SeasonRecord) {
+  const cups = (year.cups ?? []).filter(c => c.winner === year.club).map(c => c.name);
+  return year.title ? [year.league, ...cups] : cups;
+}
+
 /** The career's totals for the end card. */
 export function summary(state: CareerState) {
   const all = seasons(state);
+  const titles: { age: number; club: number; league: string }[] = [];
   const clubs = new Map<number, { club: number; seasons: number; apps: number; goals: number; assists: number; titles: number; loan: boolean }>();
   for (const s of all) {
     const entry = clubs.get(s.club) ?? { club: s.club, seasons: 0, apps: 0, goals: 0, assists: 0, titles: 0, loan: true };
@@ -695,7 +702,10 @@ export function summary(state: CareerState) {
     entry.apps += s.apps;
     entry.goals += s.goals;
     entry.assists += s.assists;
-    entry.titles += (s.title ? 1 : 0) + (s.cups?.filter(c => c.winner === s.club).length ?? 0);
+    for (const league of seasonTitles(s)) {
+      entry.titles++;
+      titles.push({ age: s.age, club: s.club, league });
+    }
     entry.loan &&= s.loan;
     clubs.set(s.club, entry);
   }
@@ -708,10 +718,7 @@ export function summary(state: CareerState) {
     goals: sum("goals"),
     assists: sum("assists"),
     cleanSheets: sum("cleanSheets"),
-    titles: all.flatMap(s => [
-      ...(s.title ? [{ age: s.age, club: s.club, league: s.league }] : []),
-      ...(s.cups ?? []).filter(c => c.winner === s.club).map(c => ({ age: s.age, club: s.club, league: c.name })),
-    ]),
+    titles,
     awards: all.flatMap(s => (s.awards ?? []).map(award => ({ award, age: s.age, club: s.club }))),
     clubs: [...clubs.values()],
   };

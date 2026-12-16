@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** Small metal reliefs for the retirement cabinet. */
+/** Metal trophies shared by the season recap and retirement cabinet. */
 export function Honour({ kind }: { kind: string }) {
   const id = useId();
   const metal = (name: string) => `url(#${id}-${name})`;
@@ -26,6 +26,16 @@ export function Honour({ kind }: { kind: string }) {
           <circle cx="32" cy="36" r="21" />
           <path d="M21 23H43M21 49H43" strokeWidth="2" />
           <text x="32" y="44" textAnchor="middle" fill="#ffce78" stroke="none" fontWeight="900" fontSize="21">#1</text>
+        </g>
+      ) : kind === "DFB-Pokal" ? (
+        <g fill={gold} stroke="#94530c" strokeWidth=".7">
+          <path d="M12 9Q32 5 52 9L46 31Q44 38 37 41L39 51L49 61V67H15V61L25 51L27 41Q20 38 18 31Z" />
+          <ellipse cx="32" cy="9" rx="20" ry="3" fill="#915518" stroke="#ffe497" strokeWidth="2" />
+          <path d="M14 15Q32 19 50 15L49 20Q32 24 15 20ZM18 30Q32 34 46 30L44 35Q32 39 20 35Z" />
+          <path d="M25 42H39V46H25ZM23 50H41V53H23ZM15 61H49V64H15Z" />
+          <circle cx="32" cy="27" r="4.6" fill="#076754" stroke="#fff0a2" strokeWidth="1.5" />
+          {[21, 43].map(x => <circle key={x} cx={x} cy="26" r="2.4" fill="#106b51" stroke="#ffe897" />)}
+          {[22, 32, 42].map(x => <circle key={x} cx={x} cy="58" r="1.7" fill="#136655" />)}
         </g>
       ) : kind === "BL1" ? (
         <g fill={silver} stroke="#677d91">

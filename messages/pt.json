@@ -2224,6 +2224,8 @@
     "resumeRun": "Continuar",
     "seasonNumber": "Temporada {number}",
     "seasonStats": "Números da temporada",
+    "cupWinners": "Campeão da copa",
+    "cupFinal": "Final",
     "champions": "Campeão da liga",
     "qualified": "Classificado para a {competition}",
     "midTable": "Terminou no meio da tabela",
@@ -2401,7 +2403,7 @@
     "live": {
       "start": "Escolha sua base.",
       "resume": "Bem-vindo de volta. Sua carreira está onde você parou.",
-      "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} one {Campeão da liga!} other {# títulos da liga!}}",
+      "block": "{ages} em {club}: {apps, plural, =0 {# jogos} one {# jogo} other {# jogos}}, {goals, plural, =0 {# gols} one {# gol} other {# gols}}, {assists, plural, =0 {# assistências} one {# assistência} other {# assistências}}, terminou em {place}º. {titles, plural, =0 {} other {Títulos conquistados: {titleNames}.}}",
       "retired": "Você se aposentou."
     },
     "timeline": {

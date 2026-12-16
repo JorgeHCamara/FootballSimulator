@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
-import { choose, expectedOvr, newCareer, seasons, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { choose, expectedOvr, newCareer, seasons, seasonTitles, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
@@ -123,10 +123,10 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     else if (played.length) {
       const club = data.club.get(played[0]!.club)!.name;
       const sum = (k: "apps" | "goals" | "assists") => played.reduce((n, s) => n + s[k], 0);
-      const titles = played.filter((s) => s.title).length;
+      const titles = played.flatMap(seasonTitles).map(key => data.league.get(key)?.name ?? key);
       const [from, to] = [played[0]!.age, played.at(-1)!.age];
       const ages = t("timeline.ages", { ages: from === to ? String(from) : `${from}-${to}`, seasons: played.length });
-      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles });
+      line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles: titles.length, titleNames: titles.join(", ") });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
     setRevealing(played.length ? highlights : null);

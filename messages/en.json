@@ -2223,6 +2223,8 @@
     "resumeRun": "Resume",
     "seasonNumber": "Season {number}",
     "seasonStats": "Season stats",
+    "cupWinners": "Cup winners",
+    "cupFinal": "Final",
     "champions": "League champions",
     "qualified": "Qualified for the {competition}",
     "midTable": "Mid-table finish",
@@ -2400,7 +2402,7 @@
     "live": {
       "start": "Choose your academy.",
       "resume": "Welcome back. Your career is where you left it.",
-      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} one {League champions!} other {# league titles!}}",
+      "block": "{ages} at {club}: {apps, plural, one {# app} other {# apps}}, {goals, plural, one {# goal} other {# goals}}, {assists, plural, one {# assist} other {# assists}}, finished {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}. {titles, plural, =0 {} other {Titles won: {titleNames}.}}",
       "retired": "You retired."
     },
     "timeline": {

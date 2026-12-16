@@ -17,7 +17,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -738,6 +738,24 @@ describe("Career competitions", () => {
     assert.equal(summary(fixed).clubs[0]!.titles, 1);
     assert.deepEqual(reconcile(data, fixed), fixed);
     assert.equal(s.title, false);
+  });
+
+  it("counts Stuttgart’s DFB-Pokal in a mid-table year, a double and a treble", () => {
+    const saved = structuredClone(state);
+    const s = seasons(saved)[0]!;
+    Object.assign(s, { club: 134, league: "BL1", place: 12, title: false });
+    const domestic = { ...s.cups![0]!, name: "DFB-Pokal", winner: s.club, apps: 3, goals: 0, assists: 0 };
+    const continental = { ...s.cups![1]!, name: "Europa League", winner: 132 };
+    s.cups = [domestic, continental];
+    assert.deepEqual(seasonTitles(s), ["DFB-Pokal"]);
+    s.place = 1;
+    s.title = true;
+    assert.deepEqual(seasonTitles(s), ["BL1", "DFB-Pokal"]);
+    continental.winner = s.club;
+    assert.deepEqual(seasonTitles(s), ["BL1", "DFB-Pokal", "Europa League"]);
+    assert.deepEqual(summary(saved).titles.map(t => t.league), seasonTitles(s));
+    assert.equal(summary(saved).clubs[0]!.titles, 3);
+    assert.deepEqual(seasonTitles({ ...s, title: false, cups: undefined }), []);
   });
 
   it("counts actual cup games and keeps the first year domestic", () => {
