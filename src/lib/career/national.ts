@@ -1,8 +1,10 @@
+import { continentOf } from "../../config/continents.ts";
 import { createRng } from "../../engine/rng.ts";
 import { PROFILE, PROFILES } from "./constants.ts";
 import type { CareerData } from "./data.ts";
 import { breakthroughForm, clamp, hashSeed, seasonForm } from "./engine.ts";
 import type { CareerSetup, SeasonRecord } from "./game.ts";
+import { canadianClubs } from "./origins.ts";
 import type { PlayerLine } from "./progress.ts";
 
 // Career selection floors reflect competition for places, not FIFA rankings.
@@ -46,6 +48,29 @@ export const nations: Readonly<Record<string, { floor: number; primary: string; 
   Luxembourg: { floor: 61, primary: "#962040", accent: "#70d5ff" },
 };
 
+/** Tournament stats are already included in each year's international line. */
+function internationalRecord(position: CareerSetup["position"], age: number, history: readonly SeasonRecord[]) {
+  let caps = 0, contributions = 0, sheets = 0, tournament = 0;
+  for (const year of history) {
+    const ago = age - year.age;
+    const line = year.international;
+    if (ago < 1 || ago > 4 || !line?.apps) continue;
+    const weight = (5 - ago) / 4;
+    caps += weight * line.apps;
+    contributions += weight * (line.goals + line.assists);
+    sheets += weight * line.cleanSheets;
+    if (year.tournament?.apps) tournament += weight * (year.tournament.won ? 0.06 : 0.025);
+  }
+  if (!caps) return { experience: 0, trust: 0 };
+  const profile = PROFILES[PROFILE[position]];
+  const attack = clamp(contributions / (caps * Math.max(0.1, 2 * (profile.goals + profile.assists))), 0, 1);
+  const defence = clamp(sheets / (caps * 0.45), 0, 1);
+  const output = position === "GK" ? defence : profile.cleanSheets ? 0.75 * defence + 0.25 * attack : attack;
+  const experience = Math.min(1, caps / 15);
+  const trust = experience * (0.1 + 0.18 * output + Math.min(0.08, tournament));
+  return { experience, trust };
+}
+
 export function internationalSeason(data: CareerData, setup: CareerSetup, s: SeasonRecord, history: readonly SeasonRecord[] = []): PlayerLine | undefined {
   const nation = nations[setup.country];
   const league = data.league.get(s.league)!;
@@ -61,24 +86,22 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const difficulty = exposure * clamp(gap * 0.02, -0.07, 0.16);
 
   const aboveFloor = s.ovr - nation.floor;
-  let form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
+  const individual = seasonForm(setup.position, s.minutes, s);
+  let form = Math.max(individual, breakthroughForm(setup.position, s));
+  let recall = -1;
   let fallback = -1;
-  // Regulars well above their nation's selection floor can earn a debut
-  // on position-specific production. Recent caps add security, with the
-  // same upper bound as before so the two routes never stack.
+  // Compare the recall and debut routes without stacking their bonuses.
   if (aboveFloor > 4 && stats.apps >= 16 && s.minutes >= 0.5) {
     // For regulars, strong individual performances can offset modest
     // positional output, even without a history of international caps.
     if (s.performance !== undefined) form = Math.max(form, 0.7 * form + 0.3 * s.performance);
-    let caps = 0, recent = 0;
-    for (const year of history) {
-      const ago = s.age - year.age;
-      if (ago < 1 || ago > 4) continue;
-      const apps = year.international?.apps ?? 0;
-      caps += apps;
-      if (ago <= 2) recent += apps;
+    const { experience, trust } = internationalRecord(setup.position, s.age, history);
+    // Keep negative club form here so past success cannot mask a poor season.
+    if (trust > 0) {
+      const current = 0.7 * individual + 0.3 * (s.performance ?? individual);
+      // Strong opposition reinforces the evidence from recent internationals.
+      recall = current + difficulty + trust * (exposure + 1.6 * difficulty);
     }
-    const experience = Math.min(1, caps / 20, recent / 6);
     const ability = 0.43 * clamp((aboveFloor - 5) / 6, 0, 1);
     const established = 0.55 * clamp((aboveFloor - 4) / 8, 0, 1);
     const credit = ability + experience * (established - ability);
@@ -91,7 +114,14 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   // League strength alone cannot rescue zero form. Give it less weight
   // when selection relies on the rating and recent caps fallback.
   const adjusted = form + difficulty * clamp(form / 0.07, 0, 1);
-  form = Math.min(1, Math.max(adjusted, fallback + difficulty * 0.45));
+  form = Math.max(adjusted, fallback + difficulty * 0.45, recall);
+  // Domestic visibility helps borderline candidates, especially in South America.
+  const home = canadianClubs.has(s.club) ? "Canada" : league.country;
+  if (home === setup.country && aboveFloor >= 4) {
+    const visibility = continentOf(league.country) === "South America" ? 0.13 : 0.08;
+    form += visibility * exposure * clamp(Math.max(adjusted, recall) / 0.12, 0, 1);
+  }
+  form = Math.min(1, form);
   if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);

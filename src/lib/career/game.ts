@@ -6,7 +6,7 @@ import { continentOf } from "../../config/continents.ts";
 import { tournament, type TournamentRecord } from "./tournaments.ts";
 import { internationalSeason } from "./national.ts";
 import { completeSeason, type Cup, type Award } from "./competitions.ts";
-import { academyCountry } from "./origins.ts";
+import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
@@ -289,7 +289,7 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
     if (left.length) chosen.push(pick(rotation.length ? rotation : left, rng));
   }
   if (state.setup.country === "Canada") {
-    const canadian = clubs.filter(id => [9727, 7318, 9720].includes(id)); // Vancouver, Toronto, Montréal
+    const canadian = clubs.filter(id => canadianClubs.has(id));
     if (canadian.length && !chosen.some(id => canadian.includes(id))) {
       const local = pick(canadian, rng);
       const distance = (id: number) => Math.abs(data.club.get(id)!.q - data.club.get(local)!.q);

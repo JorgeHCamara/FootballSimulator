@@ -1735,23 +1735,49 @@ describe("National teams", () => {
       assert.equal(internationalSeason(data, colombia, debut), undefined);
     });
 
+    const rate = (country: string, league: string, clubs: readonly number[], games: number, world = data, prior: SeasonRecord[] = []) => {
+      const candidate = { ...setup, country };
+      let selected = 0, total = 0;
+      for (const club of clubs) {
+        const season = { ...montreal, ovr: 82, club, league, place: 18,
+          table: montreal.table.map(row => [club, games, ...row.slice(2)]) as SeasonRecord["table"] };
+        // Match total minutes across 34 and 38 fixtures while varying individual form.
+        for (let m = 75; m <= Math.min(97, 100 * games / 34); m += 2) for (let v = -100; v <= 100; v += 5) {
+          const record = { ...season, minutes: m / 100 * 34 / games, performance: v / 100 };
+          if (internationalSeason(world, candidate, record, prior)) selected++;
+          total++;
+        }
+      }
+      return selected / total;
+    };
+
+    it("favours domestic regulars, especially in South America", () => {
+      for (const [code, country, boost] of [["FL1", "France", 0.06], ["BSA", "Brazil", 0.10], ["ARG", "Argentina", 0.10]] as const) {
+        const { clubs, games } = data.league.get(code)!;
+        const abroad = rate("Germany", code, clubs, games);
+        assert.ok(rate(country, code, clubs, games) > abroad + boost, code);
+        if (code === "FL1") assert.equal(abroad, rate("Brazil", code, clubs, games));
+      }
+    });
+
+    it("rewards recent international output and tournament success without double counting caps", () => {
+      const selection = (prior: SeasonRecord[]) => rate("France", "MLS", [montreal.club], 34, data, prior);
+      const capsOnly = history.map(s => ({ ...s, international: { ...s.international, goals: 0, assists: 0 } }));
+      const missed = (years: number) => selection(history.map(s => ({ ...s, age: s.age - years })));
+      const finals = (won: boolean) => selection(history.map(s => s.age !== 28 ? s : { ...s,
+        tournament: { ...s.international, cup: "world", year: 2038, games: [], winner: won ? "FR" : "BR", won } }));
+      assert.ok(selection(history) > selection(capsOnly));
+      assert.ok(selection(capsOnly) > selection([]));
+      assert.ok(finals(true) > finals(false) && finals(false) > selection(history));
+      assert.ok(missed(0) > missed(1) && missed(1) > missed(2));
+      assert.equal(missed(4), selection([]));
+      assert.ok(Math.abs(selection(history) - 0.36) < 0.04);
+      const pl = data.league.get("PL")!;
+      assert.ok(Math.abs(rate("France", "PL", pl.clubs, pl.games, data, history) - 0.65) < 0.04);
+    });
+
     it("rewards the same uncapped winger against stronger opposition across national teams", () => {
       const premier = data.league.get("PL")!;
-      const rate = (country: string, league: string, clubs: readonly number[], games: number, world = data) => {
-        const candidate = { ...setup, country };
-        let selected = 0, total = 0;
-        for (const club of clubs) {
-          const season = { ...montreal, ovr: 82, club, league, place: 18,
-            table: montreal.table.map(row => [club, games, ...row.slice(2)]) as SeasonRecord["table"] };
-          // Match total minutes across 34 and 38 fixtures while varying individual form.
-          for (let m = 75; m <= 97; m += 2) for (let v = -100; v <= 100; v += 5) {
-            const record = { ...season, minutes: m / 100 * 34 / games, performance: v / 100 };
-            if (internationalSeason(world, candidate, record)) selected++;
-            total++;
-          }
-        }
-        return selected / total;
-      };
       for (const [country, baseline, target] of [
         ["Canada", 1, 1], ["USA", 0.94, 1], ["Japan", 0.70, 0.95], ["Colombia", 0.50, 0.76],
         ["Argentina", 0.12, 0.36], ["Brazil", 0.12, 0.36], ["Germany", 0.12, 0.36], ["France", 0.12, 0.36],
