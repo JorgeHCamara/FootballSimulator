@@ -101,10 +101,10 @@ export const ABROAD_OVR = 72;
  * The usual eligibility and offer draws still apply. */
 export const SOUTH_AMERICA_SCOUTING_CHANCE = 0.05;
 
-/** European scouting of players in South America. Log odds for a 27-year-old
- * 75 OVR regular in a tier-one league, with adjustments per unit. */
+/** European scouting of prospects and South American regulars. Log odds for
+ * a 27-year-old 75 OVR regular in a top division of strength tier 1. */
 export const EUROPE_SCOUTING = {
-  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1,
+  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1, division: 0.55,
   form: 3.2, pastForm: 1.2, sampleApps: 20, worldClass: 85,
 } as const;
 

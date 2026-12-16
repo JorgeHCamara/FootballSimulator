@@ -308,22 +308,33 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   return transferMarket(data, state, ovr).pool;
 }
 
+/** Compare past form with today's competition. A stronger league makes
+ * good results more impressive and poor results more forgivable. */
+function scoutingForm(form: number, playedTier: number, currentTier: number) {
+  return form * Math.pow(K.TIER_FACTOR, Math.sign(form) * (playedTier - currentTier));
+}
+
 /** One European scouting decision per season, independent of the number of clubs
  * in the market. A strong year counts more when backed by regular playing time. */
-function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: number, tier: number, form: number) {
+function europeanInterest(data: CareerData, state: CareerState, history: SeasonRecord[], ovr: number,
+  tier: number, depth: number, form: number) {
   const k = K.EUROPE_SCOUTING;
   const last = history.at(-1)!;
   const exposure = (s: SeasonRecord) => Math.min(1, s.apps / k.sampleApps, s.minutes / K.STARTER);
   const previous = history.slice(-3, -1);
-  const trackRecord = previous.reduce((sum, s) =>
-    sum + exposure(s) * seasonForm(state.setup.position, s.minutes, s), 0) / Math.max(1, previous.length);
-  return scoutedByEurope(state, ovr, tier, form, trackRecord, exposure(last));
+  const trackRecord = previous.reduce((sum, s) => {
+    const past = seasonForm(state.setup.position, s.minutes, s);
+    return sum + exposure(s) * scoutingForm(past, data.league.get(s.league)?.tier ?? tier, tier);
+  }, 0) / Math.max(1, previous.length);
+  return scoutedByEurope(state, ovr, tier, depth, form, trackRecord, exposure(last));
 }
 
-function scoutedByEurope(state: CareerState, ovr: number, tier: number, form: number, trackRecord: number, exposure: number) {
+function scoutedByEurope(state: CareerState, ovr: number, tier: number, depth: number,
+  form: number, trackRecord: number, exposure: number) {
   const k = K.EUROPE_SCOUTING;
   const age = clamp((27 - state.age) * k.age, -k.maxAgeEffect, k.maxAgeEffect);
-  const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier +
+  // International visibility drops below the top flight, even in strong leagues.
+  const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier - depth * k.division +
     form * k.form + trackRecord * k.pastForm;
   const current = exposure / (1 + Math.exp(-logOdds));
   // At the top of the scale very few clubs outside Europe can afford a move.
@@ -341,7 +352,7 @@ function europeanProspectBid(data: CareerData, state: CareerState, ovr: number, 
   // the normal rate is worth 0.25 form, with two seasons of scouting history.
   const signal = (rate: number) => clamp(rate - 1, 0, 1.5) / 4;
   const history = previous.slice(-2).reduce((sum, rate) => sum + signal(rate), 0) / 2;
-  if (!scoutedByEurope(state, ovr, source.tier, signal(current), history, 1)) return;
+  if (!scoutedByEurope(state, ovr, source.tier, depth, signal(current), history, 1)) return;
 
   const rng = createRng(hashSeed(state.setup.seed, "europe-buyer", state.age));
   const elite: number[] = [], major: number[] = [], other: number[] = [];
@@ -387,17 +398,20 @@ export function prospectBids(data: CareerData, state: CareerState, ovr = expecte
   const baseline = profile.cleanSheets ? K.CLEAN_SHEET_RATE :
     (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
   const production = (year: SeasonRecord) => {
+    const played = data.league.get(year.league);
+    if (!played) return 0;
     const league = year.leagueStats ?? year;
     // Academy minutes are halved at 16. Scale samples down for short schedules.
     const minutes = year.age === K.START_AGE ? 0.3 : 0.6;
-    if (year.minutes < minutes || year.apps < Math.min(24, source.games * 0.8) ||
-        league.apps < Math.min(20, source.games * 0.7)) return 0;
-    return 1 + Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
+    if (year.minutes < minutes || year.apps < Math.min(24, played.games * 0.8) ||
+        league.apps < Math.min(20, played.games * 0.7)) return 0;
+    const excess = Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
+    return 1 + scoutingForm(excess, played.tier, source.tier);
   };
   const current = production(last);
   const debut = last.age === K.START_AGE;
   const standout = current >= (debut ? 1.8 : 1.45);
-  const previous = history.slice(-4, -1).map(s => s.league === last.league ? production(s) : 0);
+  const previous = history.slice(-4, -1).map(production);
   const proven = previous.some(rate => rate >= 1.45);
   // Scouts keep watching a breakout if the next season is still above the
   // positional baseline, even when the player's overall hasn't increased.
@@ -523,7 +537,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   // prospect can be scouted below 72 without unlocking other overseas markets.
   const scoutEurope = inSouthAmerica && continentOf(home) === "South America" && !exportProspect;
   const interested = scoutEurope && state.age >= K.ABROAD_AGE && (!homeOnly || depth === 0) &&
-    europeanInterest(state, history, ovr, source.tier, form);
+    europeanInterest(data, state, history, ovr, source.tier, depth, form);
   const preferRegion = scoutEurope && !interested && depth === 0;
   for (const country of data.countries) {
     const region = continentOf(country);
