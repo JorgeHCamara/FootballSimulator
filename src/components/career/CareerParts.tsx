@@ -659,7 +659,9 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
       <button type="button" onClick={() => onPick(index)} data-testid="career-offer">
         {move.warning ? (
           <>
-            <small data-rival="">{t("fans.rivalClub")}</small>
+            <small data-rival="">
+              {move.warning === state.club ? t("fans.rivalClub") : t("fans.rivalOf", { club: clubName(data, move.warning) })}
+            </small>
             <span className="sr-only">{t("sign")}</span>
           </>
         ) : (

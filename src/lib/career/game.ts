@@ -151,6 +151,19 @@ const lastSeason = (state: CareerState) => seasons(state).at(-1);
 /** The published rating drives both contract projections and actual playing time. */
 export const expectedOvr = (state: CareerState) => lastSeason(state)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
 
+const ELITE_QUALITY = 82;
+
+/** Proven top-flight form carries into a close selection decision at an elite club. */
+function selectionCredit(data: CareerData, position: K.Position, year?: SeasonRecord) {
+  if (!year || year.apps < 12) return 0;
+  const league = data.league.get(year.league);
+  if (!league || league.up) return 0;
+  const output = outputAboveRole(position, year);
+  const form = seasonForm(position, year.minutes, year);
+  const performance = clamp(Math.max(output / 0.15, form / 0.3), 0, 1);
+  return performance * Math.min(1, year.apps / 18, year.minutes / K.ROTATION) / Math.max(1, league.tier);
+}
+
 /** The share of minutes he'd expect at a club this season. */
 export function expectedMinutes(data: CareerData, state: CareerState, club: number, loan = state.decision?.kind === "loan" && club !== state.club) {
   const last = lastSeason(state);
@@ -160,11 +173,23 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
     outputAboveRole(state.setup.position, last) >= 0;
   const placement = loan || (state.parent !== null && club === state.club);
   const age = placement || established ? Math.max(state.age, K.YOUTH_AGE) : state.age;
-  const base = minutesShare(expectedOvr(state), data.club.get(club)!.q, age);
+  const ovr = expectedOvr(state);
+  const q = data.club.get(club)!.q;
+  let selection = ovr;
+  let earnedStart = 0;
+  if (!placement && last && q >= ELITE_QUALITY && ovr >= ELITE_QUALITY && ovr >= q - 3) {
+    // Only affect selection. Two good seasons carry up to two points of
+    // weight on arrival. Proving it here earns the manager's trust sooner.
+    const recent = selectionCredit(data, state.setup.position, last);
+    const prior = selectionCredit(data, state.setup.position, seasons(state).at(-2));
+    selection += recent * (1 + prior);
+    if (last.club === club) earnedStart = K.STARTER * recent;
+  }
+  const base = minutesShare(selection, q, age);
   if (!last || last.club !== club) return base;
   // Trust belongs to this club, including a loan converted to a permanent move.
   const trust = breakthroughForm(state.setup.position, last);
-  return Math.max(base, Math.min(last.minutes + 0.4, 0.9) * trust);
+  return Math.max(base, earnedStart, Math.min(last.minutes + 0.4, 0.9) * trust);
 }
 
 export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
@@ -222,8 +247,6 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
   }
   return { kind: "academy", options: chosen.map((club) => ({ kind: "club", club })) };
 }
-
-const ELITE_QUALITY = 82;
 
 /** Screen the live divisions before sampling. Never widen into an implausible division
  * just to fill the window. League tier measures strength, not domestic division number. */

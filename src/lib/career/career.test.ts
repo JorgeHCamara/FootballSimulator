@@ -909,6 +909,51 @@ describe("Career competitions", () => {
   });
 });
 
+describe("Elite club roles", () => {
+  const leverkusen = 131, dortmund = 124, bayern = 132;
+  function renewal() {
+    const state = newCareer(data, { seed: 45, name: "Jorginho", number: 9, country: "Germany", position: "ST", foot: "right", speed: "intense" });
+    state.age = state.until = 23;
+    state.club = leverkusen;
+    state.league = "BL1";
+    state.signed = 21;
+    state.decision = { kind: "renew", options: [{ kind: "club", club: bayern }, { kind: "club", club: dortmund }, { kind: "stay" }] };
+    const year: SeasonRecord = {
+      age: 21, league: "BL1", club: leverkusen, ovr: 84, apps: 19, goals: 14, assists: 4, minutes: 0.5,
+      cleanSheets: 0, title: false, place: 3, promoted: false, relegated: false, loan: false, captain: false,
+      table: [[leverkusen, 34, 20, 7, 7, 66, 34]], value: 52300000,
+    };
+    state.blocks = [{ club: leverkusen, league: "BL1", loan: false, q: 80, seasons: [
+      year, { ...year, age: 22, ovr: 86, apps: 31, goals: 13, assists: 15, minutes: 0.73 },
+    ] }];
+    return state;
+  }
+
+  it("carries two strong Leverkusen seasons into the offer and the actual first season", () => {
+    const state = renewal();
+    for (const [index, club, role] of [[0, bayern, "rotation"], [1, dortmund, "starter"]] as const) {
+      const projection = expectedMinutes(data, state, club);
+      assert.equal(roleOf(projection), role);
+      const first = seasons(choose(data, state, index)).at(-1)!;
+      assert.equal(first.club, club);
+      assert.equal(first.minutes, Math.round(projection * 100) / 100);
+    }
+    const last = seasons(state).at(-1)!;
+    Object.assign(last, { goals: 3, assists: 2 });
+    assert.equal(roleOf(expectedMinutes(data, state, bayern)), "bench");
+    assert.equal(roleOf(expectedMinutes(data, state, dortmund)), "rotation");
+  });
+
+  it("lets a strong first Bayern season earn a starting role at the same OVR", () => {
+    const state = choose(data, renewal(), 0);
+    const first = seasons(state).at(-1)!;
+    Object.assign(first, { ovr: 86, apps: 20, goals: 10, assists: 5, leagueStats: undefined, performance: 0 });
+    assert.equal(roleOf(expectedMinutes(data, state, bayern)), "starter");
+    Object.assign(first, { apps: 5, goals: 4, assists: 1 });
+    assert.notEqual(roleOf(expectedMinutes(data, state, bayern)), "starter");
+  });
+});
+
 describe("Early opportunities", () => {
   const player = (seed: number) => newCareer(data, { seed, name: "", country: "Brazil",
     number: 11, foot: "right", position: "ST", speed: "intense" });

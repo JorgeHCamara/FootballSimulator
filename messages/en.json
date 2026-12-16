@@ -2215,6 +2215,7 @@
         "armband": "Turn down {other} and {club} will make you captain next season."
       },
       "rivalClub": "Rival club",
+      "rivalOf": "Rival of {club}",
       "boos": "Your return to {club} was met with boos.",
       "ovation": "Fans at {club} gave you a standing ovation on your return.",
       "legacy": "Club legacy",

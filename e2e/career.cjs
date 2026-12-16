@@ -259,6 +259,44 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("a Leverkusen renewal names former club Schalke on Dortmund’s rival badge", async () => {
+      const page = await browser.newPage({ viewport: { width: 1152, height: 800 }, reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const state = JSON.parse(localStorage.getItem(key));
+        const league = "BL1";
+        const season = (club, age, ovr, minutes, apps, goals, assists) => ({
+          club, league, q: club === 133 ? 63 : 80, loan: false, seasons: [{
+            club, league, age, ovr, minutes, apps, goals, assists, cleanSheets: 0,
+            place: 3, title: false, promoted: false, relegated: false, loan: false, captain: false, value: 52300000,
+            table: [[132, 34, 26, 5, 3, 89, 25], [124, 34, 22, 6, 6, 72, 30], [club, 34, 20, 7, 7, 66, 34]],
+            loyalty: age === 21 ? { departure: "transfer" } : undefined,
+          }],
+        });
+        Object.assign(state.setup, { seed: 24, country: "Germany", position: "ST", name: "Jorginho", number: 9 });
+        Object.assign(state, { age: 23, club: 131, league, until: 23, signed: 21,
+          decision: { kind: "renew", options: [{ kind: "club", club: 132 }, { kind: "club", club: 124 }, { kind: "stay" }] },
+          blocks: [season(133, 19, 76, 0.8, 32, 18, 3), season(133, 20, 80, 0.9, 35, 20, 3),
+            season(131, 21, 84, 0.5, 19, 14, 4), season(131, 22, 86, 0.73, 31, 13, 15)],
+        });
+        localStorage.setItem(key, JSON.stringify(state));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const offers = page.getByTestId("career-offer");
+      const dortmund = offers.filter({ hasText: "Dortmund" });
+      assert.equal(await dortmund.locator("[data-rival]").innerText(), "Rival of Schalke");
+      assert.equal(await dortmund.locator("[data-fit]").innerText(), "Starter");
+      assert.equal(await offers.filter({ hasText: "Bayern" }).locator("[data-fit]").innerText(), "Rotation");
+      assert.equal(await offers.locator("[data-rival]").count(), 1);
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert.ok(await dortmund.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await page.close();
+    });
+
     await step("a derby transfer shows a compact badge before signing, then changes the farewell without rewriting the archive", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);

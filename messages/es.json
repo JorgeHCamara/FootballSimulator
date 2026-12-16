@@ -2217,6 +2217,7 @@
         "armband": "Si rechazas la oferta de {other}, serás el capitán de {club} la próxima temporada."
       },
       "rivalClub": "Club rival",
+      "rivalOf": "Rival de {club}",
       "boos": "La afición de {club} te recibió con abucheos.",
       "ovation": "La afición de {club} te ovacionó de pie en tu regreso.",
       "legacy": "Legado en los clubes",
