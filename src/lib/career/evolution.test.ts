@@ -113,3 +113,42 @@ test("one League Two replacement preserves simulated divisions, including a prom
   assert.deepEqual(reconcile(updated, structuredClone(migrated)), migrated);
   assert.doesNotThrow(() => choose(updated, migrated, 0));
 });
+
+test("Career reports quota and access failures without destroying the last good save", async (t) => {
+  const { saveCareer, loadCareer } = await import("./save.ts");
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  });
+  let raw: string | null = null;
+  let blocked = false;
+  let full = false;
+  const store = {
+    getItem: () => raw,
+    setItem: (_key: string, value: string) => {
+      if (full) throw new DOMException("Full", "QuotaExceededError");
+      raw = value;
+    },
+  };
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() {
+    if (blocked) throw new DOMException("Blocked", "SecurityError");
+    return store;
+  } });
+  const original = start();
+  const next = choose(data, original, 0);
+  assert.equal(saveCareer(original), true);
+  const bytes = raw;
+  full = true;
+  assert.equal(saveCareer(next), false);
+  assert.equal(raw, bytes);
+  full = false;
+  blocked = true;
+  assert.equal(loadCareer(), null);
+  assert.equal(saveCareer(next), false);
+  blocked = false;
+  assert.equal(saveCareer(next, true), false);
+  assert.equal(raw, bytes);
+  assert.ok(saveCareer(next));
+  assert.equal(loadCareer()!.age, next.age);
+});

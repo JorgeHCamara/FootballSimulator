@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
 import { choose, expectedOvr, newCareer, seasons, seasonTitles, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
-import { saveCareer } from "../../lib/career/save.ts";
+import { SaveWarning } from "../SaveWarning.tsx";
+import { saveCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { careerDataForSave } from "../../lib/career/evolution.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
@@ -39,7 +40,7 @@ export interface CareerCountry {
 }
 
 /** A new career (its set-up) or a saved one. */
-export type CareerStart = { setup: CareerSetup } | { saved: CareerState };
+export type CareerStart = { setup: CareerSetup; requireEmpty: boolean } | { saved: CareerState };
 
 export default function CareerPlay({ dataUrl, sprite, countries, start, locale, onExit }: { dataUrl: string; sprite: string; countries: CareerCountry[]; start: CareerStart; locale: string; onExit: (failed?: boolean) => void }) {
   const t = useTranslations("Career");
@@ -55,12 +56,21 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
   const finish = useCallback(() => { setRevealing(null); setScreen("play"); }, []);
 
+  const requireEmpty = useRef("setup" in start && start.requireEmpty);
+  const [pending, setPending] = useState<SavedCareer | null>(null);
+  function persist(next: SavedCareer) {
+    if (saveCareer(next, requireEmpty.current)) {
+      requireEmpty.current = false;
+      setPending(null);
+    } else setPending(next);
+  }
+
   function show(next: CareerState, line: string, clubs: CareerData) {
     setData(careerDataForSave(clubs, next));
     setState(next);
     const club = next.club == null ? undefined : clubs.club.get(next.club);
     const { apps, goals, assists, titles, awards } = summary(next);
-    saveCareer({ ...next, preview: {
+    persist({ ...next, preview: {
       club: club?.name ?? "", ...(club?.crest ? { crest: club.crest } : {}),
       ovr: expectedOvr(next), apps, goals, assists, titles: titles.length, awards: awards.length,
     } });
@@ -136,13 +146,17 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   }
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
-  if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
+  const warning = pending && <SaveWarning mode="career" message={t("notSaved")} retry={t("retrySave")} onRetry={() => persist(pending)} />;
+  if (revealing) return <>{warning}<SeasonReveal highlights={revealing} view={view} onFinish={finish} /></>;
   if (state.youth && state.decision?.kind === "academy") return (
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game">
+      {warning}
       <YouthRecap view={view} years={state.youth} onNext={() => show({ ...state, youth: undefined }, t("live.start"), data)} />
     </div>
   );
   return (
+    <>
+    {warning}
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
       {(state.blocks.length > 0 || screen !== "play") && (
         <div data-game-nav="">
@@ -175,5 +189,6 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
           <CareerLedger view={view} onSeason={setScreen} />
         </>}
     </div>
+    </>
   );
 }

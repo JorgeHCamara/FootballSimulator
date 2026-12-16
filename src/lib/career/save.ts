@@ -30,18 +30,14 @@ export type SavedCareer = CareerState & {
   preview?: { club: string; crest?: string; ovr: number; apps: number; goals: number; assists: number; titles: number; awards: number };
 };
 
-export function saveCareer(state: SavedCareer) {
+/** A single atomic replacement. A failed write leaves the previous save intact.
+ * If reads were blocked during setup, never overwrite a save we didn't see. */
+export function saveCareer(state: SavedCareer, requireEmpty = false): boolean {
   try {
+    if (requireEmpty && localStorage.getItem(SAVE_KEY) !== null) return false;
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Private browsing or a full storage: the game goes on, unsaved.
-  }
-}
-
-export function clearCareer() {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-  } catch {
-    // Nothing saved to clear.
+    return false;
   }
 }

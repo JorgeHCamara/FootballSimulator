@@ -206,3 +206,15 @@ it("completes exactly 50 seasons, preserving every table and the latest 20 seaso
   assert.equal(playSeason(archive), archive);
   assert.equal(upgradeWorld(archive), archive);
 });
+
+it("a failed My World save preserves the previous bytes until retry succeeds", () => {
+  const store = memoryStore();
+  assert.ok(saveWorld(store, world));
+  const previous = store.getItem(WORLD_KEY);
+  const next = playSeason(world);
+  assert.equal(saveWorld({ ...store, setItem() { throw new DOMException("Full", "QuotaExceededError"); } }, next), false);
+  assert.equal(saveWorld(store, next, true), false);
+  assert.equal(store.getItem(WORLD_KEY), previous);
+  assert.ok(saveWorld(store, next));
+  assert.equal(loadWorld(store).world!.history.length, 1);
+});

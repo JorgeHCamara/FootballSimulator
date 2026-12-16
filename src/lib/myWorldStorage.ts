@@ -5,7 +5,7 @@ import { isPackedCupTies, isWorldCup } from "./worldCups.ts";
  * My World's save: one world per browser, in localStorage (no account, no
  * server). It is written after every step (a new world, every score typed in,
  * rolled or simulated, a round or a season played, the next season started),
- * so a refresh loses nothing. A save from another
+ * with an explicit failure result if storage is unavailable. A save from another
  * version, or one that can't be read, is set aside and a new world starts:
  * it never breaks the page.
  */
@@ -173,9 +173,11 @@ export function loadWorld(store: Store | undefined, pack?: StartPack): LoadResul
 }
 
 /** Saves the world; false when the browser won't keep it (private browsing, storage full): the world goes on, unsaved. */
-export function saveWorld(store: Store | undefined, world: World): boolean {
+export function saveWorld(store: Store | undefined, world: World, requireEmpty = false): boolean {
   if (!store) return false;
   try {
+    // A previously inaccessible save may have become readable since setup.
+    if (requireEmpty && store.getItem(WORLD_KEY) !== null) return false;
     store.setItem(WORLD_KEY, JSON.stringify(world));
     return true;
   } catch {

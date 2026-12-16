@@ -1722,7 +1722,8 @@
     "limit": "Juega hasta {seasons} temporadas. Conserva todas las clasificaciones finales y los trofeos, además de los resultados detallados de las últimas {details} temporadas.",
     "complete": "¡Enhorabuena! Has completado {seasons} temporadas. Explora la historia de tu mundo y los resultados de las últimas {details} temporadas o crea un mundo nuevo.",
     "savedNote": "Tu mundo se guarda solo en este navegador.",
-    "notSaved": "Este navegador no está guardando tu mundo (navegación privada o almacenamiento lleno): se perderá cuando salgas de la página.",
+    "notSaved": "No se ha guardado el progreso. Mantén esta pestaña abierta, permite el almacenamiento en el navegador o libera espacio y vuelve a intentarlo. Si sales ahora, perderás los cambios sin guardar.",
+    "retrySave": "Volver a guardar",
     "reset": {
       "incompatible": "Tu mundo guardado era de una versión anterior de Mi mundo, así que empieza uno nuevo.",
       "unreadable": "No se pudo leer tu mundo guardado, así que empieza uno nuevo.",
@@ -2258,6 +2259,8 @@
     "debut": "Tienes 16 años.",
     "future": "¿Quién serás?",
     "randomize": "Al azar",
+    "notSaved": "No se ha guardado el progreso. Mantén esta pestaña abierta, permite el almacenamiento en el navegador o libera espacio y vuelve a intentarlo. Si sales ahora, perderás los cambios sin guardar.",
+    "retrySave": "Volver a guardar",
     "localSave": "Gratis · Sin registro · Guardado en este navegador",
     "nationalTeam": "Selección",
     "tournaments": {
