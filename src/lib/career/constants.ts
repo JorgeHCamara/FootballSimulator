@@ -76,7 +76,7 @@ export const LOAN_AGE = 17;
 export const YOUTH_LOAN_GAIN = 0.1;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
-/** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
+/** A long signing or renewal blocks first-year bids except for forced sales and relegation. */
 export const LONG_DEAL = 3;
 /**
  * After LOAN_LAST and up to LOAN_SENIOR_LAST, a club loans out a player who hardly played for it last season (minutes

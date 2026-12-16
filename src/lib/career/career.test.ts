@@ -18,7 +18,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, lowerLeagueBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -910,6 +910,73 @@ describe("Career competitions", () => {
     s.cups![0]!.winner = s.club;
     assert.ok(summary(saved).titles.length >= 2);
     assert.equal(summary(saved).awards.length, s.awards!.length);
+  });
+});
+
+describe("Náutico's teenage winger in Série B", () => {
+  const club = 7633, league = "BSB";
+  function winger(age: number) {
+    const s = newCareer(data, { seed: 37, name: "Jorginho", number: 11, country: "Brazil",
+      position: "LW", foot: "right", speed: "intense" });
+    Object.assign(s, { club, league, age, signed: 16, until: 21, initialOvr: 64 });
+    s.rosters = initialRosters(data, s);
+    // Reconstruct the visible season totals with estimated minutes and two cup matches each.
+    const records = [[70, 25, 13, 14, 0.36], [70, 38, 13, 10, 0.94], [76, 37, 20, 14, 0.92]] as const;
+    for (const [i, [ovr, apps, goals, assists, minutes]] of records.slice(0, age - 16).entries()) {
+      const year: SeasonRecord = { age: 16 + i, club, league, ovr, apps, goals, assists, minutes,
+        cleanSheets: 0, loan: false, captain: false, value: 10800000, place: 12, title: false,
+        promoted: false, relegated: false, table: [[9969, 38, 21, 12, 5, 74, 31], [club, 38, 12, 13, 13, 44, 44]],
+        leagueStats: { apps: apps - 2, goals: goals - 1, assists: assists - 1, cleanSheets: 0 } };
+      s.blocks.push({ club, league, q: data.club.get(club)!.q, loan: false, seasons: [year] });
+    }
+    return s;
+  }
+
+  it("earns Série A bids at 16, keeps them at 17 with flat OVR and attracts stronger clubs at 18", () => {
+    for (const age of [17, 18, 19]) {
+      const s = winger(age);
+      for (let seed = 1; seed <= 25; seed++) {
+        s.setup.seed = seed;
+        const window = structuralDecision(data, s);
+        assert.equal(window.kind, "transfer");
+        assert.ok(window.options.some(o => o.kind === "stay"));
+        const bids = window.options.filter(o => o.kind === "club");
+        assert.equal(new Set(bids.map(o => o.club)).size, 2);
+        assert.ok(bids.every(o => !o.loan && divisionOf(data, s, o.club) === "BSA" &&
+          data.club.get(o.club)!.q > data.club.get(club)!.q));
+        assert.ok(bids.some(o => expectedMinutes(data, s, o.club, false) >= K.ROTATION));
+      }
+      s.decision = { kind: "continue", options: [{ kind: "stay" }] };
+      const resumed = reconcile(data, s);
+      assert.deepEqual(resumed.decision, structuralDecision(data, s));
+      assert.equal(resumed.blocks, s.blocks);
+      assert.equal(seasons(choose(data, resumed, 0)).at(-1)!.league, "BSA");
+    }
+  });
+
+  it("uses the new season's Série A roster when clubs change divisions", () => {
+    const s = winger(17);
+    const { BSA, BSB } = s.rosters!;
+    const vitoria = 3457, sport = 7635;
+    assert.ok(lowerLeagueBids(data, s).flat().includes(vitoria));
+    const down = BSA!.indexOf(vitoria), up = BSB!.indexOf(sport);
+    [BSA![down], BSB![up]] = [sport, vitoria];
+    const buyers = lowerLeagueBids(data, s).flat();
+    assert.ok(buyers.includes(sport));
+    assert.ok(!buyers.includes(vitoria));
+  });
+
+  it("requires a sustained breakout and respects a later signing's first season", () => {
+    const first = winger(17);
+    const year = seasons(first)[0]!;
+    year.leagueStats = { apps: 23, goals: 7, assists: 4, cleanSheets: 0 };
+    assert.equal(structuralDecision(data, first).kind, "continue");
+    const second = winger(18);
+    second.blocks.shift();
+    assert.equal(structuralDecision(data, second).kind, "continue");
+    const third = winger(19);
+    third.signed = 18;
+    assert.equal(structuralDecision(data, third).kind, "continue");
   });
 });
 
