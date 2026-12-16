@@ -2187,6 +2187,51 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "fans": {
+      "stands": "Desde la grada",
+      "status": {
+        "villain": "Enemigo público",
+        "unpopular": "Impopular",
+        "neutral": "Neutral",
+        "appreciated": "Apreciado",
+        "favourite": "Favorito de la afición",
+        "icon": "Ídolo del club",
+        "legend": "Leyenda del club"
+      },
+      "story": {
+        "home": "La afición de {club} te da la bienvenida al lugar donde todo empezó.",
+        "return": "La afición de {club} celebra tu regreso.",
+        "rival": "Tu fichaje por {club} ha indignado a la afición de {other}.",
+        "loyal": "Rechazaste la oferta de {other} para quedarte en {club}. La afición corea tu nombre.",
+        "stayed": "Te quedaste en {club} tras el descenso. La afición no lo olvidará.",
+        "bounce": "Te quedaste tras el descenso y ayudaste a {club} a ascender. La afición corea tu nombre.",
+        "pressure": "Tras una primera temporada difícil, la afición de {club} espera más de ti.",
+        "form": "Tu rendimiento ha llamado la atención de la afición de {club}.",
+        "cold": "Tras una temporada difícil, estás perdiendo el apoyo de la grada."
+      },
+      "bid": {
+        "home": "Vuelve a tu primer club",
+        "return": "La afición quiere que vuelvas",
+        "stayed": "La afición espera que te quedes para ayudar a {club} a recuperar la categoría.",
+        "loyal": "La afición te pide que rechaces la oferta de {other} y te quedes en {club}.",
+        "armband": "Si rechazas la oferta de {other}, serás el capitán de {club} la próxima temporada."
+      },
+      "warning": "Club rival · Fichar aquí podría poner a la afición de {club} en tu contra.",
+      "boos": "La afición de {club} te recibió con abucheos.",
+      "ovation": "La afición de {club} te ovacionó de pie en tu regreso.",
+      "legacy": "Legado en los clubes",
+      "farewell": "La afición de {club} corea tu nombre por última vez.",
+      "tribute": "Las gradas de {club} se llenan de pancartas en homenaje a tu carrera.",
+      "distinction": {
+        "oneClub": "Jugador de un solo club",
+        "homecoming": "Vuelta a casa",
+        "loyal": "En las buenas y en las malas",
+        "legend": "Leyenda del club",
+        "captain": "Capitán fantástico",
+        "enemy": "Enemigo público",
+        "journeyman": "Trotamundos"
+      }
+    },
     "debut": "Tienes 16 años.",
     "future": "¿Quién serás?",
     "randomize": "Al azar",

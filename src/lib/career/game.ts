@@ -1,3 +1,4 @@
+import { clubLegacy, loyaltyChoice, loyaltyOffer, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason } from "./national.ts";
@@ -80,6 +81,7 @@ export interface SeasonRecord {
   leagues?: Record<string, LeagueArchive>;
   performance?: number;
   manager?: ManagerMessage;
+  loyalty?: LoyaltyChoice;
 }
 
 export interface BlockRecord {
@@ -342,6 +344,10 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const preferred = regionalStep && !exportProspect
     ? [domestic, regional, [...domestic, ...regional]]
     : breakout ? [domestic, abroad] : [];
+  if (!preferred.length) {
+    const familiar = relationshipBids(data, state, pool, ovr);
+    if (familiar.length) preferred.push(familiar);
+  }
   return { pool, preferred };
 }
 
@@ -453,10 +459,13 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
   const slump = recent.findIndex(s => !struggling(s));
   const streak = slump < 0 ? recent.length : slump;
   const surplus = state.age >= 35 && last.minutes < K.STARTER;
-  const release = state.age >= 20 && (streak >= 3 || (streak === 2 && rng() < 0.45));
+  // A popular regular gets time to recover, but sustained poor form and
+  // losing a place in the team can still end a contract.
+  const backed = (clubLegacy(state).clubs.get(club)?.affinity ?? 0) >= 45;
+  const release = state.age >= 20 && (streak >= 3 || (streak === 2 && rng() < (backed ? 0.15 : 0.45)));
   const reason = state.club === null ? state.decision?.reason :
-    expired ? release || last.minutes < 0.2 || (surplus && rng() < 0.65) ? "expired" : "renew" :
-    release ? "released" : surplus && !settling(state) && rng() < 0.45 ? "youth" :
+    expired ? release || last.minutes < 0.2 || (surplus && rng() < (backed ? 0.35 : 0.65)) ? "expired" : "renew" :
+    release ? "released" : surplus && !settling(state) && rng() < (backed ? 0.2 : 0.45) ? "youth" :
     state.age >= 20 && rng() < 0.035 ? "finance" : undefined;
   if (!reason) return null;
   const free = reason === "expired" || reason === "released";
@@ -520,7 +529,10 @@ function eligibleEvents(state: CareerState): EventKind[] {
   const last = lastSeason(state);
   const events: EventKind[] = ["nutrition", "pain"];
   if (state.age >= 25) events.push("mentor");
-  if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan) events.push("captain");
+  if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan) {
+    events.push("captain");
+    if ((clubLegacy(state).clubs.get(last.club)?.affinity ?? 0) >= 45) events.push("captain");
+  }
   return events;
 }
 
@@ -593,11 +605,13 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
 }
 
 /** One season per block. Existing multi-season blocks stay intact. */
-function playBlock(data: CareerData, state: CareerState, highlights?: MatchResult[][]) {
+function playBlock(data: CareerData, state: CareerState, loyalty?: LoyaltyChoice, highlights?: MatchResult[][]) {
   const block: BlockRecord = { club: state.club!, league: state.league!, q: Math.round(data.club.get(state.club!)!.q * 10) / 10, loan: state.parent !== null, seasons: [] };
   state.blocks.push(block);
   const games: MatchResult[] = [];
-  block.seasons.push(playSeason(data, state, block, 0, highlights ? games : undefined));
+  const year = playSeason(data, state, block, 0, highlights ? games : undefined);
+  if (loyalty) year.loyalty = loyalty;
+  block.seasons.push(year);
   highlights?.push(games);
   state.effects = { ...NO_EFFECTS };
 }
@@ -677,7 +691,12 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.until = state.age + contractTerm(state, state.club!);
     state.signed = state.age;
   }
-  playBlock(data, state, highlights);
+  const offer = option.kind === "stay" ? loyaltyOffer(data, current) : undefined;
+  if (offer?.kind === "armband") {
+    state.effects.captain = true;
+    state.effects.boost += K.CAPTAIN_CLUB;
+  }
+  playBlock(data, state, loyaltyChoice(current, option, offer), highlights);
   if (state.age > K.LAST_AGE) {
     state.retired = true;
     state.decision = null;

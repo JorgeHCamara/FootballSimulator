@@ -212,6 +212,47 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("a derby transfer warns before signing, then changes the farewell without rewriting the archive", async () => {
+      const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const state = JSON.parse(localStorage.getItem(key));
+        const club = 1929, league = "PPL";
+        Object.assign(state.setup, { seed: 12, position: "ST" });
+        Object.assign(state, { age: 40, club, league, until: 41, signed: 37,
+          decision: { kind: "transfer", options: [{ kind: "club", club: 2250 }, { kind: "club", club: 437 }, { kind: "stay" }] },
+          blocks: Array.from({ length: 8 }, (_, i) => ({ club, league, q: 80, loan: false, seasons: [{
+            club, league, age: 32 + i, ovr: 80, minutes: 0.9, apps: 34, goals: 33, assists: 14, cleanSheets: 0,
+            place: 1, title: true, promoted: false, relegated: false, loan: false, captain: i >= 6, value: 2500000,
+            table: [[club, 34, 26, 5, 3, 89, 25]],
+          }] })),
+        });
+        localStorage.setItem(key, JSON.stringify(state));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const bid = page.getByTestId("career-offer").filter({ hasText: "Sporting" });
+      assert.match(await bid.innerText(), /Rival club.*Benfica/);
+      assert.match(await page.getByTestId("career-header").innerText(), /Club legend/);
+      await bid.click();
+      const report = page.getByTestId("fan-report");
+      assert.match(await report.innerText(), /Sporting.*Benfica/);
+      assert.match(await report.innerText(), /boos/);
+      assert.ok(await report.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await page.getByTestId("career-next").click();
+      const end = page.getByTestId("career-end");
+      assert.match(await end.locator("article").first().innerText(), /Public enemy/);
+      assert.doesNotMatch(await end.innerText(), /Career\.fans|affinity/i);
+      await page.getByTestId("view-seasons").click();
+      await page.getByTestId("career-result").nth(1).click();
+      await page.locator("[data-selected] button").click();
+      assert.match(await page.getByTestId("season-detail").getByTestId("fan-report").innerText(), /Club legend/);
+      await page.close();
+    });
+
     await step("loan return names Tottenham as the parent club after a Stuttgart loan", async () => {
       const page = await browser.newPage();
       await watchCrests(page);

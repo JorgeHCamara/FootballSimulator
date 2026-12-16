@@ -2186,6 +2186,51 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "fans": {
+      "stands": "Nas arquibancadas",
+      "status": {
+        "villain": "Inimigo público",
+        "unpopular": "Impopular",
+        "neutral": "Neutro",
+        "appreciated": "Querido pela torcida",
+        "favourite": "Ídolo da torcida",
+        "icon": "Ícone do clube",
+        "legend": "Lenda do clube"
+      },
+      "story": {
+        "home": "A torcida de {club} te recebe de volta onde tudo começou.",
+        "return": "A torcida de {club} comemora a sua volta.",
+        "rival": "Sua ida para {club} revoltou a torcida de {other}.",
+        "loyal": "Você recusou a proposta de {other} para ficar em {club}. A torcida canta seu nome.",
+        "stayed": "Você ficou em {club} após o rebaixamento. A torcida não vai esquecer.",
+        "bounce": "Você ficou após a queda e ajudou {club} a conquistar o acesso. A torcida canta seu nome.",
+        "pressure": "Após uma primeira temporada difícil, a torcida de {club} cobra mais de você.",
+        "form": "Seu desempenho chamou a atenção da torcida de {club}.",
+        "cold": "Depois de uma temporada difícil, você está perdendo o apoio da torcida."
+      },
+      "bid": {
+        "home": "Volte ao seu primeiro clube",
+        "return": "A torcida quer você de volta",
+        "stayed": "A torcida espera que você fique e ajude {club} a voltar à divisão de cima.",
+        "loyal": "A torcida pede que você recuse a oferta de {other} e fique em {club}.",
+        "armband": "Se recusar a oferta de {other}, você será o capitão de {club} na próxima temporada."
+      },
+      "warning": "Clube rival · Assinar aqui pode colocar a torcida de {club} contra você.",
+      "boos": "A torcida de {club} te recebeu com vaias.",
+      "ovation": "A torcida de {club} te aplaudiu de pé na sua volta.",
+      "legacy": "Legado nos clubes",
+      "farewell": "A torcida de {club} canta seu nome uma última vez.",
+      "tribute": "A torcida de {club} enche as arquibancadas de faixas em homenagem à sua carreira.",
+      "distinction": {
+        "oneClub": "Jogador de um clube só",
+        "homecoming": "De volta para casa",
+        "loyal": "Na alegria e na tristeza",
+        "legend": "Lenda do clube",
+        "captain": "Capitão fantástico",
+        "enemy": "Inimigo público",
+        "journeyman": "Rodado"
+      }
+    },
     "debut": "Você tem 16 anos.",
     "future": "Quem você vai ser?",
     "randomize": "Sortear",
