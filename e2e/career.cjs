@@ -172,6 +172,46 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("Stuttgart’s DFB-Pokal is celebrated in the recap and in season history", async () => {
+      const page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
+      await watchCrests(page);
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      // Start just before the season. This draw finishes 12th and wins the cup.
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        Object.assign(save.setup, { seed: 622, country: "Brazil", position: "ST", name: "Jorginho" });
+        Object.assign(save, { age: 35, club: 134, league: "BL1", initialOvr: 77, until: 37, signed: 32,
+          traits: { professionalism: 1, consistency: 6, adaptability: 8, durability: 11, timing: 11, longevity: 20 },
+          decision: { kind: "continue", options: [{ kind: "stay" }] } });
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      await page.getByTestId("career-option-stay").click();
+      const titles = page.getByTestId("season-titles");
+      await titles.waitFor();
+      assert.equal(await titles.locator("li").count(), 1);
+      assert.match(await titles.innerText(), /cup winners[\s\S]*DFB-Pokal[\s\S]*Stuttgart\s*1 – 0\s*Bayern/i);
+      assert.match(await page.getByTestId("club-record").innerText(), /#12\/18/);
+      assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+      assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
+      const results = page.getByTestId("competition-results");
+      await results.locator("summary").click();
+      assert.match(await results.innerText(), /Cup winners · Stuttgart/);
+      assert.doesNotMatch(await results.innerText(), /League champions/);
+      await page.getByTestId("career-next").click();
+      assert.match(await page.getByTestId("career-live").innerText(), /Titles won: DFB-Pokal/);
+      await page.getByTestId("view-seasons").click();
+      assert.match(await page.getByTestId("career-result").innerText(), /1 title/);
+      assert.match(await titles.innerText(), /DFB-Pokal/);
+      await page.locator("[data-selected] button").click();
+      assert.match(await page.getByTestId("season-detail").getByTestId("season-titles").innerText(), /DFB-Pokal/);
+      await page.close();
+    });
+
     await step("loan return names Tottenham as the parent club after a Stuttgart loan", async () => {
       const page = await browser.newPage();
       await watchCrests(page);

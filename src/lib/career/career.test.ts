@@ -17,7 +17,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -740,6 +740,24 @@ describe("Career competitions", () => {
     assert.equal(s.title, false);
   });
 
+  it("counts Stuttgart’s DFB-Pokal in a mid-table year, a double and a treble", () => {
+    const saved = structuredClone(state);
+    const s = seasons(saved)[0]!;
+    Object.assign(s, { club: 134, league: "BL1", place: 12, title: false });
+    const domestic = { ...s.cups![0]!, name: "DFB-Pokal", winner: s.club, apps: 3, goals: 0, assists: 0 };
+    const continental = { ...s.cups![1]!, name: "Europa League", winner: 132 };
+    s.cups = [domestic, continental];
+    assert.deepEqual(seasonTitles(s), ["DFB-Pokal"]);
+    s.place = 1;
+    s.title = true;
+    assert.deepEqual(seasonTitles(s), ["BL1", "DFB-Pokal"]);
+    continental.winner = s.club;
+    assert.deepEqual(seasonTitles(s), ["BL1", "DFB-Pokal", "Europa League"]);
+    assert.deepEqual(summary(saved).titles.map(t => t.league), seasonTitles(s));
+    assert.equal(summary(saved).clubs[0]!.titles, 3);
+    assert.deepEqual(seasonTitles({ ...s, title: false, cups: undefined }), []);
+  });
+
   it("counts actual cup games and keeps the first year domestic", () => {
     assert.deepEqual(year.cups!.map(c => c.name), ["FA Cup", "EFL Cup"]);
     for (const c of year.cups!) {
@@ -810,6 +828,52 @@ describe("Early opportunities", () => {
     assert.equal(expectedOvr(reconcile(data, old)), 50);
   });
 
+  it("keeps a productive 17-year-old in the Santa Cruz rotation and removes sideways loans on resume", () => {
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!.id;
+    const club = named("Santa Cruz");
+    const destinations = ["Athletic-MG", "Confiança", "Botafogo-SP"].map(named);
+    const start = player(5);
+    start.initialOvr = 55;
+    start.decision = { kind: "academy", options: [{ kind: "club", club }] };
+    const state = choose(data, start, 0);
+    const debut = seasons(state)[0]!;
+    // Reconstruct the reported finish and the two relegations into Série C.
+    Object.assign(debut, { ovr: 56, apps: 11, goals: 4, assists: 3, place: 11, title: false, promoted: false, relegated: false,
+      leagueStats: { apps: 10, goals: 4, assists: 2, cleanSheets: 0 } });
+    state.league = "BSC";
+    state.rosters = initialRosters(data, start);
+    const { BSB, BSC } = state.rosters;
+    for (const id of destinations) {
+      const i = BSB!.indexOf(id);
+      if (i < 0) continue;
+      const j = BSC!.findIndex(c => c !== club && !destinations.includes(c));
+      [BSB![i], BSC![j]] = [BSC![j]!, id];
+    }
+    state.decision = { kind: "loan", options: [...destinations.map(id => ({ kind: "club" as const, club: id, loan: true })), { kind: "stay" }] };
+    const projection = expectedMinutes(data, state, club);
+    assert.equal(roleOf(projection), "rotation");
+    assert.equal(projection, expectedMinutes(data, state, named("Confiança")));
+    assert.ok(projection > expectedMinutes(data, state, named("Athletic-MG")));
+    const resumed = reconcile(data, structuredClone(state));
+    assert.deepEqual(resumed.decision, structuralDecision(data, state));
+    assert.equal(resumed.decision!.kind, "continue");
+    assert.deepEqual(resumed.blocks, state.blocks);
+    const next = seasons(choose(data, resumed, 0)).at(-1)!;
+    assert.equal(next.club, club);
+    assert.equal(next.minutes, Math.round(projection * 100) / 100);
+
+    const stronger = { ...state, club: flamengo.id, blocks: [{ ...state.blocks[0]!, club: flamengo.id,
+      seasons: [{ ...debut, club: flamengo.id }] }] };
+    assert.equal(roleOf(expectedMinutes(data, stronger, flamengo.id)), "bench");
+
+    // A handful of appearances or a quiet year doesn't earn the same trust.
+    for (const stats of [{ apps: 3, goals: 2, assists: 1 }, { apps: 11, goals: 1, assists: 0 }]) {
+      Object.assign(debut, stats, { leagueStats: { ...stats, cleanSheets: 0 } });
+      assert.equal(roleOf(expectedMinutes(data, state, club)), "bench");
+      assert.equal(structuralDecision(data, state).kind, "continue");
+    }
+  });
+
   it("offers first-team minutes after a quiet debut at Flamengo and retries a declined loan", () => {
     const start = player(5);
     start.decision = { kind: "academy", options: [{ kind: "club", club: flamengo.id }] };
@@ -822,6 +886,7 @@ describe("Early opportunities", () => {
       assert.ok(option.kind === "club" && option.loan);
       const projected = expectedMinutes(data, state, option.club);
       assert.ok(projected >= K.ROTATION);
+      assert.deepEqual(reconcile(data, structuredClone(state)).decision, state.decision);
       const loan = choose(data, state, 0);
       assert.equal(seasons(loan).at(-1)!.minutes, Math.round(projected * 100) / 100);
       state = choose(data, state, loyal(state));

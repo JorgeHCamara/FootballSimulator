@@ -1,6 +1,7 @@
 .page {
   --night: #092732;
   --mint: #aafa62;
+  --gold: #ffce75;
   --green: var(--color-pitch-600);
   --lines: #81999542;
   max-width: 1024px;
@@ -346,6 +347,65 @@
 }
 .page [data-manager] blockquote { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
 .page [data-recap] { display: grid; gap: 15px; margin-block: 18px; }
+/* Silverware stays visible above the numbers, including on narrow recaps. */
+.page [data-testid="career-reveal"]:has([data-season-titles]) { scroll-margin-top: 84px; }
+.page [data-season-titles] {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px;
+  min-width: 0; text-align: left; list-style: none;
+}
+.page [data-history] > [data-season-titles] { margin-top: 16px; }
+.page [data-season-titles] li {
+  container-type: inline-size;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 6px 16px; padding: 14px 24px 14px 16px; border-radius: 14px;
+  border: 1px solid #eac261a6; color: #ffefbe;
+  background:
+    radial-gradient(ellipse 120px 95px at 52px 50%, #ffcb503d, transparent),
+    linear-gradient(115deg, transparent 76%, #f8c3520a 76% 80%, transparent 80% 82%, #f8c3520a 82% 91%, transparent 91%),
+    linear-gradient(110deg, #403420, #212c29 52%, #12252a);
+}
+.page [data-trophy] {
+  position: relative; display: grid; place-items: center; width: 78px; grid-row: 1 / 3;
+  filter: drop-shadow(0 3px 6px #120a0266);
+}
+.page [data-trophy]::before, .page [data-trophy]::after {
+  position: absolute; content: "✦"; color: #ffe38d; line-height: 1;
+}
+.page [data-trophy]::before { left: 0; bottom: 25%; font-size: 14px; }
+.page [data-trophy]::after { right: 0; top: 12%; font-size: 18px; }
+.page [data-season-titles] small {
+  display: block; font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .12em; color: #ffcf65;
+}
+.page [data-title-name] { grid-row: 1 / 3; overflow-wrap: anywhere; }
+.page [data-title-name] strong {
+  display: block; font: 850 clamp(20px, 4cqw, 29px)/1.1 var(--font-inter-tight), sans-serif;
+  letter-spacing: -.02em; margin-top: 3px;
+}
+.page [data-final-score] { grid-row: 1 / 3; text-align: center; max-width: 47cqw; }
+.page [data-final-score] div {
+  display: flex; align-items: center; gap: 10px; margin-top: 3px;
+  color: #fff8e7; font-size: 14px; line-height: 1.25; font-weight: 650; overflow-wrap: anywhere;
+}
+.page [data-final-score] b { flex: none; font-size: 18px; color: #ffdd80; }
+@container (max-width: 580px) {
+  .page [data-title-name] { grid-column: 2 / -1; }
+  .page [data-title-name]:has(+ [data-final-score]) { grid-row: 1; align-self: end; }
+  .page [data-final-score] { grid-column: 2 / -1; grid-row: 2; align-self: start; max-width: none; text-align: left; }
+  .page [data-final-score] small { position: absolute; clip-path: inset(50%); }
+  .page [data-final-score] div { flex-wrap: wrap; gap: 3px 6px; margin-top: 0; font-size: 12px; }
+  .page [data-final-score] b { font-size: 13px; }
+  .page [data-trophy] { width: 50px; }
+  .page [data-trophy] svg { width: 40px; height: auto; }
+  .page [data-trophy]::before, .page [data-trophy]::after { font-size: 10px; }
+}
+@container career (max-width: 580px) {
+  .page [data-season-titles] li { padding: 12px; column-gap: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page [data-recap] [data-trophy] { animation: celebrate .55s ease-out; }
+}
+.page [data-moment]:empty { display: none; }
 .page [data-person] { text-align: left; }
 .page [data-person] > div:first-child, .page [data-team] > div:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
 .page [data-person] p { color: #cdf7e9; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
@@ -483,7 +543,6 @@
 .page [data-board] {
   --panel: #121d28;
   --muted: #adbfcc;
-  --gold: #ffce75;
   --accent: #63dac1;
   font-variant-numeric: tabular-nums;
 }
