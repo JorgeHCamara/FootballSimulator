@@ -258,7 +258,7 @@ export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
     retired: false,
   };
   state.evolution = migrateClubs(data, state);
-  state.decision = academyDecision(careerDataForSave(data, state), state);
+  state.decision = academyDecision(data, state);
   return state;
 }
 
@@ -852,7 +852,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost,
     consistency: state.traits.consistency, adaptation: adjustment };
   const fixtures: LeagueFixture[] = [];
-  const out = simulateSeason(world, input, rng, matches, fixtures);
+  // Club strength changes the number of Poisson draws per fixture. Keep the
+  // player's production independent of other clubs' scorelines.
+  const scores = createRng(hashSeed(state.setup.seed, state.age, "fixtures"));
+  const out = simulateSeason(world, input, rng, matches, fixtures, scores);
   out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
   state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
   const record: SeasonRecord = {

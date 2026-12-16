@@ -440,7 +440,7 @@ export interface StartPack {
  */
 export function upgradeWorld(world: World, pack?: StartPack): World {
   let upgraded = world;
-  if (pack?.heritage) {
+  if (pack?.heritage && !world.evolution?.dataset) {
     for (const club of Object.values(world.clubs)) {
       const value = club.realId && pack.heritage[club.realId];
       if (!value || club.heritage !== undefined) continue;
@@ -750,7 +750,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
     return season ? [season] : [];
   });
   return withCups(
-    { ...world, cups: inherited, evolution: { ...observations(world), preseason, dataset: pack.dataset } },
+    { ...world, cups: inherited, evolution: { ...observations(world), preseason, ...(pack.dataset ? {dataset: pack.dataset} : {}) } },
     worldCups(countries).filter((code) => !inherited.some((c) => c.code === code)),
   );
 }
@@ -1907,7 +1907,7 @@ export function playSeason(world: World): World {
     cups: [],
   };
   // Next season's cups, drawn among its clubs.
-  return observeSeason(world, withCups(next, WORLD_CUPS), played.map(p => p.results), world.divisions.map(d => divisionFixtures(world, d).fixtures));
+  return withCups(observeSeason(world, next), WORLD_CUPS);
 }
 
 /** The next season starts, from the last season's review: its tables and fixtures show. */

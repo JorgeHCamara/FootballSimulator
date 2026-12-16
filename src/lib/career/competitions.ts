@@ -86,7 +86,7 @@ function leads(goals: number, club: number, scores: Map<number, number>, rng: Rn
   return true;
 }
 
-function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[], runs?: Runs): Cup {
+export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[], runs?: Runs): Cup {
   const rng = createRng(hashSeed(state.setup.seed, s.age, name));
   const stats = runs ? createRng(hashSeed(state.setup.seed, s.age, name, "appearances")) : rng;
   const profile = PROFILES[PROFILE[state.setup.position]];
@@ -104,7 +104,8 @@ function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: s
     for (let i = byes; i < field.length; i += 2) {
       const a = field[i]!, b = field[i + 1]!;
       const recentGap = (data.recentForm?.get(a) ?? 0) - (data.recentForm?.get(b) ?? 0);
-      const gap = clamp((data.club.get(a)!.q - data.club.get(b)!.q) / 32 + recentGap, -1, 1);
+      const quality = (id: number) => data.evolution?.clubs[id]?.[0] ?? data.club.get(id)!.q;
+      const gap = clamp((quality(a) - quality(b)) / 32 + recentGap, -1, 1);
       const { home, away } = sampleDixonColes({ home: 1.4 * Math.exp(gap), away: 1.25 * Math.exp(-gap) }, 0, rng);
       const winner = home === away ? (rng() < 0.5 ? a : b) : home > away ? a : b;
       next.push(winner);

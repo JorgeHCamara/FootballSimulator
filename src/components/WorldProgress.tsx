@@ -48,7 +48,7 @@ function openingRows(world: World, d: World["divisions"][number]) {
   const baseline = preseason(world, d);
   const positions = forecast(world, d, divisionFixtures(world, d).fixtures, seasonScores(d), true);
   return [...positions].map(([id, { position }]) => ({
-    id, predicted: baseline.get(id)!.position, rating: Math.round(worldQuality(d.code, ...world.ratings[id]!)), next: null, finish: position,
+    id, predicted: baseline.get(id)!.position, rating: Math.round(worldQuality(d.code, ...world.levels[id]!)), next: null, finish: position,
   }));
 }
 

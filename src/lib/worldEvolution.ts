@@ -1,4 +1,5 @@
-import { expectations, starting } from "../engine/clubEvolution.ts";
+import { CLUB_TIERS } from "../engine/leagueStrength.ts";
+import { evolve, expectations, momentum, poorSeasons, starting, strength } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { divisionConfig } from "./worldCountries.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -10,7 +11,7 @@ import { firstPhaseRounds, serieCFormat } from "./worldSerieC.ts";
 import { worldClubQualities, worldQuality } from "./worldQuality.ts";
 
 // Keep per-club observations compact in browser storage.
-type Development = [reputation: number, resources: number, surprise: number];
+type Development = [reputation: number, resources: number, lastChange: number];
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export interface Evolution {
@@ -88,31 +89,49 @@ export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], r
   }]));
 }
 
-/** Observation only. Called once after all sporting outcomes have been decided. */
-export function observeSeason(world: World, next: World, results: ResultMap[], schedules: Fixture[][]): World {
+/** Only the style of the measured attack and defence survives. The strength
+ * ratio comes entirely from shared development. Levels retain absolute Q,
+ * while match strengths are centred to keep league goal rates stable. */
+export function observeSeason(world: World, next: World): World {
   const record = next.history.at(-1)!;
   const evolution = observations(world);
   delete evolution.preseason;
-  const opening = worldClubQualities(world);
   const levels = worldClubQualities({ divisions: world.divisions, ratings: world.levels });
-  const incoming = worldClubQualities(next);
   const destination = new Map(next.divisions.flatMap(d => d.clubs.map(id => [id, d.code] as const)));
+  const lower = (code: DivisionSeason["code"]) => COUNTRY_LEAGUES[divisionCountry(code)][0] !== code;
+  const poor = poorSeasons(world.history.slice(-4).flatMap(year =>
+    year.divisions.map(d => ({ lower: lower(d.code), ids: d.rows.map(r => r[0]) }))));
   for (const [i, division] of record.divisions.entries()) {
     const baseline = preseason(world, world.divisions[i]!);
-    const forecastByClub = forecast(world, world.divisions[i]!, schedules[i]!, results[i]!);
-    const top = COUNTRY_LEAGUES[divisionCountry(division.code)][0] === division.code;
     const champions = next.winners?.filter(w => w.year === record.year && w.code === division.code);
-    division.progress = division.rows.map(([id]) => {
-      const prediction = forecastByClub.get(id)!;
+    division.progress = division.rows.map(([id,,,,,,,,note], index) => {
+      const expected = baseline.get(id)!;
       const target = destination.get(id);
-      const [standing, resources] = evolution.clubs[id]!;
-      const titles = top && champions?.some(w => w.top[0]?.[0] === id) ? 0.75 : 0;
-      const cups = record.cups?.filter(c => c.final[0] === id).length ?? 0;
-      const reputation = bounded(standing + 0.05 * (levels.get(id)! - standing) + Math.min(1, titles + cups * 0.25));
-      const drift = target ? 0.15 * (0.6 * reputation + 0.4 * worldQuality(target, 1, 1) - resources) : 0;
-      evolution.clubs[id] = [round(reputation), round(bounded(resources + Math.max(-2, Math.min(2, drift)))), round(prediction.surprise)];
-      return [Math.round(opening.get(id)!), baseline.get(id)!.position, target ? Math.round(incoming.get(id)!) : null];
+      const [standing, resources, last] = evolution.clubs[id]!;
+      const opening = levels.get(id)!;
+      const [q, rep, cash] = evolve([opening, standing, resources], {
+        expected, place: index + 1, teams: division.rows.length,
+        tier: CLUB_TIERS[division.code]!.tier, lower: lower(division.code),
+        champion: !!champions?.some(w => w.top[0]?.[0] === id),
+        relegated: note === "R", poorYears: poor.get(id),
+      }, momentum([last * 5]));
+      evolution.clubs[id] = [rep, cash, round(Math.max(-1, Math.min(1, (q - opening) / 5)))];
+      if (target) {
+        const [a,b] = next.levels[id]!;
+        const [attack, defence] = strength(q, CLUB_TIERS[target]!.tier, Math.sqrt(a*b));
+        next.levels[id] = [round(attack), round(defence)];
+      }
+      return [Math.round(opening), expected.position, target ? Math.round(q) : null];
     });
+  }
+  for (const d of next.divisions) {
+    const mean = (k: 0|1) => Math.exp(d.clubs.reduce((sum,id) => sum + Math.log(next.levels[id]![k]),0) / d.clubs.length);
+    const ma = mean(0);
+    const md = mean(1);
+    for (const id of d.clubs) {
+      const [attack, defence] = next.levels[id]!;
+      next.ratings[id] = [round(attack / ma), round(defence / md)];
+    }
   }
   return { ...next, evolution: observations({ ...next, evolution }) };
 }

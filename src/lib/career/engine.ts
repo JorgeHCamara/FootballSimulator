@@ -1,3 +1,4 @@
+import { matchAdjustment } from "../../engine/clubEvolution.ts";
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
@@ -312,7 +313,7 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
 /** A league season with the player in it. */
-export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[]): SeasonOutput {
+export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[], fixturesRng: Rng = rng): SeasonOutput {
   const league = data.league.get(input.league)!;
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
@@ -320,11 +321,12 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
     const form = data.recentForm?.get(id);
+    const adjustment = data.evolution ? matchAdjustment(Math.log(base.attack / base.defence) / 2) : 0;
     // With prior results available, less of the season is an independent shock.
     const noise = form === undefined ? K.SEASON_NOISE : 0.07;
     strength.set(id, {
-      attack: base.attack * Math.exp((form ?? 0) + noise * sampleNormal(rng)),
-      defence: base.defence * Math.exp(-(form ?? 0) + noise * sampleNormal(rng)),
+      attack: base.attack * Math.exp(adjustment + (form ?? 0) + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-adjustment - (form ?? 0) + noise * sampleNormal(rng)),
     });
   }
   // Draw individual form before any results. A weaker team does not automatically
@@ -348,7 +350,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
       home: clampRate(K.AVG_HOME_GOALS * h.attack * a.defence),
       away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence),
     };
-    const score = sampleDixonColes(xg, league.rho, rng);
+    const score = sampleDixonColes(xg, league.rho, fixturesRng);
     fixtures?.push([round, homeId, awayId, score.home, score.away]);
     for (const [id, gf, ga] of [
       [homeId, score.home, score.away],

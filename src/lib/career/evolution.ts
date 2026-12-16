@@ -6,10 +6,11 @@ import { clubForm } from "./divisions.ts";
 
 // Freeze style and opening odds with the save. Last change supplies momentum
 // without keeping hundreds of per-season club records.
-type Row = [...Attributes, style: number, odds: number | null, change: number];
+type Row = [...Attributes, style: number, odds: number | null, change: number, squad: number];
 export interface CareerEvolution {
   version: 1;
   dataset: string;
+  seasons: number;
   clubs: Record<number, Row>;
 }
 export type Runs = Map<number, NonNullable<SeasonEvidence["continental"]>>;
@@ -24,7 +25,7 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
   let changed = false;
   for (const c of data.club.values()) {
     const row = saved?.clubs?.[c.id];
-    if (Array.isArray(row) && row.length === 6 && row.slice(0,3).every(x => x !== null && x >= 1 && x <= 99) &&
+    if (Array.isArray(row) && row.length === 7 && Number.isFinite(row[6]) && row.slice(0,3).every(x => x !== null && x >= 1 && x <= 99) &&
         Number.isFinite(row[3]) && row[3] > 0 && (row[4] === null || Number.isFinite(row[4])) && Number.isFinite(row[5])) {
       clubs[c.id] = row;
       continue;
@@ -32,9 +33,18 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
     changed = true;
     const opening = legacy ? latest.get(c.id) ?? c.q + (form?.get(c.id) ?? 0) / STEP : c.q;
     const values = starting(opening, c.heritage * 100, legacy ? 0 : c.live);
-    clubs[c.id] = [...values, Math.round(10000 * Math.sqrt(c.attack * c.defence)) / 10000, c.odds ?? null, 0];
+    clubs[c.id] = [...values, Math.round(10000 * Math.sqrt(c.attack * c.defence)) / 10000, c.odds ?? null, 0, legacy ? values[0] : c.q];
   }
-  return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, clubs };
+  return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, seasons: saved?.seasons ?? 0, clubs };
+}
+
+/** Existing contracts and academy pathways outlast a short run of form.
+ * After two seasons for bids or the five-season selection window,
+ * replace the opening squad over a four-year recruitment cycle. Compress only the player comparison above 88. */
+export function squadQuality(evolution: CareerEvolution, id: number, selection = false) {
+  const [q,,,,,,opening] = evolution.clubs[id]!;
+  const target = q > 88 ? 88 + (q - 88) / 2 : q;
+  return opening + Math.min(1, Math.max(0, (evolution.seasons - (selection ? 5 : 2)) / 4)) * (target - opening);
 }
 
 /** Never mutate the static packet shared by multiple careers. */
@@ -42,7 +52,7 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
   const evolution = state.evolution;
   if (!evolution || data.evolution === evolution) return data;
   const club = new Map(data.club);
-  const years = state.blocks.length;
+  const years = evolution.seasons;
   for (const c of data.club.values()) {
     const [q, rep, , style, odds] = evolution.clubs[c.id]!;
     const tier = data.league.get(c.league)!.tier;
@@ -50,12 +60,13 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
     const level = MIN_LEVEL + (q - 48) * STEP;
     const projected = 25 * Math.max(0, Math.min(1, (level - tier * Math.log(0.85)) / 0.3)) ** 2;
     const weight = Math.max(0, 1 - years / 5);
-    club.set(c.id, { ...c, attack, defence, c: level, q, heritage: rep / 100,
+    club.set(c.id, { ...c, attack, defence, c: level, q: squadQuality(evolution, c.id), heritage: rep / 100,
       odds: odds === null || !weight ? undefined : odds * weight + projected * (1 - weight) });
   }
   for (const league of data.leagues) {
-    const ids = state.rosters?.[league.code] ?? league.clubs;
-    [...ids].sort((a,b) => club.get(b)!.q - club.get(a)!.q || a-b).forEach((id,i) => {
+    if (!state.rosters) continue;
+    const ids = state.rosters[league.code] ?? league.clubs;
+    ids.filter(id => club.has(id)).sort((a,b) => club.get(b)!.q - club.get(a)!.q || a-b).forEach((id,i) => {
       club.get(id)!.rank = i + 1;
     });
   }
@@ -63,7 +74,7 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
 }
 
 export function seasonExpectations(data: CareerData, fields: Map<string, number[]>) {
-  const q = (id: number) => data.club.get(id)!.q;
+  const q = (id: number) => data.evolution?.clubs[id]?.[0] ?? data.club.get(id)!.q;
   const international = new Map<number, number>();
   for (const [name, entrants] of fields) {
     const ids = entrants.filter(id => data.club.has(id));
@@ -82,15 +93,15 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
   for (const l of data.leagues) {
     const table = record.league === l.code ? record.table : record.leagues?.[l.code]?.table;
     table?.forEach(([id], i) => {
-      const [q, rep, resources, style, odds, last] = before.clubs[id]!;
+      const [q, rep, resources, style, odds, last, squad] = before.clubs[id]!;
       const values = evolve([q,rep,resources], {
         tier: l.tier, teams: table.length, place: i+1, lower: !!l.up, champion: i === 0,
         expected: expected.get(id)!, continental: runs.get(id), poorYears: poor.get(id),
         relegated: i >= table.length - l.down,
       }, momentum([last]));
-      clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100];
+      clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100, squad];
     });
   }
-  state.evolution = { ...before, clubs };
+  state.evolution = { ...before, seasons: before.seasons + 1, clubs };
   for (const ids of Object.values(state.rosters!)) ids.sort((a,b) => clubs[b]![0] - clubs[a]![0] || a-b);
 }
