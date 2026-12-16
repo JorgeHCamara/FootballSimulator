@@ -377,7 +377,7 @@ export function prospectBids(data: CareerData, state: CareerState, ovr = expecte
   const depth = ladder.indexOf(source);
   const early = state.age < K.TRANSFER_AGE;
   const abroad = state.age >= K.ABROAD_AGE && ovr >= K.ABROAD_OVR;
-  if (depth === 0 && !(early && abroad)) return [];
+  if (depth === 0 && !early) return [];
   if (depth === 1 && !early && !abroad) return [];
 
   // Compare output to the position's usual rate. Both league and overall
@@ -410,19 +410,28 @@ export function prospectBids(data: CareerData, state: CareerState, ovr = expecte
   if (!early && depth === 1 && !continuing) return [];
   const overseas = abroad && (early || continuing)
     ? europeanProspectBid(data, state, ovr, source, depth, current, previous) : undefined;
-  if (depth === 0) return overseas === undefined ? [] : [[overseas]];
   if (!early && depth === 1 && overseas === undefined) return [];
 
   // One step is normal. Two require exceptional production or a proven
   // regular already at second-tier level. Never skip into the top flight or jump twice on debut.
   const jump = !debut && depth >= 3 && (standout && ovr >= 65 || proven && current >= 0.95 && ovr >= 70);
+  const targets = ladder.slice(Math.max(0, depth - (jump ? 2 : 1)), depth);
+  // A stronger squad in the same division is also a step up. Prefer higher
+  // divisions where available and never send a promoted player back down.
+  if (early && !last.promoted && !last.relegated) targets.push(source);
   const groups: number[][] = [];
-  for (const league of ladder.slice(depth - (jump ? 2 : 1), depth)) {
+  for (const league of targets) {
+    const same = league === source;
+    if (same && groups.flat().length >= (overseas === undefined ? 2 : 1)) break;
+    const currentQ = same ? squadLevel(data, state, last.club, history).q : 0;
     const rotation: number[] = [], prospects: number[] = [];
     for (const id of state.rosters?.[league.code] ?? league.clubs) {
       if (id === state.club || id === state.parent) continue;
-      const q = data.club.get(id)!.q;
-      if (q < ovr - K.OFFER_BELOW || q > ovr + 4 || q >= ELITE_QUALITY) continue;
+      const q = same ? squadLevel(data, state, id, history).q : data.club.get(id)!.q;
+      if (same && q <= currentQ) continue;
+      if (q < ovr - K.OFFER_BELOW || q > ovr + 4) continue;
+      // A top-flight regular can already be close to an elite domestic squad.
+      if (q >= ELITE_QUALITY && (!same || ovr < q - 3)) continue;
       const minutes = expectedMinutes(data, state, id, false);
       // Before 18, allow clubs to recruit for development at the youth
       // minute share, but prioritise an immediate rotation place if available.

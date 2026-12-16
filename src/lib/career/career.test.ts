@@ -913,7 +913,7 @@ describe("Career competitions", () => {
   });
 });
 
-describe("Náutico's teenage winger in Série B", () => {
+describe("Náutico's teenage winger in Série A and Série B", () => {
   const club = 7633, league = "BSB";
   function winger(age: number) {
     const s = newCareer(data, { seed: 37, name: "Jorginho", number: 11, country: "Brazil",
@@ -954,6 +954,57 @@ describe("Náutico's teenage winger in Série B", () => {
       const local = resumed.decision!.options.findIndex(o => o.kind === "club" && divisionOf(data, s, o.club) === "BSA");
       assert.equal(seasons(choose(data, resumed, local)).at(-1)!.league, "BSA");
     }
+  });
+
+  function inSerieA(age: number, promoted = false) {
+    const s = winger(age);
+    s.league = "BSA";
+    s.rosters = initialRosters(data, s);
+    for (const block of promoted ? s.blocks.slice(-1) : s.blocks) {
+      block.league = "BSA";
+      block.seasons[0]!.league = "BSA";
+    }
+    if (promoted) seasons(s).at(-2)!.promoted = true;
+    return s;
+  }
+
+  it("always finds a stronger Série A buyer at 76 OVR while preserving European draws", () => {
+    // European offer counts for the same 1,000 seeds before domestic bids were added.
+    for (const [promoted, expected] of [[false, 709], [true, 650]] as const) {
+      const s = inSerieA(19, promoted);
+      let european = 0;
+      for (let seed = 1; seed <= 1000; seed++) {
+        s.setup.seed = seed;
+        const window = structuralDecision(data, s);
+        const bids = window.options.filter(o => o.kind === "club");
+        const local = bids.filter(o => divisionOf(data, s, o.club) === "BSA");
+        assert.ok(local.length >= 1);
+        assert.ok(local.every(o => !o.loan && o.club !== club &&
+          squadLevel(data, s, o.club).q > squadLevel(data, s, club).q &&
+          expectedMinutes(data, s, o.club, false) >= K.ROTATION));
+        european += bids.filter(o => continentOf(data.league.get(divisionOf(data, s, o.club))!.country) === "Europe").length;
+        if (seed === 1) {
+          const old = { ...window, options: window.options.filter(o => o.kind !== "club" || !local.includes(o)) };
+          const restored = reconcile(data, { ...s, decision: old });
+          assert.deepEqual(restored.decision, window);
+          const signed = choose(data, restored, window.options.indexOf(local[0]!));
+          assert.equal(signed.club, local[0]!.club);
+          assert.equal(seasons(signed).at(-1)!.league, "BSA");
+        }
+      }
+      assert.equal(european, expected);
+    }
+  });
+
+  it("allows domestic interest before overseas eligibility without manufacturing sideways moves", () => {
+    const s = inSerieA(17);
+    const bids = structuralDecision(data, s).options.filter(o => o.kind === "club");
+    assert.ok(bids.length && bids.every(o => divisionOf(data, s, o.club) === "BSA"));
+    // The same debut at the strongest club has no stronger domestic destination.
+    const leader = data.league.get("BSA")!.clubs[0]!;
+    s.club = s.blocks[0]!.club = seasons(s)[0]!.club = leader;
+    s.rosters = initialRosters(data, s);
+    assert.equal(structuralDecision(data, s).kind, "continue");
   });
 
   const foreign = (s: CareerState) => structuralDecision(data, s).options.flatMap(o => {
