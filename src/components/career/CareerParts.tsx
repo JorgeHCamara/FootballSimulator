@@ -649,14 +649,20 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
   return (
     <li data-tint={tint(club)}>
       <button type="button" onClick={() => onPick(index)} data-testid="career-offer">
-        <small>{loan ? t("loan") : state.decision?.kind === "academy" ? t("academyLabel") : t("sign")}</small>
+        {move.warning ? (
+          <>
+            <small data-rival="">{t("fans.rivalClub")}</small>
+            <span className="sr-only">{t("sign")}</span>
+          </>
+        ) : (
+          <small>{loan ? t("loan") : state.decision?.kind === "academy" ? t("academyLabel") : t("sign")}</small>
+        )}
         <strong>{c.name}</strong>
         <span data-badge=""><CrestBadge data={data} id={club} size={32} /></span>
         <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
         <span data-fit="">{t(`role.${role}`)}</span>
         <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
         {move.back && <span data-offer-news="">{t(`fans.bid.${move.back}`)}</span>}
-        {move.warning && <span data-offer-news="rival">{t("fans.warning", { club: clubName(data, move.warning) })}</span>}
       </button>
     </li>
   );

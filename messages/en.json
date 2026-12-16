@@ -2214,7 +2214,7 @@
         "loyal": "Fans are urging you to turn down {other} and stay at {club}.",
         "armband": "Turn down {other} and {club} will make you captain next season."
       },
-      "warning": "Rival club · Signing here could turn {club} fans against you.",
+      "rivalClub": "Rival club",
       "boos": "Your return to {club} was met with boos.",
       "ovation": "Fans at {club} gave you a standing ovation on your return.",
       "legacy": "Club legacy",

@@ -212,7 +212,7 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
-    await step("a derby transfer warns before signing, then changes the farewell without rewriting the archive", async () => {
+    await step("a derby transfer shows a compact badge before signing, then changes the farewell without rewriting the archive", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
@@ -223,7 +223,7 @@ async function playThrough(page, lang) {
         const club = 1929, league = "PPL";
         Object.assign(state.setup, { seed: 12, position: "ST" });
         Object.assign(state, { age: 40, club, league, until: 41, signed: 37,
-          decision: { kind: "transfer", options: [{ kind: "club", club: 2250 }, { kind: "club", club: 437 }, { kind: "stay" }] },
+          decision: { kind: "transfer", options: [{ kind: "club", club: 2250 }, { kind: "club", club: 124 }, { kind: "stay" }] },
           blocks: Array.from({ length: 8 }, (_, i) => ({ club, league, q: 80, loan: false, seasons: [{
             club, league, age: 32 + i, ovr: 80, minutes: 0.9, apps: 34, goals: 33, assists: 14, cleanSheets: 0,
             place: 1, title: true, promoted: false, relegated: false, loan: false, captain: i >= 6, value: 2500000,
@@ -235,7 +235,12 @@ async function playThrough(page, lang) {
       await page.reload();
       await page.getByTestId("career-resume").click();
       const bid = page.getByTestId("career-offer").filter({ hasText: "Sporting" });
-      assert.match(await bid.innerText(), /Rival club.*Benfica/);
+      assert.equal(await bid.locator("[data-rival]").innerText(), "Rival club");
+      assert.equal(await page.locator("[data-rival]").count(), 1);
+      assert.doesNotMatch(await bid.innerText(), /Benfica/);
+      const terms = await page.locator("[data-offers] [data-term]").evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+      assert.equal(terms.length, 2);
+      assert.ok(Math.abs(terms[0] - terms[1]) < 1);
       assert.match(await page.getByTestId("career-header").innerText(), /Club legend/);
       await bid.click();
       const report = page.getByTestId("fan-report");
