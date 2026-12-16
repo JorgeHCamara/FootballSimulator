@@ -1,3 +1,4 @@
+import { observations, observeSeason, type Evolution } from "./worldEvolution.ts";
 import type { CupRoundKey } from "../config/cups.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import { expectedGoals, expectedGoalsNeutral, sampleDixonColes, sampleLikelyScore, simulateFixtures } from "../engine/match.ts";
@@ -235,6 +236,8 @@ export type RowNote = "" | "C" | "P" | "W" | "O" | "R";
 export type SavedRow = [TeamId, number, number, number, number, number, number, number, RowNote];
 
 export interface SavedDivision {
+  /** Aligned with final rows. Null when leaving the playable pyramid. */
+  progress?: [opening: number, predicted: number, incoming: number | null][];
   code: DivisionCode;
   /** The final table, in order. */
   rows: SavedRow[];
@@ -309,6 +312,7 @@ export interface WorldWinners {
 }
 
 export interface World {
+  evolution?: Evolution;
   version: typeof WORLD_VERSION;
   /** Which pyramid (only England so far). */
   pyramid: "ENG";
@@ -480,7 +484,11 @@ export function upgradeWorld(world: World, pack?: StartPack): World {
     const redraw = upgraded.cups.filter((c) => !cupPlayable(c)).map((c) => c.code);
     if (redraw.length) upgraded = withCups(upgraded, redraw);
   }
-  return upgraded;
+  const evolution = observations(upgraded);
+  const saved = upgraded.evolution;
+  if (saved?.version === 1 && saved.clubs && Object.keys(saved.clubs).length === Object.keys(evolution.clubs).length &&
+      Object.entries(evolution.clubs).every(([id, value]) => saved.clubs[Number(id)] === value)) return upgraded;
+  return { ...upgraded, evolution };
 }
 
 /** Can a world with these countries start from this pack: each one's leagues, with full clubs lists, in the same season, and its cups. */
@@ -728,7 +736,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
     return season ? [season] : [];
   });
   return withCups(
-    { ...world, cups: inherited },
+    { ...world, cups: inherited, evolution: observations(world) },
     worldCups(countries).filter((code) => !inherited.some((c) => c.code === code)),
   );
 }
@@ -1885,7 +1893,7 @@ export function playSeason(world: World): World {
     cups: [],
   };
   // Next season's cups, drawn among its clubs.
-  return withCups(next, WORLD_CUPS);
+  return observeSeason(world, withCups(next, WORLD_CUPS), played.map(p => p.results), world.divisions.map(d => divisionFixtures(world, d).fixtures));
 }
 
 /** The next season starts, from the last season's review: its tables and fixtures show. */

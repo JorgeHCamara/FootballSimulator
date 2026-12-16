@@ -1952,6 +1952,20 @@
     "resetAction": "Recomeçar a liga",
     "resetCupTitle": "Recomeçar a temporada desta copa?",
     "resetCupAction": "Recomeçar a copa",
+    "development": {
+      "future": "Este jogo salvo requer uma versão mais recente do Meu Mundo. Seu progresso está seguro.",
+      "ratings": "Notas e posições previstas",
+      "progress": "Evolução dos clubes",
+      "club": "Clube",
+      "expected": "Prevista",
+      "finish": "Final",
+      "overall": "Nota",
+      "next": "Início → Próx.",
+      "up": "Maiores altas",
+      "down": "Maiores quedas",
+      "method": "A nota vai de 1 a 99. A previsão ordena os clubes pelos pontos projetados no início da sua temporada, incluindo os resultados herdados. Nas ligas com grupos, a classificação é conjunta antes do mata-mata.",
+      "movement": "Mudar de divisão pode afetar a nota. As altas e quedas só incluem clubes que seguem na mesma divisão. Um traço indica que o clube saiu das ligas jogáveis."
+    },
     "review": {
       "title": "A temporada {season} terminou",
       "C": "Campeão! {club} venceu {league}.",

@@ -1953,6 +1953,20 @@
     "resetAction": "Reiniciar la liga",
     "resetCupTitle": "¿Reiniciar la temporada de esta copa?",
     "resetCupAction": "Reiniciar la copa",
+    "development": {
+      "future": "Esta partida requiere una versión más reciente de Mi Mundo. Tu progreso está a salvo.",
+      "ratings": "Valoraciones y posiciones previstas",
+      "progress": "Evolución de los clubes",
+      "club": "Club",
+      "expected": "Prevista",
+      "finish": "Final",
+      "overall": "Nivel",
+      "next": "Inicio → Sig.",
+      "up": "Mayores subidas",
+      "down": "Mayores bajadas",
+      "method": "El nivel va de 1 a 99. La previsión ordena a los clubes por puntos proyectados al inicio de tu temporada e incluye los resultados heredados. En ligas con grupos se usa una tabla conjunta antes de las eliminatorias.",
+      "movement": "Cambiar de división puede afectar al nivel. Las subidas y bajadas solo incluyen a quienes siguen en la misma división. Un guion indica que el club salió de las ligas jugables."
+    },
     "review": {
       "title": "La temporada {season} terminó",
       "C": "¡Campeón! {club} ganó {league}.",

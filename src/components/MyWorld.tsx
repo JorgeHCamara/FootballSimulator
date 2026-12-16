@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
+import { ProgressReview, WorldProgress } from "./WorldProgress.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 import { encodeWorldResult, resultHeadline, worldCardPath } from "../lib/worldCard.ts";
 import { summarizeSeason } from "../lib/worldSummary.ts";
@@ -55,7 +56,7 @@ import { WorldCup } from "./WorldCup.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DivisionTabs, openingMatchday, Picker, WorldSeason } from "./WorldSeason.tsx";
 
-type View = { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unreadable" } | { kind: "world"; world: World; saved: boolean };
+type View = { kind: "future" } | { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unreadable" } | { kind: "world"; world: World; saved: boolean };
 
 /** Changes within a season that Undo can take back (in this visit only). */
 const UNDO_STEPS = 50;
@@ -70,6 +71,7 @@ const secondary = "flex h-11 items-center justify-center gap-2 rounded-lg border
  * (src/lib/myWorldStorage.ts).
  */
 export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLocale }) {
+  const development = useTranslations("World.development");
   const [view, setView] = useState<View>({ kind: "loading" });
   // The live data a new world starts from (issue #179: read from its own address once in the browser, not the page's HTML).
   const [pack, setPack] = useState<StartPack | null>(null);
@@ -97,6 +99,7 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
   useEffect(() => {
     if (!pack || view.kind !== "loading") return;
     const found = loadWorld(browserStore(), pack);
+    if (found.reason === "future") return setView({ kind: "future" });
     setView(found.world ? { kind: "world", world: found.world, saved: true } : { kind: "setup", ...(found.reason === "incompatible" || found.reason === "unreadable" ? { reset: found.reason } : {}) });
   }, [pack]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -127,6 +130,7 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
   };
 
   if (view.kind === "loading" || !pack) return <Loading failed={packFailed} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (view.kind === "future") return <p role="alert" className={card}>{development("future")}</p>;
   if (view.kind === "setup") {
     const onCreate = (league: DivisionCode, club: number, countries: WorldCountry[]) => {
       commit(createWorld(pack, { league, club, countries }));
@@ -849,6 +853,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                 </div>
               )}
             </header>
+            {state && <WorldProgress world={world} code={state.code} year={year} />}
             {cupShown ? (
               <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
             ) : state ? (
@@ -989,6 +994,7 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
       <div className="flex">
         <CountryPicker world={world} value={shown} onChange={setShown} testId="world-review-country" />
       </div>
+      <ProgressReview world={world} divisions={divisions} />
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("review.champions")}</h3>
         <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { divisionFixtures, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
+import { forecast } from "../lib/worldEvolution.ts";
+import { worldQuality } from "../lib/worldQuality.ts";
+
+const change = (delta: number) => delta > 0 ? "+" + delta : String(delta);
+
+export function WorldProgress({ world, code, year }: { world: World; code: DivisionCode; year: number }) {
+  const t = useTranslations("World.development");
+  const [open, setOpen] = useState(false);
+  const saved = world.history.find(s => s.year === year)?.divisions.find(d => d.code === code);
+  const current = world.divisions.find(d => d.code === code);
+  if (!current || (year !== world.year && !saved?.progress)) return null;
+  const rows = !open ? [] : saved ? saved.rows.map(([id], i) => {
+    const [rating, predicted, next] = saved.progress![i]!;
+    return { id, rating, predicted, next, finish: i + 1 };
+  }) : openingRows(world, current);
+  return (
+    <details onToggle={event => setOpen(event.currentTarget.open)} className="rounded-xl border border-zinc-200 bg-white text-xs dark:border-zinc-800 dark:bg-zinc-900" data-testid="world-progress">
+      <summary className="cursor-pointer px-3 py-2.5 font-bold">{t(saved ? "progress" : "ratings")}</summary>
+      <p className="px-3 pb-2 text-zinc-500 dark:text-zinc-400">{t("method")} {saved && t("movement")}</p>
+      <table className="w-full table-fixed text-center tabular-nums">
+        <thead className="text-zinc-500 dark:text-zinc-400">
+          <tr>
+            <th className="w-2/5 pl-3 text-left">{t("club")}</th>
+            <th>{t("expected")}</th>
+            {saved && <th>{t("finish")}</th>}
+            <th className="w-[29%]">{t(saved ? "next" : "overall")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ id, rating, predicted, next, finish }) => (
+            <tr key={id} className={id === world.userClub ? "bg-pitch-50 font-bold dark:bg-pitch-950" : "border-t border-zinc-100 dark:border-zinc-800"}>
+              <th scope="row" className="break-words py-2 pl-3 text-left font-medium">{world.clubs[id]!.shortName}</th>
+              <td>{predicted}</td>
+              {saved && <td>{finish}</td>}
+              <td>{rating}{saved && <> → {next ?? "–"}</>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+function openingRows(world: World, d: World["divisions"][number]) {
+  const positions = forecast(world, d, divisionFixtures(world, d).fixtures);
+  return [...positions].map(([id, { position }]) => ({
+    id, predicted: position, rating: Math.round(worldQuality(d.code, ...world.ratings[id]!)), next: null, finish: null,
+  }));
+}
+
+export function ProgressReview({ world, divisions }: { world: World; divisions: SavedDivision[] }) {
+  const t = useTranslations("World.development");
+  const rows = divisions.flatMap(d => d.progress?.map(([rating, predicted, next], i) => ({
+    id: d.rows[i]![0], predicted, finish: i + 1, rating, next, code: d.code,
+  })) ?? []);
+  if (!rows.length) return null;
+  const mine = rows.find(r => r.id === world.userClub);
+  const changes = rows.flatMap(({ id, code, rating, next }) =>
+    next !== null && next !== rating && world.divisions.some(d => d.code === code && d.clubs.includes(id))
+      ? [{ id, delta: next - rating }] : []
+  ).sort((a, b) => b.delta - a.delta);
+  return (
+    <section data-testid="world-progress-review" className="space-y-2 rounded-xl bg-zinc-100 p-3 text-xs dark:bg-zinc-800">
+      <h3 className="font-bold">{t("progress")}</h3>
+      {mine && <p><strong>{world.clubs[mine.id]!.name}</strong> · {t("expected")} {mine.predicted} · {t("finish")} {mine.finish} · {t("overall")} {mine.rating} → {mine.next ?? "–"}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        {(["up", "down"] as const).map(key => {
+          const list = key === "up" ? changes.filter(r => r.delta > 0) : changes.filter(r => r.delta < 0).reverse();
+          return list.length > 0 && <div key={key}>
+            <h4 className="mb-1 font-semibold">{t(key)}</h4>
+            {list.slice(0, 3).map(({ id, delta }) => (
+              <p key={id} className="flex justify-between gap-1"><span className="break-words">{world.clubs[id]!.shortName}</span><strong>{change(delta)}</strong></p>
+            ))}
+          </div>;
+        })}
+      </div>
+      <p className="text-zinc-600 dark:text-zinc-300">{t("movement")}</p>
+    </section>
+  );
+}

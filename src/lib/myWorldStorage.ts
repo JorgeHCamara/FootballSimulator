@@ -15,7 +15,7 @@ export const WORLD_KEY = "footsimu:my-world";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** What loading found: the world, or why there is none ("none": nothing saved; "incompatible": an older version's; "unreadable": broken; "unavailable": no storage). */
-export type LoadResult = { world: World; reason?: undefined } | { world: null; reason: "none" | "incompatible" | "unreadable" | "unavailable" };
+export type LoadResult = { world: World; reason?: undefined } | { world: null; reason: "none" | "incompatible" | "unreadable" | "unavailable" | "future" };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -156,9 +156,17 @@ export function loadWorld(store: Store | undefined, pack?: StartPack): LoadResul
     clearWorld(store);
     return { world: null, reason: "incompatible" };
   }
+  if (isRecord(value) && isRecord(value.evolution) && isNumber(value.evolution.version) && value.evolution.version > 1)
+    return { world: null, reason: "future" };
   if (!isWorld(value)) {
     clearWorld(store);
     return { world: null, reason: "unreadable" };
+  }
+  // An invalid optional report must never invalidate a playable save.
+  for (const season of value.history) for (const d of season.divisions) {
+    if (d.progress !== undefined && !(Array.isArray(d.progress) && d.progress.length === d.rows.length &&
+      d.progress.every(row => Array.isArray(row) && row.length === 3 && row.every((n, i) =>
+        (i === 2 && n === null) || (Number.isInteger(n) && n! >= 1 && n! <= (i === 1 ? d.rows.length : 99)))))) delete d.progress;
   }
   // Brought up to date: a season not yet being played takes the realistic calendar, a world from before the cups gets them (see upgradeWorld).
   return { world: upgradeWorld(value, pack) };

@@ -1951,6 +1951,20 @@
     "resetAction": "Reset the league",
     "resetCupTitle": "Reset this cup's season?",
     "resetCupAction": "Reset the cup",
+    "development": {
+      "future": "This save needs a newer version of My World. Your progress is safe.",
+      "ratings": "Club ratings & predicted finishes",
+      "progress": "Club progression",
+      "club": "Club",
+      "expected": "Predicted",
+      "finish": "Finish",
+      "overall": "Rating",
+      "next": "Start → Next",
+      "up": "Biggest risers",
+      "down": "Biggest fallers",
+      "method": "Ratings use a 1–99 scale. Predictions rank clubs by projected league points at the start of your season, including inherited results. Grouped leagues use one combined ranking before playoffs.",
+      "movement": "Ratings can shift when clubs change divisions. Only clubs staying in the same division count as risers or fallers. A dash means the club left the playable leagues."
+    },
     "review": {
       "title": "{season} is over",
       "C": "Champions! {club} won {league}.",

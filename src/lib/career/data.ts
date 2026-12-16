@@ -1,3 +1,4 @@
+import { clubLevel, clubQuality } from "../../engine/clubQuality.ts";
 import { localCrest } from "../crestImage.ts";
 import { Q_MIN, Q_RANGE, STAR_BANDS, TIER_FACTOR } from "./constants.ts";
 
@@ -79,7 +80,7 @@ export function parseCareerData(text: string, version: string): CareerData {
     }
     if (!current) continue;
     const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = ""] = f;
-    const c = 0.5 * (Math.log(Number(attack)) - Math.log(Number(defence))) + current.tier * Math.log(TIER_FACTOR);
+    const c = clubLevel(Number(attack), Number(defence), current.tier);
     const entry: CareerClub = {
       id: Number(id),
       heritage: Number(heritage) / 100,
@@ -105,7 +106,7 @@ export function parseCareerData(text: string, version: string): CareerData {
   const span = max - min || 1;
   for (const team of club.values()) {
     if (!team.q) {
-      team.q = Q_MIN + (Q_RANGE * (team.c - min)) / span;
+      team.q = clubQuality(team.c, min, max);
       continue;
     }
     const level = min + (team.q - Q_MIN) * span / Q_RANGE;

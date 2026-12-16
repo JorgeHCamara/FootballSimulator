@@ -1,5 +1,5 @@
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
-import { createRng, type Rng } from "../../engine/rng.ts";
+import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
 import * as K from "./constants.ts";
 import { strengthIn, type CareerData } from "./data.ts";
@@ -11,16 +11,7 @@ import { strengthIn, type CareerData } from "./data.ts";
 
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-/** FNV-1a of the parts: a season's seed from the career's, its block's and its own index. */
-export function hashSeed(...parts: (string | number)[]): number {
-  let h = 0x811c9dc5;
-  for (const part of parts)
-    for (const ch of `${part}|`) {
-      h ^= ch.charCodeAt(0);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-  return h >>> 0;
-}
+export { hashSeed } from "../../engine/rng.ts";
 
 /** Separate from potential, the opening OVR and all fixture draws. Durability is
  * reserved for injuries, not a second penalty on development or longevity. */
