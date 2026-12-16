@@ -1,7 +1,7 @@
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
-import { offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
+import { lowerLeagueBids, offerPool, settling, structuralDecision, type CareerState } from "./game.ts";
 
 /*
  * FootSimu Career: a save made with another data file, carried over to this one (the save itself: save.ts).
@@ -57,6 +57,11 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
       return { ...saved, decision: structuralDecision(data, saved) };
     // A window saved before long deals settled a season: no bids in its first season.
     if (!saved.retired && saved.decision?.kind === "transfer" && settling(saved)) return { ...saved, decision: structuralDecision(data, saved) };
+    // Older saves can be waiting on a continuation or same-division offers
+    // despite a breakout. Preserve events, active loans and played seasons.
+    if (!saved.retired && saved.parent === null && saved.decision &&
+        ["continue", "transfer", "renew"].includes(saved.decision.kind) && lowerLeagueBids(data, saved).length)
+      return { ...saved, decision: structuralDecision(data, saved) };
     // Refresh obsolete bids without redrawing events or changing completed seasons.
     if (!saved.retired && saved.decision && ["transfer", "renew", "sale", "free", "relegation"].includes(saved.decision.kind)) {
       const eligible = offerPool(data, saved);

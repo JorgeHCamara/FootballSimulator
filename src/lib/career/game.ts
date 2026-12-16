@@ -313,6 +313,50 @@ function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: numb
   return createRng(hashSeed(state.setup.seed, "europe", state.age))() < chance;
 }
 
+/** Domestic scouts can move early for a standout below the second division.
+ * Rate the season just played, but find buyers in next season's divisions. */
+export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
+  const history = seasons(state);
+  const last = history.at(-1);
+  if (!last || last.age < 17 || last.age > 22) return [];
+  const source = data.league.get(last.league);
+  if (!source) return [];
+  const ladder = countryLeagues(data, source.country);
+  const depth = ladder.indexOf(source);
+  if (depth < 2) return [];
+
+  // Compare output to the position's usual rate. Both league and overall
+  // production must hold up, so a short cup run cannot open a window.
+  const { position } = state.setup;
+  const profile = K.PROFILES[K.PROFILE[position]];
+  const baseline = profile.cleanSheets ? K.CLEAN_SHEET_RATE :
+    (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
+  const production = (year: SeasonRecord) => {
+    const league = year.leagueStats ?? year;
+    if (year.minutes < 0.6 || year.apps < 24 || league.apps < 20) return 0;
+    return 1 + Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
+  };
+  const current = production(last);
+  const standout = current >= 1.45;
+  const proven = history.slice(-4, -1).some(s => s.league === last.league && production(s) >= 1.45);
+  if (!standout && (state.age < K.TRANSFER_AGE || (current < 1.1 && !(proven && current >= 0.85)))) return [];
+
+  // One step is normal. Two require exceptional production or a proven
+  // regular already at second-tier level. Never skip into the top flight.
+  const jump = depth >= 3 && (standout && ovr >= 65 || proven && current >= 0.95 && ovr >= 70);
+  const groups: number[][] = [];
+  for (const league of ladder.slice(depth - (jump ? 2 : 1), depth)) {
+    const buyers = (state.rosters?.[league.code] ?? league.clubs).filter(id => {
+      if (id === state.club || id === state.parent) return false;
+      const q = data.club.get(id)!.q;
+      return q >= ovr - K.OFFER_BELOW && q <= ovr + 4 && q < ELITE_QUALITY &&
+        expectedMinutes(data, state, id, false) >= K.ROTATION;
+    });
+    if (buyers.length) groups.push(buyers);
+  }
+  return groups;
+}
+
 function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
   const last = lastSeason(state);
   const form = last ? seasonForm(state.setup.position, last.minutes, last) : 0;
@@ -458,7 +502,9 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     if (familiar.length) preferred.push(familiar);
     if (preferRegion) preferred.push(regional);
   }
-  return { pool, preferred };
+  const steps = lowerLeagueBids(data, state, ovr);
+  for (const group of steps) for (const id of group) if (!pool.includes(id)) pool.push(id);
+  return { pool, preferred: [...steps, ...preferred] };
 }
 
 /** n offers from a pool: one ambitious (Q above his OVR) and one safe if there are, then any, best first. */
@@ -632,6 +678,13 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
     return { kind: "relegation", options: [...bids(), { kind: "stay" }] };
   const senior = loanDecision(data, state, rng, true);
   if (senior) return senior;
+  if (state.age < K.TRANSFER_AGE && !settling(state)) {
+    const steps = lowerLeagueBids(data, state, ovr);
+    if (steps.length) {
+      const early = pickOffers(data, steps.flat(), 2, ovr, rng, steps);
+      return { kind: "transfer", options: [...clubs(early), { kind: "stay" }] };
+    }
+  }
   const retire = state.age >= K.RETIRE_AGE ? [{ kind: "retire" } as const] : [];
   if (state.age >= K.TRANSFER_AGE && settling(state)) return { kind: "continue", reason: "settling", options: [{ kind: "stay" }, ...retire] };
   if (state.age >= K.TRANSFER_AGE)

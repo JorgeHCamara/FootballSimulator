@@ -912,6 +912,100 @@ describe("Career competitions", () => {
   });
 });
 
+describe("Young players climbing the domestic divisions", () => {
+  const cheltenham = 320, wycombe = 344, qpr = 334;
+  function career(age: number) {
+    const s = newCareer(data, { seed: 12, name: "Jorginho", number: 19, country: "England",
+      position: "ST", foot: "right", speed: "intense" });
+    s.rosters = initialRosters(data, s);
+    // Wycombe and QPR have both dropped into League Two in this save.
+    for (const [index, club] of [wycombe, qpr].entries()) {
+      const from = s.rosters[data.club.get(club)!.league]!;
+      const i = from.indexOf(club);
+      [from[i], s.rosters.EL2![index]] = [s.rosters.EL2![index]!, club];
+    }
+    const records = [
+      [60, 30, 11, 7], [66, 46, 33, 12], [71, 47, 27, 18],
+      [71, 46, 20, 10], [71, 43, 17, 4], [71, 44, 18, 8],
+    ] as const;
+    for (const [i, [ovr, apps, goals, assists]] of records.slice(0, age - 16).entries()) {
+      const club = i < 4 ? cheltenham : wycombe;
+      const year: SeasonRecord = { age: 16 + i, club, league: "EL2", ovr, apps, goals, assists, cleanSheets: 0,
+        minutes: 0.9, performance: -0.1, loan: false, captain: false, value: 4600000, place: 7, title: false,
+        promoted: false, relegated: false, table: [[club, 46, 20, 13, 13, 60, 47]],
+        leagueStats: { apps: apps - 2, goals: goals - 1, assists, cleanSheets: 0 } };
+      s.blocks.push({ club, league: year.league, q: data.club.get(club)!.q, loan: false, seasons: [year] });
+    }
+    s.age = age;
+    s.club = seasons(s).at(-1)!.club;
+    s.league = "EL2";
+    s.signed = age <= 20 ? 16 : 20;
+    s.until = age <= 20 ? 21 : 23;
+    s.decision = structuralDecision(data, s);
+    return s;
+  }
+  const divisions = (s: CareerState) => s.decision!.options.flatMap(o =>
+    o.kind === "club" ? [divisionOf(data, s, o.club)] : []).sort();
+
+  it("opens domestic bids after 33+12 at 17 and 27+18 at 18, with no Premier League shortcut", () => {
+    for (const age of [18, 19]) {
+      const s = career(age);
+      assert.equal(s.decision!.kind, "transfer");
+      assert.deepEqual(divisions(s), ["EL1", "ELC"]);
+      assert.ok(s.decision!.options.some(o => o.kind === "stay"));
+      const index = s.decision!.options.findIndex(o => o.kind === "club" && divisionOf(data, s, o.club) === "ELC");
+      assert.equal(seasons(choose(data, s, index)).at(-1)!.league, "ELC");
+      s.decision = { kind: "continue", options: [{ kind: "stay" }] };
+      assert.deepEqual(divisions(reconcile(data, s)), ["EL1", "ELC"]);
+    }
+  });
+
+  it("keeps scouts interested at 71 OVR after 20+10 at Cheltenham and 18+8 at Wycombe", () => {
+    for (const age of [20, 22]) {
+      const s = career(age);
+      for (let step = 0; step < 25; step++) {
+        s.decision = structuralDecision(data, { ...s, step });
+        assert.deepEqual(divisions(s), ["EL1", "ELC"]);
+      }
+      s.decision = { kind: "transfer", options: [{ kind: "club", club: qpr }, { kind: "stay" }] };
+      assert.deepEqual(divisions(reconcile(data, s)), ["EL1", "ELC"]);
+    }
+  });
+
+  it("earns one step for 20+10 without the previous standout seasons", () => {
+    const s = career(20);
+    for (const year of seasons(s).slice(0, -1)) {
+      year.goals = year.leagueStats!.goals = 2;
+      year.assists = year.leagueStats!.assists = 0;
+    }
+    s.decision = structuralDecision(data, s);
+    assert.ok(divisions(s).includes("EL1"));
+    assert.ok(!divisions(s).includes("ELC"));
+  });
+
+  it("recognises a goalkeeper's breakout through clean sheets", () => {
+    const s = career(18);
+    s.setup.position = "GK";
+    const year = seasons(s).at(-1)!;
+    for (const stats of [year, year.leagueStats!]) {
+      stats.goals = stats.assists = 0;
+      stats.cleanSheets = 19;
+    }
+    s.decision = structuralDecision(data, s);
+    assert.deepEqual(divisions(s), ["EL1", "ELC"]);
+  });
+
+  it("respects the first year of long deals and requires sustained league evidence", () => {
+    assert.equal(career(21).decision!.reason, "settling");
+    const s = career(18);
+    const year = seasons(s).at(-1)!;
+    for (const stats of [{ apps: 10, goals: 8, assists: 2 }, { apps: 44, goals: 6, assists: 2 }]) {
+      year.leagueStats = { ...stats, cleanSheets: 0 };
+      assert.equal(structuralDecision(data, s).kind, "continue");
+    }
+  });
+});
+
 describe("Série B squad roles", () => {
   const novorizontino = 18127, juventude = 6270, ceara = 9969, flamengo = 819;
   function standout() {
