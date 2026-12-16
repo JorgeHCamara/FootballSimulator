@@ -475,7 +475,7 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
-  it("makes South American approaches rare for a German winger promoted with Pisa", () => {
+  describe("European and South American transfer windows", () => {
     const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
     const region = (id: number) => continentOf(data.league.get(data.club.get(id)!.league)!.country);
     const winger = (country: string, name: string): CareerState => {
@@ -490,9 +490,7 @@ describe("FootSimu Career's game", () => {
           { ...season, age: 25, ovr: 74, apps: 30, goals: 6, assists: 8, place: 9, promoted: false }, season,
         ] }] };
     };
-    const pisa = winger("Germany", "Pisa");
-    const bahia = winger("Brazil", "Bahia");
-    const windows = (state: CareerState, destination: string) => {
+    const windows = (state: CareerState, destination = "Europe") => {
       let count = 0;
       for (let seed = 1; seed <= 1000; seed++) {
         const decision = structuralDecision(data, { ...state, setup: { ...state.setup, seed } });
@@ -502,22 +500,74 @@ describe("FootSimu Career's game", () => {
       }
       return count;
     };
-    const south = windows(pisa, "South America");
-    assert.ok(south > 0 && south < 40, `${south} of 1000 windows`);
-    assert.ok(windows(bahia, "Europe") > 500);
-    assert.ok(windows(winger("Brazil", "Pisa"), "South America") > 100);
-    assert.deepEqual(offerPool(data, winger("Germany", "Bahia")), offerPool(data, bahia));
-    assert.deepEqual(offerPool(data, winger("Poland", "Pisa")), offerPool(data, pisa));
 
-    // Old windows containing a now-ineligible bid are redrawn once on resume.
-    const old: CareerState = { ...pisa, decision: { kind: "transfer", options: [
-      { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Bahia").id }, { kind: "stay" },
-    ] } };
-    const resumed = reconcile(data, old);
-    assert.ok(!resumed.decision!.options.some(o => o.kind === "club" && region(o.club) === "South America"));
-    assert.deepEqual(resumed.decision, structuralDecision(data, pisa));
-    assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
-    assert.deepEqual(offerPool(data, { ...pisa, step: pisa.step + 1 }), offerPool(data, pisa));
+    it("makes South American approaches rare for a German winger promoted with Pisa", () => {
+      const pisa = winger("Germany", "Pisa");
+      const south = windows(pisa, "South America");
+      assert.ok(south > 0 && south < 40, `${south} of 1000 windows`);
+      assert.ok(windows(winger("Brazil", "Pisa"), "South America") > 100);
+      assert.deepEqual(offerPool(data, winger("Poland", "Pisa")), offerPool(data, pisa));
+      const local = (country: string) => offerPool(data, winger(country, "Bahia")).filter(id => region(id) === "South America");
+      assert.deepEqual(local("Germany"), local("Brazil"));
+
+      // Old windows containing a now-ineligible bid are redrawn once on resume.
+      const old: CareerState = { ...pisa, decision: { kind: "transfer", options: [
+        { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Bahia").id }, { kind: "stay" },
+      ] } };
+      const resumed = reconcile(data, old);
+      assert.ok(!resumed.decision!.options.some(o => o.kind === "club" && region(o.club) === "South America"));
+      assert.deepEqual(resumed.decision, structuralDecision(data, pisa));
+      assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
+      assert.deepEqual(offerPool(data, { ...pisa, step: pisa.step + 1 }), offerPool(data, pisa));
+    });
+
+    // Keep the same 31 appearances and 77% share of minutes. At this position,
+    // 13 goal contributions is almost exactly the expected season.
+    function bahia(ovr: number, goals = 6, assists = 7, performance = 0, age = 27) {
+      const state = winger("Brazil", "Bahia");
+      Object.assign(state, { age, signed: age - 2, until: age + 3 });
+      seasons(state).forEach((s, i) => Object.assign(s, {
+        age: age - 2 + i, ovr: ovr - 1 + i, goals, assists, performance,
+      }));
+      return state;
+    }
+
+    it("keeps ordinary Bahia regulars mostly regional and smooths the 71 to 72 OVR step", () => {
+      const below = windows(bahia(71));
+      const threshold = windows(bahia(72));
+      const average = windows(bahia(75));
+      const poor = windows(bahia(75, 4, 4));
+      const good = windows(bahia(75, 8, 6, 0.6));
+      assert.ok(below > 0 && below < threshold && threshold - below < 40);
+      assert.ok(threshold < average && average < 200);
+      assert.ok(poor < average && average < good && good < 450);
+      assert.ok(windows(bahia(75), "South America") > 750);
+    });
+
+    it("rewards young standouts, strong leagues and sustained form without stranding elite players", () => {
+      const good = bahia(75, 8, 6, 0.6);
+      const oneYear = structuredClone(good);
+      Object.assign(seasons(oneYear)[0]!, { goals: 6, assists: 7, performance: 0 });
+      const sustained = windows(good);
+      assert.ok(sustained > windows(oneYear));
+      assert.ok(sustained > windows(winger("Chile", "Colo Colo")));
+      assert.ok(sustained > windows(bahia(75, 8, 6, 0.6, 34)));
+      assert.ok(windows(bahia(75, 8, 6, 0.6, 21)) > sustained);
+      assert.ok(windows(bahia(75, 16, 12, 0.6, 21)) > 700);
+      assert.ok(windows(bahia(86)) > 900);
+    });
+
+    it("uses the same scouting decision during a renewal and when resuming a saved window", () => {
+      const state = bahia(75);
+      const old: CareerState = { ...state, until: state.age, decision: { kind: "renew", reason: "renew", options: [
+        { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Betis").id }, { kind: "stay" },
+      ] } };
+      const resumed = reconcile(data, old);
+      assert.equal(resumed.decision!.kind, "renew");
+      assert.ok(resumed.decision!.options.every(o => o.kind !== "club" || region(o.club) !== "Europe"));
+      assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
+      assert.deepEqual(offerPool(data, { ...state, step: state.step + 1 }), offerPool(data, resumed));
+    });
   });
 
   it("keeps strong veteran second-division seasons on the South American market", () => {

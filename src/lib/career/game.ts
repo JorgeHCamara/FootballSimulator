@@ -231,6 +231,26 @@ export function offerPool(data: CareerData, state: CareerState, ovr = expectedOv
   return transferMarket(data, state, ovr).pool;
 }
 
+/** One European scouting decision per season, independent of the number of clubs
+ * in the market. A strong year counts more when backed by regular playing time. */
+function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: number, tier: number, form: number) {
+  const k = K.EUROPE_SCOUTING;
+  const last = history.at(-1)!;
+  const exposure = (s: SeasonRecord) => Math.min(1, s.apps / k.sampleApps, s.minutes / K.STARTER);
+  const previous = history.slice(-3, -1);
+  const trackRecord = previous.reduce((sum, s) =>
+    sum + exposure(s) * seasonForm(state.setup.position, s.minutes, s), 0) / Math.max(1, previous.length);
+  const age = clamp((27 - state.age) * k.age, -k.maxAgeEffect, k.maxAgeEffect);
+  const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier +
+    form * k.form + trackRecord * k.pastForm;
+  const current = exposure(last) / (1 + Math.exp(-logOdds));
+  // At the top of the scale very few clubs outside Europe can afford a move.
+  // Gradually give established quality more weight than a single quiet year.
+  const reputation = clamp((ovr - K.TOP_FLIGHT_OVR) / (k.worldClass - K.TOP_FLIGHT_OVR), 0, 1);
+  const chance = current + (1 - current) * reputation;
+  return createRng(hashSeed(state.setup.seed, "europe", state.age))() < chance;
+}
+
 function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
   const last = lastSeason(state);
   const form = last ? seasonForm(state.setup.position, last.minutes, last) : 0;
@@ -304,9 +324,17 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const home = academyCountry(state.setup.country);
   const limitSouthAmerica = !homeOnly && !inSouthAmerica && continentOf(home) === "Europe" &&
     createRng(hashSeed(state.setup.seed, "south-america", state.age))() >= K.SOUTH_AMERICA_SCOUTING_CHANCE;
-  for (const country of homeOnly ? [home] : data.countries) {
+  // Keep earned second-tier breakouts on the international market. A top-flight
+  // prospect can be scouted below 72 without unlocking other overseas markets.
+  const scoutEurope = inSouthAmerica && continentOf(home) === "South America" && !exportProspect;
+  const interested = scoutEurope && state.age >= K.ABROAD_AGE && (!homeOnly || depth === 0) &&
+    europeanInterest(state, history, ovr, source.tier, form);
+  const preferRegion = scoutEurope && !interested && depth === 0;
+  for (const country of data.countries) {
     const region = continentOf(country);
+    if (homeOnly && country !== home && !(interested && region === "Europe")) continue;
     if (limitSouthAmerica && region === "South America") continue;
+    if (scoutEurope && !interested && region === "Europe") continue;
     const ladder = countryLeagues(data, country);
     const restrictEurope = southLower && region === "Europe" && !exportProspect;
     const nearby = regionalStep && region === "South America";
@@ -338,6 +366,8 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
         if (elite && (ovr < q - 3 || (!breakout && !pedigree && form < 0.12))) continue;
         if (regionalTop && !exportProspect) {
           if (q > level) (local ? domestic : regional).push(id);
+        } else if (preferRegion && region === "South America") {
+          regional.push(id);
         } else if (breakout && !league.up) {
           if (local) domestic.push(id);
           else if (league.tier <= 1) abroad.push(id);
@@ -354,6 +384,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   if (!preferred.length) {
     const familiar = relationshipBids(data, state, pool, ovr);
     if (familiar.length) preferred.push(familiar);
+    if (preferRegion) preferred.push(regional);
   }
   return { pool, preferred };
 }
