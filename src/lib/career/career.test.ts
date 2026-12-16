@@ -1735,6 +1735,39 @@ describe("National teams", () => {
       assert.equal(internationalSeason(data, colombia, debut), undefined);
     });
 
+    it("rewards the same uncapped winger against stronger opposition across national teams", () => {
+      const premier = data.league.get("PL")!;
+      const rate = (country: string, league: string, clubs: readonly number[], games: number, world = data) => {
+        const candidate = { ...setup, country };
+        let selected = 0, total = 0;
+        for (const club of clubs) {
+          const season = { ...montreal, ovr: 82, club, league, place: 18,
+            table: montreal.table.map(row => [club, games, ...row.slice(2)]) as SeasonRecord["table"] };
+          // Match total minutes across 34 and 38 fixtures while varying individual form.
+          for (let m = 75; m <= 97; m += 2) for (let v = -100; v <= 100; v += 5) {
+            const record = { ...season, minutes: m / 100 * 34 / games, performance: v / 100 };
+            if (internationalSeason(world, candidate, record)) selected++;
+            total++;
+          }
+        }
+        return selected / total;
+      };
+      for (const [country, baseline, target] of [
+        ["Canada", 1, 1], ["USA", 0.94, 1], ["Japan", 0.70, 0.95], ["Colombia", 0.50, 0.76],
+        ["Argentina", 0.12, 0.36], ["Brazil", 0.12, 0.36], ["Germany", 0.12, 0.36], ["France", 0.12, 0.36],
+      ] as const) {
+        const mls = rate(country, "MLS", [montreal.club], 34);
+        const pl = rate(country, "PL", premier.clubs, 38);
+        assert.ok(Math.abs(mls - baseline) < 0.04, country + " MLS " + mls);
+        assert.ok(Math.abs(pl - target) < 0.04, country + " PL " + pl);
+      }
+      // Hold the club and league code constant while replacing its opponents.
+      const club = premier.clubs[0]!;
+      const league = new Map(data.league);
+      league.set("PL", { ...premier, clubs: [club, ...data.league.get("ELC")!.clubs.slice(0, 19)] });
+      assert.ok(rate("Brazil", "PL", [club], 38) > rate("Brazil", "PL", [club], 38, { ...data, league }));
+    });
+
     it("judges first call-ups relative to every national team's selection floor", () => {
       for (const [country, nation] of Object.entries(nations)) {
         const candidate = { ...setup, country };

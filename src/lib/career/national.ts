@@ -53,8 +53,16 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   if (!nation || s.ovr < nation.floor || stats.apps < 8 || s.minutes < 0.3) return;
   if (nation.floor >= 74 && league.up) return;
 
+  // Use this season's division roster so promotion and relegation change
+  // the level of competition. Keep average leagues around 66 neutral.
+  const quality = league.clubs.reduce((sum, id) => sum + data.club.get(id)!.q, 0) / league.clubs.length;
+  const exposure = Math.min(1, stats.apps / 20, s.minutes / 0.6);
+  const gap = quality - clamp(quality, 65.5, 66.5);
+  const difficulty = exposure * clamp(gap * 0.02, -0.07, 0.16);
+
   const aboveFloor = s.ovr - nation.floor;
   let form = Math.max(seasonForm(setup.position, s.minutes, s), breakthroughForm(setup.position, s));
+  let fallback = -1;
   // Regulars well above their nation's selection floor can earn a debut
   // on position-specific production. Recent caps add security, with the
   // same upper bound as before so the two routes never stack.
@@ -77,9 +85,13 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
     if (credit > 0) {
       const output = seasonForm(setup.position, s.minutes, { ...s, performance: undefined });
       // Limit the fallback so it cannot turn a routine recall into peak form.
-      form = Math.max(form, Math.min(0.35, output + credit));
+      fallback = Math.min(0.35, output + credit);
     }
   }
+  // League strength alone cannot rescue zero form. Give it less weight
+  // when selection relies on the rating and recent caps fallback.
+  const adjusted = form + difficulty * clamp(form / 0.07, 0, 1);
+  form = Math.min(1, Math.max(adjusted, fallback + difficulty * 0.45));
   if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
