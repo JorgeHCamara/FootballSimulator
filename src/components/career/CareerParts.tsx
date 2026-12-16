@@ -14,6 +14,7 @@ import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import { continentalZones, leagueFinish, type Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
+import { ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
 import { Icon } from "../Icon.tsx";
 
@@ -67,6 +68,56 @@ const money = (value: number, locale: string) => new Intl.NumberFormat(locale, {
 /** Keep club colours stable across the player card, the offers and the season list. */
 const tint = (club: number | null) => club === null ? 0 : club % 8;
 const grade = (ovr: number) => ovr >= 80 ? "elite" : ovr >= 70 ? "high" : "base";
+
+export function YouthRecap({ view, years, onNext }: {
+  view: CareerView; years: NonNullable<CareerState["youth"]>; onNext: () => void;
+}) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const { setup, initialOvr: ovr = 55 } = view.state;
+  const { country, number, position } = setup;
+  const name = setup.name || t("namePlaceholder");
+  const fields: (keyof PlayerLine)[] = ["apps"];
+  if (K.PROFILES[K.PROFILE[position]].cleanSheets) fields.push("cleanSheets");
+  if (position !== "GK") fields.push("goals", "assists");
+  return (
+    <section data-builder="" data-testid="career-youth" aria-labelledby="youth-title">
+      <div data-kit="">
+        <ShirtPrint name={name} number={number} />
+        <div data-headline=""><small>FootSimu / Career</small></div>
+        <div data-identity="">
+          <small>{t("shirt", { number })}</small>
+          <strong>{name}</strong>
+          <p><SpriteFlag sprite={view.sprite} code={view.flagOf(country)} />{tc(country)} · {t(`pos.${position}`)}</p>
+        </div>
+      </div>
+      <div data-youth-results="">
+        <header>
+          <div><small>{t("age", { age: view.state.age })}</small><h2 id="youth-title">{t("youth.title")}</h2></div>
+          <strong data-testid="youth-ovr"><small>OVR</small>{ovr}</strong>
+        </header>
+        <table aria-labelledby="youth-title">
+          <thead><tr><th scope="col">{t("youth.team")}</th>
+            {fields.map(k => <th scope="col" key={k} aria-label={t(`end.${k}`)}>
+              {k === "assists" ? t("ast") : k === "cleanSheets" ? t("sheets") : t(`end.${k}`)}
+            </th>)}
+          </tr></thead>
+          <tbody>{years.map(year => (
+            <tr key={year.age}>
+              <th scope="row"><b>{t("youth.group", { age: year.age + 1 })}</b> {t("age", { age: year.age })}</th>
+              {fields.map(k => <td key={k}>{year[k]}</td>)}
+            </tr>
+          ))}</tbody>
+          <tfoot><tr><th scope="row">{t("youth.total")}</th>
+            {fields.map(k => <td key={k}>{years.reduce((sum, year) => sum + year[k], 0)}</td>)}
+          </tr></tfoot>
+        </table>
+        <p>{t(ovr >= 66 ? "youth.standout" : ovr >= 61 ? "youth.strong" : "youth.ready")}</p>
+        <button type="button" data-testid="youth-next" onClick={onNext}>{t("youth.next")} <Icon name="arrow-right" size={17} /></button>
+      </div>
+    </section>
+  );
+}
 
 export function NationalTeam({ view }: { view: CareerView }) {
   const t = useTranslations("Career");

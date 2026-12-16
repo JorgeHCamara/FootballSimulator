@@ -1,3 +1,4 @@
+import { youthTrust } from "./youth.ts";
 import { PROFILE, PROFILES, ROTATION, STARTER } from "./constants.ts";
 import { continentOf } from "../../config/continents.ts";
 import type { CareerData } from "./data.ts";
@@ -18,11 +19,12 @@ export function adaptation(data: CareerData, history: SeasonRecord[], club: numb
 
 export type ManagerMessage =
   | "settling" | "breakthrough" | "training" | "trust" | "struggle" | "veteran"
-  | "debut" | "academy" | "promotion" | "champions" | "loan" | "captain" | "rebound"
+  | "prospect" | "debut" | "academy" | "promotion" | "champions" | "loan" | "captain" | "rebound"
   | "finishing" | "creator" | "defence" | "progress" | "rotation" | "bench" | "form";
 
 export function managerMessage(state: CareerState, history: SeasonRecord[], year: SeasonRecord, adjustment: number): ManagerMessage | undefined {
   const previous = history.at(-1);
+  if (previous?.manager !== "prospect" && youthTrust(state.setup.position, year) >= 0.65) return "prospect";
   if (!previous) return year.apps ? "debut" : "academy";
   if (previous.manager) return;
 

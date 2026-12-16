@@ -2261,6 +2261,16 @@
     "setback": "{percent}% de risco de regredir",
     "lessTime": "{percent}% menos minutos",
     "teamBoost": "Time mais forte",
+    "youth": {
+      "title": "Sua trajetória na base",
+      "team": "Equipe",
+      "group": "Sub-{age}",
+      "total": "Total",
+      "ready": "Você terminou essa etapa da base e recebeu propostas de três clubes.",
+      "strong": "Seu desempenho na base chamou a atenção de três clubes. Agora você pode escolher onde continuar sua trajetória.",
+      "standout": "Você se destacou na base. Três clubes querem te dar a chance de conquistar uma vaga no time principal.",
+      "next": "Ver primeiras propostas"
+    },
     "academyLabel": "Base",
     "sign": "Assinar com",
     "previousClubs": "Clubes anteriores",
@@ -2361,6 +2371,7 @@
       "bench": "Banco"
     },
     "manager": {
+      "prospect": "“Você aproveitou bem as chances que teve. Continue assim e vou te dar mais minutos.”",
       "label": "Treinador · {club}",
       "settling": "“A adaptação leva tempo. Sei do que você é capaz. Continue pedindo a bola.”",
       "breakthrough": "“Você aproveitou sua chance. Merece a vaga no time titular.”",
@@ -2501,6 +2512,7 @@
     "term": "{count, plural, =0 {Encerrado} one {# temporada} other {# temporadas}}",
     "extend": "Renovar por {term}",
     "contractReason": {
+      "prospect": "Você está ganhando espaço no {club}. Pode ficar e disputar uma vaga ou sair por empréstimo para jogar mais.",
       "expired": "{club} não renovou. Você pode assinar sem custo.",
       "released": "{club} dispensou você após uma fase ruim ou poucas partidas. Você está livre para assinar.",
       "renew": "{club} ofereceu um novo contrato. Renove ou saia de graça.",

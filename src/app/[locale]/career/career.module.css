@@ -948,3 +948,33 @@
 .page [data-legacy] ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .page [data-legacy] li { color: var(--gold); background: #ffbf4017; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 700; }
 .page [data-club-grid] [data-standing] { grid-column: 1/-1; font-size: 14px; text-align: center; margin-top: 6px; }
+
+/* Youth recap, between player creation and the first three offers. */
+.page [data-testid="career-youth"] {max-width:940px;margin:auto;border-radius:22px;color:white;background:var(--night)}
+.page [data-youth-results] {
+  display:grid;gap:clamp(16px,3cqw,26px);padding:clamp(16px,4cqw,36px);
+  background:radial-gradient(ellipse at 95% 0%,#176052,transparent 65%);
+  font-size:14px;font-variant-numeric:tabular-nums;
+}
+.page [data-youth-results] header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.page [data-youth-results] small {display:block;text-transform:uppercase;font-size:11px;letter-spacing:.1em;font-weight:800;color:#7affcf}
+.page [data-youth-results] h2 {font-size:clamp(24px,4cqw,34px);margin-top:5px;color:white}
+.page [data-testid="youth-ovr"] {font-size:48px;font-weight:900;line-height:1;text-align:center;color:var(--mint)}
+.page [data-youth-results] table {width:100%;font-weight:750}
+.page [data-youth-results] :is(th,td) {text-align:center;padding:12px 4px}
+.page [data-youth-results] th:first-child {text-align:left;padding-left:10px}
+.page [data-youth-results] thead {font-size:12px;color:#bcd4dd}
+.page [data-youth-results] tbody tr {border-top:1px solid #ffffff20}
+.page [data-youth-results] tbody th {font-size:12px;font-weight:500;color:#bed2dc}
+.page [data-youth-results] tbody b {display:inline-block;min-width:45%;color:white;font-size:14px;font-weight:800}
+.page [data-youth-results] tfoot {background:#ffffff0e;color:var(--mint)}
+.page [data-youth-results] p {color:#d4e5eb;line-height:1.5}
+.page [data-youth-results] button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:var(--mint);color:#071b23;font-weight:800}
+.page [data-youth-results] button:hover {background:#c3ff90}
+@container career (max-width:840px) {
+  .page [data-testid="career-youth"] [data-kit] {height:165px}
+  .page [data-testid="career-youth"] [data-portrait] {width:185px;top:36%}
+}
+@container career (max-width:400px) {
+  .page [data-youth-results] tbody b {display:block}
+}

@@ -2262,6 +2262,16 @@
     "setback": "{percent}% de riesgo de retroceder",
     "lessTime": "Un {percent}% menos de minutos",
     "teamBoost": "Equipo más fuerte",
+    "youth": {
+      "title": "Tu paso por la cantera",
+      "team": "Equipo",
+      "group": "Sub-{age}",
+      "total": "Total",
+      "ready": "Has terminado esta etapa de formación. Tres clubes te ofrecen un puesto en su cantera.",
+      "strong": "Tus actuaciones en las categorías inferiores han llamado la atención de tres clubes. Ahora puedes elegir dónde seguir creciendo.",
+      "standout": "Has destacado en las categorías inferiores. Tres clubes quieren darte la oportunidad de llegar al primer equipo.",
+      "next": "Ver tus primeras ofertas"
+    },
     "academyLabel": "Cantera",
     "sign": "Fichar por",
     "previousClubs": "Clubes anteriores",
@@ -2362,6 +2372,7 @@
       "bench": "Banquillo"
     },
     "manager": {
+      "prospect": "«Has aprovechado bien tus oportunidades. Sigue así y te daré más minutos».",
       "label": "Entrenador · {club}",
       "settling": "«Adaptarse lleva tiempo. Sé lo que puedes hacer. Sigue pidiendo el balón».",
       "breakthrough": "«Aprovechaste tu oportunidad. Te has ganado un puesto en el once».",
@@ -2502,6 +2513,7 @@
     "term": "{count, plural, =0 {Finalizado} one {# temporada} other {# temporadas}}",
     "extend": "Renovar por {term}",
     "contractReason": {
+      "prospect": "Estás ganando protagonismo en {club}. Puedes quedarte y luchar por un puesto o salir cedido para jugar más.",
       "expired": "{club} no te renovó. Puedes fichar gratis.",
       "released": "{club} te ha dejado libre por bajo rendimiento o falta de minutos. Puedes fichar gratis.",
       "renew": "{club} te ofrece renovar. Acepta o sal libre.",

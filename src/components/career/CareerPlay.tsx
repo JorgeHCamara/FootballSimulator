@@ -8,7 +8,7 @@ import { choose, expectedOvr, newCareer, seasons, seasonTitles, summary, type Ca
 import { saveCareer } from "../../lib/career/save.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
-import { BTN, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
+import { BTN, YouthRecap, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
  * FootSimu Career's game once it starts (issue #267), loaded only then (CareerGame imports it lazily): the clubs' data
@@ -136,6 +136,11 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
   if (revealing) return <SeasonReveal highlights={revealing} view={view} onFinish={finish} />;
+  if (state.youth && state.decision?.kind === "academy") return (
+    <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game">
+      <YouthRecap view={view} years={state.youth} onNext={() => show({ ...state, youth: undefined }, t("live.start"), data)} />
+    </div>
+  );
   return (
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
       {(state.blocks.length > 0 || screen !== "play") && (
