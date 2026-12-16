@@ -90,14 +90,14 @@ test("resources do not enter voting", () => {
   assert.deepEqual(votes(),before);
 });
 
-test("one League Two replacement preserves simulated divisions, including a promotion in Brazil", () => {
+for (const division of ["EL2", "EL1"]) test(`replacing a League Two club now in ${division} preserves other divisions, including a promotion in Brazil`, () => {
   const state = choose(data, start(), 0);
   const original = structuredClone(state);
   const promoted = state.rosters!.BSA!.find(id => data.club.get(id)!.league === "BSB")!;
   assert.ok(promoted);
   const occupied = new Set([state.club, state.parent, ...state.decision!.options.map(o => o.kind === "club" ? o.club : null)]);
   // Even a club that has since been promoted leaves a vacancy in its simulated division.
-  const removed = state.rosters!.EL1!.find(id => data.club.get(id)!.league === "EL2" && !occupied.has(id))!;
+  const removed = state.rosters![division]!.find(id => data.club.get(id)!.league === "EL2" && !occupied.has(id))!;
   assert.ok(removed);
   const added = 999999;
   const updated = parseCareerData(body.replace(new RegExp("^" + removed + "\\|", "m"), added + "|"), "replacement");
