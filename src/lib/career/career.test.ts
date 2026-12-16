@@ -1669,6 +1669,35 @@ describe("Long contracts and loans", () => {
     assert.ok(kinds({ ...state, signed: 33 }).has("sale:youth"));
   });
 
+  it("blocks Dortmund loans to Schalke at any age while allowing permanent transfers", () => {
+    const dortmund = 124, schalke = 133;
+    for (const age of [17, 24]) {
+      const state = after(dortmund, age, { age: age - 1, apps: 2, goals: 0, assists: 0, minutes: 0.03,
+        leagueStats: undefined, performance: 0, ovr: 63 }, "Germany");
+      state.until = age + 4;
+      state.signed = age - 1;
+      assert.ok(offerPool(data, state).includes(schalke));
+      for (let step = 0; step < 30; step++) {
+        const decision = structuralDecision(data, { ...state, step });
+        assert.equal(decision.kind, "loan");
+        assert.ok(decision.options.some(o => o.kind === "club"));
+        assert.ok(!decision.options.some(o => o.kind === "club" && o.club === schalke));
+      }
+      state.decision = { kind: "loan", options: [{ kind: "club", club: schalke, loan: true }, { kind: "stay" }] };
+      const refreshed = structuralDecision(data, state);
+      assert.deepEqual(reconcile(data, structuredClone(state)).decision, refreshed);
+      const blocked = choose(data, state, 0);
+      assert.equal(blocked.age, age);
+      assert.equal(blocked.club, dortmund);
+      assert.deepEqual(blocked.decision, refreshed);
+
+      state.decision = { kind: "transfer", options: [{ kind: "club", club: schalke }] };
+      const signed = choose(data, state, 0);
+      assert.equal(signed.club, schalke);
+      assert.equal(signed.parent, null);
+    }
+  });
+
   it("loans out a senior who hardly played or played badly, even one season into a long deal", () => {
     const club = top("PL");
     const bench = after(club, 24, { minutes: 0.1, ovr: 72 });

@@ -1,4 +1,3 @@
-import { YOUTH_AGE } from "./constants.ts";
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
@@ -50,12 +49,11 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
       saved = { ...saved, rosters: { ...saved.rosters, BSC: [...brazil, maranhao] } };
     }
     // The badge-only refresh changed the packed file hash but no squad or rating.
-    if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c") return { ...saved, data: data.version };
+    if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c" && saved.decision?.kind !== "loan") return { ...saved, data: data.version };
   }
   if (saved.data === data.version) {
-    // Recheck pending youth loans that previously compared adult minutes
-    // away with half minutes at home. Leave played seasons and events alone.
-    if (!saved.retired && saved.age < YOUTH_AGE && saved.decision?.kind === "loan")
+    // Recheck pending loans against current rivalries without touching active loans.
+    if (!saved.retired && saved.decision?.kind === "loan")
       return { ...saved, decision: structuralDecision(data, saved) };
     // A window saved before long deals settled a season: no bids in its first season.
     if (!saved.retired && saved.decision?.kind === "transfer" && settling(saved)) return { ...saved, decision: structuralDecision(data, saved) };
