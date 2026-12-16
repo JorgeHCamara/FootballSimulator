@@ -89,3 +89,27 @@ test("resources do not enter voting", () => {
   state.evolution!.clubs[s.club]![2] = 1;
   assert.deepEqual(votes(),before);
 });
+
+test("one League Two replacement preserves simulated divisions, including a promotion in Brazil", () => {
+  const state = choose(data, start(), 0);
+  const original = structuredClone(state);
+  const promoted = state.rosters!.BSA!.find(id => data.club.get(id)!.league === "BSB")!;
+  assert.ok(promoted);
+  const occupied = new Set([state.club, state.parent, ...state.decision!.options.map(o => o.kind === "club" ? o.club : null)]);
+  // Even a club that has since been promoted leaves a vacancy in its simulated division.
+  const removed = state.rosters!.EL1!.find(id => data.club.get(id)!.league === "EL2" && !occupied.has(id))!;
+  assert.ok(removed);
+  const added = 999999;
+  const updated = parseCareerData(body.replace(new RegExp("^" + removed + "\\|", "m"), added + "|"), "replacement");
+  const migrated = reconcile(updated, state);
+  assert.ok(migrated.rosters?.BSA?.includes(promoted));
+  for (const [code, ids] of Object.entries(state.rosters!)) {
+    assert.deepEqual(migrated.rosters![code], ids.map(id => id === removed ? added : id), code);
+    for (const id of ids) if (id !== removed) assert.deepEqual(migrated.evolution!.clubs[id], state.evolution!.clubs[id]);
+  }
+  assert.ok(migrated.evolution!.clubs[added]);
+  assert.deepEqual(state, original);
+  assert.deepEqual(migrated, { ...original, data: updated.version, rosters: migrated.rosters, evolution: migrated.evolution });
+  assert.deepEqual(reconcile(updated, structuredClone(migrated)), migrated);
+  assert.doesNotThrow(() => choose(updated, migrated, 0));
+});
