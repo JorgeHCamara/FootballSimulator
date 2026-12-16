@@ -33,7 +33,7 @@ async function step(name, fn) {
 
 const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 const introOf = (html) => {
-  const m = html.match(/<div class="[^"]*"[^>]*data-testid="league-intro"[^>]*><p[^>]*>([\s\S]*?)<\/p>/);
+  const m = html.match(/<div [^>]*data-testid="league-intro"[^>]*><p[^>]*>([\s\S]*?)<\/p>/);
   return m ? text(m[1]) : null;
 };
 
@@ -110,6 +110,9 @@ const introOf = (html) => {
           const box = page.getByTestId("league-intro");
           assert.equal(await box.isVisible(), false, `${lang}/${viewport.width}: hidden in the Table view`);
           await page.locator("#tab-info").click();
+          const disclosure = box.locator("xpath=ancestor::details[1]");
+          if (await disclosure.count() && !(await disclosure.evaluate(el => el.open)))
+            await disclosure.locator("summary").click();
           await box.waitFor({ state: "visible" });
           assert.ok(await box.locator("p").evaluate((e) => e.scrollHeight <= e.clientHeight + 1), `${lang}/${viewport.width}: in full`);
           assert.equal(await box.getByRole("button").count(), 0, `${lang}/${viewport.width}: no toggle`);
