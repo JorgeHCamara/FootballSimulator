@@ -20,7 +20,15 @@ export function Honour({ kind }: { kind: string }) {
           </linearGradient>
         ))}
       </defs>
-      {kind === "scorer" ? (
+      {kind === "world" ? (
+        <g fill={gold}>
+          <circle cx="32" cy="16" r="14" />
+          <path d="M19 20Q32 29 45 20Q36 43 42 56H22Q28 43 19 20Z" />
+          <path d="M20 55H44L47 67H17Z" />
+          <path d="M20 60H44M19 64H45" stroke="#007c57" strokeWidth="2" />
+          <path d="M20 15L26 7L32 10L29 15L34 18L30 26L26 18ZM37 5L44 13L39 19L35 14Z" fill="#925014" opacity=".65" />
+        </g>
+      ) : kind === "scorer" ? (
         <g transform="rotate(-12 32 36)" fill="none" stroke="#ffce78">
           <circle cx="32" cy="36" r="25" strokeWidth="4" strokeDasharray="2 1" />
           <circle cx="32" cy="36" r="21" />

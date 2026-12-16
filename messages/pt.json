@@ -724,6 +724,11 @@
     ]
   },
   "Countries": {
+    "New Zealand": "Nova Zelândia",
+    "Senegal": "Senegal",
+    "Ghana": "Gana",
+    "Nigeria": "Nigéria",
+    "Morocco": "Marrocos",
     "Canada": "Canadá",
     "Bolivia": "Bolívia",
     "Czechia": "Tchéquia",
@@ -2237,6 +2242,19 @@
     "randomize": "Sortear",
     "localSave": "Grátis · Sem cadastro · Salvo neste navegador",
     "nationalTeam": "Seleção",
+    "tournaments": {
+      "world": "Copa do Mundo",
+      "euro": "Eurocopa",
+      "copa": "Copa América",
+      "africa": "Copa Africana de Nações",
+      "asia": "Copa da Ásia",
+      "gold": "Copa Ouro",
+      "oceania": "Copa das Nações da OFC",
+      "group": "Fase de grupos",
+      "out": "Não se classificou",
+      "missed": "Não convocado",
+      "total": "Total pela seleção"
+    },
     "calledUp": "Convocado",
     "competitions": "Competições",
     "topScorer": "Artilheiro",
