@@ -964,7 +964,7 @@ describe("Career competitions", () => {
       cups: [{ name, winner: club, games: [], apps: 5, goals: 5, assists: 2, cleanSheets: 0, topScorer: false }] };
   }
 
-  it("makes a 52-contribution double rare at 84 and keeps the vote competitive above 88", () => {
+  it("makes a 52-contribution double rare at 84 and a strong favourite in Europe from 88", () => {
     for (const league of ["PL", "PD", "BL1", "SA", "FL1", "BSA"]) {
       const chances = (ovr: number) => worldAwardChances(data, "ST", doubleWinner(league, ovr));
       for (const award of ["fifa", "ballon"] as const) {
@@ -972,8 +972,33 @@ describe("Career competitions", () => {
         assert.ok(odds(84) > 0 && odds(84) < 0.04);
         assert.ok(odds(86) > odds(85) && odds(87) > odds(86));
         assert.ok(odds(89) - odds(88) < odds(88) - odds(87));
-        assert.ok(odds(92) > odds(89) && odds(99) > odds(92) && odds(99) < 0.9);
+        if (league === "BSA") assert.ok(odds(88) > 0.25 && odds(99) < 0.4);
+        else assert.ok(odds(88) > (award === "fifa" ? 0.9 : 0.84));
+        assert.ok(odds(92) > odds(89) && odds(99) > odds(92) && odds(99) < 1);
       }
+    }
+  });
+
+  it("separates exceptional output from the medals in a Premier League and Champions League double", () => {
+    for (const ovr of [88, 92, 99]) {
+      const s = doubleWinner("PL", ovr);
+      const cup = s.cups![0]!;
+      const votes = (changes: Partial<SeasonRecord>) => worldAwardChances(data, "ST", { ...s, ...changes });
+      const average = votes({ goals: 12, assists: 7, performance: 0,
+        leagueStats: { ...s.leagueStats!, goals: 10, assists: 6 }, cups: [{ ...cup, goals: 2, assists: 1 }] });
+      const good = votes({ goals: 22, assists: 12,
+        leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 }, cups: [{ ...cup, goals: 3, assists: 2 }] });
+      const cupHeavy = votes({ leagueStats: { ...s.leagueStats!, goals: 19, assists: 10 },
+        cups: [{ ...cup, goals: 17, assists: 6 }] });
+      assert.deepEqual(average, { ballon: 0, fifa: 0 });
+      assert.deepEqual(cupHeavy, good);
+      for (const award of ["fifa", "ballon"] as const) {
+        assert.ok(good[award] > 0 && good[award] < 0.35);
+        assert.ok(votes({})[award] > 0.95);
+        assert.ok(votes({ title: false })[award] < 0.7);
+        assert.ok(votes({ cups: [{ ...cup, name: "Europa League" }] })[award] < 0.7);
+      }
+      assert.deepEqual(votes({ cups: [{ ...cup, apps: 2 }] }), votes({ cups: [] }));
     }
   });
 
@@ -990,7 +1015,7 @@ describe("Career competitions", () => {
     assert.deepEqual(withFinals({ cup: "copa" }), brazil);
     assert.deepEqual(withFinals({ goals: 1, assists: 0 }), brazil);
     for (const award of ["fifa", "ballon"] as const) {
-      assert.ok(brazil[award] < 0.25 && brazil[award] < portugal[award]);
+      assert.ok(Math.abs(brazil[award] - 0.4 * portugal[award]) < 1e-10);
       assert.ok(withFinals({})[award] > portugal[award]);
       assert.ok(withFinals({ won: true, winner: "BR" })[award] > withFinals({})[award]);
     }

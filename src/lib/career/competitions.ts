@@ -240,9 +240,13 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
 
   // Only credit this year's medals and cups the player helped win.
   let honours = s.title ? 3 : 0;
+  let continentalChampion = false;
   for (const cup of s.cups ?? []) {
     if (cup.winner !== s.club || cup.apps < 3) continue;
-    honours += cup.name === europe[0] || cup.name === america[0] ? 4 : 1;
+    if (cup.name === europe[0] || cup.name === america[0]) {
+      continentalChampion = true;
+      honours += 4;
+    } else honours++;
   }
   const finals = s.tournament;
   if (finals?.won && finals.apps >= 3) honours += finals.cup === "world" ? 5 : 2;
@@ -261,8 +265,17 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   const rating = s.ovr <= 88 ? s.ovr : 88 + Math.log1p(s.ovr - 88) / 3;
   const recognition = 1 / (1 + Math.exp(1.15 * (87 - rating)));
   const score = (rating - 85) / 3 + 4 * form + 5 * Math.min(1.8, output) + honours + 2 * impact - 4 * league.tier;
-  const chance = (threshold: number, exponent: number) =>
-    visibility * recognition * clamp((score - threshold) / 9, 0, 1) ** exponent;
+  // A league and continental double carries extra weight only for exceptional
+  // sustained output. For a striker this ramps up from about 1.18 to 1.51
+  // goals + assists per appearance, in both league and overall club play.
+  const dominance = s.title && continentalChampion ? clamp((output - 1.1) / 0.6, 0, 1) * form : 0;
+  const chance = (threshold: number, exponent: number) => {
+    const base = recognition * clamp((score - threshold) / 9, 0, 1) ** exponent;
+    if (!dominance) return visibility * base;
+    // Reduce the chance of losing the vote most for established contenders.
+    // Visibility still depends on the league and the player's World Cup.
+    return visibility * (1 - (1 - base) ** (1 + 3 * dominance * recognition ** 2));
+  };
   return { ballon: chance(11, 2), fifa: chance(10.5, 1.6) };
 }
 
