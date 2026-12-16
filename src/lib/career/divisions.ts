@@ -37,9 +37,12 @@ export function squadLevel(data: CareerData, state: CareerState, id: number, his
       if (index < 0 || !table[index]![1]) continue;
       // A champion sits ten points above the league standard, last place two below.
       const level = leagueStandard(played.tier) + 10 - 12 * index / (table.length - 1);
-      // A slump cannot erase the entire opening squad advantage. A side
-      // climbing several divisions can grow to the level of its new peers.
-      changes[i] = Math.max(-6, level - club.q);
+      // At the foot of the playable pyramid there is no relegation. A
+      // struggling side should not upgrade simply for staying in the league.
+      // Phase in positive changes between the bottom fifth and mid-table.
+      const progress = 1 - index / (table.length - 1);
+      const gain = played.down ? 1 : clamp((progress - 0.2) / 0.3, 0, 1);
+      changes[i] = level > club.q ? (level - club.q) * gain : Math.max(-6, level - club.q);
       break;
     }
   }
@@ -47,7 +50,10 @@ export function squadLevel(data: CareerData, state: CareerState, id: number, his
   const q = club.q + Math.round((changes[1]! + changes[2]! + changes[3]!) / 3);
   // Excellent form can bridge two points of squad quality, subject to the division.
   const minimum = Math.round(Math.max(q - 2, leagueStandard(league.tier) - (league.up ? 5 : 0)));
-  return { q, minimum, tier: league.tier };
+  // Thin squads in the lowest available division can give prospects a
+  // chance. Re-evaluate after promotion and as stronger finishes accumulate.
+  const opportunity = league.down ? 0 : clamp((leagueStandard(league.tier) - q) / 5, 0, 1);
+  return { q, minimum, tier: league.tier, opportunity };
 }
 
 /** Old saves only tracked the player's divisions. Honour both loan and parent before rolling forward. */

@@ -32,7 +32,10 @@ export function youthCareer(setup: CareerSetup, traits: PlayerTraits, potential:
     score += (index + 1) / 6 * (0.65 * form + 0.9 * output);
     return { age, apps, goals, assists, cleanSheets };
   });
-  const initialOvr = clamp(Math.round(60.1 + (score > 0 ? 3.55 : 3.1) * score), 55, 68);
+  // Bring typical graduates into the low 60s. Keep the original curve
+  // for standout performances so the odds of 65–68 stay the same.
+  const graduate = 61.5 + (score > 0 ? 2.4 : 3.5) * score;
+  const initialOvr = clamp(Math.round(Math.max(graduate, 60.1 + 3.55 * score)), 55, 68);
   return { youth, initialOvr };
 }
 
