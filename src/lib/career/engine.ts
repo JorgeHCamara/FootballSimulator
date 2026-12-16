@@ -90,7 +90,7 @@ export function playerImpact(position: K.Position, minutes: number, performance:
 
 /** Compare per-appearance output with the position before compressing it
  * for selection. Extreme seasons should still be distinguishable. */
-function outputAboveRole(position: K.Position, stats: PlayerLine) {
+export function outputAboveRole(position: K.Position, stats: PlayerLine) {
   const profile = K.PROFILES[K.PROFILE[position]];
   const expected = (profile.goals + profile.assists) * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / (2 * K.FULL_SHARE);
   const attack = (stats.goals + stats.assists) / stats.apps - expected;

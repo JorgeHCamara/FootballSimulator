@@ -7,7 +7,7 @@ import { advanceDivisions, divisionOf, initialRosters, seasonData, type LeagueAr
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
-import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, playerTraits, type PlayerTraits, seasonForm, simulateSeason, sustainedOutput, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
+import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, outputAboveRole, playerTraits, type PlayerTraits, seasonForm, simulateSeason, sustainedOutput, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
@@ -152,9 +152,12 @@ export const expectedOvr = (state: CareerState) => lastSeason(state)?.ovr ?? sta
 /** The share of minutes he'd expect at a club this season. */
 export function expectedMinutes(data: CareerData, state: CareerState, club: number, loan = state.decision?.kind === "loan" && club !== state.club) {
   const last = lastSeason(state);
-  // Development loans are first-team placements, even for a 17-year-old.
+  // A productive debut earns the same first-team consideration at home
+  // as a development loan. Squad strength still determines the role.
+  const established = state.age < K.YOUTH_AGE && last?.club === club && last.apps >= 8 &&
+    outputAboveRole(state.setup.position, last) >= 0;
   const placement = loan || (state.parent !== null && club === state.club);
-  const age = placement ? Math.max(state.age, K.YOUTH_AGE) : state.age;
+  const age = placement || established ? Math.max(state.age, K.YOUTH_AGE) : state.age;
   const base = minutesShare(expectedOvr(state), data.club.get(club)!.q, age);
   if (!last || last.club !== club) return base;
   // Trust belongs to this club, including a loan converted to a permanent move.
@@ -368,13 +371,17 @@ function loanOffers(data: CareerData, state: CareerState, rng: Rng): number[] {
   const current = expectedMinutes(data, state, state.club!);
   if (current >= K.STARTER) return [];
   const minutes = (id: number) => expectedMinutes(data, state, id, true);
-  let options = offerPool(data, state).filter(id => minutes(id) > current);
+  // Compare both squads on first-team terms. Waiving the youth penalty
+  // on loan cannot by itself justify a move to an equally strong squad.
+  const threshold = state.age < K.YOUTH_AGE ? minutes(state.club!) + K.YOUTH_LOAN_GAIN : current;
+  const improves = (id: number) => minutes(id) > threshold;
+  let options = offerPool(data, state).filter(improves);
   if (!options.length && state.age <= K.LOAN_LAST) {
     const league = data.league.get(state.league!)!;
     const ladder = countryLeagues(data, league.country);
     const q = data.club.get(state.club!)!.q;
     options = ladder.slice(ladder.indexOf(league)).flatMap(l => state.rosters?.[l.code] ?? l.clubs)
-      .filter(id => id !== state.club && data.club.get(id)!.q < q && minutes(id) > current)
+      .filter(id => id !== state.club && data.club.get(id)!.q < q && improves(id))
       .sort((a, b) => minutes(b) - minutes(a)).slice(0, 6);
   }
   const rotation = options.filter(id => minutes(id) >= K.ROTATION);

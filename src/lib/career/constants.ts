@@ -72,6 +72,8 @@ export const START_AGE = 16;
 /** Baseline for saves made before starting ratings varied. */
 export const LEGACY_START_OVR = 50;
 export const LOAN_AGE = 17;
+/** Minimum extra share of minutes for an under-18 placement at equal selection age. */
+export const YOUTH_LOAN_GAIN = 0.1;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
 /** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
