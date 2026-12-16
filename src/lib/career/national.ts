@@ -59,6 +59,9 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   // on position-specific production. Recent caps add security, with the
   // same upper bound as before so the two routes never stack.
   if (aboveFloor > 4 && stats.apps >= 16 && s.minutes >= 0.5) {
+    // For regulars, strong individual performances can offset modest
+    // positional output, even without a history of international caps.
+    if (s.performance !== undefined) form = Math.max(form, 0.7 * form + 0.3 * s.performance);
     let caps = 0, recent = 0;
     for (const year of history) {
       const ago = s.age - year.age;
@@ -81,7 +84,7 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
   const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
-  const threshold = (nation.floor >= 74 ? 0.35 : 0.25) + (league.up ? 0.14 : 0);
+  const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + (league.up ? 0.14 : 0);
   if (score < threshold) return;
 
   // A separate stream keeps international fixtures independent of club results.

@@ -1723,6 +1723,18 @@ describe("National teams", () => {
       assert.equal(internationalSeason(data, setup, poor), undefined);
     });
 
+    it("lets an uncapped 82 OVR regular earn a debut even in the deepest squads", () => {
+      const debut = { ...montreal, ovr: 82 };
+      for (const country of ["Argentina", "Brazil", "Germany", "France"]) {
+        const candidate = { ...setup, country };
+        assert.ok(internationalSeason(data, candidate, { ...debut, performance: 0.9 }), country);
+        assert.equal(internationalSeason(data, candidate, { ...debut, performance: 0.55 }), undefined, country);
+      }
+      const colombia = { ...setup, country: "Colombia" };
+      assert.ok(internationalSeason(data, colombia, { ...debut, performance: 0.55 }));
+      assert.equal(internationalSeason(data, colombia, debut), undefined);
+    });
+
     it("judges first call-ups relative to every national team's selection floor", () => {
       for (const [country, nation] of Object.entries(nations)) {
         const candidate = { ...setup, country };
