@@ -2185,6 +2185,51 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "fans": {
+      "stands": "From the stands",
+      "status": {
+        "villain": "Public enemy",
+        "unpopular": "Unpopular",
+        "neutral": "Neutral",
+        "appreciated": "Well liked",
+        "favourite": "Fan favourite",
+        "icon": "Club icon",
+        "legend": "Club legend"
+      },
+      "story": {
+        "home": "The fans at {club} welcome you back to where it all began.",
+        "return": "The {club} faithful are delighted to see you back.",
+        "rival": "Your move to {club} has upset fans at {other}.",
+        "loyal": "You turned down {other} to stay at {club}. The fans are singing your name.",
+        "stayed": "You stuck with {club} after relegation. The fans won’t forget it.",
+        "bounce": "You stayed after relegation and helped {club} win promotion. The fans are chanting your name.",
+        "pressure": "After a tough first season, fans at {club} expect more from you.",
+        "form": "Your performances have caught the eye of the {club} faithful.",
+        "cold": "After a difficult season, you’re losing support in the stands."
+      },
+      "bid": {
+        "home": "Return to your first club",
+        "return": "The fans want you back",
+        "stayed": "Fans hope you’ll stay and help {club} bounce back.",
+        "loyal": "Fans are urging you to turn down {other} and stay at {club}.",
+        "armband": "Turn down {other} and {club} will make you captain next season."
+      },
+      "warning": "Rival club · Signing here could turn {club} fans against you.",
+      "boos": "Your return to {club} was met with boos.",
+      "ovation": "Fans at {club} gave you a standing ovation on your return.",
+      "legacy": "Club legacy",
+      "farewell": "Fans at {club} sing your name one last time.",
+      "tribute": "The stands at {club} are full of banners celebrating your career.",
+      "distinction": {
+        "oneClub": "One-club player",
+        "homecoming": "Homecoming",
+        "loyal": "Through thick and thin",
+        "legend": "Club legend",
+        "captain": "Captain fantastic",
+        "enemy": "Public enemy",
+        "journeyman": "Journeyman"
+      }
+    },
     "debut": "You're 16.",
     "future": "Who will you be?",
     "randomize": "Randomize",

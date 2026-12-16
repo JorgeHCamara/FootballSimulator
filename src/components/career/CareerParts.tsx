@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { nations } from "../../lib/career/national.ts";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
+import { clubLegacy, loyaltyOffer, moveContext, reception } from "../../lib/career/supporters.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
 import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
@@ -143,6 +144,7 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
   const tc = useTranslations("Countries");
   const { state, data } = view;
   const last = state.blocks.at(-1)?.seasons.at(-1);
+  const status = state.club !== null && clubLegacy(state).clubs.get(state.club)?.status;
   const [showTotals, setShowTotals] = useState(false);
   const years = seasons(state);
   const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
@@ -182,6 +184,7 @@ export function CareerHeader({ view, ovr, onHistory }: { onHistory: () => void; 
       {last && <PlayerStats view={view} season={showTotals ? undefined : last} />}
       {last && !showTotals && <div data-honour-row="">
         <span>{data.league.get(last.league)?.name} · #{last.place}</span>
+        {status && status !== "neutral" && <span data-standing={status}>{t(`fans.status.${status}`)}</span>}
         <span><Icon name="trophy" size={16} />{t("titlesCount", { count: summary(state).titles.length })}</span>
       </div>}
     </section>
@@ -245,6 +248,29 @@ function ManagerFeedback({ data, season }: { data: CareerData; season: SeasonRec
       <figcaption><Icon name="message-circle" size={18} />{t("label", { club: clubName(data, season.club) })}</figcaption>
       <blockquote>{t(season.manager)}</blockquote>
     </figure>
+  );
+}
+
+/** A milestone belongs to the season it was earned, even if fans turn later. */
+function FanReport({ view, season, archive = false }: { view: CareerView; season: SeasonRecord; archive?: boolean }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const news = clubLegacy(state).years.get(season.age);
+  const visit = reception(state, season);
+  if (!news || (!news.milestone && !news.story && !visit && !(archive && news.status !== "neutral"))) return null;
+  const club = clubName(data, season.club);
+  return (
+    <aside data-fans="" data-testid="fan-report">
+      <CrestBadge data={data} id={season.club} size={28} />
+      <div>
+        <strong data-standing={news.status}>
+          {club} · {news.status === "neutral" ? t("fans.stands") : t(`fans.status.${news.status}`)}
+        </strong>
+        {news.milestone && <small>{t("term", { count: news.seasons })} · {t("stats.apps", { count: news.apps })}</small>}
+        {news.story && <p>{t(`fans.story.${news.story}`, { club, other: news.other ? clubName(data, news.other) : "" })}</p>}
+        {visit && <p>{t(visit.hostile ? "fans.boos" : "fans.ovation", { club: clubName(data, visit.club) })}</p>}
+      </div>
+    </aside>
   );
 }
 
@@ -332,6 +358,7 @@ function SeasonRun({ view, season, games, onDone }: {
   const batches = Math.ceil(games.length / 5);
   const played = Math.round(games.length * (round + 1) / batches);
   const recent = games.slice(0, played);
+  const visit = useMemo(() => reception(state, season), [state, season]);
   const wins = recent.filter(m => m.gf > m.ga).length;
   const draws = recent.filter(m => m.gf === m.ga).length;
   useEffect(() => {
@@ -371,6 +398,12 @@ function SeasonRun({ view, season, games, onDone }: {
           ))}
         </div>
       </div>
+      {visit && played >= visit.match && (
+        <div data-fans="" role="status">
+          <CrestBadge data={data} id={visit.club} size={24} />
+          {t(visit.hostile ? "fans.boos" : "fans.ovation", { club: clubName(data, visit.club) })}
+        </div>
+      )}
       <div data-controls="">
         <button type="button" data-testid="career-show-result" onClick={onDone}>
           {t("showResult")} <Icon name="arrow-right" size={16} />
@@ -429,6 +462,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
               <SeasonTitles year={season} data={data} />
               <PlayerStats view={view} season={season} />
               <ManagerFeedback data={data} season={season} />
+              <FanReport view={view} season={season} />
               <div data-team="">
                 <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
@@ -556,6 +590,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
       <ManagerFeedback data={data} season={year} />
+      <FanReport view={view} season={year} archive />
       <div data-competition="">
         <div data-standings="">
           {year.leagues && (
@@ -610,6 +645,7 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
   const league = data.league.get(divisionOf(data, state, club))!;
   const minutes = expectedMinutes(data, state, club);
   const role = roleOf(minutes);
+  const move = moveContext(state, club);
   return (
     <li data-tint={tint(club)}>
       <button type="button" onClick={() => onPick(index)} data-testid="career-offer">
@@ -619,6 +655,8 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
         <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
         <span data-fit="">{t(`role.${role}`)}</span>
         <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
+        {move.back && <span data-offer-news="">{t(`fans.bid.${move.back}`)}</span>}
+        {move.warning && <span data-offer-news="rival">{t("fans.warning", { club: clubName(data, move.warning) })}</span>}
       </button>
     </li>
   );
@@ -694,6 +732,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const tc = useTranslations("Countries");
   const { data, state } = view;
   const decision = state.decision!;
+  const offer = loyaltyOffer(data, state);
   const stayClub = decision.kind === "return" ? state.parent : state.club;
   const current = stayClub === null ? "" : clubName(data, stayClub);
   const league = state.league ? data.league.get(state.league)!.name : "";
@@ -734,6 +773,10 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
           ))}
         </ul>
       )}
+      {offer && <div data-pledge="">
+        <Icon name="shield" size={18} />
+        {t(`fans.bid.${offer.kind}`, { club: current, other: offer.other ? clubName(data, offer.other) : "" })}
+      </div>}
       <div data-actions="" data-tint={tint(decision.kind === "return" ? state.parent : state.club)}>
         {others.map(({ o, i }) => (
           <button key={i} type="button" onClick={() => onPick(i)} data-option={o.kind} data-testid={`career-option-${o.kind}`}>
@@ -909,6 +952,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         <ClubRecord season={year} />
         <CompetitionResults year={year} view={view} />
         <ManagerFeedback data={data} season={year} />
+        <FanReport view={view} season={year} archive />
       </div>
       <button type="button" data-testid="career-full-table" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <Icon name="table" size={16} /> {t("timeline.fullTable")}
@@ -987,6 +1031,8 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
   const last = years.at(-1)!;
   const [page, setPage] = useState(0);
   const pages = Math.ceil(career.clubs.length / 3);
+  const legacy = clubLegacy(state);
+  const finalClub = legacy.clubs.get(last.club)!;
   return (
     <section data-testid="career-end" aria-labelledby="career-end-title">
       <div data-final-head="">
@@ -1003,9 +1049,18 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
         <TrophyCabinet career={career} data={data} />
       </div>
       <NationalTeam view={view} />
+      <div data-legacy="">
+        <h3>{t("fans.legacy")}</h3>
+        {finalClub.affinity >= 45 && finalClub.apps >= 35 &&
+          <p>{t(finalClub.status === "legend" ? "fans.tribute" : "fans.farewell", { club: clubName(data, last.club) })}</p>}
+        {legacy.distinctions.length > 0 && <ul>{legacy.distinctions.map(key =>
+          <li key={key}>{t(`fans.distinction.${key}`)}</li>
+        )}</ul>}
+      </div>
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);
+          const status = legacy.clubs.get(c.club)!.status;
           const prizes = career.awards.filter(a => a.club === c.club).length;
           return (
             <article data-tint={tint(c.club)} key={c.club} data-testid="career-club-card">
@@ -1013,6 +1068,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
               <span data-badge=""><CrestBadge data={data} id={c.club} size={32} /></span>
               <h3>{clubName(data, c.club)}</h3>
               <small>{t("end.seasons")} · {c.seasons}{c.loan ? ` · ${t("loan")}` : ""}</small>
+              <strong data-standing={status}>{t(`fans.status.${status}`)}</strong>
               <PlayerStats view={view} season={{ apps: c.apps, goals: c.goals, assists: c.assists, cleanSheets }} />
               {c.titles > 0 && <b><Icon name="trophy" size={18} />{t("titlesCount", { count: c.titles })}</b>}
               {prizes > 0 && <b>{t("awards")} · {prizes}</b>}
