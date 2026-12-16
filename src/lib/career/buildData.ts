@@ -15,8 +15,7 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  * public/career/career.<hash>.txt: a static file the CDN keeps for a year, fetched by the browser only when a game
  * starts (src/lib/career/data.ts reads it). Never in a page's HTML or RSC data, and no route or function.
  *
- * Only committed files, and only what doesn't move with the daily odds snapshots, so the file (and its hash) stays the
- * same all season:
+ * Committed inputs only, refreshed at build time including bounded form from frozen drift fixtures:
  * - the clubs: the registry season memberships,
  *   as the header search has them (leagueClubs), always the real ones, even in a sample build;
  * - their strengths: the season's priors (src/data/priors/2026.ts), relative to their league's average; a club with
@@ -25,7 +24,7 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *
  * The format, a line each:
  *   L|code|name|country|flag|tier|games|up|down|tiebreakers|rho
- *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q
+ *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q|form (tenths of Q)|canonical ID if different
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
  * difference, f goals for), in order. `crest`: empty for the club's own badge, otherwise its badge ID or 0 for none.
@@ -75,6 +74,31 @@ export function openingTitleOdds(code: string): Map<number, number> {
 
 const num = (x: number, digits: number) => String(Number(x.toFixed(digits)));
 
+/** Shrink goal difference against the prior with 18 games of evidence.
+ * Keep separate from preseason quality and never use live table position. */
+function form(code: string) {
+  const file = join(DATA_DIR, "drift", code + ".json");
+  const rows = new Map<number, { games: number; margin: number }>();
+  if (existsSync(file)) {
+    const fixtures: import("../../engine/types.ts").Fixture[] = JSON.parse(readFileSync(file, "utf8")).input?.fixtures ?? [];
+    for (const f of fixtures) {
+      if (!f.result) continue;
+      for (const id of [f.homeId, f.awayId]) {
+        const row = rows.get(id) ?? { games: 0, margin: 0 };
+        row.games++;
+        row.margin += (id === f.homeId ? 1 : -1) * (f.result.home - f.result.away);
+        rows.set(id, row);
+      }
+    }
+  }
+  return (id: number, attack: number, defence: number) => {
+    const row = rows.get(id);
+    if (!row) return "";
+    const residual = row.margin - 1.35 * (attack - defence) * row.games;
+    return Math.round(Math.max(-20, Math.min(20, 40 * residual / (18 + row.games)))) || "";
+  };
+}
+
 /** The data file's text. */
 export function buildCareerData(): string {
   const leagues = careerLeagues();
@@ -89,6 +113,7 @@ export function buildCareerData(): string {
     const down = ladder.some((t) => t > tier.tier) ? places(league, ["relegation"]) : 0;
     const tiebreakers = league.tiebreakers.map((t) => TIEBREAKERS[t] ?? "").join("");
     const priors = (PRIORS as Record<string, { rho?: number; clubs: Record<string, readonly [number, number]> } | undefined>)[league.code];
+    const live = form(league.code);
     const odds = openingTitleOdds(league.code);
     const clubs = leagueClubs(league, false);
     if (!clubs.length) throw new Error(`${league.code}: no committed clubs`);
@@ -103,7 +128,7 @@ export function buildCareerData(): string {
       const badge = badgeId(club.crest);
       const crest = badge === id ? "" : String(badge ?? 0);
       const title = odds.get(club.id);
-      const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? ""];
+      const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? "", live(club.id, attack, defence), id === canonical ? "" : canonical];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);
       lines.push(row.join("|").replace(/\|+$/, ""));
     }

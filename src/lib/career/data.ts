@@ -28,6 +28,8 @@ export interface CareerLeague {
 }
 
 export interface CareerClub {
+  canonical?: number;
+  live?: number;
   id: number;
   name: string;
   tla: string;
@@ -79,10 +81,10 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = ""] = f;
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = "", live = "", canonical = ""] = f;
     const c = clubLevel(Number(attack), Number(defence), current.tier);
     const entry: CareerClub = {
-      id: Number(id),
+      id: Number(id), canonical: Number(canonical || id), live: Number(live) / 10,
       heritage: Number(heritage) / 100,
       name,
       tla,

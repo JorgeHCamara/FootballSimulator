@@ -3,10 +3,7 @@ import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import type { TeamId } from "../engine/types.ts";
 import type { DivisionCode, World } from "./myWorld.ts";
 
-// Frozen extrema of clubLevel across all 701 clubs in Career 8ed4ce63c9.
-// Keep these even when Career changes so saved seasons remain comparable.
-const MIN_LEVEL = -0.6606032057974225;
-const MAX_LEVEL = 0.36529617471651865;
+import { MIN_LEVEL, MAX_LEVEL } from "../engine/clubEvolution.ts";
 
 export function worldQuality(code: DivisionCode, attack: number, defence: number) {
   const level = clubLevel(attack, defence, CLUB_TIERS[code]!.tier);

@@ -422,6 +422,8 @@ export interface StartCup {
 /** Everything a new world starts from (every country's leagues and cups); `missing`: those whose live data didn't load (their country can't be played then). */
 export interface StartPack {
   heritage?: Record<number, number>;
+  seeds?: Record<number, [preseason: number, live: number]>;
+  dataset?: string;
   leagues: StartLeague[];
   cups: StartCup[];
   missing: (DivisionCode | WorldCupCode)[];

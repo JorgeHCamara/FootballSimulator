@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parseCareerData, versionOfUrl } from "./career/data.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { registryId } from "./clubRegistry.ts";
 import { clubHistory } from "./clubHistory.ts";
@@ -101,7 +103,17 @@ export async function worldStartPack(): Promise<StartPack> {
     const value = history(canonical);
     if (value) heritage[id] = value;
   }
-  return { leagues, cups, missing, heritage };
+  // The same content-addressed build artifact as Career, never a runtime request.
+  const url = process.env.NEXT_PUBLIC_CAREER_DATA;
+  if (!url || !realIds.size) return { leagues, cups, missing, heritage };
+  const data = parseCareerData(readFileSync(/* turbopackIgnore: true */ process.cwd() + "/public" + url, "utf8"), versionOfUrl(url));
+  const byId = new Map([...data.club.values()].map(c => [c.canonical ?? c.id, c]));
+  const seeds: NonNullable<StartPack["seeds"]> = {};
+  for (const [id, canonical] of realIds) {
+    const c = byId.get(canonical);
+    if (c) seeds[id] = [Math.round(c.q * 100) / 100, c.live ?? 0];
+  }
+  return { leagues, cups, missing, heritage, seeds, dataset: data.version };
 }
 
 /** Outside a Next.js server or build (scripts, tests) there is no data cache: the cup is loaded on the spot. */
