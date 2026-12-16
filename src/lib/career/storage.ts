@@ -95,7 +95,7 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
         break;
       }
       for (const id of clubs) ids.add(id);
-      clubs.sort((a, b) => data.club.get(b)!.c - data.club.get(a)!.c || a - b);
+      // Preserve fixture order as well as membership across data refreshes.
     }
     if (ids.size !== data.club.size) delete state.rosters;
   }
@@ -107,7 +107,10 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (state.parentLeague && !data.league.has(state.parentLeague)) state.parentLeague = state.parent === null ? null : data.club.get(state.parent)!.league;
   if (state.club !== null && state.league === null) state.league = data.club.get(state.club)!.league;
   if (state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
-  if (!state.retired) state.decision = structuralDecision(data, state);
+  const missingBid = state.decision?.options.some(o => o.kind === "club" && !data.club.has(o.club));
+  if (!state.retired && (missingBid || state.club !== saved.club || state.parent !== saved.parent ||
+      (rosters && !state.rosters) || state.decision?.kind === "loan"))
+    state.decision = structuralDecision(data, state);
   state.data = data.version;
   return state;
 }

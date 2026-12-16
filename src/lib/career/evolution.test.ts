@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildCareerData, careerDataVersion } from "./buildData.ts";
+import { parseCareerData } from "./data.ts";
+import { careerDataForSave, seasonExpectations, type Runs } from "./evolution.ts";
+import { newCareer, choose, seasons } from "./game.ts";
+import { knockout, qualifiers, worldAwardChances } from "./competitions.ts";
+import { reconcile } from "./storage.ts";
+
+const body = buildCareerData();
+const data = parseCareerData(body, careerDataVersion(body));
+const start = () => newCareer(data,{ name:"Test",number:9,foot:"right",position:"ST",country:"England",speed:"intense",seed:42 });
+
+test("separate timelines, immutable opening data, exactly one update per completed table", () => {
+  const a = start();
+  const b = start();
+  const next = choose(data,a,0);
+  assert.deepEqual(a,b);
+  assert.notEqual(a.evolution?.clubs,b.evolution?.clubs);
+  assert.equal(next.evolution!.seasons,1);
+  assert.equal(Object.keys(next.evolution!.clubs).length,data.club.size);
+  for (const [id,c] of data.club) {
+    const [q,rep,cash] = next.evolution!.clubs[id]!;
+    const [old,standing,budget] = a.evolution!.clubs[id]!;
+    assert.ok(Math.abs(q-old)<=5.001 && Math.abs(rep-standing)<=5.001 && Math.abs(cash-budget)<=4.001);
+    assert.ok(Math.abs(old-c.q-(c.live ?? 0))<0.01);
+  }
+  assert.deepEqual(next,choose(data,JSON.parse(JSON.stringify(a)),0));
+  assert.equal(data.evolution,undefined);
+});
+
+test("a ratings refresh preserves squad, style, offers and history. Legacy migration is idempotent", () => {
+  const state = choose(data,start(),0);
+  const before = structuredClone(state);
+  const changed = parseCareerData(body,"next");
+  for (const c of changed.club.values()) Object.assign(c,{ q:50, live:-2, heritage:0, attack:0.4, odds:0 });
+  const resumed = reconcile(changed,state);
+  assert.deepEqual(resumed.evolution,state.evolution);
+  assert.deepEqual(resumed.rosters,state.rosters);
+  assert.deepEqual(resumed.decision,state.decision);
+  assert.deepEqual(resumed.blocks,state.blocks);
+  const snapshot = (d: typeof data) => [...careerDataForSave(d,state).club.values()].map(c=>[c.attack,c.defence,c.q,c.heritage,c.odds]);
+  assert.deepEqual(snapshot(data),snapshot(changed));
+  assert.deepEqual(state,before);
+  delete before.evolution;
+  const migrated = reconcile(changed,before);
+  assert.equal(migrated.evolution!.clubs[before.blocks[0]!.club]![0],before.blocks[0]!.q);
+  assert.deepEqual(migrated.blocks,before.blocks);
+  assert.deepEqual(reconcile(changed,structuredClone(migrated)),migrated);
+});
+
+test("continental fields are exclusive and one seeded bracket serves all participants", () => {
+  const first = choose(data,start(),0);
+  const previous = seasons(first)[0]!;
+  assert.equal(previous.continentalWinners,undefined);
+  const fields = qualifiers(previous);
+  const ids = [...fields.values()].flat();
+  assert.equal(new Set(ids).size,ids.length);
+  const clubs = careerDataForSave(data,first);
+  const baseline = seasonExpectations(clubs,fields);
+  const decision = first.decision!.options.findIndex(o=>o.kind==="stay" || o.kind==="decline");
+  const second = choose(data,first,Math.max(0,decision));
+  const record = seasons(second).at(-1)!;
+  assert.equal(record.age,previous.age+1);
+  const runs: Runs = new Map();
+  for (const [name,entrants] of fields) {
+    const player = {...record, club:entrants[0]!,minutes:1};
+    const simulated = knockout(clubs,first,player,name,entrants,runs);
+    assert.equal(simulated.winner,record.continentalWinners![name]);
+    for (const id of entrants) {
+      assert.ok(baseline.get(id)!.continental !== undefined);
+      assert.equal(runs.get(id)!.name,name);
+    }
+    const actual = record.cups?.filter(c=>c.name===name) ?? [];
+    assert.equal(actual.length,Number(entrants.includes(record.club)));
+    if (actual.length) assert.equal(actual[0]!.winner,simulated.winner);
+  }
+  assert.equal(runs.size,ids.length);
+  assert.equal([...runs.values()].filter(r=>r.round===1).length,5);
+});
+
+test("resources do not enter voting", () => {
+  const state = choose(data,start(),0);
+  const s = {...seasons(state)[0]!, club:382, league:"PL", title:true, minutes:0.9, ovr:90, performance:1,
+    apps:34, goals:34, assists:18, leagueStats:{apps:34,goals:34,assists:18,cleanSheets:0}};
+  const votes = () => worldAwardChances(careerDataForSave(data,state),"ST",s);
+  const before = votes();
+  assert.ok(before.ballon>0);
+  state.evolution!.clubs[s.club]![2] = 1;
+  assert.deepEqual(votes(),before);
+});

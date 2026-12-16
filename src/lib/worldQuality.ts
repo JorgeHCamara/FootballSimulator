@@ -11,7 +11,7 @@ export function worldQuality(code: DivisionCode, attack: number, defence: number
 }
 
 /** Opening quality for all playable clubs. Omitted outsiders have no division scale.
- * This is a reporting metric only. Fixtures and cups use their existing models. */
+ * Pass permanent levels for development and match ratings for a match snapshot. */
 export function worldClubQualities(world: Pick<World, "divisions" | "ratings">): Map<TeamId, number> {
   const qualities = new Map<TeamId, number>();
   for (const division of world.divisions) {

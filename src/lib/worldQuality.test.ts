@@ -63,3 +63,31 @@ test("entry forecasts stay fixed when results change and surprise excludes inher
   assert.equal(deducted.surprise, win.surprise);
   assert.ok(deducted.position > win.position);
 });
+
+test("imported results and overrides move projections without rewriting the saved preseason", async () => {
+  process.env.FOOTSIMU_SAMPLE_DATA = "1";
+  const { preseason } = await import("./worldEvolution.ts");
+  const { upgradeWorld } = await import("./myWorld.ts");
+  const pack = await worldStartPack();
+  const league = pack.leagues.find(l=>l.code==="PL")!;
+  const team = league.teams[0]!;
+  const w = createWorld({...pack,dataset:"frozen",seeds:{[team.id]:[52,2]}},{league:"PL",club:team.id},7);
+  const d = w.divisions[0]!;
+  const before = preseason(w,d);
+  const homeId = w.userClub;
+  const awayId = d.clubs.find(id=>id!==homeId)!;
+  const schedule = Array.from({length:20},(_,id)=>({id,matchday:id+1,utcDate:"",homeId,awayId,result:null}));
+  const scores = Object.fromEntries(schedule.map(f=>[f.id,{home:4,away:0}]));
+  assert.equal(forecast(w,d,schedule,scores,true).get(homeId)!.position,1);
+  assert.equal(before.get(homeId)!.position,d.clubs.length);
+  const resumed=upgradeWorld(JSON.parse(JSON.stringify(w)),{...pack,seeds:{[team.id]:[90,0]},heritage:{[team.id]:99}});
+  assert.deepEqual(preseason(resumed,resumed.divisions[0]!),before);
+  const after=playSeason(resumed);
+  const saved=after.history[0]!.divisions[0]!;
+  assert.equal(saved.progress![saved.rows.findIndex(r=>r[0]===homeId)]![1],before.get(homeId)!.position);
+  assert.equal(after.evolution!.preseason,undefined);
+  delete resumed.evolution;
+  const legacy=upgradeWorld(resumed);
+  assert.equal(upgradeWorld(legacy),legacy);
+  assert.deepEqual(legacy.levels,resumed.levels);
+});

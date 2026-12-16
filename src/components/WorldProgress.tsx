@@ -23,10 +23,10 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
       <table className="w-full table-fixed text-center tabular-nums">
         <thead className="text-zinc-500 dark:text-zinc-400">
           <tr>
-            <th className="w-2/5 pl-3 text-left">{t("club")}</th>
-            <th>{t("expected")}</th>
+            <th className="w-1/3 pl-3 text-left">{t("club")}</th>
+            <th className="break-words">{t("expected")}</th>
             <th>{t(saved ? "finish" : "current")}</th>
-            <th className="w-[29%]">{t(saved ? "next" : "overall")}</th>
+            <th className="w-1/4">{t(saved ? "next" : "overall")}</th>
           </tr>
         </thead>
         <tbody>

@@ -25,7 +25,7 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
   let changed = false;
   for (const c of data.club.values()) {
     const row = saved?.clubs?.[c.id];
-    if (Array.isArray(row) && row.length === 7 && Number.isFinite(row[6]) && row.slice(0,3).every(x => x !== null && x >= 1 && x <= 99) &&
+    if (Array.isArray(row) && row.length === 7 && Number.isFinite(row[6]) && row.slice(0,3).every(x => typeof x === "number" && x >= 1 && x <= 99) &&
         Number.isFinite(row[3]) && row[3] > 0 && (row[4] === null || Number.isFinite(row[4])) && Number.isFinite(row[5])) {
       clubs[c.id] = row;
       continue;
@@ -33,9 +33,20 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
     changed = true;
     const opening = legacy ? latest.get(c.id) ?? c.q + (form?.get(c.id) ?? 0) / STEP : c.q;
     const values = starting(opening, c.heritage * 100, legacy ? 0 : c.live);
+    if (legacy) {
+      // Old archives contain real winners but no annual attributes. Recover
+      // that evidence once without replaying the saved seasons or changing Q.
+      for (const year of history) {
+        const title = data.leagues.some(l => !l.up &&
+          (year.league === l.code ? year.table : year.leagues?.[l.code]?.table)?.[0]?.[0] === c.id);
+        const continental = year.cups?.some(cup => cup.winner === c.id &&
+          ["Champions League", "Libertadores"].includes(cup.name));
+        if (title || continental) values[1] = Math.min(99, values[1] + (continental ? 6 : 3));
+      }
+    }
     clubs[c.id] = [...values, Math.round(10000 * Math.sqrt(c.attack * c.defence)) / 10000, c.odds ?? null, 0, legacy ? values[0] : c.q];
   }
-  return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, seasons: saved?.seasons ?? 0, clubs };
+  return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, seasons: saved?.seasons ?? history.length, clubs };
 }
 
 /** Existing contracts and academy pathways outlast a short run of form.

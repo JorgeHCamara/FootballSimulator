@@ -1,5 +1,5 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
-import { evolve, expectations, momentum, poorSeasons, starting, strength } from "../engine/clubEvolution.ts";
+import { evolve, expectations, momentum, poorSeasons, standard, starting, strength } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { divisionConfig } from "./worldCountries.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -24,6 +24,10 @@ export interface Evolution {
 const bounded = (n: number) => Math.min(99, Math.max(1, n));
 const valid = (n: number) => Number.isFinite(n) && bounded(n) === n;
 
+export function historicalEstimate(code: DivisionSeason["code"], heritage?: number) {
+  return standard(CLUB_TIERS[code]!.tier) + ((heritage ?? 50) - 50) / 10;
+}
+
 /** Repair optional observations independently of the playable save. */
 export function observations(world: World): Evolution {
   const clubs: Evolution["clubs"] = {};
@@ -37,9 +41,23 @@ export function observations(world: World): Evolution {
   }
   for (const [id, q] of worldClubQualities({ divisions: world.divisions, ratings: world.levels })) {
     const [, reputation, resources] = starting(q, world.clubs[id]?.heritage ?? 0);
-    clubs[id] ??= [reputation, resources, 0];
+    if (!clubs[id]) {
+      const titles = world.winners?.filter(w => w.top[0]?.[0] === id && COUNTRY_LEAGUES[divisionCountry(w.code)][0] === w.code).length ?? 0;
+      clubs[id] = [bounded(reputation + titles * 3), resources, 0];
+    }
   }
-  return { version: 1, clubs, ...(saved?.dataset ? {dataset: saved.dataset} : {}), ...(saved?.preseason ? {preseason: saved.preseason} : {}) };
+  let preseason = saved?.preseason;
+  // A legacy mid-season save has live ratings. Use a neutral historical
+  // approximation, never its partial table or an updated starting packet.
+  for (const d of world.divisions) {
+    if (!d.games?.some(g => g[4] !== null)) continue;
+    for (const id of d.clubs) {
+      if (valid(preseason?.[id] ?? 0)) continue;
+      if (!preseason || preseason === saved?.preseason) preseason = { ...preseason };
+      preseason[id] = historicalEstimate(d.code, world.clubs[id]?.heritage);
+    }
+  }
+  return { version: 1, clubs, ...(saved?.dataset ? { dataset: saved.dataset } : {}), ...(preseason ? { preseason } : {}) };
 }
 
 /** Preseason strength cannot depend on the current table or edited scores. */
