@@ -30,8 +30,14 @@ export const nationalCodes: Record<string, string> = {
   Canada:"CA", Peru:"PE", "Saudi Arabia":"SA", Bolivia:"BO", Luxembourg:"LU", Morocco:"MA",
   Nigeria:"NG", Senegal:"SN", Ghana:"GH", "New Zealand":"NZ",
 };
+const teamsByCode = new Map(teams.map(team => [team.code, team]));
+
+export function nationalRegion(country: string) {
+  return teamsByCode.get(nationalCodes[country]!)?.region;
+}
+
 export function calendar(country: string, age: number) {
-  const team = teams.find(t => t.code === nationalCodes[country]);
+  const team = teamsByCode.get(nationalCodes[country]!);
   if (!team) return;
   const year = 2026 + age - START_AGE;
   const region = team.region;

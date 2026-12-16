@@ -1,4 +1,4 @@
-import { calendar, nationalCodes, tournament } from "./tournaments.ts";
+import { calendar, nationalCodes, nationalRegion, tournament } from "./tournaments.ts";
 import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
@@ -1690,6 +1690,7 @@ describe("National teams", () => {
 
   it("covers every nationality and respects its minimum even for an exceptional season", () => {
     for (const country of [...data.countries, ...Object.keys(ORIGINS)]) {
+      assert.ok(nationalRegion(country), country);
       const { floor } = nations[country]!;
       assert.equal(call(country, floor - 1), undefined);
       assert.ok(call(country, floor)!.apps > 0);
@@ -1751,16 +1752,38 @@ describe("National teams", () => {
       return selected / total;
     };
 
+    const atSport = (code: string) => {
+      const division = data.league.get(code)!;
+      const clubs = division.clubs.includes(sport.id) ? division.clubs : [...division.clubs.slice(0, -1), sport.id];
+      const world = { ...data, league: new Map(data.league).set(code, { ...division, clubs }) };
+      return (prior: SeasonRecord[], country = "Brazil") => rate(country, code, [sport.id], division.games, world, prior, true);
+    };
+
+    it("limits lower-division call-ups and favours nearby national teams at Sport", () => {
+      const first = atSport("BSA"), second = atSport("BSB"), third = atSport("BSC");
+      for (const prior of [[], history]) {
+        const canadaB = second(prior, "Canada"), canadaC = third(prior, "Canada");
+        assert.equal(first(prior, "Canada"), 1);
+        assert.ok(canadaB > 0.35 && canadaB < 0.75);
+        assert.ok(canadaC > 0 && canadaC < 0.2);
+        assert.ok(first(prior, "Colombia") > second(prior, "Colombia"));
+        assert.ok(second(prior, "Colombia") > third(prior, "Colombia"));
+        assert.ok(third(prior, "Colombia") < 0.1);
+        for (const division of [first, second]) {
+          const nearby = division(prior, "Argentina"), distant = division(prior, "Germany");
+          assert.ok(division(prior) > nearby && nearby > distant);
+          assert.equal(distant, division(prior, "France"));
+        }
+      }
+    });
+
     it("reduces the value of 26 caps down the divisions while preserving Sport’s first call-up rates", () => {
       for (const [code, debuts, min, max] of [
         ["BSA", 1582, 0.60, 0.62],
         ["BSB", 276, 0.10, 0.15],
         ["BSC", 32, 0.02, 0.05],
       ] as const) {
-        const division = data.league.get(code)!;
-        const clubs = division.clubs.includes(sport.id) ? division.clubs : [...division.clubs.slice(0, -1), sport.id];
-        const world = { ...data, league: new Map(data.league).set(code, { ...division, clubs }) };
-        const sportRate = (prior: SeasonRecord[]) => rate("Brazil", code, [sport.id], division.games, world, prior, true);
+        const sportRate = atSport(code);
         assert.equal(sportRate([]), debuts / 4623, code);
         const recall = sportRate(history);
         assert.ok(recall >= min && recall <= max, code + " " + recall);
@@ -1770,9 +1793,12 @@ describe("National teams", () => {
     it("favours domestic regulars, especially in South America", () => {
       for (const [code, country, boost] of [["FL1", "France", 0.06], ["BSA", "Brazil", 0.10], ["ARG", "Argentina", 0.10]] as const) {
         const { clubs, games } = data.league.get(code)!;
-        const abroad = rate("Germany", code, clubs, games);
+        const abroad = rate(code === "FL1" ? "Brazil" : "Germany", code, clubs, games);
         assert.ok(rate(country, code, clubs, games) > abroad + boost, code);
-        if (code === "FL1") assert.equal(abroad, rate("Brazil", code, clubs, games));
+        if (code === "FL1") {
+          const nearby = rate("Germany", code, clubs, games);
+          assert.ok(abroad < nearby && nearby < rate("France", code, clubs, games));
+        }
       }
     });
 

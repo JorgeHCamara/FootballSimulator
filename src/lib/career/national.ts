@@ -1,4 +1,4 @@
-import { continentOf } from "../../config/continents.ts";
+import { nationalRegion } from "./tournaments.ts";
 import { createRng } from "../../engine/rng.ts";
 import { PROFILE, PROFILES } from "./constants.ts";
 import { countryLeagues, type CareerData } from "./data.ts";
@@ -112,22 +112,28 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
     if (credit > 0) {
       const output = seasonForm(setup.position, s.minutes, { ...s, performance: undefined });
       // Limit the fallback so it cannot turn a routine recall into peak form.
-      fallback = Math.min(0.35, output + credit);
+      // Lower divisions require more evidence from current performances.
+      fallback = Math.min(0.35, output + credit * 0.8 ** depth);
     }
   }
   // League strength alone cannot rescue zero form. Give it less weight
   // when selection relies on the rating and recent caps fallback.
   const adjusted = form + difficulty * clamp(form / 0.07, 0, 1);
   form = Math.max(adjusted, fallback + difficulty * 0.45, recall);
-  // Domestic visibility helps borderline candidates, especially in South America.
+  // Regional visibility is smaller than the domestic bonus and never stacks with it.
   const home = canadianClubs.has(s.club) ? "Canada" : league.country;
-  if (home === setup.country && aboveFloor >= 4) {
-    const visibility = continentOf(league.country) === "South America" ? 0.13 : 0.08;
+  const region = nationalRegion(home);
+  if (aboveFloor >= 4 && region && region === nationalRegion(setup.country)) {
+    const domestic = region === "copa" ? 0.13 : 0.08;
+    const visibility = home === setup.country ? domestic : domestic * 0.5 * 0.6 ** depth;
     form += visibility * exposure * clamp(Math.max(adjusted, recall) / 0.12, 0, 1);
   }
   form = Math.min(1, form);
   if (form < 0.12 || (nation.floor >= 74 && aboveFloor <= 3 && form < 0.55)) return;
-  const rating = clamp(aboveFloor / 10, 0, 1);
+  // A large OVR advantage over the national minimum carries less weight
+  // below the top flight. Preserve the base credit for borderline players.
+  const advantage = clamp(aboveFloor / 10, 0, 1);
+  const rating = advantage - Math.max(0, advantage - 0.5) * (1 - 0.65 ** depth);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
   const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
   const penalty = depth > 0 ? 0.1 + 0.05 * (depth - 1) : 0;
