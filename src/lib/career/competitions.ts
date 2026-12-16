@@ -148,6 +148,15 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   const league = data.league.get(s.league)!;
   const maturity = clamp((34 - s.age) / 4, 0, 1);
   let earned = 0;
+  // First-team exposure makes training productive even before a youngster
+  // earns rotation minutes. Credit it once, alongside the other estimates.
+  if (s.age <= 20 && s.apps > 0 && s.minutes < ROTATION && input.ovr < data.club.get(s.club)!.q) {
+    const exposure = Math.min(1, s.apps / 15, s.minutes / 0.25);
+    const dedication = (state.traits.professionalism - 1) / 19;
+    const room = clamp((forecast + 2 * dedication - input.ovr) / 5, 0, 1);
+    const progress = exposure * (0.85 + 1.45 * dedication) * room;
+    earned = Math.round(progress);
+  }
   if (s.age > EARLY_CAREER_END && maturity && output) {
     const prior = previous && previous.age === s.age - 1 ? lateForm(sustainedOutput(input.position, previous)) : 0;
     // A second strong year needs less spectacular per-game numbers.
