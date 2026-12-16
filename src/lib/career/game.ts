@@ -1,6 +1,6 @@
 import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
-import { clubLegacy, loyaltyChoice, loyaltyOffer, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
+import { clubLegacy, loyaltyChoice, loyaltyOffer, offeredCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { tournament, type TournamentRecord } from "./tournaments.ts";
@@ -144,6 +144,8 @@ export interface CareerState {
   /** Decisions taken (offers' and events' seeds). */
   step: number;
   effects: Effects;
+  /** Clubs that offered the armband, including declined offers. */
+  captainOffers?: number[];
   lastEvent: EventResult | null;
   retired: boolean;
 }
@@ -703,7 +705,7 @@ function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
   const events: EventKind[] = ["nutrition", "pain"];
   if (state.age >= 25) events.push("mentor");
   if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan &&
-    last.ovr >= squadLevel(data, state, last.club).minimum) {
+    last.ovr >= squadLevel(data, state, last.club).minimum && !offeredCaptaincy(state, last.club)) {
     events.push("captain");
     if ((clubLegacy(state).clubs.get(last.club)?.affinity ?? 0) >= 45) events.push("captain");
   }
@@ -840,6 +842,12 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     return { ...state, decision: structuralDecision(data, state) };
   if (state.club !== null) state.until ??= state.age + 3;
   if (decision.kind === "academy") delete state.youth;
+  // Record the offering club before a transfer can change it. Both the
+  // manager event and a promise to stay count, whatever the answer.
+  const offer = loyaltyOffer(data, current);
+  if (state.club !== null && (decision.event === "captain" || offer?.kind === "armband")) {
+    (state.captainOffers ??= []).push(state.club);
+  }
   state.step++;
   if (decision.kind === "event") {
     applyEvent(state, decision.event!, option.kind === "accept");
@@ -884,8 +892,7 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.until = state.age + contractTerm(state, state.club!);
     state.signed = state.age;
   }
-  const offer = option.kind === "stay" ? loyaltyOffer(data, current) : undefined;
-  if (offer?.kind === "armband") {
+  if (option.kind === "stay" && offer?.kind === "armband") {
     state.effects.captain = true;
     state.effects.boost += K.CAPTAIN_CLUB;
   }
