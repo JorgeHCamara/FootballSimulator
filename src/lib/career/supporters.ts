@@ -233,15 +233,15 @@ export function moveContext(state: CareerState, to: number) {
   let former: Relationship | undefined;
   for (const r of clubs.values()) {
     if (!r.permanent || !rivalry(r.club, to)) continue;
+    if (r.club !== owner && levels.indexOf(r.status) < levels.indexOf("favourite")) continue;
     const cost = rivalCost(r, to, state.age, owner, departure);
     if (r.club === owner && cost >= 10) return { warning: owner, back };
     if (r.departure === "transfer" && cost > worst) {
       worst = cost;
       warning = r.club;
     }
-    // A lasting connection still explains the rivalry long after the
-    // reaction has faded. Use the same affinity threshold as a return.
-    if (r.club !== owner && r.affinity >= 20 && (!former || r.affinity > former.affinity ||
+    // Keep the strongest qualifying connection after the reaction fades.
+    if (r.club !== owner && (!former || r.affinity > former.affinity ||
         (r.affinity === former.affinity && r.lastAge > former.lastAge))) former = r;
   }
   return { warning: warning ?? former?.club, back };

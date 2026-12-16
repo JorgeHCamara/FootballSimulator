@@ -238,3 +238,16 @@ it("does not revive rival badges for brief neutral spells or loan clubs", () => 
     assert.equal(moveContext(s, sporting).warning, undefined);
   }
 });
+
+it("requires Fan favourite for both recent and distant former-club badges only", () => {
+  for (const [count, status] of [[1, "appreciated"], [2, "favourite"], [4, "icon"], [8, "legend"]] as const) {
+    const s = veteran(santa, count);
+    assert.equal(clubLegacy(s).clubs.get(santa)?.status, status);
+    assert.equal(moveContext(s, sport).warning, santa);
+    season(s, madrid, { loyalty: { departure: "transfer" } });
+    const expected = status === "appreciated" ? undefined : santa;
+    assert.equal(moveContext(s, sport).warning, expected);
+    for (let i = 0; i < 7; i++) season(s, madrid);
+    assert.equal(moveContext(s, sport).warning, expected);
+  }
+});
