@@ -142,7 +142,7 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   // Training and upward revisions often describe the same progress.
   const revision = Math.max(0, forecast - state.potential);
   const training = state.dev > 0 ? Math.max(0, state.dev * 0.65 - revision) : state.dev;
-  const projected = seasonOvr(path, forecast, training, s.age, input, s, state.initialOvr);
+  let projected = seasonOvr(path, forecast, training, s.age, input, s, state.initialOvr);
   const excess = sustainedOutput(input.position, s);
   const output = lateForm(excess);
   const league = data.league.get(s.league)!;
@@ -172,11 +172,22 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   }
   // Normal form saturates long before a record season. Use the actual margin
   // above the role here, with less room at high ratings and in weaker leagues.
-  if (s.apps >= 24 && s.minutes >= ROTATION && excess > 0.4) {
+  if (s.apps >= 24 && s.minutes >= ROTATION && output) {
     const advantage = Math.max(0, input.ovr - data.club.get(s.club)!.q - 9);
-    const margin = Math.max(0, excess - 0.4 - advantage * 0.025);
+    const adjusted = excess - advantage * 0.025;
+    // Sustained form can offset age-related losses before it earns an increase.
+    if (s.age >= path.decline && projected < input.ovr) {
+      const protection = lateForm(adjusted - 0.04 * league.tier);
+      projected += Math.round((input.ovr - projected) * protection);
+    }
+    const margin = Math.max(0, adjusted - 0.4);
     const room = 1 / (1 + (Math.max(0, input.ovr - 70) / 9) ** 2);
-    const gain = 20 * margin * developmentRate(s.age) * room / (1 + 0.08 * league.tier);
+    // A veteran can show ability beyond the forecast even when training gains
+    // have slowed. Phase in that evidence only for sustained, exceptional output.
+    // The margin keeps scaling after the recognition weight reaches full strength.
+    const recognition = 0.4 * clamp(margin / 0.3, 0, 1) / (1 + 0.3 * league.tier);
+    const weight = Math.max(developmentRate(s.age), recognition);
+    const gain = 20 * margin * weight * room / (1 + 0.08 * league.tier);
     earned = Math.max(earned, Math.round(gain));
   }
   // Credit the better estimate once. The forecast is updated after voting.

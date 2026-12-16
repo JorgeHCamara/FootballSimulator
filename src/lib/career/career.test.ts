@@ -1289,6 +1289,44 @@ describe("Late development", () => {
   });
 });
 
+describe("Veteran Bundesliga seasons", () => {
+  const setup = { seed: 2, name: "Jorginho", country: "Germany", number: 11, foot: "right", position: "LW", speed: "intense" } as const;
+  const state = { ...newCareer(data, setup), potential: 75, dynamicPotential: 75 };
+  const clubId = (name: string) => [...data.club.values()].find(c => c.name === name)!.id;
+  const werder: SeasonRecord = {
+    club: clubId("Werder Bremen"), league: "BL1", age: 34, ovr: 71, minutes: 0.7, performance: 0.7, place: 10,
+    apps: 27, goals: 17, assists: 17, cleanSheets: 0, leagueStats: { apps: 26, goals: 17, assists: 17, cleanSheets: 0 },
+    title: false, promoted: false, relegated: false, captain: false, loan: false, value: 0,
+    table: [[clubId("Werder Bremen"), 34, 11, 12, 11, 46, 49]],
+  };
+  const schalke: SeasonRecord = {
+    ...werder, club: clubId("Schalke"), age: 36, ovr: 70, minutes: 0.75, place: 14,
+    table: [[clubId("Schalke"), 34, 9, 12, 13, 40, 47]],
+    apps: 31, goals: 10, assists: 15, leagueStats: { apps: 29, goals: 9, assists: 15, cleanSheets: 0 },
+  };
+  function rate(year: SeasonRecord) {
+    const result = { ...year };
+    finishRating(data, state, result, { ...year, position: setup.position });
+    return result.ovr;
+  }
+
+  it("rewards 34 contributions in 27 games at Werder Bremen and keeps scaling for stronger records", () => {
+    const rating = rate(werder);
+    assert.ok(rating >= werder.ovr + 2);
+    assert.ok(rate({ ...werder, goals: 23, leagueStats: { ...werder.leagueStats!, goals: 23 } }) > rating);
+  });
+
+  it("protects the rating after 25 contributions in 31 games at Schalke, even at 36", () => {
+    assert.ok(rate(schalke) >= schalke.ovr);
+    assert.ok(rate({ ...schalke, goals: 4, assists: 5, leagueStats: { ...schalke.leagueStats!, goals: 3, assists: 5 } }) < schalke.ovr);
+  });
+
+  it("still allows decline for short runs or when most of the production came in cups", () => {
+    assert.ok(rate({ ...schalke, apps: 20, leagueStats: { ...schalke.leagueStats!, apps: 18 } }) < schalke.ovr);
+    assert.ok(rate({ ...schalke, leagueStats: { apps: 21, goals: 3, assists: 5, cleanSheets: 0 } }) < schalke.ovr);
+  });
+});
+
 describe("Hidden characteristics and dynamic potential", () => {
   const setup = { seed: 47, name: "", country: "England", number: 9, foot: "right", position: "ST", speed: "intense" } as const;
   const start = newCareer(data, setup);
