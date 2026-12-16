@@ -89,8 +89,9 @@ it("warns before a voluntary derby move, preserves the past and reports only a r
 it("distinguishes a loan, a forced exit, a delayed move and an unknown old transfer", () => {
   for (const kind of ["sale", "free", "loan"] as const) {
     const s = veteran(benfica);
-    s.decision = { kind, options: [{ kind: "club", club: sporting, loan: kind === "loan" }] };
-    assert.equal(moveContext(s, sporting).warning, undefined);
+    const club = kind === "loan" ? data.league.get("PPL")!.clubs.find(id => id !== benfica && !rivalry(benfica, id))! : sporting;
+    s.decision = { kind, options: [{ kind: "club", club, loan: kind === "loan" }] };
+    assert.equal(moveContext(s, club).warning, undefined);
     const next = choose(data, s, 0);
     const h = clubLegacy(next);
     assert.equal(h.owner, kind === "loan" ? benfica : sporting);

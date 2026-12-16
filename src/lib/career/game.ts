@@ -1,3 +1,4 @@
+import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
 import { clubLegacy, loyaltyChoice, loyaltyOffer, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
@@ -489,14 +490,15 @@ function loanOffers(data: CareerData, state: CareerState, rng: Rng): number[] {
   // Compare both squads on first-team terms. Waiving the youth penalty
   // on loan cannot by itself justify a move to an equally strong squad.
   const threshold = state.age < K.YOUTH_AGE ? minutes(state.club!) + K.YOUTH_LOAN_GAIN : current;
-  const improves = (id: number) => minutes(id) > threshold;
-  let options = offerPool(data, state).filter(improves);
+  // Both the normal pool and domestic fallback exclude the lender's rivals.
+  const eligible = (id: number) => !rivalry(state.club!, id) && minutes(id) > threshold;
+  let options = offerPool(data, state).filter(eligible);
   if (!options.length && state.age <= K.LOAN_LAST) {
     const league = data.league.get(state.league!)!;
     const ladder = countryLeagues(data, league.country);
     const q = data.club.get(state.club!)!.q;
     options = ladder.slice(ladder.indexOf(league)).flatMap(l => state.rosters?.[l.code] ?? l.clubs)
-      .filter(id => id !== state.club && data.club.get(id)!.q < q && improves(id))
+      .filter(id => id !== state.club && data.club.get(id)!.q < q && eligible(id))
       .sort((a, b) => minutes(b) - minutes(a)).slice(0, 6);
   }
   const rotation = options.filter(id => minutes(id) >= K.ROTATION);
@@ -768,6 +770,9 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   const decision = state.decision;
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;
+  // A stale loan card must never send a player to a rival.
+  if (option.kind === "club" && option.loan && state.club !== null && rivalry(state.club, option.club))
+    return { ...state, decision: structuralDecision(data, state) };
   if (state.club !== null) state.until ??= state.age + 3;
   if (decision.kind === "academy") delete state.youth;
   state.step++;
