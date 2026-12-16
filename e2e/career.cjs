@@ -212,6 +212,53 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("the career ledger shows each Real Madrid trophy on desktop and one per winning season on mobile", async () => {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        const club = 86, league = "PD";
+        const madrid = [club, 38, 26, 6, 6, 80, 32], barcelona = [81, 38, 26, 6, 6, 78, 35];
+        Object.assign(save, { age: 32, club, league, signed: 28, until: 34,
+          decision: { kind: "continue", options: [{ kind: "stay" }] },
+          blocks: [0, 1, 2, 3].map(wins => ({ club, league, q: 87, loan: false, seasons: [{
+            club, league, age: 28 + wins, ovr: 87, minutes: 0.5, apps: 18, goals: 4, assists: 9, cleanSheets: 0,
+            place: wins === 3 ? 1 : 2, title: wins === 3, table: wins === 3 ? [madrid, barcelona] : [barcelona, madrid],
+            promoted: false, relegated: false, loan: false, captain: false, value: 32300000,
+            cups: ["Copa del Rey", "Champions League"].map((name, i) => ({
+              name, winner: i < wins ? club : 81, apps: 3, goals: 1, assists: 1, cleanSheets: 0, games: [], topScorer: false,
+            })),
+          }] })),
+        });
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const rows = page.getByTestId("career-line");
+      await rows.last().waitFor();
+      const cups = ["Copa del Rey", "Champions League"];
+      for (const [width, expected] of [[1152, [0, 1, 2, 3]], [390, [0, 1, 1, 1]], [320, [0, 1, 1, 1]]]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const [i, names] of [[], [cups[0]], cups, ["La Liga", ...cups]].entries()) {
+          const row = rows.nth(i);
+          const icons = row.locator('[data-icon="trophy"]');
+          assert.equal(await icons.filter({ visible: true }).count(), expected[i]);
+          assert.deepEqual(await icons.locator("title").allTextContents(), names);
+          const label = await row.getAttribute("aria-label");
+          for (const name of names) assert.ok(label.includes(name));
+          assert.ok(await row.evaluate(el => el.children[1].scrollWidth <= el.children[1].clientWidth));
+        }
+      }
+      await rows.nth(2).click();
+      const detail = page.getByTestId("season-detail").getByTestId("season-titles");
+      await detail.waitFor();
+      assert.deepEqual(await detail.locator("strong").allTextContents(), cups);
+      await page.close();
+    });
+
     await step("a derby transfer shows a compact badge before signing, then changes the farewell without rewriting the archive", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);

@@ -700,6 +700,7 @@
   .page [data-side] { grid-row: 1; }
   .page [data-board=true] [data-game-nav] button { flex-direction: row; }
   .page [data-ledger]:not(:has(button)), .page [data-ledger] [data-old=true], .page [data-ledger] [data-future] { display: none; }
+  .page [data-ledger] [data-icon="trophy"] + [data-icon="trophy"] { display: none; }
   .page [data-now] > span { grid-column: 2/6; }
   .page [data-ledger] > * { min-height: 30px; grid-template-columns: 28px minmax(0,1fr) 34px repeat(3,34px); }
   .page [data-final-head] { grid-template-columns: minmax(0,1fr); }

@@ -110,23 +110,31 @@ export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (
         <span>{t("ageLabel")}</span><span>{t("club")}</span><span>{t("ovr")}</span>
         <span>{t("end.apps")}</span><span>{t(defensive ? "sheets" : "end.goals")}</span><span>{t(defensive ? "end.goals" : "ast")}</span>
       </div>
-      {years.map((s, i) => (
-        <button type="button" key={s.age} data-tint={tint(s.club)} data-old={i < years.length - 4}
-          data-testid="career-line" onClick={() => onSeason(i)}
-          aria-label={`${t("age", { age: s.age })}, ${clubName(data, s.club)}, ${t("ovr")} ${s.ovr}, ${t("stats.apps", { count: s.apps })}, ${t("stats.goals", { count: s.goals })}, ${t("stats.assists", { count: s.assists })}`}>
-          <b>{s.age}</b>
-          <span>
-            <CrestBadge data={data} id={s.club} size={16} />
-            <strong>{clubName(data, s.club)}</strong>
-            {s.loan && <Icon name="shuffle" size={13} />}
-            {seasonTitles(s).length > 0 && <Icon name="trophy" size={14} className="text-amber-300" />}
-            {s.promoted && <Icon name="trending-up" size={14} className="text-emerald-300" />}
-            {s.relegated && <Icon name="trending-down" size={14} className="text-red-300" />}
-          </span>
-          <b data-grade={grade(s.ovr)}>{s.ovr}</b><span>{s.apps}</span>
-          <span>{defensive ? s.cleanSheets : s.goals}</span><span>{defensive ? s.goals : s.assists}</span>
-        </button>
-      ))}
+      {years.map((s, i) => {
+        const titles = seasonTitles(s).map(key => data.league.get(key)?.name ?? key);
+        const label = [
+          t("age", { age: s.age }), clubName(data, s.club), `${t("ovr")} ${s.ovr}`,
+          t("stats.apps", { count: s.apps }), t("stats.goals", { count: s.goals }), t("stats.assists", { count: s.assists }),
+          ...titles,
+        ].join(", ");
+        return (
+          <button type="button" key={s.age} data-tint={tint(s.club)} data-old={i < years.length - 4}
+            data-testid="career-line" onClick={() => onSeason(i)}
+            aria-label={label}>
+            <b>{s.age}</b>
+            <span>
+              <CrestBadge data={data} id={s.club} size={16} />
+              <strong>{clubName(data, s.club)}</strong>
+              {s.loan && <Icon name="shuffle" size={13} />}
+              {titles.map(name => <Icon key={name} name="trophy" size={14} title={name} className="text-amber-300" />)}
+              {s.promoted && <Icon name="trending-up" size={14} className="text-emerald-300" />}
+              {s.relegated && <Icon name="trending-down" size={14} className="text-red-300" />}
+            </span>
+            <b data-grade={grade(s.ovr)}>{s.ovr}</b><span>{s.apps}</span>
+            <span>{defensive ? s.cleanSheets : s.goals}</span><span>{defensive ? s.goals : s.assists}</span>
+          </button>
+        );
+      })}
       <div data-now="" aria-current="step">
         <b>{state.age}</b><span><Icon name="clock" size={14} />{t("nextDecision")}</span>
         <b data-grade={grade(rating)}>{rating}</b>
