@@ -18,7 +18,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, prospectBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -553,7 +553,10 @@ describe("FootSimu Career's game", () => {
       const oneYear = structuredClone(good);
       Object.assign(seasons(oneYear)[0]!, { goals: 6, assists: 7, performance: 0 });
       const sustained = windows(good);
-      assert.ok(sustained > windows(oneYear));
+      const promoted = structuredClone(good);
+      Object.assign(seasons(promoted)[0]!, { league: "BSB", promoted: true });
+      const afterPromotion = windows(promoted);
+      assert.ok(sustained > afterPromotion && afterPromotion > windows(oneYear));
       assert.ok(sustained > windows(winger("Chile", "Colo Colo")));
       assert.ok(sustained > windows(bahia(75, 8, 6, 0.6, 34)));
       assert.ok(windows(bahia(75, 8, 6, 0.6, 21)) > sustained);
@@ -910,6 +913,244 @@ describe("Career competitions", () => {
     s.cups![0]!.winner = s.club;
     assert.ok(summary(saved).titles.length >= 2);
     assert.equal(summary(saved).awards.length, s.awards!.length);
+  });
+});
+
+describe("Náutico's teenage winger in Série A and Série B", () => {
+  const club = 7633, league = "BSB";
+  function winger(age: number) {
+    const s = newCareer(data, { seed: 37, name: "Jorginho", number: 11, country: "Brazil",
+      position: "LW", foot: "right", speed: "intense" });
+    Object.assign(s, { club, league, age, signed: 16, until: 21, initialOvr: 64 });
+    s.rosters = initialRosters(data, s);
+    // Reconstruct the visible season totals with estimated minutes and two cup matches each.
+    const records = [[70, 25, 13, 14, 0.36], [70, 38, 13, 10, 0.94], [76, 37, 20, 14, 0.92]] as const;
+    for (const [i, [ovr, apps, goals, assists, minutes]] of records.slice(0, age - 16).entries()) {
+      const year: SeasonRecord = { age: 16 + i, club, league, ovr, apps, goals, assists, minutes,
+        cleanSheets: 0, loan: false, captain: false, value: 10800000, place: 12, title: false,
+        promoted: false, relegated: false, table: [[9969, 38, 21, 12, 5, 74, 31], [club, 38, 12, 13, 13, 44, 44]],
+        leagueStats: { apps: apps - 2, goals: goals - 1, assists: assists - 1, cleanSheets: 0 } };
+      s.blocks.push({ club, league, q: data.club.get(club)!.q, loan: false, seasons: [year] });
+    }
+    return s;
+  }
+
+  it("earns Série A bids at 16, keeps them at 17 with flat OVR and attracts stronger clubs at 18", () => {
+    for (const age of [17, 18, 19]) {
+      const s = winger(age);
+      for (let seed = 1; seed <= 25; seed++) {
+        s.setup.seed = seed;
+        const window = structuralDecision(data, s);
+        assert.equal(window.kind, "transfer");
+        assert.ok(window.options.some(o => o.kind === "stay"));
+        const bids = window.options.filter(o => o.kind === "club");
+        assert.equal(new Set(bids.map(o => o.club)).size, 2);
+        assert.ok(bids.every(o => !o.loan && data.club.get(o.club)!.q > data.club.get(club)!.q));
+        const domestic = bids.filter(o => divisionOf(data, s, o.club) === "BSA");
+        assert.ok(domestic.length >= (age < K.ABROAD_AGE ? 2 : 1));
+        assert.ok(bids.some(o => expectedMinutes(data, s, o.club, false) >= K.ROTATION));
+      }
+      s.decision = { kind: "continue", options: [{ kind: "stay" }] };
+      const resumed = reconcile(data, s);
+      assert.deepEqual(resumed.decision, structuralDecision(data, s));
+      assert.equal(resumed.blocks, s.blocks);
+      const local = resumed.decision!.options.findIndex(o => o.kind === "club" && divisionOf(data, s, o.club) === "BSA");
+      assert.equal(seasons(choose(data, resumed, local)).at(-1)!.league, "BSA");
+    }
+  });
+
+  function inSerieA(age: number, promoted = false) {
+    const s = winger(age);
+    s.league = "BSA";
+    s.rosters = initialRosters(data, s);
+    for (const block of promoted ? s.blocks.slice(-1) : s.blocks) {
+      block.league = "BSA";
+      block.seasons[0]!.league = "BSA";
+    }
+    if (promoted) seasons(s).at(-2)!.promoted = true;
+    return s;
+  }
+
+  it("keeps elite interest after promotion and always finds a stronger Série A buyer at 76 OVR", () => {
+    // Unchanged reference for the same 1,000 seeds with all three seasons in Série A.
+    const topFlight = 709;
+    for (const promoted of [false, true]) {
+      const s = inSerieA(19, promoted);
+      let european = 0, elite = 0;
+      for (let seed = 1; seed <= 1000; seed++) {
+        s.setup.seed = seed;
+        const window = structuralDecision(data, s);
+        const bids = window.options.filter(o => o.kind === "club");
+        const local = bids.filter(o => divisionOf(data, s, o.club) === "BSA");
+        assert.ok(local.length >= 1);
+        assert.ok(local.every(o => !o.loan && o.club !== club &&
+          squadLevel(data, s, o.club).q > squadLevel(data, s, club).q &&
+          expectedMinutes(data, s, o.club, false) >= K.ROTATION));
+        const abroad = bids.filter(o => continentOf(data.league.get(divisionOf(data, s, o.club))!.country) === "Europe");
+        european += abroad.length;
+        if (abroad.some(o => data.club.get(o.club)!.q >= 82)) elite++;
+        if (seed === 1) {
+          const old = { ...window, options: window.options.filter(o => o.kind !== "club" || !local.includes(o)) };
+          const restored = reconcile(data, { ...s, decision: old });
+          assert.deepEqual(restored.decision, window);
+          const signed = choose(data, restored, window.options.indexOf(local[0]!));
+          assert.equal(signed.club, local[0]!.club);
+          assert.equal(seasons(signed).at(-1)!.league, "BSA");
+        }
+      }
+      assert.ok(elite > 0 && elite <= 20, String(elite));
+      // The two Série B seasons still count, with less weight than two in Série A.
+      if (promoted) assert.ok(european >= 680 && european < topFlight, String(european));
+      else assert.equal(european, topFlight);
+    }
+  });
+
+  it("allows domestic interest before overseas eligibility without manufacturing sideways moves", () => {
+    const s = inSerieA(17);
+    const bids = structuralDecision(data, s).options.filter(o => o.kind === "club");
+    assert.ok(bids.length && bids.every(o => divisionOf(data, s, o.club) === "BSA"));
+    // The same debut at the strongest club has no stronger domestic destination.
+    const leader = data.league.get("BSA")!.clubs[0]!;
+    s.club = s.blocks[0]!.club = seasons(s)[0]!.club = leader;
+    s.rosters = initialRosters(data, s);
+    assert.equal(structuralDecision(data, s).kind, "continue");
+  });
+
+  const foreign = (s: CareerState, decision = structuralDecision(data, s)) => decision.options.flatMap(o => {
+    if (o.kind !== "club" || o.loan) return [];
+    const destination = data.league.get(divisionOf(data, s, o.club))!;
+    return destination.country === data.league.get(s.league!)!.country ? [] : [{ id: o.club, destination }];
+  });
+
+  it("draws European bids alongside Série A after 20+14 in 37 matches at 18", () => {
+    const s = winger(19);
+    const trials = 1000;
+    let europe = 0, major = 0, elite = 0;
+    for (let seed = 1; seed <= trials; seed++) {
+      s.setup.seed = seed;
+      const decision = structuralDecision(data, s);
+      assert.ok(decision.options.some(o => o.kind === "club" && divisionOf(data, s, o.club) === "BSA"));
+      const bids = foreign(s, decision);
+      if (!bids.length) continue;
+      assert.equal(bids.length, 1);
+      const { id, destination } = bids[0]!;
+      assert.equal(continentOf(destination.country), "Europe");
+      assert.equal(destination.up, 0);
+      if (!europe) {
+        const saved = { ...s, decision };
+        assert.deepEqual(reconcile(data, saved).decision, decision);
+        assert.deepEqual(foreign({ ...s, step: s.step + 1 }), bids);
+        const index = decision.options.findIndex(o => o.kind === "club" && o.club === id);
+        assert.equal(seasons(choose(data, saved, index)).at(-1)!.league, destination.code);
+      }
+      europe++;
+      if (["PL", "PD", "BL1", "SA", "FL1"].includes(destination.code)) major++;
+      if (data.club.get(id)!.q >= 82) elite++;
+    }
+    assert.ok(europe >= trials * 0.25 && europe <= trials * 0.30, String(europe));
+    assert.ok(major >= trials * 0.08 && major <= trials * 0.15, String(major));
+    assert.ok(elite > 0 && elite <= trials * 0.02, String(elite));
+  });
+
+  function europeanWindows(s: CareerState, trials = 200) {
+    let bids = 0;
+    for (let seed = 1; seed <= trials; seed++) {
+      s.setup.seed = seed;
+      if (foreign(s).length) bids++;
+    }
+    return bids;
+  }
+
+  it("gives credit for stronger seasons before relegation", () => {
+    const relegated = winger(19);
+    for (const block of relegated.blocks.slice(0, -1)) {
+      block.league = block.seasons[0]!.league = "BSA";
+    }
+    seasons(relegated).at(-2)!.relegated = true;
+    assert.ok(europeanWindows(relegated, 1000) > europeanWindows(winger(19), 1000));
+  });
+
+  it("judges a previous club by its own schedule after an international transfer", () => {
+    const moved = inSerieA(19);
+    moved.blocks.shift();
+    moved.signed = 18;
+    moved.until = 20;
+    const prior = moved.blocks[0]!;
+    const team = data.league.get("ABL")!.clubs[5]!;
+    Object.assign(prior, { league: "ABL", club: team, q: data.club.get(team)!.q });
+    const line = { apps: 19, goals: 10, assists: 8, cleanSheets: 0 };
+    Object.assign(prior.seasons[0]!, line, { league: "ABL", club: team, leagueStats: line });
+    // 19 games in Austria qualify. A handful of appearances must not.
+    const withHistory = europeanWindows(moved);
+    Object.assign(line, { apps: 5, goals: 3, assists: 2 });
+    Object.assign(prior.seasons[0]!, line);
+    const brief = europeanWindows(moved);
+    moved.blocks.shift();
+    assert.equal(brief, europeanWindows(moved));
+    assert.ok(withHistory > brief);
+  });
+
+  it("rewards sustained output, stronger competitions and performances relative to position", () => {
+    const oneYear = winger(19);
+    oneYear.blocks = oneYear.blocks.slice(-1);
+    const sustained = europeanWindows(winger(19));
+    assert.ok(sustained > europeanWindows(oneYear));
+    const earlier = winger(18);
+    seasons(earlier).at(-1)!.ovr = 76;
+    assert.equal(europeanWindows(earlier), 0);
+
+    // The same record in England's stronger second division attracts more interest.
+    const english = winger(19);
+    const team = data.league.get("ELC")!.clubs[10]!;
+    english.setup.country = "England";
+    english.club = team;
+    english.league = "ELC";
+    for (const block of english.blocks) {
+      block.club = team;
+      block.league = "ELC";
+      Object.assign(block.seasons[0]!, { club: team, league: "ELC" });
+    }
+    assert.ok(europeanWindows(english) > sustained);
+
+    // A goalkeeper in a short top-flight schedule can earn a move on clean sheets.
+    const keeper = winger(19);
+    keeper.setup.position = "GK";
+    keeper.setup.country = "Austria";
+    keeper.league = "ABL";
+    keeper.club = data.league.get("ABL")!.clubs[5]!;
+    keeper.blocks = keeper.blocks.slice(-1);
+    const block = keeper.blocks[0]!;
+    Object.assign(block, { league: keeper.league, club: keeper.club });
+    const line = { goals: 0, assists: 0, apps: 19, cleanSheets: 10 };
+    Object.assign(block.seasons[0]!, line, { leagueStats: line, league: keeper.league, club: keeper.club });
+    assert.ok(europeanWindows(keeper) > 0);
+    line.cleanSheets = 2;
+    assert.equal(europeanWindows(keeper), 0);
+  });
+
+  it("uses the new season's Série A roster when clubs change divisions", () => {
+    const s = winger(17);
+    const { BSA, BSB } = s.rosters!;
+    const vitoria = 3457, sport = 7635;
+    assert.ok(prospectBids(data, s).flat().includes(vitoria));
+    const down = BSA!.indexOf(vitoria), up = BSB!.indexOf(sport);
+    [BSA![down], BSB![up]] = [sport, vitoria];
+    const buyers = prospectBids(data, s).flat();
+    assert.ok(buyers.includes(sport));
+    assert.ok(!buyers.includes(vitoria));
+  });
+
+  it("requires a sustained breakout and respects a later signing's first season", () => {
+    const first = winger(17);
+    const year = seasons(first)[0]!;
+    year.leagueStats = { apps: 23, goals: 7, assists: 4, cleanSheets: 0 };
+    assert.equal(structuralDecision(data, first).kind, "continue");
+    const second = winger(18);
+    second.blocks.shift();
+    assert.equal(structuralDecision(data, second).kind, "continue");
+    const third = winger(19);
+    third.signed = 18;
+    assert.equal(structuralDecision(data, third).kind, "continue");
   });
 });
 
