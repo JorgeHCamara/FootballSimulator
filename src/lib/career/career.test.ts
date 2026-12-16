@@ -909,6 +909,72 @@ describe("Career competitions", () => {
   });
 });
 
+describe("Série B squad roles", () => {
+  const novorizontino = 18127, juventude = 6270, ceara = 9969, flamengo = 819;
+  function standout() {
+    const state = newCareer(data, { seed: 18, name: "", number: 9, country: "Brazil", position: "ST", foot: "right", speed: "intense" });
+    state.age = state.until = 22;
+    state.club = novorizontino;
+    state.league = "BSB";
+    state.signed = 20;
+    const year: SeasonRecord = {
+      age: 20, club: novorizontino, league: "BSB", ovr: 66, apps: 30, goals: 16, assists: 7, minutes: 0.7,
+      cleanSheets: 0, title: false, place: 8, promoted: false, relegated: false, loan: false, captain: false,
+      table: [[7635, 38, 22, 8, 8, 60, 29], [novorizontino, 38, 15, 10, 13, 55, 43]], value: 1500000,
+    };
+    state.blocks = [{ club: novorizontino, league: "BSB", loan: false, q: 64, seasons: [
+      year, { ...year, age: 21, ovr: 68, apps: 32, goals: 22, assists: 9, minutes: 0.67 },
+    ] }];
+    state.decision = structuralDecision(data, state);
+    return state;
+  }
+
+  it("rewards a 68 OVR standout at comparable clubs and uses the offered minutes after signing", () => {
+    const state = standout();
+    for (const [club, ordinary, earned] of [[juventude, "rotation", "starter"], [ceara, "bench", "rotation"]] as const) {
+      const index = state.decision!.options.findIndex(o => o.kind === "club" && o.club === club);
+      assert.ok(index >= 0);
+      assert.equal(roleOf(minutesShare(68, data.club.get(club)!.q, state.age)), ordinary);
+      const projected = expectedMinutes(data, state, club);
+      assert.equal(roleOf(projected), earned);
+      const signed = seasons(choose(data, state, index)).at(-1)!;
+      assert.equal(signed.club, club);
+      assert.equal(signed.minutes, Math.round(projected * 100) / 100);
+    }
+    assert.equal(roleOf(expectedMinutes(data, state, flamengo)), "bench");
+    assert.equal(expectedOvr(state), 68);
+  });
+
+  it("weighs consistency, minutes and the destination's live division, including loans", () => {
+    const state = standout();
+    const [prior, last] = seasons(state);
+    const full = expectedMinutes(data, state, juventude);
+    Object.assign(prior!, { goals: 3, assists: 2 });
+    const single = expectedMinutes(data, state, juventude);
+    assert.ok(single < full);
+    state.until = 26;
+    state.decision = { kind: "loan", options: [{ kind: "club", club: juventude, loan: true }, { kind: "stay" }] };
+    assert.equal(expectedMinutes(data, state, juventude), single);
+    const loan = seasons(choose(data, state, 0)).at(-1)!;
+    assert.ok(loan.loan);
+    assert.equal(loan.minutes, Math.round(single * 100) / 100);
+
+    state.rosters = initialRosters(data, state);
+    const serieA = state.rosters.BSA!, serieB = state.rosters.BSB!;
+    const index = serieB.indexOf(juventude);
+    [serieA[0], serieB[index]] = [juventude, serieA[0]!];
+    const promoted = expectedMinutes(data, state, juventude);
+    assert.ok(promoted < single);
+    last!.minutes = 0.2;
+    const limited = expectedMinutes(data, state, juventude);
+    assert.ok(limited < promoted);
+    Object.assign(last!, { apps: 7, goals: 5, assists: 3 });
+    const base = minutesShare(68, data.club.get(juventude)!.q, state.age);
+    assert.ok(base < limited);
+    assert.equal(expectedMinutes(data, state, juventude), base);
+  });
+});
+
 describe("Elite club roles", () => {
   const leverkusen = 131, dortmund = 124, bayern = 132;
   function renewal() {
