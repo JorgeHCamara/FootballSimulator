@@ -1735,14 +1735,14 @@ describe("National teams", () => {
       assert.equal(internationalSeason(data, colombia, debut), undefined);
     });
 
-    const rate = (country: string, league: string, clubs: readonly number[], games: number, world = data, prior: SeasonRecord[] = []) => {
+    const rate = (country: string, league: string, clubs: readonly number[], games: number, world = data, prior: SeasonRecord[] = [], fullGrid = false) => {
       const candidate = { ...setup, country };
       let selected = 0, total = 0;
       for (const club of clubs) {
         const season = { ...montreal, ovr: 82, club, league, place: 18,
           table: montreal.table.map(row => [club, games, ...row.slice(2)]) as SeasonRecord["table"] };
         // Match total minutes across 34 and 38 fixtures while varying individual form.
-        for (let m = 75; m <= Math.min(97, 100 * games / 34); m += 2) for (let v = -100; v <= 100; v += 5) {
+        for (let m = 75; m <= Math.min(97, 100 * games / 34); m += fullGrid ? 1 : 2) for (let v = -100; v <= 100; v += fullGrid ? 1 : 5) {
           const record = { ...season, minutes: m / 100 * 34 / games, performance: v / 100 };
           if (internationalSeason(world, candidate, record, prior)) selected++;
           total++;
@@ -1751,17 +1751,20 @@ describe("National teams", () => {
       return selected / total;
     };
 
-    it("makes a first Brazil call-up progressively rarer but possible for the 82 OVR Sport winger in Série A, B and C", () => {
-      const sportRate = (code: string) => {
+    it("reduces the value of 26 caps down the divisions while preserving Sport’s first call-up rates", () => {
+      for (const [code, debuts, min, max] of [
+        ["BSA", 1582, 0.60, 0.62],
+        ["BSB", 276, 0.10, 0.15],
+        ["BSC", 32, 0.02, 0.05],
+      ] as const) {
         const division = data.league.get(code)!;
         const clubs = division.clubs.includes(sport.id) ? division.clubs : [...division.clubs.slice(0, -1), sport.id];
         const world = { ...data, league: new Map(data.league).set(code, { ...division, clubs }) };
-        return rate("Brazil", code, [sport.id], division.games, world);
-      };
-      const top = sportRate("BSA"), second = sportRate("BSB"), third = sportRate("BSC");
-      assert.ok(top > 0.30 && top < 0.38, String(top));
-      assert.ok(second >= 0.03 && second <= 0.07, String(second));
-      assert.ok(third > 0 && third <= 0.02, String(third));
+        const sportRate = (prior: SeasonRecord[]) => rate("Brazil", code, [sport.id], division.games, world, prior, true);
+        assert.equal(sportRate([]), debuts / 4623, code);
+        const recall = sportRate(history);
+        assert.ok(recall >= min && recall <= max, code + " " + recall);
+      }
     });
 
     it("favours domestic regulars, especially in South America", () => {

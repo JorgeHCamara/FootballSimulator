@@ -49,7 +49,7 @@ export const nations: Readonly<Record<string, { floor: number; primary: string; 
 };
 
 /** Tournament stats are already included in each year's international line. */
-function internationalRecord(position: CareerSetup["position"], age: number, history: readonly SeasonRecord[]) {
+function internationalRecord(position: CareerSetup["position"], age: number, history: readonly SeasonRecord[], depth: number) {
   let caps = 0, contributions = 0, sheets = 0, tournament = 0;
   for (const year of history) {
     const ago = age - year.age;
@@ -66,7 +66,9 @@ function internationalRecord(position: CareerSetup["position"], age: number, his
   const attack = clamp(contributions / (caps * Math.max(0.1, 2 * (profile.goals + profile.assists))), 0, 1);
   const defence = clamp(sheets / (caps * 0.45), 0, 1);
   const output = position === "GK" ? defence : profile.cleanSheets ? 0.75 * defence + 0.25 * attack : attack;
-  const experience = Math.min(1, caps / 15);
+  // Each step down retains 40% of the previous division's reputation bonus.
+  // Scale after saturation so even long international careers lose influence.
+  const experience = Math.min(1, caps / 15) * 0.4 ** depth;
   const trust = experience * (0.1 + 0.18 * output + Math.min(0.08, tournament));
   return { experience, trust };
 }
@@ -84,6 +86,9 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const gap = quality - clamp(quality, 65.5, 66.5);
   const difficulty = exposure * clamp(gap * 0.02, -0.07, 0.16);
 
+  // Each division below the top flight raises the bar for every nation.
+  // Count domestic levels separately from the strength of this season's opponents.
+  const depth = league.up ? countryLeagues(data, league.country).findIndex(l => l.code === league.code) : 0;
   const aboveFloor = s.ovr - nation.floor;
   const individual = seasonForm(setup.position, s.minutes, s);
   let form = Math.max(individual, breakthroughForm(setup.position, s));
@@ -94,7 +99,7 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
     // For regulars, strong individual performances can offset modest
     // positional output, even without a history of international caps.
     if (s.performance !== undefined) form = Math.max(form, 0.7 * form + 0.3 * s.performance);
-    const { experience, trust } = internationalRecord(setup.position, s.age, history);
+    const { experience, trust } = internationalRecord(setup.position, s.age, history, depth);
     // Keep negative club form here so past success cannot mask a poor season.
     if (trust > 0) {
       const current = 0.7 * individual + 0.3 * (s.performance ?? individual);
@@ -125,9 +130,6 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
   const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
-  // Each division below the top flight raises the bar for every nation.
-  // Count domestic levels separately from the strength of this season's opponents.
-  const depth = league.up ? countryLeagues(data, league.country).findIndex(l => l.code === league.code) : 0;
   const penalty = depth > 0 ? 0.1 + 0.05 * (depth - 1) : 0;
   const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + penalty;
   if (score < threshold) return;
