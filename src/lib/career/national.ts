@@ -1,7 +1,7 @@
 import { continentOf } from "../../config/continents.ts";
 import { createRng } from "../../engine/rng.ts";
 import { PROFILE, PROFILES } from "./constants.ts";
-import type { CareerData } from "./data.ts";
+import { countryLeagues, type CareerData } from "./data.ts";
 import { breakthroughForm, clamp, hashSeed, seasonForm } from "./engine.ts";
 import type { CareerSetup, SeasonRecord } from "./game.ts";
 import { canadianClubs } from "./origins.ts";
@@ -76,7 +76,6 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const league = data.league.get(s.league)!;
   const stats = s.leagueStats ?? s;
   if (!nation || s.ovr < nation.floor || stats.apps < 8 || s.minutes < 0.3) return;
-  if (nation.floor >= 74 && league.up) return;
 
   // Use this season's division roster so promotion and relegation change
   // the level of competition. Keep average leagues around 66 neutral.
@@ -126,7 +125,10 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   const rating = clamp(aboveFloor / 10, 0, 1);
   const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
   const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
-  const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + (league.up ? 0.14 : 0);
+  // Each division below the top flight raises the bar for every nation.
+  // Count domestic levels separately from the strength of this season's opponents.
+  const depth = league.up ? countryLeagues(data, league.country).findIndex(l => l.code === league.code) : 0;
+  const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + 0.1 * depth;
   if (score < threshold) return;
 
   // A separate stream keeps international fixtures independent of club results.

@@ -1696,7 +1696,7 @@ describe("National teams", () => {
     }
   });
 
-  describe("Montréal winger in the 2039 Gold Cup", () => {
+  describe("National selection for the Montréal winger and comparable players", () => {
     const setup = { ...player.setup, country: "Canada", position: "LW" as const };
     const montreal = { ...year, age: 29, club: 9720, league: "MLS", place: 29, ovr: 81,
       apps: 35, goals: 8, assists: 4, minutes: 0.92, performance: -0.4,
@@ -1750,6 +1750,17 @@ describe("National teams", () => {
       }
       return selected / total;
     };
+
+    it("rarely calls up the uncapped 82 OVR Brazilian winger at Sport in Série B", () => {
+      const second = data.league.get("BSB")!;
+      const first = data.league.get("BSA")!;
+      const clubs = [...first.clubs.slice(0, -1), sport.id];
+      const promoted = { ...data, league: new Map(data.league).set("BSA", { ...first, clubs }) };
+      const lower = rate("Brazil", second.code, [sport.id], second.games);
+      const top = rate("Brazil", first.code, [sport.id], first.games, promoted);
+      assert.ok(lower >= 0.03 && lower <= 0.07, String(lower));
+      assert.ok(top > 0.30 && top < 0.38, String(top));
+    });
 
     it("favours domestic regulars, especially in South America", () => {
       for (const [code, country, boost] of [["FL1", "France", 0.06], ["BSA", "Brazil", 0.10], ["ARG", "Argentina", 0.10]] as const) {
@@ -1822,13 +1833,23 @@ describe("National teams", () => {
     });
   });
 
+  it("keeps exceptional players eligible in every lower division for every nation", () => {
+    for (const league of data.leagues.filter(l => l.up)) {
+      const season = { ...year, league: league.code, club: league.clubs[0]! };
+      for (const country of Object.keys(nations)) {
+        assert.ok(call(country, 90, season), country + " " + league.code);
+        assert.equal(call(country, nations[country]!.floor - 1, season), undefined);
+      }
+    }
+  });
+
   it("requires a top-flight breakout for Brazil at 77–80 and rewards good Canadian form at 70", () => {
     const good = { ...year, performance: 0.55, leagueStats: { ...year.leagueStats, goals: 16, assists: 5 } };
     for (const rating of [77, 78, 79, 80]) {
       assert.equal(call("Brazil", rating, good), undefined);
       assert.ok(call("Brazil", rating));
     }
-    assert.equal(call("Brazil", 90, { ...year, league: "BSB" }), undefined);
+    assert.ok(call("Brazil", 90, { ...year, league: "BSB" }));
     assert.ok(call("Canada", 70, good));
     assert.deepEqual(call("Canada", 74, good), call("Canada", 74, JSON.parse(JSON.stringify(good))));
     const poor = { ...year, club: data.league.get("PL")!.clubs[0]!, performance: -1,
