@@ -260,21 +260,24 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   }
   const visibility = continentOf(league.country) === "Europe" ? 1 : 0.4 + 0.6 * impact;
 
-  // Recognition rises fastest around 87 OVR. Above 88, each extra point
-  // carries less weight so even dominant players still face competition.
+  // Continuous recognition across the rating bands: 80–84 good, 85–86 very
+  // good, 87–89 top level and 90+ legendary. OVR alone has diminishing returns.
   const rating = s.ovr <= 88 ? s.ovr : 88 + Math.log1p(s.ovr - 88) / 3;
   const recognition = 1 / (1 + Math.exp(1.15 * (87 - rating)));
   const score = (rating - 85) / 3 + 4 * form + 5 * Math.min(1.8, output) + honours + 2 * impact - 4 * league.tier;
-  // A league and continental double carries extra weight only for exceptional
-  // sustained output. For a striker this ramps up from about 1.18 to 1.51
-  // goals + assists per appearance, in both league and overall club play.
-  const dominance = s.title && continentalChampion ? clamp((output - 1.1) / 0.6, 0, 1) * form : 0;
+
+  // For strikers the bonus builds from 1.18 to 1.51 contributions per
+  // appearance. Both league and overall production must support it.
+  const dominance = clamp((output - 1.1) / 0.6, 0, 1) * form;
+  // Keep the double's advantage. From 89 OVR, outstanding players can also
+  // earn extra votes with one major title or even in a trophyless season.
+  const stature = 1 - Math.exp(-Math.max(0, s.ovr - 88) / 2.5);
+  const weight = s.title && continentalChampion ? 3 * recognition ** 2
+    : stature * (continentalChampion ? 1.1 : s.title ? 0.85 : 0.75);
   const chance = (threshold: number, exponent: number) => {
     const base = recognition * clamp((score - threshold) / 9, 0, 1) ** exponent;
-    if (!dominance) return visibility * base;
-    // Reduce the chance of losing the vote most for established contenders.
-    // Visibility still depends on the league and the player's World Cup.
-    return visibility * (1 - (1 - base) ** (1 + 3 * dominance * recognition ** 2));
+    if (!dominance || !weight) return visibility * base;
+    return visibility * (1 - (1 - base) ** (1 + dominance * weight));
   };
   return { ballon: chance(11, 2), fifa: chance(10.5, 1.6) };
 }

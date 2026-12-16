@@ -995,11 +995,45 @@ describe("Career competitions", () => {
       for (const award of ["fifa", "ballon"] as const) {
         assert.ok(good[award] > 0 && good[award] < 0.35);
         assert.ok(votes({})[award] > 0.95);
-        assert.ok(votes({ title: false })[award] < 0.7);
-        assert.ok(votes({ cups: [{ ...cup, name: "Europa League" }] })[award] < 0.7);
+        const championsLeagueOnly = votes({ title: false })[award];
+        const leagueAndEuropa = votes({ cups: [{ ...cup, name: "Europa League" }] })[award];
+        assert.ok(leagueAndEuropa > votes({ cups: [] })[award] && leagueAndEuropa <= championsLeagueOnly);
+        assert.ok(championsLeagueOnly < (ovr === 88 ? 0.7 : 0.9));
       }
       assert.deepEqual(votes({ cups: [{ ...cup, apps: 2 }] }), votes({ cups: [] }));
     }
+  });
+
+  it("credits exceptional seasons with one or neither major title from 89 OVR", () => {
+    function chances(ovr: number) {
+      const s = doubleWinner("PL", ovr);
+      const vote = (title: boolean, continental: boolean) => worldAwardChances(data, "ST", {
+        ...s, title, place: title ? 1 : 2,
+        cups: [{ ...s.cups![0]!, winner: continental ? s.club : data.league.get("PL")!.clubs[1]! }],
+      });
+      return { neither: vote(false, false), league: vote(true, false),
+        continental: vote(false, true), both: vote(true, true) };
+    }
+
+    let previous = chances(80);
+    for (let ovr = 81; ovr <= 99; ovr++) {
+      const current = chances(ovr);
+      for (const award of ["fifa", "ballon"] as const) {
+        const { neither, league, continental, both } = current;
+        assert.ok(neither[award] < league[award] && league[award] < continental[award] && continental[award] < both[award]);
+        for (const result of ["neither", "league", "continental", "both"] as const)
+          assert.ok(current[result][award] > previous[result][award]);
+      }
+      previous = current;
+    }
+
+    assert.ok(chances(89).league.fifa > 0.5 && chances(89).continental.ballon > 0.5);
+    assert.ok(chances(90).league.fifa > 0.6 && chances(90).continental.ballon > 0.6);
+    const { neither, league, continental, both } = chances(95);
+    assert.ok(neither.fifa >= 0.25 && neither.fifa <= 0.30 && neither.ballon >= 0.15 && neither.ballon <= 0.20);
+    assert.ok(league.fifa >= 0.65 && league.fifa <= 0.75 && league.ballon >= 0.55 && league.ballon <= 0.65);
+    assert.ok(continental.fifa >= 0.80 && continental.fifa <= 0.90 && continental.ballon >= 0.75 && continental.ballon <= 0.85);
+    assert.ok(both.fifa > 0.99 && both.ballon > 0.99);
   });
 
   it("lets outstanding World Cup play overcome lower visibility outside Europe", () => {
