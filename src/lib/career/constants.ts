@@ -44,8 +44,8 @@ export const POTENTIAL_MEAN = 74;
 export const POTENTIAL_SD = 7;
 export const POTENTIAL_MIN = 58;
 export const POTENTIAL_MAX = 92;
-/** Development D, each season while age ≤ DEV_AGE: += DEV_MINUTES·(m − DEV_PIVOT) + DEV_LEVEL·clamp((Q − 60)/30, −1, 1). */
-export const DEV_AGE = 24;
+/** After this age, regular minutes matter more for maintaining a place in the team. */
+export const EARLY_CAREER_END = 24;
 export const DEV_MINUTES = 1.2;
 export const DEV_PIVOT = 0.28;
 export const DEV_LEVEL = 0.6;

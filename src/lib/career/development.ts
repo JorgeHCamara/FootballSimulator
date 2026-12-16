@@ -1,7 +1,7 @@
 import { PROFILE, PROFILES, ROTATION, STARTER } from "./constants.ts";
 import { continentOf } from "../../config/continents.ts";
 import type { CareerData } from "./data.ts";
-import { seasonForm } from "./engine.ts";
+import { developmentRate, seasonForm, sustainedOutput } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 
 /** First year at a new club only. Returning to a familiar country is easier.
@@ -75,18 +75,21 @@ export function nextPotential(state: CareerState, year: SeasonRecord, prior: Sea
   const previous = prior && regular(prior) ? seasonForm(position, prior.minutes, prior) : 0;
   if (form < -0.28 && previous < -0.28) return Math.max(50, current - Math.min(1, -form));
 
-  // Dominating a weaker league is less surprising for an established star.
+  // A full season above the role can disprove the original forecast. Anchor
+  // the revision to demonstrated ability, even for a late breakthrough.
   const ability = Math.max(year.ovr, current);
+  const proven = sustainedOutput(position, year) >= 0.3;
+  const baseline = proven ? ability : current;
+  // Dominating a weaker league is less surprising for an established star.
   const expected = 0.22 + Math.max(0, ability - 78) * 0.015 + tier * 0.06;
   const excess = form - expected;
-  if (excess <= 0) return current;
+  if (excess <= 0) return baseline;
   // Cap recognition at one bonus, even when the same goals win several awards.
   const honoured = year.awards?.length || year.title || year.cups?.some(c => c.apps >= 3 && (c.winner === year.club || c.topScorer));
   const repeat = previous > expected ? 0.35 : 0;
   const evidence = excess * (2.6 + repeat + (honoured && year.minutes >= 0.6 ? 0.5 : 0));
   const maturity = year.age - PROFILES[PROFILE[position]].peakShift - (state.traits.timing - 10.5) * 0.3;
-  const opportunity = 1 / (1 + Math.max(0, maturity - 23) ** 2 / 30);
+  const opportunity = developmentRate(year.age) / (1 + Math.max(0, maturity - 23) ** 2 / 30);
   const elite = 1 + Math.max(0, ability - 80) ** 2 / 120;
-  const resistance = 1 + Math.max(0, current - state.potential - 2) ** 2 / 60;
-  return Math.min(99, current + evidence * opportunity / (elite * resistance));
+  return Math.min(99, baseline + evidence * opportunity / elite);
 }

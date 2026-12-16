@@ -17,7 +17,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, newCareer, offerPool, seasons, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -1124,7 +1124,7 @@ describe("Late development", () => {
     for (const s of [year(27, 38, 6, 2, 30, 5, 2), year(27, 8, 9, 2, 6, 6, 1)]) {
       const state = { ...start };
       rate(state, s, 78);
-      assert.equal(state.lateDevelopment, undefined);
+      assert.equal(nextPotential(state, s, undefined, 0), state.dynamicPotential);
     }
   });
 });
@@ -1227,6 +1227,18 @@ describe("Hidden characteristics and dynamic potential", () => {
     assert.equal(managerMessage(state, [year(23, 0)], year(24, 0), 0), "struggle");
   });
 
+  it("tapers training beyond 24 and preserves late gains from older saves exactly once", () => {
+    const gains = [20, 24, 25, 28, 31, 34].map(age => develop(0, 0.8, 75, age));
+    assert.ok(gains.every((gain, i) => gain > 0 && (!i || gain < gains[i - 1]!)));
+    const old = { ...debut, potential: 69, dynamicPotential: 71, lateDevelopment: 6 };
+    const resumed = reconcile(data, old);
+    assert.equal(resumed.dynamicPotential, 75);
+    assert.equal(resumed.lateDevelopment, undefined);
+    assert.deepEqual(resumed.blocks, old.blocks);
+    assert.deepEqual(reconcile(data, resumed), resumed);
+    assert.equal(reconcile(data, { ...old, dynamicPotential: 78 }).dynamicPotential, 78);
+  });
+
   it("migrates the old scouting save deterministically without rewriting the decision or history", () => {
     const old = JSON.parse(JSON.stringify(debut));
     delete old.traits;
@@ -1239,5 +1251,83 @@ describe("Hidden characteristics and dynamic potential", () => {
     assert.deepEqual(resumed.blocks, old.blocks);
     assert.deepEqual(resumed.decision, old.decision);
     assert.deepEqual(choose(data, resumed, 0), choose(data, reconcile(data, old), 0));
+  });
+});
+
+describe("Jorginho's Athletic-MG breakout", () => {
+  // The recap shows the totals and the 66 OVR on leaving Vila Nova. The seed,
+  // hidden forecast, minutes and cup splits are reconstructed for this fixture.
+  function replay() {
+    const state = newCareer(data, { name: "Jorginho", country: "Brazil", position: "ST", number: 11, foot: "right", speed: "intense", seed: 2 });
+    Object.assign(state, { initialOvr: 56, potential: 69, dynamicPotential: 69, decision: null, signed: 24, until: 28 });
+    const totals = [[32, 9, 7], [35, 37, 18], [38, 10, 7], [37, 13, 7], [37, 19, 5], [24, 4, 1], [24, 13, 8]] as const;
+    return totals.map(([apps, goals, assists], i) => {
+      const age = 23 + i;
+      const name = age === 23 ? "Vila Nova" : age < 28 ? "Athletic-MG" : "Fortaleza";
+      const { id: club, league, q } = [...data.club.values()].find(c => c.name === name)!;
+      const previous = seasons(state).at(-1);
+      const ovr = previous?.ovr ?? 66;
+      const minutes = Math.min(0.95, apps / 38);
+      const year: SeasonRecord = { age, club, league, minutes, ovr, apps, goals, assists, cleanSheets: 0,
+        leagueStats: { apps, goals, assists, cleanSheets: 0 }, performance: age === 24 ? 0.8 : 0,
+        table: [[club, 38, 12, 10, 16, 60, 60]], place: 14, title: false, promoted: false,
+        relegated: age === 23 || age === 27, loan: false, captain: false, value: 0 };
+      if (previous) {
+        state.dev = develop(state.dev, minutes, q, age, state.traits.professionalism);
+        finishRating(data, state, year, { club, league, minutes, ovr, position: "ST" }, previous);
+        state.dynamicPotential = nextPotential(state, year, previous, data.league.get(league)!.tier);
+      }
+      state.blocks.push({ club, league, q, loan: false, seasons: [year] });
+      Object.assign(state, { club, league, age: age + 1 });
+      return structuredClone(state);
+    });
+  }
+
+  it("revises a low forecast after 55 contributions in 35 matches and can still improve at 29", () => {
+    const snapshots = replay();
+    const ratings = snapshots.map(expectedOvr);
+    const breakout = ratings[1]!;
+    assert.ok(breakout >= 74 && breakout <= 77, ratings.join(", "));
+    assert.ok(snapshots[1]!.dynamicPotential > breakout);
+    assert.ok(snapshots[6]!.dynamicPotential >= ratings[6]!);
+    assert.equal(ratings[2], breakout);
+    assert.ok(ratings[4]! > breakout);
+    assert.ok(ratings[5]! >= ratings[4]! - 1);
+    assert.ok(ratings[6]! > breakout && ratings[6]! > ratings[5]!, ratings.join(", "));
+  });
+
+  it("distinguishes record output from a strong season even when both reach maximum form", () => {
+    const [before, after] = replay();
+    const year = seasons(after!).at(-1)!;
+    const rate = (goals: number, leagueGoals: number) => {
+      const line = { ...year, goals, leagueStats: { ...year.leagueStats!, goals: leagueGoals } };
+      finishRating(data, before!, line, { ...line, position: "ST", ovr: 66 }, seasons(before!).at(-1));
+      return line.ovr;
+    };
+    assert.ok(rate(37, 37) > rate(26, 26));
+    assert.ok(rate(37, 37) > rate(37, 18));
+    assert.ok(rate(42, 42) > rate(37, 37), "a nine-point improvement is not an annual limit");
+  });
+
+  it("draws Série A and overseas bids even if a long deal delays the first window", () => {
+    const [, first, second, third] = replay();
+    assert.equal(structuralDecision(data, first!).reason, "settling");
+    for (const state of [{ ...first!, until: 26 }, second!]) {
+      const bids = structuralDecision(data, state).options.filter(o => o.kind === "club").map(o => data.club.get(o.club)!);
+      assert.ok(bids.some(c => c.league === "BSA"));
+      assert.ok(bids.some(c => data.league.get(c.league)!.country !== "Brazil" && !data.league.get(c.league)!.up));
+      assert.ok(bids.every(c => c.q <= expectedOvr(state)));
+    }
+    const europeanTopFlight = (state: CareerState) => offerPool(data, state, 70).some(id => {
+      const league = data.league.get(data.club.get(id)!.league)!;
+      return !league.up && continentOf(league.country) === "Europe";
+    });
+    assert.ok(europeanTopFlight(first!));
+    assert.ok(europeanTopFlight(second!));
+    assert.ok(!europeanTopFlight({ ...second!, until: 26 }), "only carry over when the first window was blocked");
+    assert.ok(!europeanTopFlight(third!));
+    const cupRun = structuredClone(first!);
+    seasons(cupRun).at(-1)!.leagueStats = { apps: 17, goals: 7, assists: 3, cleanSheets: 0 };
+    assert.ok(!europeanTopFlight(cupRun));
   });
 });

@@ -2314,7 +2314,7 @@
       "bench": "Banquillo"
     },
     "manager": {
-      "label": "Tu entrenador",
+      "label": "Entrenador · {club}",
       "settling": "«Adaptarse lleva tiempo. Sé lo que puedes hacer. Sigue pidiendo el balón».",
       "breakthrough": "«Aprovechaste tu oportunidad. Te has ganado un puesto en el once».",
       "training": "«Veo cómo trabajas después de entrenar. Se nota en el campo».",

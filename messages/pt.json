@@ -2313,7 +2313,7 @@
       "bench": "Banco"
     },
     "manager": {
-      "label": "Seu treinador",
+      "label": "Treinador · {club}",
       "settling": "“A adaptação leva tempo. Sei do que você é capaz. Continue pedindo a bola.”",
       "breakthrough": "“Você aproveitou sua chance. Merece a vaga no time titular.”",
       "training": "“Vejo o esforço extra que você faz depois dos treinos. Está dando resultado em campo.”",

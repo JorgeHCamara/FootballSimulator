@@ -25,6 +25,12 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
       dynamicPotential: saved.dynamicPotential ?? saved.potential };
     Reflect.deleteProperty(saved, "scout");
   }
+  // Older careers tracked late improvement separately. Preserve the higher
+  // forecast once without applying both estimates to the same season.
+  if (saved.lateDevelopment !== undefined) {
+    const { lateDevelopment, ...rest } = saved;
+    saved = { ...rest, dynamicPotential: Math.min(99, Math.max(saved.dynamicPotential, saved.potential + lateDevelopment)) };
+  }
   // Old saves withheld medals below 30% playing time. Trust the archived winner.
   const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
   if (saved.blocks.some(b => b.seasons.some(missed))) {
