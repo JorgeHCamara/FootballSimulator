@@ -94,9 +94,19 @@ export const OFFER_BELOW = 9;
 export const TOP_FLIGHT_OVR = 78;
 export const PROVEN_GAP = 5;
 export const OFFER_ABOVE = 10;
-/** Offers come only from the player's country under this age or below this OVR. */
+/** Minimum age for overseas offers and usual OVR threshold outside scouting exceptions. */
 export const ABROAD_AGE = 19;
 export const ABROAD_OVR = 72;
+/** Chance per season that South American clubs scout European players based elsewhere.
+ * The usual eligibility and offer draws still apply. */
+export const SOUTH_AMERICA_SCOUTING_CHANCE = 0.05;
+
+/** European scouting of players in South America. Log odds for a 27-year-old
+ * 75 OVR regular in a tier-one league, with adjustments per unit. */
+export const EUROPE_SCOUTING = {
+  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1,
+  form: 3.2, pastForm: 1.2, sampleApps: 20, worldClass: 85,
+} as const;
 
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;

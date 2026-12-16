@@ -2216,7 +2216,8 @@
         "loyal": "La afición te pide que rechaces la oferta de {other} y te quedes en {club}.",
         "armband": "Si rechazas la oferta de {other}, serás el capitán de {club} la próxima temporada."
       },
-      "warning": "Club rival · Fichar aquí podría poner a la afición de {club} en tu contra.",
+      "rivalClub": "Club rival",
+      "rivalOf": "Rival de {club}",
       "boos": "La afición de {club} te recibió con abucheos.",
       "ovation": "La afición de {club} te ovacionó de pie en tu regreso.",
       "legacy": "Legado en los clubes",

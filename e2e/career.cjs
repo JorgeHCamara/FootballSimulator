@@ -212,7 +212,92 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
-    await step("a derby transfer warns before signing, then changes the farewell without rewriting the archive", async () => {
+    await step("the career ledger shows each Real Madrid trophy on desktop and one per winning season on mobile", async () => {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        const club = 86, league = "PD";
+        const madrid = [club, 38, 26, 6, 6, 80, 32], barcelona = [81, 38, 26, 6, 6, 78, 35];
+        Object.assign(save, { age: 32, club, league, signed: 28, until: 34,
+          decision: { kind: "continue", options: [{ kind: "stay" }] },
+          blocks: [0, 1, 2, 3].map(wins => ({ club, league, q: 87, loan: false, seasons: [{
+            club, league, age: 28 + wins, ovr: 87, minutes: 0.5, apps: 18, goals: 4, assists: 9, cleanSheets: 0,
+            place: wins === 3 ? 1 : 2, title: wins === 3, table: wins === 3 ? [madrid, barcelona] : [barcelona, madrid],
+            promoted: false, relegated: false, loan: false, captain: false, value: 32300000,
+            cups: ["Copa del Rey", "Champions League"].map((name, i) => ({
+              name, winner: i < wins ? club : 81, apps: 3, goals: 1, assists: 1, cleanSheets: 0, games: [], topScorer: false,
+            })),
+          }] })),
+        });
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const rows = page.getByTestId("career-line");
+      await rows.last().waitFor();
+      const cups = ["Copa del Rey", "Champions League"];
+      for (const [width, expected] of [[1152, [0, 1, 2, 3]], [390, [0, 1, 1, 1]], [320, [0, 1, 1, 1]]]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const [i, names] of [[], [cups[0]], cups, ["La Liga", ...cups]].entries()) {
+          const row = rows.nth(i);
+          const icons = row.locator('[data-icon="trophy"]');
+          assert.equal(await icons.filter({ visible: true }).count(), expected[i]);
+          assert.deepEqual(await icons.locator("title").allTextContents(), names);
+          const label = await row.getAttribute("aria-label");
+          for (const name of names) assert.ok(label.includes(name));
+          assert.ok(await row.evaluate(el => el.children[1].scrollWidth <= el.children[1].clientWidth));
+        }
+      }
+      await rows.nth(2).click();
+      const detail = page.getByTestId("season-detail").getByTestId("season-titles");
+      await detail.waitFor();
+      assert.deepEqual(await detail.locator("strong").allTextContents(), cups);
+      await page.close();
+    });
+
+    await step("a Leverkusen renewal names former club Schalke on Dortmund’s rival badge", async () => {
+      const page = await browser.newPage({ viewport: { width: 1152, height: 800 }, reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const state = JSON.parse(localStorage.getItem(key));
+        const league = "BL1";
+        const season = (club, age, ovr, minutes, apps, goals, assists) => ({
+          club, league, q: club === 133 ? 63 : 80, loan: false, seasons: [{
+            club, league, age, ovr, minutes, apps, goals, assists, cleanSheets: 0,
+            place: 3, title: false, promoted: false, relegated: false, loan: false, captain: false, value: 52300000,
+            table: [[132, 34, 26, 5, 3, 89, 25], [124, 34, 22, 6, 6, 72, 30], [club, 34, 20, 7, 7, 66, 34]],
+            loyalty: age === 21 ? { departure: "transfer" } : undefined,
+          }],
+        });
+        Object.assign(state.setup, { seed: 24, country: "Germany", position: "ST", name: "Jorginho", number: 9 });
+        Object.assign(state, { age: 23, club: 131, league, until: 23, signed: 21,
+          decision: { kind: "renew", options: [{ kind: "club", club: 132 }, { kind: "club", club: 124 }, { kind: "stay" }] },
+          blocks: [season(133, 19, 76, 0.8, 32, 18, 3), season(133, 20, 80, 0.9, 35, 20, 3),
+            season(131, 21, 84, 0.5, 19, 14, 4), season(131, 22, 86, 0.73, 31, 13, 15)],
+        });
+        localStorage.setItem(key, JSON.stringify(state));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      const offers = page.getByTestId("career-offer");
+      const dortmund = offers.filter({ hasText: "Dortmund" });
+      assert.equal(await dortmund.locator("[data-rival]").innerText(), "Rival of Schalke");
+      assert.equal(await dortmund.locator("[data-fit]").innerText(), "Starter");
+      assert.equal(await offers.filter({ hasText: "Bayern" }).locator("[data-fit]").innerText(), "Rotation");
+      assert.equal(await offers.locator("[data-rival]").count(), 1);
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert.ok(await dortmund.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await page.close();
+    });
+
+    await step("a derby transfer shows a compact badge before signing, then changes the farewell without rewriting the archive", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);
       await page.getByTestId("career-start").click();
@@ -223,7 +308,7 @@ async function playThrough(page, lang) {
         const club = 1929, league = "PPL";
         Object.assign(state.setup, { seed: 12, position: "ST" });
         Object.assign(state, { age: 40, club, league, until: 41, signed: 37,
-          decision: { kind: "transfer", options: [{ kind: "club", club: 2250 }, { kind: "club", club: 437 }, { kind: "stay" }] },
+          decision: { kind: "transfer", options: [{ kind: "club", club: 2250 }, { kind: "club", club: 124 }, { kind: "stay" }] },
           blocks: Array.from({ length: 8 }, (_, i) => ({ club, league, q: 80, loan: false, seasons: [{
             club, league, age: 32 + i, ovr: 80, minutes: 0.9, apps: 34, goals: 33, assists: 14, cleanSheets: 0,
             place: 1, title: true, promoted: false, relegated: false, loan: false, captain: i >= 6, value: 2500000,
@@ -235,7 +320,12 @@ async function playThrough(page, lang) {
       await page.reload();
       await page.getByTestId("career-resume").click();
       const bid = page.getByTestId("career-offer").filter({ hasText: "Sporting" });
-      assert.match(await bid.innerText(), /Rival club.*Benfica/);
+      assert.equal(await bid.locator("[data-rival]").innerText(), "Rival club");
+      assert.equal(await page.locator("[data-rival]").count(), 1);
+      assert.doesNotMatch(await bid.innerText(), /Benfica/);
+      const terms = await page.locator("[data-offers] [data-term]").evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+      assert.equal(terms.length, 2);
+      assert.ok(Math.abs(terms[0] - terms[1]) < 1);
       assert.match(await page.getByTestId("career-header").innerText(), /Club legend/);
       await bid.click();
       const report = page.getByTestId("fan-report");
@@ -691,6 +781,9 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-resume").click();
       const plate = page.locator('[data-honour="BL1"]');
       await plate.hover();
+      // Honours belong in the cabinet. Each club card ends with its playing stats.
+      assert.ok(await cards.count() > 0);
+      assert.equal(await cards.locator("[data-totals]:last-child").count(), await cards.count());
       assert.equal(await plate.innerText(), "3×");
       const panel = page.locator("[data-wins]:visible");
       assert.equal(await panel.locator("strong").innerText(), "Bundesliga");

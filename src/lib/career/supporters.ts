@@ -1,5 +1,6 @@
 import { ABROAD_OVR, CAPTAIN_AGE, ROTATION, STARTER, START_AGE } from "./constants.ts";
 import type { CareerData } from "./data.ts";
+import { squadLevel } from "./divisions.ts";
 import { clamp, hashSeed, minutesShare, seasonForm } from "./engine.ts";
 import type { CareerState, Option, SeasonRecord } from "./game.ts";
 import { rivalry } from "./rivalries.ts";
@@ -255,8 +256,9 @@ export function loyaltyOffer(data: CareerData, state: CareerState) {
   if (bid?.kind !== "club") return;
   const r = clubLegacy(state).clubs.get(last.club)!;
   if (r.permanent < 2 || r.affinity < 20) return;
-  const captain = state.age >= CAPTAIN_AGE && r.affinity >= 45 && last.minutes >= STARTER &&
-    minutesShare(last.ovr, q, state.age) >= STARTER && !state.effects.captain && state.lastEvent?.kind !== "captain";
+  const level = squadLevel(data, state, last.club);
+  const captain = last.ovr >= level.minimum && state.age >= CAPTAIN_AGE && r.affinity >= 45 && last.minutes >= STARTER &&
+    minutesShare(last.ovr, level.q, state.age) >= STARTER && !state.effects.captain && state.lastEvent?.kind !== "captain";
   return { kind: captain ? "armband" : "loyal", other: bid.club } as const;
 }
 

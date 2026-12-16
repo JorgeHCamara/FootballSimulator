@@ -2215,7 +2215,8 @@
         "loyal": "A torcida pede que você recuse a oferta de {other} e fique em {club}.",
         "armband": "Se recusar a oferta de {other}, você será o capitão de {club} na próxima temporada."
       },
-      "warning": "Clube rival · Assinar aqui pode colocar a torcida de {club} contra você.",
+      "rivalClub": "Clube rival",
+      "rivalOf": "Rival do {club}",
       "boos": "A torcida de {club} te recebeu com vaias.",
       "ovation": "A torcida de {club} te aplaudiu de pé na sua volta.",
       "legacy": "Legado nos clubes",

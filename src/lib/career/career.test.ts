@@ -2,7 +2,7 @@ import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers } from "./competitions.ts";
-import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData } from "./divisions.ts";
+import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -475,6 +475,101 @@ describe("FootSimu Career's game", () => {
     assert.ok(!destinations().has("BSA"));
   });
 
+  describe("European and South American transfer windows", () => {
+    const named = (name: string) => [...data.club.values()].find(c => c.name === name)!;
+    const region = (id: number) => continentOf(data.league.get(data.club.get(id)!.league)!.country);
+    const winger = (country: string, name: string): CareerState => {
+      const player = newCareer(data, { name: "Jorginho", number: 11, foot: "right", country, position: "LW", speed: "intense", seed: 1 });
+      const { id: club, league, q } = named(name);
+      const promoted = name === "Pisa";
+      const season: SeasonRecord = { league, club, age: 26, ovr: 75, minutes: 0.77, performance: 0.6,
+        apps: 31, goals: 8, assists: 6, cleanSheets: 0, place: 2, promoted, relegated: false, title: false,
+        table: [[club, 38, 21, 10, 7, 62, 41]], loan: false, captain: false, value: 7000000 };
+      return { ...player, age: 27, club, league: promoted ? "SA" : league, until: 30, signed: 25, step: 15,
+        blocks: [{ club, league, q, loan: false, seasons: [
+          { ...season, age: 25, ovr: 74, apps: 30, goals: 6, assists: 8, place: 9, promoted: false }, season,
+        ] }] };
+    };
+    const windows = (state: CareerState, destination = "Europe") => {
+      let count = 0;
+      for (let seed = 1; seed <= 1000; seed++) {
+        const decision = structuralDecision(data, { ...state, setup: { ...state.setup, seed } });
+        const bids = decision.options.filter(o => o.kind === "club");
+        assert.equal(bids.length, 2);
+        if (bids.some(b => region(b.club) === destination)) count++;
+      }
+      return count;
+    };
+
+    it("makes South American approaches rare for a German winger promoted with Pisa", () => {
+      const pisa = winger("Germany", "Pisa");
+      const south = windows(pisa, "South America");
+      assert.ok(south > 0 && south < 40, `${south} of 1000 windows`);
+      assert.ok(windows(winger("Brazil", "Pisa"), "South America") > 100);
+      assert.deepEqual(offerPool(data, winger("Poland", "Pisa")), offerPool(data, pisa));
+      const local = (country: string) => offerPool(data, winger(country, "Bahia")).filter(id => region(id) === "South America");
+      assert.deepEqual(local("Germany"), local("Brazil"));
+
+      // Old windows containing a now-ineligible bid are redrawn once on resume.
+      const old: CareerState = { ...pisa, decision: { kind: "transfer", options: [
+        { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Bahia").id }, { kind: "stay" },
+      ] } };
+      const resumed = reconcile(data, old);
+      assert.ok(!resumed.decision!.options.some(o => o.kind === "club" && region(o.club) === "South America"));
+      assert.deepEqual(resumed.decision, structuralDecision(data, pisa));
+      assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
+      assert.deepEqual(offerPool(data, { ...pisa, step: pisa.step + 1 }), offerPool(data, pisa));
+    });
+
+    // Keep the same 31 appearances and 77% share of minutes. At this position,
+    // 13 goal contributions is almost exactly the expected season.
+    function bahia(ovr: number, goals = 6, assists = 7, performance = 0, age = 27) {
+      const state = winger("Brazil", "Bahia");
+      Object.assign(state, { age, signed: age - 2, until: age + 3 });
+      seasons(state).forEach((s, i) => Object.assign(s, {
+        age: age - 2 + i, ovr: ovr - 1 + i, goals, assists, performance,
+      }));
+      return state;
+    }
+
+    it("keeps ordinary Bahia regulars mostly regional and smooths the 71 to 72 OVR step", () => {
+      const below = windows(bahia(71));
+      const threshold = windows(bahia(72));
+      const average = windows(bahia(75));
+      const poor = windows(bahia(75, 4, 4));
+      const good = windows(bahia(75, 8, 6, 0.6));
+      assert.ok(below > 0 && below < threshold && threshold - below < 40);
+      assert.ok(threshold < average && average < 200);
+      assert.ok(poor < average && average < good && good < 450);
+      assert.ok(windows(bahia(75), "South America") > 750);
+    });
+
+    it("rewards young standouts, strong leagues and sustained form without stranding elite players", () => {
+      const good = bahia(75, 8, 6, 0.6);
+      const oneYear = structuredClone(good);
+      Object.assign(seasons(oneYear)[0]!, { goals: 6, assists: 7, performance: 0 });
+      const sustained = windows(good);
+      assert.ok(sustained > windows(oneYear));
+      assert.ok(sustained > windows(winger("Chile", "Colo Colo")));
+      assert.ok(sustained > windows(bahia(75, 8, 6, 0.6, 34)));
+      assert.ok(windows(bahia(75, 8, 6, 0.6, 21)) > sustained);
+      assert.ok(windows(bahia(75, 16, 12, 0.6, 21)) > 700);
+      assert.ok(windows(bahia(86)) > 900);
+    });
+
+    it("uses the same scouting decision during a renewal and when resuming a saved window", () => {
+      const state = bahia(75);
+      const old: CareerState = { ...state, until: state.age, decision: { kind: "renew", reason: "renew", options: [
+        { kind: "club", club: named("Brighton").id }, { kind: "club", club: named("Betis").id }, { kind: "stay" },
+      ] } };
+      const resumed = reconcile(data, old);
+      assert.equal(resumed.decision!.kind, "renew");
+      assert.ok(resumed.decision!.options.every(o => o.kind !== "club" || region(o.club) !== "Europe"));
+      assert.deepEqual(reconcile(data, resumed).decision, resumed.decision);
+      assert.deepEqual(offerPool(data, { ...state, step: state.step + 1 }), offerPool(data, resumed));
+    });
+  });
+
   it("keeps strong veteran second-division seasons on the South American market", () => {
     for (const league of ["BSB", "PN", "COLB"]) {
       const source = data.league.get(league)!;
@@ -814,6 +909,217 @@ describe("Career competitions", () => {
   });
 });
 
+describe("Série B squad roles", () => {
+  const novorizontino = 18127, juventude = 6270, ceara = 9969, flamengo = 819;
+  function standout() {
+    const state = newCareer(data, { seed: 18, name: "", number: 9, country: "Brazil", position: "ST", foot: "right", speed: "intense" });
+    state.age = state.until = 22;
+    state.club = novorizontino;
+    state.league = "BSB";
+    state.signed = 20;
+    const year: SeasonRecord = {
+      age: 20, club: novorizontino, league: "BSB", ovr: 66, apps: 30, goals: 16, assists: 7, minutes: 0.7,
+      cleanSheets: 0, title: false, place: 8, promoted: false, relegated: false, loan: false, captain: false,
+      table: [[7635, 38, 22, 8, 8, 60, 29], [novorizontino, 38, 15, 10, 13, 55, 43]], value: 1500000,
+    };
+    state.blocks = [{ club: novorizontino, league: "BSB", loan: false, q: 64, seasons: [
+      year, { ...year, age: 21, ovr: 68, apps: 32, goals: 22, assists: 9, minutes: 0.67 },
+    ] }];
+    state.decision = structuralDecision(data, state);
+    return state;
+  }
+
+  it("rewards a 68 OVR standout at comparable clubs and uses the offered minutes after signing", () => {
+    const state = standout();
+    for (const [club, ordinary, earned] of [[juventude, "rotation", "starter"], [ceara, "bench", "rotation"]] as const) {
+      const index = state.decision!.options.findIndex(o => o.kind === "club" && o.club === club);
+      assert.ok(index >= 0);
+      assert.equal(roleOf(minutesShare(68, data.club.get(club)!.q, state.age)), ordinary);
+      const projected = expectedMinutes(data, state, club);
+      assert.equal(roleOf(projected), earned);
+      const signed = seasons(choose(data, state, index)).at(-1)!;
+      assert.equal(signed.club, club);
+      assert.equal(signed.minutes, Math.round(projected * 100) / 100);
+    }
+    assert.equal(roleOf(expectedMinutes(data, state, flamengo)), "bench");
+    assert.equal(expectedOvr(state), 68);
+  });
+
+  // Keep the same season and rating while varying the team's league finish.
+  function finishAtCeara(before: CareerState, index: number, place: number) {
+    const state = choose(data, before, index);
+    const year = seasons(state).at(-1)!;
+    assert.equal(year.club, ceara);
+    const row = year.table[place - 1]!;
+    year.table[year.place - 1]![0] = row[0];
+    row[0] = ceara;
+    const stats = { apps: 20, goals: 10, assists: 5, cleanSheets: 0 };
+    const promoted = place <= data.league.get(year.league)!.up;
+    Object.assign(year, stats, { leagueStats: stats, cups: [], performance: 0, ovr: 68, place, promoted, title: place === 1, relegated: false });
+    advanceDivisions(before.rosters ? seasonData(data, before) : data, state, year);
+    state.decision = structuralDecision(data, state);
+    return state;
+  }
+
+  function firstAtCeara(promoted: boolean) {
+    const offer = standout();
+    const index = offer.decision!.options.findIndex(o => o.kind === "club" && o.club === ceara);
+    assert.ok(index >= 0);
+    const state = finishAtCeara(offer, index, data.league.get("BSB")!.up + (promoted ? 0 : 1));
+    const first = seasons(state).at(-1)!;
+    assert.equal(first.league, "BSB");
+    assert.equal(first.minutes, 0.51);
+    assert.equal(roleOf(first.minutes), "rotation");
+    return state;
+  }
+
+  function stayIndex(state: CareerState) {
+    const stay = state.decision!.options.findIndex(o => o.kind === "stay");
+    assert.ok(stay >= 0);
+    return stay;
+  }
+
+  for (const [league, role] of [["BSB", "starter"], ["BSA", "rotation"]] as const) {
+    const outcome = league === "BSA" ? "remains in rotation after promotion to Série A" : "earns a starting spot in Série B";
+    it(`Ceará’s 68 OVR striker ${outcome} with 10 goals and 5 assists in 20 games`, () => {
+      const state = firstAtCeara(league === "BSA");
+      assert.equal(state.league, league);
+      assert.equal(expectedOvr(state), 68);
+      const projected = expectedMinutes(data, state, ceara);
+      assert.equal(roleOf(projected), role);
+      const next = seasons(choose(data, state, stayIndex(state))).at(-1)!;
+      assert.equal(next.club, ceara);
+      assert.equal(next.league, league);
+      assert.equal(next.minutes, Math.round(projected * 100) / 100);
+      assert.equal(roleOf(next.minutes), role);
+    });
+  }
+
+  function survived() {
+    const promoted = firstAtCeara(true);
+    const state = finishAtCeara(promoted, stayIndex(promoted), 16);
+    assert.equal(state.league, "BSA");
+    assert.equal(seasons(state).at(-1)!.minutes, 0.43);
+    return state;
+  }
+
+  it("rewards another 10 goals and 5 assists in 20 Série A appearances without guaranteeing starts at 68", () => {
+    const state = survived();
+    assert.equal(expectedOvr(state), 68);
+    const projected = expectedMinutes(data, state, ceara);
+    assert.ok(projected >= 0.50 && projected < 0.60);
+    const next = seasons(choose(data, state, stayIndex(state))).at(-1)!;
+    assert.equal(next.minutes, Math.round(projected * 100) / 100);
+    assert.equal(roleOf(next.minutes), "rotation");
+
+    const last = seasons(state).at(-1)!;
+    for (const [ovr, low, high] of [[65, 30, 39], [66, 40, 49], [67, 40, 49], [68, 50, 59], [69, 55, 64],
+      [70, 60, 69], [71, 70, 79], [72, 70, 79], [73, 80, 89], [74, 80, 89], [75, 80, 89], [76, 90, 95]] as const) {
+      last.ovr = ovr;
+      const share = Math.round(expectedMinutes(data, state, ceara) * 100);
+      assert.ok(share >= low && share <= high, `${ovr} OVR earned ${share}%`);
+    }
+    // Even a spectacular year and a captaincy saved under the old rules cannot bypass the minimum.
+    Object.assign(last, { ovr: 68, goals: 30, leagueStats: undefined, minutes: 0.8 });
+    state.effects.captain = true;
+    assert.equal(roleOf(seasons(choose(data, state, stayIndex(state))).at(-1)!.minutes), "rotation");
+  });
+
+  it("raises Ceará’s starter requirement only after sustained stronger Série A finishes", () => {
+    const state = survived();
+    const year = seasons(state).at(-1)!;
+    const block = state.blocks.at(-1)!;
+    for (const [place, minimum] of [[16, 71], [10, 73], [5, 76], [1, 79]] as const) {
+      const table = year.table.filter(row => row[0] !== ceara);
+      table.splice(place - 1, 0, year.table[15]!);
+      const finish = { ...year, place, table };
+      block.seasons = [year, finish];
+      assert.equal(squadLevel(data, state, ceara).minimum, 71);
+      block.seasons = Array.from({ length: 5 }, (_, i) => ({ ...finish, age: year.age + i }));
+      assert.equal(squadLevel(data, state, ceara).minimum, minimum);
+      const last = block.seasons.at(-1)!;
+      last.ovr = minimum - 1;
+      assert.equal(roleOf(expectedMinutes(data, state, ceara)), "rotation");
+      last.ovr = minimum;
+      assert.equal(roleOf(expectedMinutes(data, state, ceara)), "starter");
+    }
+  });
+
+  it("weighs consistency, minutes and the destination's live division, including loans", () => {
+    const state = standout();
+    const [prior, last] = seasons(state);
+    const full = expectedMinutes(data, state, juventude);
+    Object.assign(prior!, { goals: 3, assists: 2 });
+    const single = expectedMinutes(data, state, juventude);
+    assert.ok(single < full);
+    state.until = 26;
+    state.decision = { kind: "loan", options: [{ kind: "club", club: juventude, loan: true }, { kind: "stay" }] };
+    assert.equal(expectedMinutes(data, state, juventude), single);
+    const loan = seasons(choose(data, state, 0)).at(-1)!;
+    assert.ok(loan.loan);
+    assert.equal(loan.minutes, Math.round(single * 100) / 100);
+
+    state.rosters = initialRosters(data, state);
+    const serieA = state.rosters.BSA!, serieB = state.rosters.BSB!;
+    const index = serieB.indexOf(juventude);
+    [serieA[0], serieB[index]] = [juventude, serieA[0]!];
+    const promoted = expectedMinutes(data, state, juventude);
+    assert.ok(promoted < single);
+    last!.minutes = 0.2;
+    const limited = expectedMinutes(data, state, juventude);
+    assert.ok(limited < promoted);
+    Object.assign(last!, { apps: 7, goals: 5, assists: 3 });
+    const base = minutesShare(68, data.club.get(juventude)!.q, state.age);
+    assert.ok(base < limited);
+    assert.equal(expectedMinutes(data, state, juventude), base);
+  });
+});
+
+describe("Elite club roles", () => {
+  const leverkusen = 131, dortmund = 124, bayern = 132;
+  function renewal() {
+    const state = newCareer(data, { seed: 45, name: "Jorginho", number: 9, country: "Germany", position: "ST", foot: "right", speed: "intense" });
+    state.age = state.until = 23;
+    state.club = leverkusen;
+    state.league = "BL1";
+    state.signed = 21;
+    state.decision = { kind: "renew", options: [{ kind: "club", club: bayern }, { kind: "club", club: dortmund }, { kind: "stay" }] };
+    const year: SeasonRecord = {
+      age: 21, league: "BL1", club: leverkusen, ovr: 84, apps: 19, goals: 14, assists: 4, minutes: 0.5,
+      cleanSheets: 0, title: false, place: 3, promoted: false, relegated: false, loan: false, captain: false,
+      table: [[leverkusen, 34, 20, 7, 7, 66, 34]], value: 52300000,
+    };
+    state.blocks = [{ club: leverkusen, league: "BL1", loan: false, q: 80, seasons: [
+      year, { ...year, age: 22, ovr: 86, apps: 31, goals: 13, assists: 15, minutes: 0.73 },
+    ] }];
+    return state;
+  }
+
+  it("carries two strong Leverkusen seasons into the offer and the actual first season", () => {
+    const state = renewal();
+    for (const [index, club, role] of [[0, bayern, "rotation"], [1, dortmund, "starter"]] as const) {
+      const projection = expectedMinutes(data, state, club);
+      assert.equal(roleOf(projection), role);
+      const first = seasons(choose(data, state, index)).at(-1)!;
+      assert.equal(first.club, club);
+      assert.equal(first.minutes, Math.round(projection * 100) / 100);
+    }
+    const last = seasons(state).at(-1)!;
+    Object.assign(last, { goals: 3, assists: 2 });
+    assert.equal(roleOf(expectedMinutes(data, state, bayern)), "bench");
+    assert.equal(roleOf(expectedMinutes(data, state, dortmund)), "rotation");
+  });
+
+  it("lets a strong first Bayern season earn a starting role at the same OVR", () => {
+    const state = choose(data, renewal(), 0);
+    const first = seasons(state).at(-1)!;
+    Object.assign(first, { ovr: 86, apps: 20, goals: 10, assists: 5, leagueStats: undefined, performance: 0 });
+    assert.equal(roleOf(expectedMinutes(data, state, bayern)), "starter");
+    Object.assign(first, { apps: 5, goals: 4, assists: 1 });
+    assert.notEqual(roleOf(expectedMinutes(data, state, bayern)), "starter");
+  });
+});
+
 describe("Early opportunities", () => {
   const player = (seed: number) => newCareer(data, { seed, name: "", country: "Brazil",
     number: 11, foot: "right", position: "ST", speed: "intense" });
@@ -826,6 +1132,32 @@ describe("Early opportunities", () => {
     const old = player(5);
     delete old.initialOvr;
     assert.equal(expectedOvr(reconcile(data, old)), 50);
+  });
+
+  it("makes 70 OVR attainable at 18–20 across the starting talent pool", () => {
+    // Isolate natural development from club choice, training and match results.
+    const setup = player(1).setup;
+    const forecasts = Array.from({ length: 1200 }, (_, i) => {
+      const position = K.POSITIONS[i % K.POSITIONS.length]!;
+      const state = newCareer(data, { ...setup, seed: i + 1, position });
+      const path = trajectory(state.setup.seed, position, state.traits);
+      return (age: number) => Math.round(careerTarget(path, state.potential, age + 1, state.initialOvr));
+    });
+    for (const [age, low, high] of [[18, 0.04, 0.10], [19, 0.10, 0.20], [20, 0.17, 0.27]] as const) {
+      const share = forecasts.filter(rate => rate(age) >= 70).length / forecasts.length;
+      assert.ok(share >= low && share <= high, `age ${age} season-end share at 70+ was ${share}`);
+    }
+  });
+
+  it("brings early growth forward without a dip or a higher adult target", () => {
+    const path = { breakthrough: 18.5, width: 2, fulfilment: 1, decline: 31, wear: 0.02 };
+    const target = (age: number, breakthrough = path.breakthrough) => careerTarget({ ...path, breakthrough }, 80, age, 56);
+    assert.equal(target(16), 56);
+    assert.ok(target(19) >= 70);
+    assert.ok(target(19, 25) < 60);
+    for (let age = 16; age < 25; age++) assert.ok(target(age + 1) > target(age));
+    // The original curve for this player reaches 75.43 at 22.
+    assert.ok(Math.abs(target(22) - 75.43) < 0.01);
   });
 
   it("keeps a productive 17-year-old in the Santa Cruz rotation and removes sideways loans on resume", () => {
@@ -929,6 +1261,41 @@ describe("Club continuity", () => {
     table.splice(place - 1, 0, [saints.id, 38, 20, 10, 8, 65, 40]);
     return { ...year, leagues: { PL: { table, results: "" } } };
   }
+
+  it("applies the live starter minimum to a standout at every club", () => {
+    for (const club of data.club.values()) {
+      const last = { ...year, club: club.id, league: club.league, apps: 30, goals: 25, assists: 10,
+        minutes: 0.8, leagueStats: undefined, performance: 1 };
+      const state = { ...player, age: 24, club: club.id, league: club.league,
+        blocks: [{ club: club.id, league: club.league, q: club.q, loan: false, seasons: [last] }] };
+      const { minimum } = squadLevel(data, state, club.id);
+      last.ovr = minimum - 1;
+      assert.notEqual(roleOf(expectedMinutes(data, state, club.id)), "starter", club.name);
+      last.ovr = minimum;
+      assert.equal(roleOf(expectedMinutes(data, state, club.id)), "starter", club.name);
+    }
+  });
+
+  it("uses other countries’ archived finishes for transfers and loans and handles missing history", () => {
+    const state = { ...player, age: 24 };
+    const high = finish(1), low = finish(16);
+    const missing = { ...year, leagues: undefined };
+    const block: CareerState["blocks"][number] = { club: year.club, league: year.league, q: 65, loan: false, seasons: [missing] };
+    state.blocks = [block];
+    const opening = squadLevel(data, state, saints.id);
+    block.seasons = [missing, high];
+    assert.deepEqual(squadLevel(data, state, saints.id), opening);
+    function projection(result: SeasonRecord) {
+      block.seasons = Array.from({ length: 5 }, (_, i) => ({ ...result, age: 19 + i, ovr: 79 }));
+      const transfer = expectedMinutes(data, state, saints.id, false);
+      assert.equal(expectedMinutes(data, state, saints.id, true), transfer);
+      return { transfer, ...squadLevel(data, state, saints.id) };
+    }
+    const strong = projection(high), struggling = projection(low);
+    assert.ok(strong.minimum > struggling.minimum);
+    assert.ok(strong.transfer < struggling.transfer);
+    assert.equal(projection(missing).q, opening.q);
+  });
 
   it("allows Brazilian giants to drop but usually recover before another relegation", () => {
     const brazil = { ...data, countries: ["Brazil"], leagues: data.leagues.filter(l => l.country === "Brazil") };
@@ -1191,6 +1558,44 @@ describe("Late development", () => {
       rate(state, s, 78);
       assert.equal(nextPotential(state, s, undefined, 0), state.dynamicPotential);
     }
+  });
+});
+
+describe("Veteran Bundesliga seasons", () => {
+  const setup = { seed: 2, name: "Jorginho", country: "Germany", number: 11, foot: "right", position: "LW", speed: "intense" } as const;
+  const state = { ...newCareer(data, setup), potential: 75, dynamicPotential: 75 };
+  const clubId = (name: string) => [...data.club.values()].find(c => c.name === name)!.id;
+  const werder: SeasonRecord = {
+    club: clubId("Werder Bremen"), league: "BL1", age: 34, ovr: 71, minutes: 0.7, performance: 0.7, place: 10,
+    apps: 27, goals: 17, assists: 17, cleanSheets: 0, leagueStats: { apps: 26, goals: 17, assists: 17, cleanSheets: 0 },
+    title: false, promoted: false, relegated: false, captain: false, loan: false, value: 0,
+    table: [[clubId("Werder Bremen"), 34, 11, 12, 11, 46, 49]],
+  };
+  const schalke: SeasonRecord = {
+    ...werder, club: clubId("Schalke"), age: 36, ovr: 70, minutes: 0.75, place: 14,
+    table: [[clubId("Schalke"), 34, 9, 12, 13, 40, 47]],
+    apps: 31, goals: 10, assists: 15, leagueStats: { apps: 29, goals: 9, assists: 15, cleanSheets: 0 },
+  };
+  function rate(year: SeasonRecord) {
+    const result = { ...year };
+    finishRating(data, state, result, { ...year, position: setup.position });
+    return result.ovr;
+  }
+
+  it("rewards 34 contributions in 27 games at Werder Bremen and keeps scaling for stronger records", () => {
+    const rating = rate(werder);
+    assert.ok(rating >= werder.ovr + 2);
+    assert.ok(rate({ ...werder, goals: 23, leagueStats: { ...werder.leagueStats!, goals: 23 } }) > rating);
+  });
+
+  it("protects the rating after 25 contributions in 31 games at Schalke, even at 36", () => {
+    assert.ok(rate(schalke) >= schalke.ovr);
+    assert.ok(rate({ ...schalke, goals: 4, assists: 5, leagueStats: { ...schalke.leagueStats!, goals: 3, assists: 5 } }) < schalke.ovr);
+  });
+
+  it("still allows decline for short runs or when most of the production came in cups", () => {
+    assert.ok(rate({ ...schalke, apps: 20, leagueStats: { ...schalke.leagueStats!, apps: 18 } }) < schalke.ovr);
+    assert.ok(rate({ ...schalke, leagueStats: { apps: 21, goals: 3, assists: 5, cleanSheets: 0 } }) < schalke.ovr);
   });
 });
 

@@ -606,6 +606,10 @@
 .page [data-offers] button { flex-direction: column; justify-content: start; }
 .page [data-offers] button:hover, .page [data-actions] button:hover { border-color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint); }
 .page [data-offers] small { font-size: 11px; color: var(--accent); font-weight: 650; }
+.page [data-offers] [data-rival] {
+  margin-block: -2px; padding: 2px 8px; border-radius: 999px;
+  background: #492931; color: #ffd1c9; font-weight: 750;
+}
 .page [data-offers] strong { font-size: 16px; font-weight: 800; }
 .page [data-badge] { width: 68px; height: 68px; display: grid; place-items: center; margin: auto 0; }
 .page [data-badge] > span { transform: scale(1.75); filter: drop-shadow(0 4px 5px #0003); }
@@ -675,14 +679,13 @@
 .page [data-wins] ul { max-height: 144px; overflow-y: auto; }
 .page [data-wins] li { color: white; font-size: 12px; font-weight: 500; margin-top: 5px; }
 .page [data-club-grid] { grid-template-columns: repeat(auto-fit,minmax(225px,1fr)); }
-.page [data-club-grid] article { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; flex-direction: column; justify-content: center; min-height: 320px; padding: 20px 12px; }
+.page [data-club-grid] article { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; flex-direction: column; justify-content: center; padding: 20px 12px; }
 .page [data-watermark] { position: absolute; z-index: -1; opacity: .07; transform: scale(11); display: flex; pointer-events: none; }
 .page [data-club-grid] [data-badge] { margin: 0 0 9px; }
 .page [data-club-grid] h3 { font-size: 20px; font-weight: 850; text-align: center; }
 .page [data-club-grid] small { color: var(--accent); font-size: 12px; }
-.page [data-club-grid] b { display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 13px; }
 .page [data-testid="career-end"] [data-totals] { width: 100%; background: #07121c55; border-radius: 12px; border: 0; padding: 10px 0; }
-.page [data-club-grid] [data-totals] { margin: 14px 0; }
+.page [data-club-grid] [data-totals] { margin-top: 14px; }
 .page [data-testid="career-end"] [data-totals] dd { font-size: 20px; font-weight: 800; }
 .page [data-end-actions] { flex-wrap: wrap; }
 .page [data-end-actions] > div { white-space: nowrap; }
@@ -697,16 +700,16 @@
   .page [data-side] { grid-row: 1; }
   .page [data-board=true] [data-game-nav] button { flex-direction: row; }
   .page [data-ledger]:not(:has(button)), .page [data-ledger] [data-old=true], .page [data-ledger] [data-future] { display: none; }
+  .page [data-ledger] [data-icon="trophy"] + [data-icon="trophy"] { display: none; }
   .page [data-now] > span { grid-column: 2/6; }
   .page [data-ledger] > * { min-height: 30px; grid-template-columns: 28px minmax(0,1fr) 34px repeat(3,34px); }
   .page [data-final-head] { grid-template-columns: minmax(0,1fr); }
   .page [data-club-grid] { grid-template-columns: 1fr; }
-  .page [data-club-grid] article { min-height: 0; padding: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
+  .page [data-club-grid] article { padding: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; }
   .page [data-club-grid] [data-badge] { grid-row: span 2; margin: 0; width: 48px; height: 50px; }
   .page [data-club-grid] [data-badge] > span { transform: scale(1.25); }
   .page [data-club-grid] h3 { text-align: left; font-size: 16px; }
-  .page [data-club-grid] b { grid-column: 1/-1; }
-  .page [data-club-grid] [data-totals] { margin: 8px 0; }
+  .page [data-club-grid] [data-totals] { margin-top: 8px; }
 }
 @container (max-width: 540px) {
   .page [data-rating] { min-width: 58px; padding: 6px; }
@@ -872,6 +875,10 @@
 }
 .page [data-deal] { grid-column: 1/-1; flex-wrap: wrap; justify-content: space-between; color: var(--muted); }
 .page [data-term] { padding: 5px 8px; border-radius: 8px; background: #0003; }
+@container (max-width: 340px) {
+  .page [data-offers] [data-league] { min-height: 2.4em; }
+  .page [data-offers] [data-term] { padding-inline: 5px; gap: 4px; font-size: 11px; }
+}
 
 .page [data-cups] { margin-block: 10px; border-radius: 14px; background: var(--night); padding: 10px 12px; text-align: left; min-width: 0; }
 .page [data-comp-line] { display: grid; grid-template-columns: minmax(0,1fr) repeat(3, minmax(45px, 12%)); align-items: center; text-align: center; padding: 8px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -936,7 +943,6 @@
   border-radius: 8px; background: #123d39; color: #a9f8d2;
   font-size: 12px; font-weight: 650; line-height: 1.35;
 }
-.page [data-offer-news="rival"] { background: #492931; color: #ffd1c9; }
 .page [data-legacy] h3 { font-weight: 800; font-size: 20px; }
 .page [data-legacy] p { margin-top: 4px; font-size: 14px; }
 .page [data-legacy] ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
