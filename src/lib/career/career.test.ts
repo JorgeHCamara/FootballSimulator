@@ -923,6 +923,32 @@ describe("Early opportunities", () => {
     assert.equal(expectedOvr(reconcile(data, old)), 50);
   });
 
+  it("makes 70 OVR attainable at 18–20 across the starting talent pool", () => {
+    // Isolate natural development from club choice, training and match results.
+    const setup = player(1).setup;
+    const forecasts = Array.from({ length: 1200 }, (_, i) => {
+      const position = K.POSITIONS[i % K.POSITIONS.length]!;
+      const state = newCareer(data, { ...setup, seed: i + 1, position });
+      const path = trajectory(state.setup.seed, position, state.traits);
+      return (age: number) => Math.round(careerTarget(path, state.potential, age + 1, state.initialOvr));
+    });
+    for (const [age, low, high] of [[18, 0.04, 0.10], [19, 0.10, 0.20], [20, 0.17, 0.27]] as const) {
+      const share = forecasts.filter(rate => rate(age) >= 70).length / forecasts.length;
+      assert.ok(share >= low && share <= high, `age ${age} season-end share at 70+ was ${share}`);
+    }
+  });
+
+  it("brings early growth forward without a dip or a higher adult target", () => {
+    const path = { breakthrough: 18.5, width: 2, fulfilment: 1, decline: 31, wear: 0.02 };
+    const target = (age: number, breakthrough = path.breakthrough) => careerTarget({ ...path, breakthrough }, 80, age, 56);
+    assert.equal(target(16), 56);
+    assert.ok(target(19) >= 70);
+    assert.ok(target(19, 25) < 60);
+    for (let age = 16; age < 25; age++) assert.ok(target(age + 1) > target(age));
+    // The original curve for this player reaches 75.43 at 22.
+    assert.ok(Math.abs(target(22) - 75.43) < 0.01);
+  });
+
   it("keeps a productive 17-year-old in the Santa Cruz rotation and removes sideways loans on resume", () => {
     const named = (name: string) => [...data.club.values()].find(c => c.name === name)!.id;
     const club = named("Santa Cruz");

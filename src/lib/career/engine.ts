@@ -54,7 +54,11 @@ export function careerTarget(path: ReturnType<typeof trajectory>, potential: num
   const { breakthrough, width, fulfilment, decline, wear } = path;
   const growth = (year: number) => 1 / (1 + Math.exp((breakthrough - year) / width));
   const start = growth(K.START_AGE);
-  const progress = (growth(age) - start) / (1 - start);
+  // Early developers can reach the same milestones up to a year sooner.
+  // The lead peaks at 19 and fades by 22, leaving the adult target unchanged.
+  const early = clamp((K.EARLY_CAREER_END - breakthrough) / 5, 0, 1);
+  const lead = early * clamp(Math.min(age - K.START_AGE, 22 - age) / 3, 0, 1);
+  const progress = (growth(age + lead) - start) / (1 - start);
   const developed = initial + (potential - initial) * fulfilment * progress;
   return developed * Math.exp(-wear * Math.max(0, age - decline));
 }
