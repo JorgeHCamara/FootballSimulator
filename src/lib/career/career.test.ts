@@ -1844,6 +1844,26 @@ describe("Veteran Bundesliga seasons", () => {
     return result.ovr;
   }
 
+  it("rewards Frankfurt’s 32-year-old right winger for 40 contributions in 37 appearances", () => {
+    const club = clubId("Frankfurt");
+    const position = "RW" as const;
+    const frankfurt = { ...state, setup: { ...setup, position } };
+    function finish(ovr: number, extra = 0, leagueGoals = 22 + extra) {
+      const season: SeasonRecord = {
+        ...werder, club, age: 32, ovr, minutes: 32 / 34, apps: 37, goals: 23 + extra, assists: 17,
+        leagueStats: { apps: 32, goals: leagueGoals, assists: 12, cleanSheets: 0 },
+        table: [[club, 34, 13, 10, 11, 50, 48]],
+        awards: [{ kind: "scorer", competition: "BL1", goals: leagueGoals }],
+      };
+      finishRating(data, frankfurt, season, { ...season, position });
+      return season.ovr;
+    }
+    assert.equal(finish(80), 83);
+    assert.ok(finish(85) >= 87);
+    assert.ok(finish(80, 6) > 83);
+    assert.ok(finish(80, 0, 10) < 82, "cup goals alone cannot earn the same gain");
+  });
+
   it("rewards 34 contributions in 27 games at Werder Bremen and keeps scaling for stronger records", () => {
     const rating = rate(werder);
     assert.ok(rating >= werder.ovr + 2);

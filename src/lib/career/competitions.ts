@@ -187,8 +187,18 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
     // The margin keeps scaling after the recognition weight reaches full strength.
     const recognition = 0.4 * clamp(margin / 0.3, 0, 1) / (1 + 0.3 * league.tier);
     const weight = Math.max(developmentRate(s.age), recognition);
+    // A full season of exceptional league production can establish a higher
+    // playing level even when age and OVR leave little natural growth.
+    // As natural growth slows, weigh top-flight performances against the
+    // strength of the opposition. Lower divisions retain the squad adjustment.
+    const sample = clamp(((s.leagueStats?.apps ?? 0) - 20) / 10, 0, 1);
+    const headroom = 1 / (1 + (Math.max(0, input.ovr - 82) / 9) ** 2);
+    // Bridge the early thirties before the usual late-career decline takes over.
+    const maturityWeight = clamp(Math.min(s.age - 27, 37 - s.age) / 4, 0, 1);
+    const exceptional = Math.max(0, (league.up ? adjusted : excess) - 0.5);
+    const proven = 2 * Math.asinh(16 * exceptional) * sample * headroom * maturityWeight / (1 + 0.4 * league.tier ** 2);
     const gain = 20 * margin * weight * room / (1 + 0.08 * league.tier);
-    earned = Math.max(earned, Math.round(gain));
+    earned = Math.max(earned, Math.round(gain), Math.round(proven));
   }
   // Credit the better estimate once. The forecast is updated after voting.
   s.ovr = Math.min(99, earned ? Math.max(projected, input.ovr + earned) : projected);
