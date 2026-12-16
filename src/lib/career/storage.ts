@@ -1,3 +1,4 @@
+import { canOfferCaptaincy } from "./supporters.ts";
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
 import type { CareerData } from "./data.ts";
@@ -31,6 +32,9 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     const { lateDevelopment, ...rest } = saved;
     saved = { ...rest, dynamicPotential: Math.min(99, Math.max(saved.dynamicPotential, saved.potential + lateDevelopment)) };
   }
+  // Preserve an older save's last answer before the next decision clears it.
+  if (saved.club !== null && saved.lastEvent?.kind === "captain" && !saved.captainOffers?.includes(saved.club))
+    saved = { ...saved, captainOffers: [...(saved.captainOffers ?? []), saved.club] };
   // Old saves withheld medals below 30% playing time. Trust the archived winner.
   const missed = (s: import("./game.ts").SeasonRecord) => !s.title && s.table[0]?.[0] === s.club;
   if (saved.blocks.some(b => b.seasons.some(missed))) {
@@ -52,6 +56,8 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
     if (["1e1ea45fee", "aaf30de0cd"].includes(saved.data) && data.version === "d0cb19d03c" && saved.decision?.kind !== "loan") return { ...saved, data: data.version };
   }
   if (saved.data === data.version) {
+    if (!saved.retired && saved.club !== null && saved.decision?.event === "captain" && !canOfferCaptaincy(saved, saved.club))
+      return { ...saved, decision: structuralDecision(data, saved) };
     // Recheck pending loans against current rivalries without touching active loans.
     if (!saved.retired && saved.decision?.kind === "loan")
       return { ...saved, decision: structuralDecision(data, saved) };

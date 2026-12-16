@@ -63,7 +63,7 @@ async function playThrough(page, lang) {
   assert.equal(await page.getByLabel(name, { exact: true }).getAttribute("data-testid"), "career-name");
   await page.getByTestId("career-country").click();
   const countries = await page.locator("[data-country]").allTextContents();
-  assert.equal(countries.length, 32);
+  assert.equal(countries.length, 37);
   assert.equal(await page.locator('[data-country] svg:first-child use[href*="flags.svg"]').count(), countries.length);
   await page.keyboard.press("Escape");
   assert.deepEqual(countries, [...countries].sort(new Intl.Collator(lang, { sensitivity: "base" }).compare));
@@ -202,7 +202,7 @@ async function playThrough(page, lang) {
       assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
       const results = page.getByTestId("competition-results");
-      await results.locator("summary").click();
+      await results.locator("details:not([data-callup]) summary").click();
       assert.match(await results.innerText(), /Cup winners · Stuttgart/);
       assert.doesNotMatch(await results.innerText(), /League champions/);
       await page.getByTestId("career-next").click();
@@ -646,7 +646,7 @@ async function playThrough(page, lang) {
       assert.ok(quote.length > 20);
       const cups = recap.getByTestId("competition-results");
       assert.match(await cups.innerText(), /Taça de Portugal/);
-      const domestic = cups.locator("details").last();
+      const domestic = cups.locator("details:not([data-callup])").last();
       await domestic.locator("summary").click();
       assert.equal(await domestic.locator("[data-cup-game]").count(), first.cups.at(-1).games.length);
       await page.getByTestId("career-next").click();
@@ -749,7 +749,7 @@ async function playThrough(page, lang) {
       const expected = await page.evaluate(value => new Intl.NumberFormat("en", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 }).format(value), peak);
       assert.equal(await player.locator("[data-peak-value] strong").innerText(), expected);
       assert.equal(await page.locator("[data-final-head] > *").count(), 2);
-      const medals = records.reduce((n, s) => n + Number(s.place === 1) + s.cups.filter(c => c.winner === s.club).length, 0);
+      const medals = records.reduce((n, s) => n + Number(s.place === 1) + Number(!!s.tournament?.won) + s.cups.filter(c => c.winner === s.club).length, 0);
       assert.equal(await page.locator("[data-cabinet] li").count(), medals + records.flatMap(s => s.awards).length);
       const totals = rows => ["apps", "goals", "assists"].map(key => String(rows.reduce((sum, row) => sum + row[key], 0)));
       assert.deepEqual(await page.locator("[data-final-player] dd").allTextContents(), totals(records));

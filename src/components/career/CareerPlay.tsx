@@ -123,7 +123,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     else if (played.length) {
       const club = data.club.get(played[0]!.club)!.name;
       const sum = (k: "apps" | "goals" | "assists") => played.reduce((n, s) => n + s[k], 0);
-      const titles = played.flatMap(seasonTitles).map(key => data.league.get(key)?.name ?? key);
+      const titles = played.flatMap(s => seasonTitles(s).map(key => s.tournament?.cup === key ? t(`tournaments.${s.tournament.cup}`) : data.league.get(key)?.name ?? key));
       const [from, to] = [played[0]!.age, played.at(-1)!.age];
       const ages = t("timeline.ages", { ages: from === to ? String(from) : `${from}-${to}`, seasons: played.length });
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles: titles.length, titleNames: titles.join(", ") });

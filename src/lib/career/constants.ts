@@ -120,7 +120,7 @@ export const MENTOR_MINUTES = 0.85;
 export const PAIN_RISK = 0.3;
 export const PAIN_COST = -2;
 export const REST_MINUTES = 0.5;
-/** Captain's armband (from CAPTAIN_AGE, starters only): the club × e^CAPTAIN_CLUB, minutes at least STARTER, for the next block. */
+/** Captain's armband (from CAPTAIN_AGE, starters only): the club × e^CAPTAIN_CLUB, minutes at least STARTER, while captain and above the squad minimum. */
 export const CAPTAIN_AGE = 27;
 export const CAPTAIN_CLUB = 0.03;
 

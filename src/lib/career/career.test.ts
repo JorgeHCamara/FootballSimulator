@@ -1,3 +1,4 @@
+import { calendar, nationalCodes, tournament } from "./tournaments.ts";
 import { adaptation, managerMessage, nextPotential } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
@@ -2207,4 +2208,68 @@ it("rewards professionalism through four seasons of increasing appearances at KÃ
   assert.ok(motivated[3]! >= 67 && motivated[3]! > motivated[2]!, String(motivated));
   assert.ok(motivated[3]! > ratings(3)[3]!);
   assert.ok(motivated[3]! > ratings(19, true)[3]!);
+});
+
+describe("International finals", () => {
+  const setup = { seed: 1, name: "", number: 9, foot: "right", country: "Brazil", position: "ST", speed: "intense" } as const;
+  it("schedules one competition per season by nationality, including overseas academies", () => {
+    for (const country of Object.keys(nations)) assert.equal(calendar(country, 16)?.cup, "world", country);
+    for (const [country, cup, first, interval] of [
+      ["Germany", "euro", 18, 4], ["Brazil", "copa", 18, 4], ["Nigeria", "africa", 17, 2],
+      ["Canada", "gold", 17, 2], ["Japan", "asia", 17, 4], ["New Zealand", "oceania", 18, 4],
+    ] as const) {
+      for (let age = 16; age <= 40; age++) {
+        const expected = age % 4 === 0 ? "world" : (age - first) % interval === 0 ? cup : undefined;
+        assert.equal(calendar(country, age)?.cup, expected);
+      }
+    }
+  });
+
+  it("simulates reproducible group and knockout results and reserves medals for squad members", () => {
+    for (const [country, age, size] of [["Germany", 24, 32], ["Brazil", 26, 8], ["France", 26, 16],
+      ["Morocco", 23, 16], ["Japan", 25, 16], ["USA", 23, 8], ["New Zealand", 26, 4]] as const) {
+      let won = false;
+      for (let seed = 1; seed <= 300 && !won; seed++) {
+        const player = { ...setup, country, seed };
+        const result = tournament(player, age, 92, true)!;
+        assert.deepEqual(result, tournament(player, age, 92, true));
+        assert.ok(result.apps <= result.games.length);
+        assert.ok(result.goals + result.assists <= result.games.reduce((n,g) => n + g.gf, 0));
+        if (!result.won) continue;
+        won = true;
+        assert.equal(result.winner, nationalCodes[country]);
+        assert.equal(new Set(result.games.slice(0,3).map(g => g.opponent)).size, 3);
+        assert.deepEqual(result.games.slice(3).map(g => g.round), [32,16,8,4,2].filter(n => n <= size));
+        assert.ok(result.games.slice(3).every(g => g.gf > g.ga || g.pens));
+        const omitted = tournament(player, age, 92, false)!;
+        assert.equal(omitted.apps, 0);
+        assert.equal(omitted.won, false);
+      }
+      assert.ok(won, country);
+    }
+    const missed = tournament({ ...setup, country: "Luxembourg" }, 20, 90, true)!;
+    assert.equal(missed.games.length, 0);
+    assert.equal(missed.won, false);
+  });
+
+  it("keeps international titles and caps out of club totals on resume", () => {
+    const start = newCareer(data, { ...setup, seed: 11, number: 10 });
+    delete start.youth;
+    Object.assign(start, { age: 24, club: 134, league: "BL1", initialOvr: 90, potential: 93,
+      dynamicPotential: 93, until: 30, signed: 21, decision: { kind: "continue", options: [{ kind: "stay" }] } });
+    const state = choose(data, start, 0);
+    const year = seasons(state)[0]!;
+    const cup = year.tournament!;
+    assert.equal(cup.year, 2034);
+    assert.ok(cup.won);
+    const regular = internationalSeason(data, state.setup, year)!;
+    for (const key of ["apps", "goals", "assists", "cleanSheets"] as const)
+      assert.equal(year.international![key], regular[key] + cup[key]);
+    const after = summary(reconcile(data, JSON.parse(JSON.stringify(state))));
+    assert.equal(after.titles.filter(t => t.nation === "Brazil").length, 1);
+    assert.equal(after.titles.at(-1)?.league, "world");
+    assert.equal(after.clubs[0]!.titles, after.titles.length - 1);
+    assert.equal(after.apps, year.apps);
+    assert.equal(seasonTitles({ ...year, tournament: undefined }).length, after.titles.length - 1);
+  });
 });

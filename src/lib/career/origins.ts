@@ -2,6 +2,11 @@ import type { FlagCode } from "../../config/leagues.ts";
 
 /** Nationality stays on the player. The neighbouring league system supplies clubs. */
 export const ORIGINS: Readonly<Record<string, { flag: FlagCode; host: string }>> = {
+  Morocco: { flag: "ma", host: "France" },
+  Nigeria: { flag: "ng", host: "England" },
+  Ghana: { flag: "gh", host: "England" },
+  Senegal: { flag: "sn", host: "France" },
+  "New Zealand": { flag: "nz", host: "England" },
   Canada: { flag: "ca", host: "USA" },
   Bolivia: { flag: "bo", host: "Peru" },
   Czechia: { flag: "cz", host: "Germany" },

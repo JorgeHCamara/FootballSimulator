@@ -7,6 +7,11 @@ import type { PlayerLine } from "./progress.ts";
 
 // Career selection floors reflect competition for places, not FIFA rankings.
 export const nations: Readonly<Record<string, { floor: number; primary: string; accent: string }>> = {
+  Morocco: { floor: 73, primary: "#af182b", accent: "#008050" },
+  Nigeria: { floor: 71, primary: "#008751", accent: "#fff" },
+  Ghana: { floor: 69, primary: "#b51b29", accent: "#fcd116" },
+  Senegal: { floor: 72, primary: "#00853f", accent: "#fdef42" },
+  "New Zealand": { floor: 63, primary: "#161616", accent: "#fff" },
   Brazil: { floor: 77, primary: "#00683e", accent: "#ffdf37" },
   Argentina: { floor: 77, primary: "#196c9e", accent: "#fff" },
   England: { floor: 77, primary: "#a21432", accent: "#fff" },
