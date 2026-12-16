@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { createRng } from "../engine/rng.ts";
-import { createWorld, divisionState, pastDivision, playSeason, savedTable, setScore, simulateMatchday, simulateRest, startNextSeason, WORLD_VERSION, type StartPack, type World } from "./myWorld.ts";
+import { createWorld, divisionState, pastDivision, playSeason, savedTable, setScore, simulateMatchday, simulateRest, startNextSeason, simulateOfflineSeason, upgradeWorld, worldComplete, WORLD_VERSION, type StartPack, type World } from "./myWorld.ts";
 import { worldStartPack } from "./myWorldStart.ts";
 import { clearWorld, isWorld, loadWorld, saveWorld, WORLD_KEY } from "./myWorldStorage.ts";
 
@@ -158,4 +158,51 @@ describe("My World: the save", () => {
     assert.equal(saveWorld(undefined, world), false);
     assert.doesNotThrow(() => clearWorld(undefined));
   });
+});
+
+it("completes exactly 50 seasons, preserving every table and the latest 20 seasons of results", () => {
+  let current = world;
+  const store = memoryStore();
+  const records: World["history"] = [];
+  for (let i = 0; i < 50; i++) {
+    assert.ok(!worldComplete(current));
+    current = playSeason(current);
+    records.push(current.history.at(-1)!);
+    if (i < 49) current = startNextSeason(current);
+  }
+  assert.equal(current.history.length, 50);
+  assert.ok(worldComplete(current));
+  assert.equal(current.review, true);
+  assert.ok(saveWorld(store, current));
+  const loaded = loadWorld(store).world!;
+  assert.deepEqual(loaded, JSON.parse(JSON.stringify(current)));
+  assert.equal(startNextSeason(loaded), loaded);
+  assert.equal(playSeason(loaded), loaded);
+  for (const [i, season] of loaded.history.entries()) {
+    const original: World["history"][number] = records[i]!;
+    assert.ok(original.divisions.every(d => d.games && d.progress));
+    assert.ok(original.cups?.every(c => c.ties));
+    if (i >= 30) assert.deepEqual(season, original);
+    else {
+      assert.deepEqual(season.divisions, original.divisions.map(({ games, playoff, ...rest }) => rest));
+      assert.deepEqual(season.cups, original.cups!.map(({ clubs, rounds, ties, ...rest }) => rest));
+    }
+    for (const d of original.divisions) {
+      const title = loaded.winners!.find(w => w.year === season.year && w.code === d.code);
+      assert.equal(title!.top[0]![0], d.rows[0]![0]);
+    }
+  }
+
+  // Before the limit an older world could be in play with over 50 full records.
+  const extra = simulateOfflineSeason(current);
+  const legacy = { ...extra, history: [...records, extra.history.at(-1)!] };
+  assert.ok(saveWorld(store, legacy));
+  const bytes = store.items.get(WORLD_KEY);
+  const archive = loadWorld(store).world!;
+  assert.equal(store.items.get(WORLD_KEY), bytes, "opening the archive never writes over it");
+  assert.equal(archive.history.length, 51);
+  assert.deepEqual(archive, JSON.parse(JSON.stringify({ ...extra, review: true })));
+  assert.equal(startNextSeason(archive), archive);
+  assert.equal(playSeason(archive), archive);
+  assert.equal(upgradeWorld(archive), archive);
 });

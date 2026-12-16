@@ -86,14 +86,14 @@ An earlier calibration produced a 56-season streak. Damping exceptional match ad
 
 ## My World balance audit
 
-Three independent worlds used seeds 7, 42 and 107, all 15 divisions and a captured real 2026 start pack. The six countries have different championship formats. The champions column averages distinct title winners per country, counting both Argentine tournaments. Sizes are JSON characters, including the existing archived fixtures and tables.
+Three independent worlds used seeds 7, 42 and 107, all 15 divisions and a captured real 2026 start pack. The six countries have different championship formats. The champions column averages distinct title winners per country, counting both Argentine tournaments. Sizes are JSON characters with 20 seasons of detailed results. Years beyond 50 are offline simulations only.
 
 | Years | Overall | Reputation | Resources | Champions | Total save | Added by evolution and progress |
 | --- | --- | --- | --- | --- | --- | --- |
 | 10 | 64.86 | 38.69 | 63.02 | 5.61 | 741313 | 48307 |
-| 30 | 65.17 | 41.26 | 63.77 | 8.67 | 1974563 | 126066 |
-| 50 | 65.15 | 42.51 | 63.88 | 10.39 | 3207433 | 203852 |
-| 100 | 64.9 | 43.24 | 63.91 | 13.56 | 4062079 | 398245 |
+| 30 | 65.17 | 41.26 | 63.77 | 8.67 | 1530202 | 126066 |
+| 50 | 65.15 | 42.51 | 63.88 | 10.39 | 1871577 | 203852 |
+| 100 | 64.9 | 43.24 | 63.91 | 13.56 | 2724999 | 398245 |
 
 ## Award review
 
@@ -162,7 +162,7 @@ The audit compared both double-winning probabilities directly with the implement
 * Career stores a compact per-club row with three attributes, playing style, opening odds, a recent change and the starting squad comparison. Its season counter controls the fading influence of the old squad and odds. A new packet affects new games. Existing careers retain their own ratings, rosters and pending choices when the packet is refreshed. A club missing from the new roster still goes through the existing replacement process.
 * Legacy Career saves use the most recent saved squad value where available and reconstruct other clubs from the archived divisions and historical form. Recorded major winners contribute to the initial prestige estimate once. My World preserves levels, existing observations, score overrides and archived results and uses prior winners to fill missing observations. Migration cannot recover unrecorded seasons. The modes share no mutable save state.
 * Two local runs of six seeded 15-season Germany careers, taking the stay or decline option where available, measured 13.9–16.2 ms per season on c53bf95 and 14.0–17.6 ms here. Each run discarded a warm-up career. The mean serialized 15-season save grew from about 930,285 to 971,976 characters. The evolution fields and continental winners accounted for about 43,489 characters. Remaining differences include changed season outcomes. These are machine-specific timings, not browser guarantees.
-* A century of all-country My World history is close to some browser storage quotas, especially when a Career save shares the origin. The mode already drops detailed fixtures from older years while retaining final tables. Evaluate further archive compaction before Phase 4. Do not mix event shocks with the initial balance benchmarks.
+* My World ends after 50 seasons. Tables, movements, progression, winners and trophy records remain accessible. Detailed league, playoff and cup results cover the latest 20 seasons. Older worlds beyond the limit open in review without rewriting the stored archive. Recheck combined storage with a retired Career before extending this limit. Do not mix event shocks with the initial balance benchmarks.
 * The standard prediction engine, Monte Carlo counts, caches and SIM_VERSION are unchanged. All additional season work runs in the game. No external finance feed, random takeover, crisis or golden generation is involved.
 
 ## Reproducing the audit

@@ -254,7 +254,27 @@ export interface SavedDivision {
 }
 
 /** Finished seasons whose every result is kept (older ones keep their final tables only). */
-export const FIXTURE_SEASONS = 50;
+export const FIXTURE_SEASONS = 20;
+export const WORLD_SEASONS = 50;
+export const worldComplete = (world: World) => world.history.length >= WORLD_SEASONS;
+
+/** Apply the same window to older saves and newly completed seasons. Keep
+ * standings, movement, progression, finalists and winners indefinitely. */
+function trimResults(history: SeasonRecord[]): SeasonRecord[] {
+  let trimmed = history;
+  for (let i = 0; i < history.length - FIXTURE_SEASONS; i++) {
+    const season = history[i]!;
+    if (!season.divisions.some(d => d.games !== undefined || d.playoff) &&
+        !season.cups?.some(c => c.rounds || c.clubs || c.ties)) continue;
+    if (trimmed === history) trimmed = history.slice();
+    trimmed[i] = {
+      ...season,
+      divisions: season.divisions.map(({ games: _g, playoff: _p, ...rest }) => rest),
+      ...(season.cups ? { cups: season.cups.map(({ rounds: _r, clubs: _c, ties: _t, ...rest }) => rest) } : {}),
+    };
+  }
+  return trimmed;
+}
 
 const packChar = (n: number) => String.fromCharCode(48 + n);
 
@@ -483,6 +503,9 @@ export function upgradeWorld(world: World, pack?: StartPack): World {
     const redraw = upgraded.cups.filter((c) => !cupPlayable(c)).map((c) => c.code);
     if (redraw.length) upgraded = withCups(upgraded, redraw);
   }
+  const history = trimResults(upgraded.history);
+  const review = worldComplete(upgraded) || upgraded.review;
+  if (history !== upgraded.history || review !== upgraded.review) upgraded = { ...upgraded, history, review };
   const evolution = observations(upgraded);
   const saved = upgraded.evolution;
   if (saved?.version === 1 && saved.preseason === evolution.preseason && saved.clubs && Object.keys(saved.clubs).length === Object.keys(evolution.clubs).length &&
@@ -1769,6 +1792,15 @@ function playPlayout(world: World, index: number, played: PlayedDivision[]): voi
  * world after it, with the season's review showing.
  */
 export function playSeason(world: World): World {
+  return worldComplete(world) ? world : finishSeason(world);
+}
+
+/** Offline balance runs have no playable season limit. */
+export function simulateOfflineSeason(world: World): World {
+  return { ...finishSeason(world), review: false };
+}
+
+function finishSeason(world: World): World {
   const played = world.divisions.map((d, i) => playLeague(world, d, i));
   world.divisions.forEach((_, i) => playPlayoff(world, i, played));
   world.divisions.forEach((_, i) => playPlayout(world, i, played));
@@ -1860,16 +1892,7 @@ export function playSeason(world: World): World {
     ratings,
     levels,
     divisions: nextClubs.map((ids, i) => ({ code: world.divisions[i]!.code, clubs: ids, calendar: 2 })),
-    // Every result of the last FIXTURE_SEASONS seasons; older ones keep their final tables.
-    history: [...world.history, record].map((season, i, all) =>
-      i < all.length - FIXTURE_SEASONS
-        ? {
-            ...season,
-            divisions: season.divisions.map(({ games: _g, playoff: _p, ...rest }) => rest),
-            ...(season.cups ? { cups: season.cups.map(({ rounds: _r, clubs: _c, ties: _t, ...rest }) => rest) } : {}),
-          }
-        : season,
-    ),
+    history: trimResults([...world.history, record]),
     review: true,
     nationalLeague,
     cupPool,
@@ -1906,7 +1929,7 @@ export function playSeason(world: World): World {
 }
 
 /** The next season starts, from the last season's review: its tables and fixtures show. */
-export const startNextSeason = (world: World): World => ({ ...world, review: false });
+export const startNextSeason = (world: World): World => worldComplete(world) ? world : { ...world, review: false };
 
 /** A row of a table as the page shows it. */
 export interface TableRow {

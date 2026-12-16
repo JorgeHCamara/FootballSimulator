@@ -32,6 +32,9 @@ import {
   seasonMoves,
   seasonStates,
   startNextSeason,
+  worldComplete,
+  FIXTURE_SEASONS,
+  WORLD_SEASONS,
   type DivisionCode,
   type PathOutcome,
   type SeasonRecord,
@@ -255,6 +258,9 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     <section data-testid="world-setup">
       {/* The strip and the steps' numbers say what this is; the heading stays for screen readers. */}
       <h2 className="sr-only">{t("setup.title")}</h2>
+      <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-300" data-testid="world-limit">
+        {t("limit", { seasons: WORLD_SEASONS, details: FIXTURE_SEASONS })}
+      </p>
       {reset && (
         <p className="lp-card mb-3.5 flex gap-2 p-4 text-sm" role="status" data-testid="world-reset">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-pitch-700" />
@@ -524,10 +530,11 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   // The matchday each league's fixtures show (else its next round).
   const [matchdays, setMatchdays] = useState<Partial<Record<DivisionCode, number>>>({});
   // The season the tables and fixtures show: this one, or a finished one picked to look back at.
-  const [year, setYear] = useState(world.year);
+  const last = world.history.at(-1);
+  const complete = worldComplete(world);
+  const [year, setYear] = useState(world.review && last ? last.year : world.year);
   const [playing, setPlaying] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const last = world.history.at(-1);
   // The season's review, over the tables once the season ends ("Keep viewing tables" closes it, the header opens it again).
   const [reviewOpen, setReviewOpen] = useState(Boolean(world.review));
   const stripRef = useRef<HTMLDivElement>(null);
@@ -595,6 +602,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   };
   /** The next season, from the review: it opens at the top, on the club and its games left. */
   const startNext = () => {
+    if (complete) return;
     onSet(startNextSeason(world));
     requestAnimationFrame(() => document.querySelector('[data-testid="world-club-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -644,7 +652,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                     ·
                   </span>
                   <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400" data-testid="world-season-tag">
-                    {t("season", { season: finished ? reviewSeason : worldSeasonLabel(world, world.year, myCountry) })}
+                    {t("season", { season: finished || complete ? reviewSeason : worldSeasonLabel(world, world.year, myCountry) })}
                   </span>
                 </p>
                 <h2 className="truncate text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white" data-testid="world-my-club">
@@ -674,12 +682,13 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                     <button type="button" onClick={() => setReviewOpen(true)} className="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 max-sm:min-h-9 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800" data-testid="world-review-open">
                       {t("review.open")}
                     </button>
-                    <button type="button" onClick={startNext} className="flex items-center gap-1 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 max-sm:min-h-9" data-testid="world-review-next">
+                    {!complete && <button type="button" onClick={startNext} className="flex items-center gap-1 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 max-sm:min-h-9" data-testid="world-review-next">
                       {t("review.next")}
                       <Icon name="arrow-right" size={13} strokeWidth={2.5} className="shrink-0" />
-                    </button>
+                    </button>}
                   </div>
                 </div>
+                {complete && <Completion seasons={world.history.length} />}
                 <ProgressBar share={1} />
               </div>
             ) : (
@@ -891,6 +900,15 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   );
 }
 
+function Completion({ seasons }: { seasons: number }) {
+  const t = useTranslations("World");
+  return (
+    <p className="rounded-lg bg-pitch-50 p-3 text-sm font-semibold text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" data-testid="world-complete">
+      {t("complete", { seasons, details: FIXTURE_SEASONS })}
+    </p>
+  );
+}
+
 /** The season just ended: how the visitor's club did, then one country at a time (the club's to begin with) its champions, cup finals and who went up and down; the next season starts from here. */
 function Review({ open, record, world, locale, onKeep, onStart }: { open: boolean; record: SeasonRecord; world: World; locale: SiteLocale; onKeep: () => void; onStart: () => void }) {
   const t = useTranslations("World");
@@ -960,6 +978,7 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
         </button>
       </div>
       <section className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm" data-testid="world-review" data-note={note}>
+      {worldComplete(world) && <Completion seasons={world.history.length} />}
       {headline && (
         <p className={`rounded-lg p-3 text-sm font-semibold ${good ? "bg-pitch-50 text-pitch-800 dark:bg-pitch-900/40 dark:text-pitch-100" : note === "R" ? "bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200" : "bg-zinc-50 dark:bg-zinc-800"}`} data-testid="world-review-headline">
           {headline}
@@ -1050,10 +1069,10 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
         <button type="button" onClick={onKeep} className="rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800" data-testid="world-review-keep">
           {t("review.keep")}
         </button>
-        <button type="button" onClick={onStart} className="flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="world-start-season">
+        {!worldComplete(world) && <button type="button" onClick={onStart} className="flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="world-start-season">
           {t("review.next")}
           <Icon name="arrow-right" size={14} strokeWidth={2.5} className="shrink-0" />
-        </button>
+        </button>}
       </div>
     </dialog>
   );

@@ -1717,6 +1717,8 @@
     },
     "title": "My World",
     "intro": "Pick a club. Take it wherever you want, season after season. Every result is yours to decide.",
+    "limit": "Play up to {seasons} seasons. Keep every final table and trophy, plus detailed results for the last {details} seasons.",
+    "complete": "Congratulations! You’ve completed {seasons} seasons. Explore your world’s history and the last {details} seasons of match results, or start a new world.",
     "savedNote": "Your world is saved in this browser only.",
     "notSaved": "This browser isn't saving your world (private browsing, or storage full): it will be lost when you leave the page.",
     "reset": {

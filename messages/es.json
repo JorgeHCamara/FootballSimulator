@@ -1719,6 +1719,8 @@
     },
     "title": "Mi mundo",
     "intro": "Elige un club y llévalo adonde quieras, temporada tras temporada. Tú decides cada resultado.",
+    "limit": "Juega hasta {seasons} temporadas. Conserva todas las clasificaciones finales y los trofeos, además de los resultados detallados de las últimas {details} temporadas.",
+    "complete": "¡Enhorabuena! Has completado {seasons} temporadas. Explora la historia de tu mundo y los resultados de las últimas {details} temporadas o crea un mundo nuevo.",
     "savedNote": "Tu mundo se guarda solo en este navegador.",
     "notSaved": "Este navegador no está guardando tu mundo (navegación privada o almacenamiento lleno): se perderá cuando salgas de la página.",
     "reset": {

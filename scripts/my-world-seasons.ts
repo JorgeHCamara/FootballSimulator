@@ -5,7 +5,7 @@
 // start). This is how the between-season rule's values (src/lib/worldLevels.ts) were chosen.
 // Usage: npm run world:seasons -- [worlds] [seasons]  (default 60 worlds of 10 seasons; STATS_SEASONS=10 limits the
 // finishes and titles to the first seasons of a longer run, the spread showing every season).
-import { createWorld, playSeason, startNextSeason, type World } from "../src/lib/myWorld.ts";
+import { createWorld, simulateOfflineSeason, type World } from "../src/lib/myWorld.ts";
 import { worldStartPack } from "../src/lib/myWorldStart.ts";
 import { COUNTRY_LEAGUES, cupCountry, divisionCountry, pyramidPlayoffOf, WORLD_COUNTRIES } from "../src/lib/worldCountries.ts";
 
@@ -49,7 +49,7 @@ for (let seed = 1; seed <= WORLDS; seed++) {
       if (!spread.has(d.code)) spread.set(d.code, []);
       (spread.get(d.code)![s] ??= []).push(sd(d.clubs.map((id) => logQuality(world, id))));
     }
-    world = playSeason(world);
+    world = simulateOfflineSeason(world);
     const record = world.history.at(-1)!;
     for (const d of record.divisions) {
       const tie = pyramidPlayoffOf(d.code);
@@ -112,7 +112,6 @@ for (let seed = 1; seed <= WORLDS; seed++) {
       }
     }
     promotedLast = promotedNow;
-    world = startNextSeason(world);
   }
 }
 console.log(`${WORLDS} worlds × ${SEASONS} seasons in ${((Date.now() - t0) / 1000).toFixed(1)}s${STATS_SEASONS < SEASONS ? ` (finishes and titles over the first ${STATS_SEASONS})` : ""}\n`);

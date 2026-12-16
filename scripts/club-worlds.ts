@@ -1,6 +1,6 @@
 /** Replay My World with a local start pack or the generated sample. */
 import { readFileSync } from "node:fs";
-import { createWorld, playSeason, startNextSeason, WORLD_COUNTRIES, type StartPack } from "../src/lib/myWorld.ts";
+import { createWorld, simulateOfflineSeason, WORLD_COUNTRIES, type StartPack } from "../src/lib/myWorld.ts";
 import { worldStartPack } from "../src/lib/myWorldStart.ts";
 import { COUNTRY_LEAGUES } from "../src/lib/worldCountries.ts";
 import { worldClubQualities } from "../src/lib/worldQuality.ts";
@@ -31,7 +31,7 @@ for (const seed of [7,42,107]) {
   let elapsed=0;
   for(let year=1;year<=100;year++){
     const start=performance.now();
-    world=startNextSeason(playSeason(world));
+    world=simulateOfflineSeason(world);
     elapsed+=performance.now()-start;
     if (![10,30,50,100].includes(year)) continue;
     const q=worldClubQualities({divisions:world.divisions,ratings:world.levels});
