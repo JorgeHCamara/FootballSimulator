@@ -2276,6 +2276,12 @@
       "missed": "No convocado",
       "total": "Total con la selección"
     },
+    "callUp": {
+      "debut": "Tu primera convocatoria",
+      "return": "Vuelves a la selección",
+      "firstWorld": "Tu primer Mundial",
+      "gap": "Vuelves tras {count} temporadas fuera de la selección."
+    },
     "calledUp": "Convocado",
     "competitions": "Competiciones",
     "topScorer": "Máximo goleador",

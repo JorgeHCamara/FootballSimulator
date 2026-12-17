@@ -174,6 +174,60 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("a World Cup call-up precedes the recap and respects reduced motion", async () => {
+      const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+      await page.goto(`${BASE_URL}/en/career`);
+      await page.getByTestId("career-start").click();
+      await page.getByTestId("youth-next").click();
+      await page.getByTestId("career-offer").first().waitFor();
+      const start = await page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem("footsimu-career"));
+        Object.assign(save.setup, { seed: 1, country: "France", position: "LW", name: "M. Laurent", number: 7 });
+        Object.assign(save, { age: 28, club: 86, league: "PD", initialOvr: 95, until: 30, signed: 26,
+          decision: { kind: "continue", options: [{ kind: "stay" }] } });
+        return JSON.stringify(save);
+      });
+      const call = page.getByTestId("career-call-up");
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        await page.emulateMedia({ reducedMotion });
+        await page.evaluate(save => localStorage.setItem("footsimu-career", save), start);
+        await page.reload();
+        await page.getByTestId("career-resume").click();
+        await page.getByTestId("career-option-stay").click();
+        if (reducedMotion === "no-preference") {
+          await page.getByTestId("career-show-result").click();
+          await call.waitFor();
+          assert.equal(await call.getAttribute("data-call-up"), "world");
+          assert.match(await call.innerText(), /World Cup 2038[\s\S]*Your first call-up[\s\S]*Your first World Cup/);
+          assert.equal(await page.getByTestId("competition-results").count(), 0);
+          assert.ok(await call.evaluate(el => el.scrollWidth <= el.clientWidth));
+          await page.keyboard.press("Escape");
+        }
+        await page.getByTestId("career-next").waitFor();
+        assert.equal(await call.count(), 0);
+        assert.match(await page.getByTestId("competition-results").innerText(), /World Cup 2038/);
+      }
+
+      // Next year France calls the player again without a tournament.
+      // Check the first screen after the fixtures, before any timer could dismiss it.
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        save.decision = { kind: "continue", options: [{ kind: "stay" }] };
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      await page.getByTestId("career-option-stay").click();
+      await page.getByTestId("career-show-result").click();
+      const results = page.getByTestId("competition-results");
+      await call.or(results).waitFor();
+      assert.equal(await call.count(), 0);
+      assert.match(await results.locator("div[data-callup]").innerText(), /France[\s\S]*Called up/);
+      await page.close();
+    });
+
     await step("Stuttgart’s DFB-Pokal is celebrated in the recap and in season history", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
       await watchCrests(page);

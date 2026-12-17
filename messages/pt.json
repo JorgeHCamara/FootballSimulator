@@ -2275,6 +2275,12 @@
       "missed": "Não convocado",
       "total": "Total pela seleção"
     },
+    "callUp": {
+      "debut": "Sua primeira convocação",
+      "return": "De volta à seleção",
+      "firstWorld": "Sua primeira Copa do Mundo",
+      "gap": "Você voltou após {count} temporadas fora da seleção."
+    },
     "calledUp": "Convocado",
     "competitions": "Competições",
     "topScorer": "Artilheiro",

@@ -2274,6 +2274,12 @@
       "missed": "Not selected",
       "total": "International total"
     },
+    "callUp": {
+      "debut": "Your first call-up",
+      "return": "Back in the squad",
+      "firstWorld": "Your first World Cup",
+      "gap": "You’re back after {count} seasons away."
+    },
     "calledUp": "Called up",
     "competitions": "Competitions",
     "topScorer": "Top scorer",

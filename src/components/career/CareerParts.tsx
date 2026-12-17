@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
+import { callUp } from "../../lib/career/callUp.ts";
 import { nations } from "../../lib/career/national.ts";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
@@ -14,7 +15,7 @@ import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
 import { continentalZones, leagueFinish, type Award } from "../../lib/career/competitions.ts";
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
-import { ShirtPrint } from "./ShirtPrint.tsx";
+import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
 import { Icon } from "../Icon.tsx";
 
@@ -497,35 +498,77 @@ function SeasonRun({ view, season, games, onDone }: {
   );
 }
 
+function NationalCallUp({ view, season, selection, onDone }: {
+  view: CareerView; season: SeasonRecord; selection: NonNullable<ReturnType<typeof callUp>>; onDone: () => void;
+}) {
+  const t = useTranslations("Career");
+  const tc = useTranslations("Countries");
+  const { country, position, name, number } = view.state.setup;
+  const { kind, debut, returning, missed, firstWorld, cup, year } = selection;
+  const nation = nations[country]!;
+  const yellow = country === "Brazil" || country === "Colombia" || country === "Ecuador";
+  const colors = {
+    "--kit": yellow ? nation.accent : nation.primary,
+    "--trim": yellow ? nation.primary : nation.accent,
+    "--ink": yellow ? nation.primary : "white",
+  } as CSSProperties;
+  const player = name || t("namePlaceholder");
+  const heading = debut ? t("callUp.debut") : returning ? t("callUp.return") : t("calledUp");
+
+  return (
+    <div data-call-up={kind} style={colors} data-testid="career-call-up">
+      <NationalShirt name={player.trim().split(/\s+/).at(-1)!} number={number} />
+      <div data-invitation="" role="status">
+        <div data-call-country=""><SpriteFlag sprite={view.sprite} code={view.flagOf(country)} />{tc(country)}</div>
+        <h2>{cup ? `${t(`tournaments.${cup}`)} ${year}` : heading}</h2>
+        {cup && <strong>{heading}</strong>}
+        {firstWorld && <span data-first-world=""><Honour kind="world" />{t("callUp.firstWorld")}</span>}
+        {returning && <p>{t("callUp.gap", { count: missed })}</p>}
+        <div data-selected-player="">
+          <strong>{player}</strong>
+          <p>{t(`pos.${position}`)} · {clubName(view.data, season.club)} · {t("age", { age: season.age })}</p>
+        </div>
+        <button type="button" onClick={onDone}>{t("continue")} <Icon name="arrow-right" size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
 /** A completed season stays on screen until the player moves on. */
 export function SeasonReveal({ view, highlights, onFinish }: { highlights: MatchResult[][]; view: CareerView; onFinish: () => void }) {
   const t = useTranslations("Career");
   const { state, data } = view;
   const years = seasons(state);
-  const [seen, setSeen] = useState(false);
-  const games = seen ? undefined : highlights[0];
+  const [phase, setPhase] = useState<"matches" | "call" | "recap">("matches");
+  const games = phase === "matches" ? highlights[0] : undefined;
+  const selection = callUp(years);
+  const selected = !!selection;
+  const announcing = phase === "call" && selection;
   const season = years.at(-1)!;
   const before = years.at(-2)?.ovr ?? state.initialOvr ?? K.LEGACY_START_OVR;
-  const celebrating = !games && seasonTitles(season).length > 0;
+  const celebrating = !games && !announcing && seasonTitles(season).length > 0;
   const direction = season.promoted ? "up" : season.relegated ? "down" : null;
   const league = data.league.get(season.league);
   const finish = leagueFinish(season.league, season.place, season.table.length, league?.down ?? 0);
   const destination = direction && neighbourLeague(data, season.league, direction);
   const panel = useRef<HTMLElement>(null);
-  const showResult = useCallback(() => setSeen(true), []);
+  const showResult = useCallback(() => setPhase(selected ? "call" : "recap"), [selected]);
+  const showRecap = useCallback(() => setPhase("recap"), []);
   useEffect(() => {
     panel.current?.focus({ preventScroll: true });
     panel.current?.scrollIntoView({ block: celebrating ? "start" : "center" });
-  }, [games, celebrating]);
+  }, [phase, celebrating]);
 
   return (
-    <section ref={panel} tabIndex={-1} aria-label={t("seasonStats")} data-testid="career-reveal"
-      data-outcome={games ? "normal" : direction ?? (season.place === 1 ? "title" : "normal")}
-      onKeyDown={event => { if (event.key === "Escape") onFinish(); }}>
-      <div data-season-head="">
+    <section ref={panel} tabIndex={-1} aria-label={t(announcing ? "nationalTeam" : "seasonStats")} data-testid="career-reveal"
+      data-outcome={games || announcing ? "normal" : direction ?? (season.place === 1 ? "title" : "normal")}
+      onKeyDown={event => { if (event.key === "Escape") (announcing ? showRecap : onFinish)(); }}>
+      {!announcing && <div data-season-head="">
         <strong>{t("seasonNumber", { number: season.age - K.START_AGE + 1 })} · {t("age", { age: season.age })}</strong>
-      </div>
-      {games ? (
+      </div>}
+      {announcing ? (
+        <NationalCallUp view={view} season={season} selection={announcing} onDone={showRecap} />
+      ) : games ? (
         <SeasonRun key={season.age} games={games} season={season} view={view} onDone={showResult} />
       ) : (
         <>
