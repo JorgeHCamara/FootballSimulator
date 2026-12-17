@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { STEP } from "../../engine/clubEvolution.ts";
 import { createRng, hashSeed } from "../../engine/rng.ts";
 import { buildCareerData } from "./buildData.ts";
 import { parseCareerData, promotionPlaces } from "./data.ts";
 import { advanceDivisions, applyReserveRules, initialRosters, seasonData } from "./divisions.ts";
-import { playerImpact, simulateSeason, type TableRow } from "./engine.ts";
+import { leagueDepth, playerImpact, simulateSeason, type TableRow } from "./engine.ts";
 import { careerDataForSave, supportedOverall } from "./evolution.ts";
 import { choose, newCareer, seasons, structuralDecision } from "./game.ts";
 import { reconcile } from "./storage.ts";
@@ -101,15 +102,20 @@ test("a saved Real Sociedad II promotion is repaired without replaying the seaso
   assert.deepEqual(reconcile(data, restored).rosters, restored.rosters);
 });
 
-test("a poor individual season no longer sends Madrid down in the season 11 reproduction", () => {
-  // The UAT draw gave Bayern fifth in season three and Madrid 18th on 41 points
-  // with an 84 OVR attacking midfielder in the year eleven replay.
+function seasonEleven() {
   let state = start();
   state.decision!.options = [{ kind: "club", club: 4471 }]; // Karlsruher
   while (state.age < 26) {
     const stay = state.decision!.options.findIndex(o => o.kind === "stay" || o.kind === "decline");
     state = choose(data, state, Math.max(0, stay));
   }
+  return state;
+}
+
+test("a poor individual season no longer sends Madrid down in the season 11 reproduction", () => {
+  // The UAT draw gave Bayern fifth in season three and Madrid 18th on 41 points
+  // with an 84 OVR attacking midfielder in the year eleven replay.
+  const state = seasonEleven();
   const yearThree = seasons(state)[2]!.leagues!.BL1!.table;
   assert.ok(yearThree.slice(0, 4).some(r => r[0] === 132));
   const world = seasonData(careerDataForSave(data, state), state);
@@ -118,4 +124,29 @@ test("a poor individual season no longer sends Madrid down in the season 11 repr
     createRng(hashSeed(10857, 10, 0)), undefined, undefined, createRng(hashSeed(10857, 26, "fixtures")));
   assert.ok(result.performance! < -0.75);
   assert.ok(result.place <= 6);
+});
+
+test("league depth depends on current quality and backing after the opening squad turns over", () => {
+  const opening = leagueDepth(88, 99, 90, 2);
+  assert.equal(opening.edge, 0);
+  for (const [q, rep, funds] of [[80, 99, 90], [88, 85, 90], [88, 99, 80]] as const)
+    assert.deepEqual(leagueDepth(q, rep, funds, 10), opening);
+  const established = leagueDepth(88, 99, 90, 10);
+  assert.ok(established.edge > 0 && established.noise < opening.noise);
+  assert.equal(leagueDepth(88, 99, 90, 4).edge, established.edge / 2);
+  for (let q = 80; q < 99; q++) {
+    const strength = (level: number) => STEP * level + leagueDepth(level, 99, 90, 10).edge;
+    assert.ok(strength(q + 1) > strength(q));
+  }
+});
+
+test("Madrid remains a consistent top-four contender in a mature league without a guaranteed title", () => {
+  const state = seasonEleven();
+  const world = seasonData(careerDataForSave(data, state), state);
+  const places = Array.from({ length: 1000 }, (_, seed) => simulateSeason(world, {
+    league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM",
+  }, createRng(hashSeed(seed, 10, 0)), undefined, undefined, createRng(hashSeed(seed, 26, "fixtures"))).place);
+  const topFour = places.filter(p => p <= 4).length;
+  assert.ok(topFour >= 980, "Madrid top four " + topFour);
+  assert.ok(places.includes(1) && places.some(p => p > 1));
 });
