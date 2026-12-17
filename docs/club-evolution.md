@@ -66,6 +66,16 @@ The Bundesliga keeps the full 0.18 multiplier above 89 Overall so elite squads r
 
 For Série A league matches and forecasts, each point of Overall through 74 carries full weight. Each point from 74 to 80 carries 60% and each additional point carries 30%. The maximum depth benefit is 0.04 on the log scale. Seasonal variation is 0.06, falling to 0.045 as Reputation rises from 85 to 97. Domestic cups, continental matches and lower divisions retain their normal strength calculations. The league adjustment leaves stored attributes intact. Results and the reduced reward for repeat championships feed into future development.
 
+### Long-term top-flight membership
+
+Career and My World use the same rule for every top division. The club keeps its progress when a player leaves. The calculation reads only completed tables from the save. It never rewrites previous results or assumes that a new club has already spent years in the top flight.
+
+* In the preceding 12 seasons, each top-flight appearance adds one year of credit. Each season outside the division halves the remaining credit. The tenure factor starts at zero through three years of credit and rises linearly to one at 12. A club can first benefit at the end of its fifth consecutive season.
+* Average the fraction of opponents finishing above the club over the previous five seasons, counting missing seasons as last place. Call this average r. Overall and Resources receive full weight through 0.58 and taper linearly to zero at 0.80.
+* Reputation also gets full weight through 0.58. Below that standard, use the square root of the share of opponents beaten relative to the 42% benchmark, `sqrt(clamp((1 − r) / 0.42, 0, 1))`. Consistent 16th places in a 20-team league carry about 71% of the available reputation credit and only 5% of the recruitment and resource credit. A club with high Reputation can still lose ground after years near relegation.
+* For each attribute, multiply tenure by its results weight and by `clamp(1 + s, 0.5, 1.25)`, using the surprise measure defined above. Lower divisions and relegated teams receive no new credit that summer. Ordinary changes to Overall, Resources and Reputation still apply.
+* After ordinary development, use this multiplier to close part of each positive gap to a league-relative target. Overall closes 24% of the gap to the smaller of L + 5 and 74, Resources 38% to two points above that target, and Reputation 18% to L − 2. Before multiplication, limit the extra amounts to 1.5, 3 and 3 respectively. The existing annual growth limits still apply. Clubs above a target keep their normal progression.
+
 ### Recruitment after survival
 
 A club must finish below its predicted position, stay up and have more Resources than its opening Overall. A club already improving that summer gets no extra boost. The draw uses the save seed, club and completed season count, so a reload repeats the result without affecting other draws.
@@ -77,7 +87,7 @@ Both chances scale with Reputation from 70 to 95 and the opening surplus of Reso
 
 ## Controlled trajectories
 
-Each triplet gives Overall / Reputation / Resources. These reference paths use the base evolution formula without repeat title adjustments or recruitment draws. The two reference runs start exactly at the requested values. The other rows use the packet unless a synthetic starting club is specified. Opponents hold their opening strength. Sport replaces a Série A participant for this exercise. In the packet it starts in Série B.
+Each triplet gives Overall / Reputation / Resources. These reference paths use the base evolution formula without top-flight history, repeat title adjustments or recruitment draws. The two reference runs start exactly at the requested values. The other rows use the packet unless a synthetic starting club is specified. Opponents hold their opening strength. Sport replaces a Série A participant for this exercise. In the packet it starts in Série B.
 
 | Club | Start | 1 | 3 | 5 | 10 | 15 |
 | --- | --- | --- | --- | --- | --- | --- |

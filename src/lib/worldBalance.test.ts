@@ -4,7 +4,8 @@ import { createRng } from "../engine/rng.ts";
 import { buildCareerData } from "./career/buildData.ts";
 import { parseCareerData } from "./career/data.ts";
 import { worldCups, worldDivisions, type WorldCountry } from "./worldCountries.ts";
-import { worldDepth } from "./worldEvolution.ts";
+import { observeSeason, worldDepth } from "./worldEvolution.ts";
+import { worldQuality } from "./worldQuality.ts";
 import { createWorld, divisionState, simulateOfflineSeason, simulateRest, type StartPack } from "./myWorld.ts";
 
 // Use the shared club data with fixed goal rates and generated calendars.
@@ -111,4 +112,33 @@ test("Bundesliga challengers still compete for titles in My World seasons 12–2
   // 180 titles and 360 top-two places across the same 20 saves.
   assert.ok(titles >= 6 && topTwo >= 65, `challengers won ${titles}, top two ${topTwo}`);
   assert.ok(bayernTitles >= 108 && bayernTopFour >= 175, `Bayern won ${bayernTitles}, top four ${bayernTopFour}`);
+});
+
+test("My World reads Sport's previous Série A tables after reload and only rewards survival", () => {
+  const promoted = simulateOfflineSeason({ ...start(["BRA"]), seed: 13 });
+  const sport = promoted.divisions[0]!.clubs.find(id => promoted.clubs[id]!.realId === 7635)!;
+  assert.ok(sport);
+  // Replay identical completed tables with and without prior top-flight tenure.
+  for (const seed of [1, 3]) {
+    const next = simulateOfflineSeason({ ...promoted, seed });
+    const year = next.history.at(-1)!;
+    const prior = structuredClone(year);
+    const rows = prior.divisions[0]!.rows;
+    const index = rows.findIndex(row => row[0] === sport);
+    rows.splice(10, 0, ...rows.splice(index, 1));
+    const history = Array.from({ length: 12 }, (_, i) => ({ ...prior, year: year.year - 12 + i }));
+    const before = { ...promoted, seed, history };
+    const replay = observeSeason(JSON.parse(JSON.stringify(before)), structuredClone(next));
+    const after = replay.evolution!.clubs[sport]!;
+    const initial = next.evolution!.clubs[sport]!;
+    if (seed === 1) {
+      assert.ok(index >= 16);
+      assert.deepEqual(after, initial);
+      assert.deepEqual(replay.levels[sport], next.levels[sport]);
+    } else {
+      assert.ok(index < 16);
+      assert.ok(after[0] > initial[0] && after[1] > initial[1]);
+      assert.ok(worldQuality("BSA", ...replay.levels[sport]!) > worldQuality("BSA", ...next.levels[sport]!));
+    }
+  }
 });

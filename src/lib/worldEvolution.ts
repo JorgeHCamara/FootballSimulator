@@ -1,6 +1,6 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import {
-  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength,
+  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightHistory,
 } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -130,6 +130,8 @@ export function observeSeason(world: World, next: World): World {
     year.divisions.map(d => ({ lower: lower(d.code), ids: d.rows.map(r => r[0]) }))));
   for (const [i, division] of record.divisions.entries()) {
     const baseline = preseason(world, world.divisions[i]!);
+    const established = lower(division.code) ? undefined : topFlightHistory(world.history, year =>
+      year.divisions.find(d => d.code === division.code)?.rows);
     const champions = next.winners?.filter(w => w.year === record.year && w.code === division.code);
     division.progress = division.rows.map(([id,,,,,,,,note], index) => {
       const expected = baseline.get(id)!;
@@ -137,6 +139,7 @@ export function observeSeason(world: World, next: World): World {
       const [standing, resources, last] = evolution.clubs[id]!;
       const opening = levels.get(id)!;
       const [q, rep, cash] = developClub([opening, standing, resources], {
+        history: established?.get(id),
         expected, place: index + 1, teams: division.rows.length,
         tier: CLUB_TIERS[division.code]!.tier, lower: lower(division.code),
         champion: !!champions?.some(w => w.top[0]?.[0] === id),

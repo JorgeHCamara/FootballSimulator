@@ -1,6 +1,6 @@
 import {
   contention, developClub, expectations, MIN_LEVEL, momentum, poorSeasons, seasonStyle,
-  starting, STEP, strength, type Attributes, type SeasonEvidence,
+  starting, STEP, strength, topFlightHistory, type Attributes, type SeasonEvidence,
 } from "../../engine/clubEvolution.ts";
 import { continentalPlaces } from "../../engine/continentalSlots.ts";
 import type { CareerData } from "./data.ts";
@@ -136,10 +136,13 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
   }))));
   for (const l of data.leagues) {
     const table = record.league === l.code ? record.table : record.leagues?.[l.code]?.table;
+    const established = l.up ? undefined : topFlightHistory(history, year =>
+      year.league === l.code ? year.table : year.leagues?.[l.code]?.table);
     table?.forEach(([id], i) => {
       const [q, rep, resources, style, odds, last, squad] = before.clubs[id]!;
       const values = developClub([q, rep, resources], {
         tier: l.tier, teams: table.length, place: i+1, lower: !!l.up, champion: i === 0,
+        history: established?.get(id),
         expected: expected.get(id)!, continental: runs.get(id), poorYears: poor.get(id),
         relegated: i >= table.length - l.down,
         recentTitles: l.code === "BSA" && i === 0 ? history.slice(-4).filter(year =>
