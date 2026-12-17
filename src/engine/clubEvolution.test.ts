@@ -46,3 +46,68 @@ test("continental achievements can transcend domestic limits, absence is neutral
   }
   assert.ok(home[0] < 80 && abroad[0] > 90);
 });
+
+const serieA = {
+  tier: 0.9, teams: 20, lower: false,
+  expected: {position: 10, domestic: 0.1, relegation: 0, qualification: 0.5},
+};
+
+function trajectory(start: Attributes, finishes: number[], tier = serieA.tier) {
+  let club = start;
+  return finishes.map((place, i) => {
+    const poorYears = finishes.slice(Math.max(0, i - 4), i).filter(p => p >= 15).length;
+    club = evolve(club, {...serieA, tier, place, champion: place === 1, poorYears});
+    return club[1];
+  });
+}
+
+test("Sport earns lasting credit for contention but trophies separate the strongest histories", () => {
+  const sport: Attributes = [65,47,58];
+  const seconds = trajectory(sport, Array(50).fill(2));
+  const contenders = trajectory(sport, Array.from({length: 20}, (_, i) => 2 + i % 3));
+  const champions = trajectory(sport, [1,3,1,2,...Array(16).fill(1)]);
+  assert.ok(champions[4]! >= 67 && champions[4]! <= 72);
+  assert.ok(champions[14]! >= 89 && champions[14]! <= 95);
+  assert.ok(seconds[19]! >= 80 && seconds[19]! < 83);
+  assert.ok(contenders[19]! > 75 && contenders[19]! < seconds[19]!);
+  for (const i of [4,9,14,19]) {
+    assert.ok(champions[i]! > seconds[i]! && seconds[i]! > contenders[i]!);
+    assert.ok(seconds[i]! > seconds[i - 1]!);
+  }
+  assert.ok(seconds[49]! > 85, "podium gains continue beyond the taper");
+});
+
+test("Flamengo retains prestige after one setback, can fall and can recover", () => {
+  const path = trajectory([82,99,85], [...Array(15).fill(16), ...Array(15).fill(1)]);
+  assert.ok(path[0]! > 97);
+  assert.ok(path[3]! - path[4]! > 99 - path[0]!);
+  assert.ok(path[14]! < 71);
+  assert.ok(path[29]! > 90);
+});
+
+test("small clubs can become giants through sustained championships even in weaker leagues", () => {
+  for (const tier of [0, 0.9, 2.4]) {
+    const start: Attributes = [59,15,46];
+    const titles = trajectory(start, Array(20).fill(1), tier);
+    const ordinary = trajectory(start, Array(20).fill(10), tier);
+    assert.ok(titles[0]! <= 20 && titles[19]! >= 89);
+    assert.ok(ordinary[19]! < 30);
+  }
+});
+
+test("unexpected flagship wins beat domestic titles and the surprise bonus tapers above 85", () => {
+  const home = {...serieA, place: 1, champion: true};
+  for (const name of ["Champions League", "Libertadores"]) {
+    const win = (rep: number, contention: number) => evolve([65,rep,58], {
+      ...serieA, place: 10, champion: false, continental: {name, round: 1},
+      expected: {...serieA.expected, continental: contention},
+    });
+    const bonus = (rep: number) => win(rep, 0)[1] - win(rep, 1)[1];
+    assert.ok(win(47, 0.1)[1] > evolve([65,47,58], home)[1]);
+    assert.ok(win(80, 0.1)[1] > win(80, 1)[1]);
+    assert.equal(bonus(85), 4);
+    assert.ok(bonus(92) > 2 && bonus(92) < bonus(85));
+    assert.equal(win(92, 0)[0], win(92, 1)[0]);
+    assert.equal(win(92, 0)[2], win(92, 1)[2]);
+  }
+});

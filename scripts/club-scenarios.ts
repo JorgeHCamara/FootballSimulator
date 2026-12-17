@@ -18,7 +18,7 @@ function scenario(name: string, code: string, finishes: number[], initial?: Attr
   let attrs = initial ?? start(id);
   const path = [attrs];
   let delta = 0;
-  for (let i=0; i<15; i++) {
+  for (let i=0; i<20; i++) {
     const place=finishes[i] ?? finishes.at(-1)!;
     const q = (other:number) => other===id ? attrs[0] : start(other)[0];
     const expected=expectations([...opponents,id],q,league.down,continentalPlaces(code)).get(id)!;
@@ -31,10 +31,15 @@ function scenario(name: string, code: string, finishes: number[], initial?: Attr
     },momentum([delta]));
     delta=next[0]-attrs[0];
     attrs=next;
-    if ([1,3,5,10,15].includes(i+1)) path.push(attrs);
+    if ([1,3,5,10,15,20].includes(i+1)) path.push(attrs);
   }
-  console.log(name,path.map(a=>a.map(Math.round).join("/")).join("  "));
+  console.log(name,path.map(a=>a.join("/")).join("  "));
 }
+console.log("Overall/Reputation/Resources at opening and years 1, 3, 5, 10, 15, 20");
+scenario("Sport second","BSA",[2],[65,47,58]);
+scenario("Sport second to fourth","BSA",Array.from({length:20},(_,i)=>2+i%3),[65,47,58]);
+scenario("Sport three titles then tenth","BSA",[1,3,1,2,1,10],[65,47,58]);
+scenario("Sport domestic and continental","BSA",[1,3,1,2,1],[65,47,58],[0,8,4,2,1,4,1,2,1,4,1,2,1,4,1,2,1,4,1,2]);
 scenario("Sport (target)","BSA",[1,3,1,2,1],[65,47,58]);
 scenario("Sport","BSA",[1,3,1,2,1]);
 scenario("Flamengo (target)","BSA",[16],[82,99,85]);
