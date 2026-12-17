@@ -343,9 +343,10 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     const { edge, noise } = evolution && squad && !league.up
       ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons)
       : { edge: 0, noise: evolution ? K.EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
+    const logForm = edge + (form ?? 0);
     strength.set(id, {
-      attack: base.attack * Math.exp(edge + (form ?? 0) + noise * sampleNormal(rng)),
-      defence: base.defence * Math.exp(-edge + (form ?? 0) + noise * sampleNormal(rng)),
+      attack: base.attack * Math.exp(logForm + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-logForm + noise * sampleNormal(rng)),
     });
   }
   // Draw individual form before any results. A weaker team does not automatically
