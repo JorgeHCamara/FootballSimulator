@@ -1,3 +1,4 @@
+import { firstDraw, hashSeed } from "./rng.ts";
 import { TIER_FACTOR } from "./clubQuality.ts";
 
 // Q and log-strength must stay invertible across dataset updates.
@@ -138,8 +139,38 @@ export function poorSeasons(history: ReadonlyArray<{ ids: number[]; lower: boole
   return count;
 }
 
-/** Convert only part of an exceptional advantage into match odds. No ceiling
- * on development, and no knowledge of who won any previous competition. */
-export function matchAdjustment(relative: number) {
-  return -0.6 * Math.max(0, relative - 9 * STEP);
+/** Keep a club's identity but let its tempo change independently of quality.
+ * Interpolate between three-year tactical targets on a separate random stream.
+ * Computing directly from the year makes reloads and skipped seasons stable. */
+export function seasonStyle(identity: number, seed: number, club: number, seasons: number) {
+  if (seasons <= 0) return identity;
+  const cycle = Math.floor(seasons / 3);
+  const progress = (seasons % 3) / 3;
+  const target = (period: number) => (2 * firstDraw(hashSeed(seed, "style", club, period)) - 1) * 0.065;
+  const tempo = (1 - progress) * target(cycle) + progress * target(cycle + 1);
+  const change = 0.9 * (1 - Math.exp(-seasons / 3));
+  return Math.exp((1 - change) * Math.log(identity) + change * tempo);
+}
+
+/** Evolving clubs already carry performance between seasons. */
+export const EVOLVING_NOISE = 0.06;
+
+/** The opening ratings already include the original squad. As it turns
+ * over, depth depends on the quality and backing the club has retained. */
+export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number) {
+  const turnover = limit((seasons - 2) / 4, 0, 1);
+  const backing = limit((reputation - 85) / 12, 0, 1);
+  const depth = turnover * backing * limit((Math.min(overall, resources) - 80) / 6, 0, 1);
+  // The best starting elevens gain less from rotation. Above 89, keep
+  // more than half of the strength gain per OVR even at maximum depth.
+  return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise: EVOLVING_NOISE * (1 - 0.5 * depth) };
+}
+
+/** Squad depth absorbs part of an isolated setback. Losses are never
+ * reversed, and the buffer disappears after repeated poor seasons. */
+export function supportedOverall(q: number, next: number, reputation: number, resources: number, poorYears: number) {
+  if (next >= q || poorYears >= 2) return next;
+  const support = Math.max(0, Math.min(1, (Math.min(reputation, resources) - 70) / 18));
+  const retained = (q - next) * 0.6 * support * (1 - poorYears / 2);
+  return Math.round((next + retained) * 100) / 100;
 }

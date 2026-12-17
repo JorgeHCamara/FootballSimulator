@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STEP } from "../../engine/clubEvolution.ts";
+import { leagueDepth, STEP, supportedOverall } from "../../engine/clubEvolution.ts";
 import { createRng, hashSeed } from "../../engine/rng.ts";
 import { buildCareerData } from "./buildData.ts";
 import { parseCareerData, promotionPlaces } from "./data.ts";
 import { advanceDivisions, applyReserveRules, initialRosters, seasonData } from "./divisions.ts";
-import { leagueDepth, playerImpact, simulateSeason, type TableRow } from "./engine.ts";
-import { careerDataForSave, supportedOverall } from "./evolution.ts";
+import { playerImpact, simulateSeason, type TableRow } from "./engine.ts";
+import { careerDataForSave } from "./evolution.ts";
 import { choose, newCareer, seasons, structuralDecision } from "./game.ts";
 import { reconcile } from "./storage.ts";
 
@@ -136,7 +136,7 @@ test("league depth depends on current quality and backing after the opening squa
   assert.equal(leagueDepth(88, 99, 90, 4).edge, established.edge / 2);
   for (let q = 80; q < 99; q++) {
     const strength = (level: number) => STEP * level + leagueDepth(level, 99, 90, 10).edge;
-    assert.ok(strength(q + 1) > strength(q));
+    assert.ok(strength(q + 1) - strength(q) > STEP / 2);
   }
 });
 
@@ -149,4 +149,13 @@ test("Madrid remains a consistent top-four contender in a mature league without 
   const topFour = places.filter(p => p <= 4).length;
   assert.ok(topFour >= 980, "Madrid top four " + topFour);
   assert.ok(places.includes(1) && places.some(p => p > 1));
+});
+
+test("a mature Career projects new tactics from the saved identity on every reload", () => {
+  const state = seasonEleven();
+  const identity = state.evolution!.clubs[83]![3];
+  const club = careerDataForSave(data, state).club.get(83)!;
+  assert.notEqual(Math.sqrt(club.attack * club.defence), identity);
+  assert.equal(state.evolution!.clubs[83]![3], identity);
+  assert.deepEqual(careerDataForSave(data, structuredClone(state)).club.get(83), club);
 });

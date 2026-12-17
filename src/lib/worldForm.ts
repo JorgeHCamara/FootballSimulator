@@ -1,4 +1,5 @@
-import { matchAdjustment } from "../engine/clubEvolution.ts";
+import { worldDepth } from "./worldEvolution.ts";
+import { EVOLVING_NOISE } from "../engine/clubEvolution.ts";
 import { sampleNormal } from "../engine/match.ts";
 import { ratingNoiseSd } from "../engine/montecarlo.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
@@ -11,8 +12,8 @@ import { divisionCountry } from "./worldCountries.ts";
 
 /*
  * A My World season's form: what the leagues (src/lib/myWorld.ts) and the
- * cups (src/lib/worldCups.ts) share. Each club's rating takes the season
- * outlook's rating noise once per season, from the season's own random
+ * cups (src/lib/worldCups.ts) share. Each club's rating takes the evolving
+ * squad's rating noise once per season, from the season's own random
  * stream, so leagues and cups share the same baseline. League fixtures also
  * reflect the results known when the user simulates the remaining games.
  */
@@ -77,7 +78,7 @@ function currentForm(fixtures: readonly Fixture[], results: ResultMap) {
 }
 
 /**
- * A division's form this season: each club's rating with the season outlook's
+ * A division's form this season: each club's rating with seasonal
  * rating noise (less for the games the season started with already played),
  * drawn once from the season's own random stream, so it is the same however
  * the season is played. `rng`: that stream, past the noise (playSeason draws
@@ -92,7 +93,8 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
   const strengths = new Map<TeamId, TeamStrength>();
   for (const id of d.clubs) {
     const [attack, defence] = world.ratings[id] ?? [1, 1];
-    const sd = ratingNoiseSd(SEASON_RATING_NOISE.sd, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
+    const depth = worldDepth(world, d, id);
+    const sd = ratingNoiseSd(depth?.noise ?? EVOLVING_NOISE, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
     const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
     const level = 0.5 * Math.log(attack / defence);
     // Legacy worlds phase out the old lift. A shared seed already accounts for history.
@@ -104,7 +106,7 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
     const weight = row ? row.games / (row.games + 10) : 0;
     const observed = row ? (0.12 * row.margin + 0.15 * (row.points - 1.37 * row.games)) / row.games : level;
     const residual = Math.max(-0.3, Math.min(0.3, observed - level));
-    const adjustment = matchAdjustment(level) + 0.35 * (1 - weight) * history + 0.5 * weight * residual;
+    const adjustment = (depth?.edge ?? 0) + 0.35 * (1 - weight) * history + 0.5 * weight * residual;
     strengths.set(id, {
       attack: attack * Math.exp(adjustment + sd * sampleNormal(rng)),
       defence: defence * Math.exp(-adjustment + sd * sampleNormal(rng)),

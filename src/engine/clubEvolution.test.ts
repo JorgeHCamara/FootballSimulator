@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contention, evolve, expectations, momentum, standard, type Attributes } from "./clubEvolution.ts";
+import { contention, evolve, expectations, momentum, seasonStyle, standard, strength, type Attributes } from "./clubEvolution.ts";
 
 test("a favourite in a small league can be a continental outsider", () => {
   const q = (id: number) => id;
@@ -110,4 +110,21 @@ test("unexpected flagship wins beat domestic titles and the surprise bonus taper
     assert.equal(win(92, 0)[0], win(92, 1)[0]);
     assert.equal(win(92, 0)[2], win(92, 1)[2]);
   }
+});
+
+test("tactics evolve reproducibly without altering underlying quality", () => {
+  const style = (year: number, identity = 1.2) => seasonStyle(identity, 472, 83, year);
+  assert.equal(style(0), 1.2);
+  const late = style(10);
+  assert.notEqual(late, style(3));
+  assert.notEqual(late, seasonStyle(1.2, 473, 83, 10));
+  assert.notEqual(late, seasonStyle(1.2, 472, 86, 10));
+  assert.equal(late, style(10));
+  const retained = Math.log(late / style(10, 1)) / Math.log(1.2);
+  assert.ok(retained > 0.1 && retained < 0.15);
+  const ratio = (tempo: number) => {
+    const [attack, defence] = strength(88, 1, tempo);
+    return attack / defence;
+  };
+  assert.ok(Math.abs(ratio(late) - ratio(style(0))) < 1e-12);
 });

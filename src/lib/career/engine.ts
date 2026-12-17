@@ -1,3 +1,4 @@
+import { EVOLVING_NOISE, leagueDepth } from "../../engine/clubEvolution.ts";
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
@@ -316,17 +317,6 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
-/** The opening ratings already include the original squad. As it turns
- * over, depth depends on the quality and backing the club has retained. */
-export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number) {
-  const turnover = clamp((seasons - 2) / 4, 0, 1);
-  const backing = clamp((reputation - 85) / 12, 0, 1);
-  const depth = turnover * backing * clamp((Math.min(overall, resources) - 80) / 6, 0, 1);
-  // The best starting elevens have less to gain from rotation. The taper
-  // stays below the log strength per OVR, so a better squad always helps.
-  return { edge: depth * clamp((98 - overall) * 0.02, 0, 0.18), noise: K.EVOLVING_NOISE * (1 - 0.5 * depth) };
-}
-
 /** A league season with the player in it. */
 export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[], fixturesRng: Rng = rng): SeasonOutput {
   const league = data.league.get(input.league)!;
@@ -342,7 +332,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     const squad = evolution?.clubs[id];
     const { edge, noise } = evolution && squad && !league.up
       ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons)
-      : { edge: 0, noise: evolution ? K.EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
+      : { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
     const logForm = edge + (form ?? 0);
     strength.set(id, {
       attack: base.attack * Math.exp(logForm + noise * sampleNormal(rng)),

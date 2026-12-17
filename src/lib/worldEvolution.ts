@@ -1,12 +1,13 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
-import { evolve, expectations, momentum, poorSeasons, standard, starting, strength } from "../engine/clubEvolution.ts";
+import {
+  evolve, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, supportedOverall,
+} from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
-import { divisionConfig } from "./worldCountries.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
 import { MIN_GAMES } from "../engine/offseason.ts";
 import type { Fixture, ResultMap } from "../engine/types.ts";
 import type { DivisionSeason, World } from "./myWorld.ts";
-import { COUNTRY_LEAGUES, divisionCountry } from "./worldCountries.ts";
+import { COUNTRY_LEAGUES, divisionConfig, divisionCountry } from "./worldCountries.ts";
 import { firstPhaseRounds, serieCFormat } from "./worldSerieC.ts";
 import { worldClubQualities, worldQuality } from "./worldQuality.ts";
 
@@ -67,12 +68,20 @@ export function preseason(world: World, d: DivisionSeason) {
   return expectations(d.clubs, q, down, continentalPlaces(d.code));
 }
 
+/** Use the same top-flight depth in forecasts and simulated fixtures. */
+export function worldDepth(world: World, d: DivisionSeason, id: number) {
+  const attributes = world.evolution?.clubs[id];
+  if (!attributes || COUNTRY_LEAGUES[divisionCountry(d.code)][0] !== d.code) return undefined;
+  return leagueDepth(worldQuality(d.code, ...world.levels[id]!), attributes[0], attributes[1], world.history.length);
+}
+
 /** Freeze the prediction at entry. Real scores count towards projected position,
  * but only games played inside this world contribute to sporting surprise. */
 export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], results: ResultMap = {}, current = false) {
   const strengths = new Map(d.clubs.map(id => {
     const [attack, defence] = world.ratings[id]!;
-    return [id, { attack, defence }];
+    const depth = Math.exp(worldDepth(world, d, id)?.edge ?? 0);
+    return [id, { attack: attack * depth, defence: defence / depth }];
   }));
   const model = { ...world.params[d.code], strengths };
   const stats = new Map(d.clubs.map(id => [id, { points: -(d.deductions?.[id] ?? 0), difference: 0, games: 0 }]));
@@ -127,12 +136,14 @@ export function observeSeason(world: World, next: World): World {
       const target = destination.get(id);
       const [standing, resources, last] = evolution.clubs[id]!;
       const opening = levels.get(id)!;
-      const [q, rep, cash] = evolve([opening, standing, resources], {
+      const [overall, rep, cash] = evolve([opening, standing, resources], {
         expected, place: index + 1, teams: division.rows.length,
         tier: CLUB_TIERS[division.code]!.tier, lower: lower(division.code),
         champion: !!champions?.some(w => w.top[0]?.[0] === id),
         relegated: note === "R", poorYears: poor.get(id),
       }, momentum([last * 5]));
+      const q = lower(division.code) || note === "R" ? overall
+        : supportedOverall(opening, overall, standing, resources, poor.get(id) ?? 0);
       evolution.clubs[id] = [rep, cash, round(Math.max(-1, Math.min(1, (q - opening) / 5)))];
       if (target) {
         const [a,b] = next.levels[id]!;
@@ -143,13 +154,23 @@ export function observeSeason(world: World, next: World): World {
     });
   }
   for (const d of next.divisions) {
+    // Keep measured style in levels. Only match ratings get the current
+    // tactical variation, so it never compounds in the stored quality.
     const mean = (k: 0|1) => Math.exp(d.clubs.reduce((sum,id) => sum + Math.log(next.levels[id]![k]),0) / d.clubs.length);
     const ma = mean(0);
     const md = mean(1);
-    for (const id of d.clubs) {
+    const styles = d.clubs.map(id => {
       const [attack, defence] = next.levels[id]!;
-      next.ratings[id] = [round(attack / ma), round(defence / md)];
-    }
+      const identity = Math.sqrt((attack / ma) * (defence / md));
+      return seasonStyle(identity, world.seed, next.clubs[id]!.realId ?? id, next.history.length);
+    });
+    const centre = Math.exp(styles.reduce((sum, style) => sum + Math.log(style), 0) / styles.length);
+    d.clubs.forEach((id, i) => {
+      const [attack, defence] = next.levels[id]!;
+      const ratio = Math.sqrt((attack / ma) / (defence / md));
+      const style = styles[i]! / centre;
+      next.ratings[id] = [round(style * ratio), round(style / ratio)];
+    });
   }
   return { ...next, evolution: observations({ ...next, evolution }) };
 }

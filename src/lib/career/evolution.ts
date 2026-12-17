@@ -1,10 +1,13 @@
-import { contention, evolve, expectations, MIN_LEVEL, momentum, poorSeasons, starting, STEP, strength, type Attributes, type SeasonEvidence } from "../../engine/clubEvolution.ts";
+import {
+  contention, evolve, expectations, MIN_LEVEL, momentum, poorSeasons, seasonStyle,
+  starting, STEP, strength, supportedOverall, type Attributes, type SeasonEvidence,
+} from "../../engine/clubEvolution.ts";
 import { continentalPlaces } from "../../engine/continentalSlots.ts";
 import type { CareerData } from "./data.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 import { clubForm } from "./divisions.ts";
 
-// Freeze style and opening odds with the save. Last change supplies momentum
+// Freeze the original style and odds with the save. Last change supplies momentum
 // without keeping hundreds of per-season club records.
 type Row = [...Attributes, style: number, odds: number | null, change: number, squad: number];
 export interface CareerEvolution {
@@ -82,7 +85,7 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
   for (const c of data.club.values()) {
     const [q, rep, , style, odds] = evolution.clubs[c.id]!;
     const tier = data.league.get(c.league)!.tier;
-    const [attack, defence] = strength(q, tier, style);
+    const [attack, defence] = strength(q, tier, seasonStyle(style, state.setup.seed, c.id, years));
     const level = MIN_LEVEL + (q - 48) * STEP;
     const projected = 25 * Math.max(0, Math.min(1, (level - tier * Math.log(0.85)) / 0.3)) ** 2;
     const weight = Math.max(0, 1 - years / 5);
@@ -108,15 +111,6 @@ export function seasonExpectations(data: CareerData, fields: Map<string, number[
     if (ids.length > 1) for (const [id, value] of contention(ids, q, name)) international.set(id, value);
   }
   return new Map(data.leagues.flatMap(l => [...expectations(l.clubs, q, l.down, continentalPlaces(l.code), international)]));
-}
-
-/** Squad depth absorbs part of an isolated setback. Losses are never
- * reversed, and the buffer disappears after repeated poor seasons. */
-export function supportedOverall(q: number, next: number, reputation: number, resources: number, poorYears: number) {
-  if (next >= q || poorYears >= 2) return next;
-  const support = Math.max(0, Math.min(1, (Math.min(reputation, resources) - 70) / 18));
-  const retained = (q - next) * 0.6 * support * (1 - poorYears / 2);
-  return Math.round((next + retained) * 100) / 100;
 }
 
 export function developClubs(data: CareerData, state: CareerState, record: SeasonRecord,
