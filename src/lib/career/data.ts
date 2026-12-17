@@ -46,6 +46,8 @@ export interface CareerClub {
   /** Level on the Premier League's scale, and on the players' (48-88). */
   c: number;
   q: number;
+  /** Derived for this window only. Pull sets the strongest player a buyer can attract. */
+  recruitment?: { level: number; pull: number };
   /** 1-based, by level within its league. */
   rank: number;
 }

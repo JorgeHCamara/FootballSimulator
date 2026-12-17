@@ -49,13 +49,28 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
   return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, seasons: saved?.seasons ?? history.length, clubs };
 }
 
+const playerScale = (q: number) => q > 88 ? 88 + (q - 88) / 2 : q;
+
 /** Existing contracts and academy pathways outlast a short run of form.
- * After two seasons for bids or the five-season selection window,
+ * After two seasons for development or the five-season selection window,
  * replace the opening squad over a four-year recruitment cycle. Compress only the player comparison above 88. */
 export function squadQuality(evolution: CareerEvolution, id: number, selection = false) {
   const [q,,,,,,opening] = evolution.clubs[id]!;
-  const target = q > 88 ? 88 + (q - 88) / 2 : q;
+  const target = playerScale(q);
   return opening + Math.min(1, Math.max(0, (evolution.seasons - (selection ? 5 : 2)) / 4)) * (target - opening);
+}
+
+/** Recruitment reacts a season before training catches up. Use the same
+ * player scale for both sides of a transfer. Money and prestige only affect
+ * a buyer's reach, never how hard it is to earn minutes in that squad. */
+function recruitment(evolution: CareerEvolution, id: number) {
+  const [overall, reputation, resources,,,, opening] = evolution.clubs[id]!;
+  const weight = Math.min(1, Math.max(0, (evolution.seasons - 1) / 4));
+  const level = opening + weight * (playerScale(overall) - opening);
+  // A ten-point budget gap is worth 1.5 OVR, the same reputation gap 0.5.
+  // Never let either turn a modest side into an elite buyer by itself.
+  const advantage = 0.15 * (resources - overall) + 0.05 * (reputation - overall);
+  return { level, pull: level + weight * Math.max(-2, Math.min(2, advantage)) };
 }
 
 /** Never mutate the static packet shared by multiple careers. */
@@ -71,13 +86,14 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
     const level = MIN_LEVEL + (q - 48) * STEP;
     const projected = 25 * Math.max(0, Math.min(1, (level - tier * Math.log(0.85)) / 0.3)) ** 2;
     const weight = Math.max(0, 1 - years / 5);
-    club.set(c.id, { ...c, attack, defence, c: level, q: squadQuality(evolution, c.id), heritage: rep / 100,
+    club.set(c.id, { ...c, attack, defence, c: level, q: squadQuality(evolution, c.id),
+      recruitment: recruitment(evolution, c.id), heritage: rep / 100,
       odds: odds === null || !weight ? undefined : odds * weight + projected * (1 - weight) });
   }
   for (const league of data.leagues) {
     if (!state.rosters) continue;
     const ids = state.rosters[league.code] ?? league.clubs;
-    ids.filter(id => club.has(id)).sort((a,b) => club.get(b)!.q - club.get(a)!.q || a-b).forEach((id,i) => {
+    ids.filter(id => club.has(id)).sort((a,b) => club.get(b)!.recruitment!.level - club.get(a)!.recruitment!.level || a-b).forEach((id,i) => {
       club.get(id)!.rank = i + 1;
     });
   }
