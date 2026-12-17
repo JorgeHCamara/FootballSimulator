@@ -46,6 +46,12 @@ The opening squad already contributes to the starting ratings. From seasons four
 
 Under the standard rules, at full depth the standard deviation of seasonal form falls from 0.06 to 0.03. Rotation improves the log attack rate and reduces the log concession rate by up to 0.18. Above 89 Overall this advantage shrinks by 0.01 per point, preserving more than half the underlying strength gain. Depth applies to Career league matches and My World projections and match form. My World cups share this form. These adjustments leave saved attributes and completed results intact.
 
+### Bundesliga squad rotation
+
+In German top-flight league fixtures and forecasts, a club can also support rotation through current squad quality and resources. Take the lower of Overall and Resources plus two. From 73 to 80 this measure progressively unlocks up to 30% of the full rotation benefit, using the same squad turnover schedule. A club keeps whichever benefit is larger. The two do not stack. Reputation still governs the reduction in seasonal variation.
+
+The Bundesliga keeps the full 0.18 multiplier above 89 Overall so elite squads retain their depth as their starting players improve. The first three seasons remain unchanged. The formula uses no club IDs or title quotas and leaves cup ratings, other divisions and stored attributes alone. League results still feed future club development.
+
 ### Brazilian title competition
 
 For Série A league matches and forecasts, each point of Overall through 74 carries full weight. Each point from 74 to 80 carries 60% and each additional point carries 30%. The maximum depth benefit is 0.04 on the log scale. Seasonal variation is 0.06, falling to 0.045 as Reputation rises from 85 to 97. Domestic cups, continental matches and lower divisions retain their normal strength calculations. The league adjustment leaves stored attributes intact. Results and the reduced reward for repeat championships feed into future development.

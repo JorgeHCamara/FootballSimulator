@@ -90,3 +90,25 @@ test("Brazilian league fixtures and forecasts use the smaller advantage without 
   assert.ok(distinct >= 80, "average at least four distinct champions");
   assert.ok(lateTitles >= 12 && lateTitles <= 45, lateTitles + " of 60 titles");
 });
+
+test("Bundesliga challengers still compete for titles in My World seasons 12–20", () => {
+  const opening = start();
+  const challengers = new Set([131, 11420, 134]); // Leverkusen, Leipzig, Stuttgart
+  let titles = 0, topTwo = 0, bayernTitles = 0, bayernTopFour = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    let world = { ...opening, seed };
+    for (let year = 1; year <= 20; year++) {
+      world = simulateOfflineSeason(world);
+      if (year < 12) continue;
+      const rows = world.history.at(-1)!.divisions.find(d => d.code === "BL1")!.rows;
+      const top = rows.slice(0, 4).map(([id]) => world.clubs[id]!.realId!);
+      if (challengers.has(top[0]!)) titles++;
+      topTwo += top.slice(0, 2).filter(id => challengers.has(id)).length;
+      if (top[0] === 132) bayernTitles++;
+      if (top.includes(132)) bayernTopFour++;
+    }
+  }
+  // 180 titles and 360 top-two places across the same 20 saves.
+  assert.ok(titles >= 6 && topTwo >= 65, `challengers won ${titles}, top two ${topTwo}`);
+  assert.ok(bayernTitles >= 108 && bayernTopFour >= 175, `Bayern won ${bayernTitles}, top four ${bayernTopFour}`);
+});

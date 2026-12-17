@@ -189,3 +189,30 @@ test("Brazilian survival can fund a modest recovery but repeated struggles and r
   const down = { ...finish, place: 17, relegated: true };
   assert.deepEqual(developClub(club, down, 0, { league: "BSA", seed: 1, club: 1, years: 7 }), evolve(club, down));
 });
+
+test("Bundesliga rotation can come from an affordable squad before reputation catches up", () => {
+  // Mature Leverkusen, Leipzig and Stuttgart in the My World comparison.
+  for (const team of [[81, 80, 79], [80, 70, 78], [78, 79, 77]] as Attributes[]) {
+    const opening = leagueDepth(...team, 2, "BL1");
+    const mature = leagueDepth(...team, 15, "BL1");
+    assert.equal(opening.edge, 0);
+    assert.ok(mature.edge > 0 && mature.edge < leagueDepth(89, 99, 89, 15, "BL1").edge);
+    assert.equal(leagueDepth(...team, 4, "BL1").edge, mature.edge / 2);
+    assert.equal(mature.noise, opening.noise);
+    for (const league of ["BL2", "PL", "PD"]) assert.deepEqual(leagueDepth(...team, 15, league), opening);
+  }
+  assert.equal(leagueDepth(73, 80, 90, 10, "BL1").edge, 0);
+  assert.equal(leagueDepth(85, 80, 71, 10, "BL1").edge, 0);
+});
+
+test("Bundesliga depth never takes away Bayern's existing advantage or stacks two bonuses", () => {
+  for (const year of [0, 2, 3, 6, 20]) {
+    for (let q = 86; q <= 99; q++) {
+      const normal = leagueDepth(q, 99, 90, year);
+      const german = leagueDepth(q, 99, 90, year, "BL1");
+      assert.ok(german.edge >= normal.edge && german.edge <= 0.18);
+      assert.equal(german.noise, normal.noise);
+      if (q <= 89) assert.deepEqual(german, normal);
+    }
+  }
+});

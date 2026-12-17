@@ -172,9 +172,18 @@ export function leagueDepth(overall: number, reputation: number, resources: numb
     const excess = 0.4 * Math.max(0, overall - 74) + 0.3 * Math.max(0, overall - 80);
     return { edge: 0.04 * depth - STEP * excess, noise: EVOLVING_NOISE * (1 - 0.25 * backing) };
   }
+  const noise = EVOLVING_NOISE * (1 - 0.5 * depth);
+  if (league === "BL1") {
+    // Current quality and resources can support rotation before reputation
+    // catches up. Use the stronger source of depth without stacking bonuses.
+    const funded = limit((Math.min(overall, resources + 2) - 73) / 7, 0, 1);
+    const rotation = Math.max(depth, turnover * 0.3 * funded);
+    // Keep the full benefit for elite squads, even above 89 Overall.
+    return { edge: 0.18 * rotation, noise };
+  }
   // The best starting elevens gain less from rotation. Above 89, keep
   // more than half of the strength gain per OVR even at maximum depth.
-  return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise: EVOLVING_NOISE * (1 - 0.5 * depth) };
+  return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise };
 }
 
 /** Squad depth absorbs part of an isolated setback. Losses are never

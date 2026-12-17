@@ -195,3 +195,26 @@ test("United keep the opening finish and can succeed or fail in their first summ
     assert.equal(next.evolution!.clubs[united]![0] > opening, improved);
   }
 });
+
+test("a mature Bundesliga keeps Bayern favoured while all three challengers can win", () => {
+  const state = start(1);
+  const evolution = state.evolution!;
+  evolution.seasons = 15;
+  // Rounded Overall, Reputation and Resources from seasons 12–20 before the fix.
+  for (const [id, quality, reputation, resources] of [
+    [132, 91.5, 99, 90], [124, 88, 98, 87], [131, 84, 84, 82],
+    [11420, 83, 73, 80], [134, 81, 82, 79],
+  ] as const) {
+    evolution.clubs[id]!.splice(0, 3, quality, reputation, resources);
+  }
+  const world = careerDataForSave(data, state);
+  const results = Array.from({ length: 1000 }, (_, i) => simulateSeason(world, {
+    league: "BL1", club: 132, minutes: 0, position: "CAM", ovr: 84,
+  }, createRng(hashSeed(i, "BL1")), undefined, undefined, createRng(hashSeed(i, "fixtures"))));
+  const winners = results.map(r => r.table[0]![0]);
+  assert.ok(winners.filter(id => id === 132).length >= 550);
+  assert.ok(results.filter(r => r.place <= 4).length >= 980);
+  const challengers = [131, 11420, 134]; // Leverkusen, Leipzig, Stuttgart
+  for (const club of challengers) assert.ok(winners.includes(club));
+  assert.ok(winners.filter(id => challengers.includes(id)).length >= 20);
+});
