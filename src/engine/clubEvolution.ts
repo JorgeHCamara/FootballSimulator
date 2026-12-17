@@ -57,7 +57,38 @@ export function expectations(ids: number[], q: (id: number) => number, down: num
   }]));
 }
 
+interface TopFlightRecord {
+  years: number;
+  recentRank: number;
+}
+
+/** Read completed top-flight tables in chronological order. A season away
+ * halves the credit from earlier spells. Recent results use a five-year
+ * window and relative places so divisions of different sizes compare. */
+export function topFlightHistory<T>(history: readonly T[], table: (year: T) => readonly (readonly [number, ...unknown[]])[] | undefined) {
+  const recent = history.slice(-12);
+  const window = Math.min(5, recent.length);
+  const records = new Map<number, TopFlightRecord>();
+  for (const [year, season] of recent.entries()) {
+    const rows = table(season) ?? [];
+    const present = new Set<number>();
+    rows.forEach(([id], index) => {
+      // Start missing seasons at last place, including before first promotion.
+      const record = records.get(id) ?? { years: 0, recentRank: 1 };
+      record.years++;
+      if (year >= recent.length - window) record.recentRank -= (1 - index / Math.max(1, rows.length - 1)) / window;
+      records.set(id, record);
+      present.add(id);
+    });
+    for (const [id, record] of records) {
+      if (!present.has(id)) record.years /= 2;
+    }
+  }
+  return records;
+}
+
 export interface SeasonEvidence {
+  history?: TopFlightRecord;
   tier: number;
   teams: number;
   place: number;
@@ -125,10 +156,31 @@ export function evolve([q, rep, cash]: Attributes, season: SeasonEvidence, trend
   const confidence = lower ? 0.55 : champion || place <= 3 || rank >= 0.75 || run ? 1 : 0.48;
   const sporting = (performance < q ? 0.145 : 0.255) * (performance - q) + 0.025 * (cash - q) + 0.65 * surprise;
   const budget = 0.2 * (performance - cash) + 0.012 * (rep - cash);
+  const standing = nextReputation(rep, season, trend, base, rank, run);
+  // Long spells support recruitment and commercial growth up to a modest
+  // league-relative level. Regular relegation battles carry less evidence.
+  const history = season.history;
+  let support = 0;
+  let visibility = 0;
+  if (history && !lower && !season.relegated) {
+    const tenure = limit((history.years - 3) / 9, 0, 1);
+    const results = limit((0.8 - history.recentRank) / 0.22, 0, 1);
+    const presence = tenure * limit(1 + surprise, 0.5, 1.25);
+    support = presence * results;
+    // Staying up builds recognition even when narrow escapes provide
+    // little evidence for recruitment. Only persistent last place earns none.
+    visibility = presence * Math.sqrt(limit((1 - history.recentRank) / 0.42, 0, 1));
+  }
+  // In stronger leagues, tenure alone should not fund a squad close to
+  // European qualification. Sporting results can still exceed both targets.
+  const level = Math.min(base + 5, 74);
+  const investment = support * limit((level + 2 - cash - budget) * 0.38, 0, 3);
+  const recruitment = support * limit((level - q - confidence * sporting) * 0.24, 0, 1.5);
+  const recognition = visibility * limit((base - 2 - standing) * 0.18, 0, 3);
   return [
-    rating(q + limit(confidence * sporting, -3, 5)),
-    nextReputation(rep, season, trend, base, rank, run),
-    rating(cash + limit(budget, -2, 4)),
+    rating(q + limit(confidence * sporting + recruitment, -3, 5)),
+    rating(Math.min(standing + recognition, rep + 5 + 4 * run)),
+    rating(cash + limit(budget + investment, -2, 4)),
   ];
 }
 

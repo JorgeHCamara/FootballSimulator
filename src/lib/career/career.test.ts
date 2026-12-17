@@ -966,6 +966,46 @@ describe("Career competitions", () => {
       cups: [{ name, winner: club, games: [], apps: 5, goals: 5, assists: 2, cleanSheets: 0, topScorer: false }] };
   }
 
+  it("recognises Barcelona's treble-winning striker even with modest league form", () => {
+    const club = [...data.club.values()].find(c => c.name === "Barcelona")!.id;
+    const common = { games: [], winner: club, goals: 4, topScorer: true, cleanSheets: 0 };
+    const cl = { ...common, name: "Champions League", apps: 5, assists: 3 };
+    const copa = { ...common, name: "Copa del Rey", apps: 4, assists: 1 };
+    const season: SeasonRecord = {
+      ...doubleWinner("PD", 89), age: 30, club, performance: 0, apps: 38, goals: 21, assists: 9,
+      leagueStats: { apps: 29, goals: 13, assists: 5, cleanSheets: 0 },
+      cups: [cl, copa], international: { apps: 5, goals: 3, assists: 0, cleanSheets: 0 },
+    };
+    const vote = (change: Partial<SeasonRecord>) => worldAwardChances(data, "ST", { ...season, ...change });
+    const chances = vote({});
+    assert.ok(chances.fifa > 0.65 && chances.fifa < 0.8);
+    assert.ok(chances.ballon > 0.55 && chances.ballon < 0.7);
+    for (const performance of [-1, 1]) assert.deepEqual(vote({ performance }), chances);
+    const noLead = vote({ cups: [cl, copa].map(c => ({ ...c, topScorer: false })) });
+    for (const award of ["ballon", "fifa"] as const) {
+      assert.ok(noLead[award] > 0);
+      for (const cups of [[cl, { ...copa, topScorer: false }], [{ ...cl, topScorer: false }, copa]]) {
+        const single = vote({ cups })[award];
+        assert.ok(noLead[award] < single && single < chances[award]);
+      }
+      assert.ok(vote({ ovr: 84 })[award] < 0.04);
+      assert.ok(vote({ ovr: 92 })[award] > chances[award]);
+    }
+    const none = { fifa: 0, ballon: 0 };
+    assert.deepEqual(vote({ title: false }), none);
+    assert.deepEqual(vote({ cups: [{ ...cl, winner: -1 }, copa] }), none);
+    assert.deepEqual(vote({ cups: [{ ...cl, apps: 2 }, copa], apps: 35 }), none);
+    assert.deepEqual(vote({ goals: 13, leagueStats: { ...season.leagueStats!, goals: 5 } }), none);
+    assert.deepEqual(vote({ goals: 18, assists: 6, cups: [{ ...cl, goals: 1, assists: 0, topScorer: false }, copa] }), none);
+    const libertadores = { ...cl, name: "Libertadores", winner: 6086 };
+    const brazil = vote({ league: "BSA", club: 6086, cups: [libertadores, { ...copa, name: "Copa do Brasil", winner: 6086 }] });
+    assert.ok(brazil.fifa > 0 && brazil.fifa < 0.4 * chances.fifa);
+    const setup = { ...state.setup, country: "Canada" };
+    const results = Array.from({ length: 1000 }, (_, seed) => worldAwards(data, { ...setup, seed }, season));
+    assert.ok(results.filter(a => a.length).length > 800 && results.some(a => !a.length));
+    assert.ok(results.some(a => a.length === 2));
+  });
+
   it("judges continental winners against the qualifiers' opening strength, including in evolving saves", () => {
     const saved = structuredClone(start);
     const clubs = saved.evolution!.clubs;

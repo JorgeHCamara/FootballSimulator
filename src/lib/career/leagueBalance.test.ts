@@ -6,8 +6,8 @@ import { buildCareerData } from "./buildData.ts";
 import { parseCareerData, promotionPlaces } from "./data.ts";
 import { advanceDivisions, applyReserveRules, initialRosters, seasonData } from "./divisions.ts";
 import { playerImpact, simulateSeason, type TableRow } from "./engine.ts";
-import { careerDataForSave } from "./evolution.ts";
-import { choose, newCareer, seasons, structuralDecision } from "./game.ts";
+import { careerDataForSave, developClubs, seasonExpectations } from "./evolution.ts";
+import { choose, newCareer, seasons, structuralDecision, type SeasonRecord } from "./game.ts";
 import { reconcile } from "./storage.ts";
 
 const data = parseCareerData(buildCareerData(), "current");
@@ -218,4 +218,46 @@ test("a mature Bundesliga keeps Bayern favoured while all three challengers can 
   const challengers = [131, 11420, 134]; // Leverkusen, Leipzig, Stuttgart
   for (const club of challengers) assert.ok(winners.includes(club));
   assert.ok(winners.filter(id => challengers.includes(id)).length >= 20);
+});
+
+test("Sport retains the benefit of 15 Série A finishes when its midfielder joins Athletico-PR", () => {
+  const state = start();
+  const sport = 7635;
+  state.club = sport;
+  state.league = "BSA";
+  state.rosters = initialRosters(data, state);
+  const history: SeasonRecord[] = [];
+  // Ages 19–33. Approximate the reported finishes, averaging 12th without
+  // any cup success or player-specific protection from losses.
+  for (const place of [15, 10, 9, 16, 12, 11, 7, 12, 14, 10, 16, 13, 8, 15, 12]) {
+    const world = seasonData(careerDataForSave(data, state), state);
+    const ids = state.rosters.BSA!.filter(id => id !== sport);
+    ids.splice(place - 1, 0, sport);
+    const record: SeasonRecord = {
+      age: 19 + history.length, club: sport, league: "BSA", ovr: 70, place,
+      minutes: 0.68, performance: 0, apps: 26, goals: 3, assists: 7, cleanSheets: 0,
+      title: false, promoted: false, relegated: false, captain: false, loan: false, value: 1,
+      table: ids.map(id => [id, 38, 12, 10, 16, 40, 45]),
+    };
+    developClubs(world, state, record, history, seasonExpectations(world, new Map()), new Map());
+    history.push(record);
+  }
+  const [q, rep, cash] = state.evolution!.clubs[sport]!;
+  assert.ok(q >= 70 && q < 74 && rep >= 57 && rep < 66 && cash >= 70 && cash < 76, String([q, rep, cash]));
+  const world = seasonData(careerDataForSave(data, state), state);
+  const replay = (quality: number) => {
+    const copy = structuredClone(state);
+    copy.evolution!.clubs[sport]![0] = quality;
+    const league = seasonData(careerDataForSave(data, copy), copy);
+    let down = 0;
+    for (let i = 0; i < 400; i++) {
+      const result = simulateSeason(league, { club: 3458, league: "BSA", position: "CAM", ovr: 70, minutes: 0.5 },
+        createRng(hashSeed(i, "league", "BSA", 34)));
+      if (result.table.slice(-4).some(row => row[0] === sport)) down++;
+    }
+    return down;
+  };
+  assert.ok(world.league.get("BSA")!.clubs.includes(3458));
+  const risk = replay(q);
+  assert.ok(risk > 0 && risk < replay(68.87));
 });

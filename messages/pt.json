@@ -2278,7 +2278,6 @@
     "callUp": {
       "debut": "Sua primeira convocação",
       "return": "De volta à seleção",
-      "regular": "Convocado novamente",
       "firstWorld": "Sua primeira Copa do Mundo",
       "gap": "Você voltou após {count} temporadas fora da seleção."
     },

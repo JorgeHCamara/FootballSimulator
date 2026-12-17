@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, type Attributes } from "./clubEvolution.ts";
+import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, topFlightHistory, type Attributes } from "./clubEvolution.ts";
 
 test("a favourite in a small league can be a continental outsider", () => {
   const q = (id: number) => id;
@@ -215,4 +215,66 @@ test("Bundesliga depth never takes away Bayern's existing advantage or stacks tw
       if (q <= 89) assert.deepEqual(german, normal);
     }
   }
+});
+
+test("top-flight backing builds gradually, fades after relegation and cannot stack forever", () => {
+  const finish = (place: number, teams = 20) => Array.from({ length: teams }, (_, i) => [i + 1 === place ? 7635 : i] as const);
+  const history = (tables: ReturnType<typeof finish>[]) => topFlightHistory(tables, t => t).get(7635)!;
+  const run = Array(12).fill(finish(12));
+  const established = history(run);
+  assert.deepEqual(history([...run, ...run]), established);
+  assert.equal(history([...run, finish(0)]).years, 5.5);
+  assert.ok(history([...run, finish(0), finish(0)]).years < 3);
+  assert.equal(history(Array(8).fill(finish(7, 13))).recentRank, history(Array(8).fill(finish(10, 19))).recentRank);
+
+  const evidence = { ...serieA, champion: false, place: 12 };
+  const club: Attributes = [67, 47, 63];
+  const baseline = evolve(club, evidence);
+  const improved = evolve(club, { ...evidence, history: established });
+  assert.ok(improved.every((rating, i) => rating > baseline[i]!));
+  assert.deepEqual(evolve(club, { ...evidence, history: history(run.slice(0, 3)) }), baseline);
+  const narrow = evolve(club, { ...evidence, history: history(Array(12).fill(finish(17))) });
+  assert.equal(narrow[0], baseline[0]);
+  assert.equal(narrow[2], baseline[2]);
+  assert.ok(narrow[1] > baseline[1] && narrow[1] < improved[1]);
+  assert.deepEqual(evolve(club, { ...evidence, history: history(Array(12).fill(finish(20))) }), baseline);
+  for (const change of [{ lower: true }, { relegated: true, place: 18 }]) {
+    const season = { ...evidence, ...change };
+    assert.deepEqual(evolve(club, { ...season, history: established }), evolve(club, season));
+  }
+  // Even in the strongest league, competitive finishes alone cannot
+  // subsidise a club already above the recruitment and resource targets.
+  const funded: Attributes = [76, 80, 78];
+  const strongest = { ...evidence, tier: 0 };
+  assert.deepEqual(evolve(funded, { ...strongest, history: established }), evolve(funded, strongest));
+  const elite: Attributes = [86, 92, 88];
+  assert.deepEqual(evolve(elite, { ...evidence, history: established }), evolve(elite, evidence));
+});
+
+test("15 consecutive 16th places build Sport's reputation without protecting a fallen giant", () => {
+  const sport = 7635;
+  const replay = (initial: Attributes, place: number) => {
+    const table = Array.from({ length: 20 }, (_, i) => [i + 1 === place ? sport : i] as const);
+    const history: (typeof table)[] = [];
+    let club = initial;
+    for (let years = 0; years < 15; years++) {
+      const position = Math.round(1 + 18 / (1 + Math.exp((club[0] - standard(serieA.tier)) / 3)));
+      club = developClub(club, {
+        ...serieA, place, champion: false, expected: { ...serieA.expected, position },
+        poorYears: place >= 15 ? Math.min(4, years) : 0,
+        history: topFlightHistory(history, rows => rows).get(sport),
+      }, 0, { league: "BSA", seed: 1, club: sport, years });
+      history.push(table);
+    }
+    return club;
+  };
+  // Mean attributes on promotion, with a starting Série B reputation of 47.
+  const promoted: Attributes = [64.65, 46.24, 61.53];
+  const [quality, reputation, resources] = replay(promoted, 16);
+  assert.ok(reputation > 47 && reputation < 55, String(reputation));
+  assert.ok(quality < 66 && resources < 66);
+  const fifteenth = replay(promoted, 15)[1];
+  assert.ok(reputation < fifteenth && fifteenth < replay(promoted, 12)[1]);
+  const giant = replay([82, 99, 85], 16);
+  assert.ok(giant[1] > reputation && giant[1] < 75);
 });
