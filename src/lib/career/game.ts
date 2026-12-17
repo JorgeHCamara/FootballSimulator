@@ -15,7 +15,7 @@ import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
- * Everything random comes from the career's seed S: season s of block b from hash(S, b, s), a decision's
+ * Everything random comes from the career's seed S: league L at age A from hash(S, "league", L, A), a decision's
  * offers and events from hash(S, "offers"|"event", step), so the same seed and the same choices give the same career
  * and the same tables. The state is plain data, saved as it is (storage.ts).
  */
@@ -866,7 +866,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
 
 /** Plays one season at his club. */
 function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[]): SeasonRecord {
-  const rng = createRng(hashSeed(state.setup.seed, state.blocks.length - 1, index));
+  const rng = createRng(hashSeed(state.setup.seed, "league", state.league!, state.age));
   const { position } = state.setup;
   const club = data.club.get(state.club!)!;
   const opening = expectedOvr(state);
@@ -878,17 +878,16 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const history = seasons(state);
   const previous = history.at(-1);
   const baseline = seasonExpectations(world, qualifiers(previous));
-  const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
+  const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability, state.setup.seed, position);
   // A newly accepted offer already includes the boost for its first season.
   const retained = !state.effects.captain && keepsArmband(state, history);
   const boost = state.effects.boost + (retained ? K.CAPTAIN_CLUB : 0);
   const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost,
-    consistency: state.traits.consistency, adaptation: adjustment };
+    consistency: state.traits.consistency, adaptation: adjustment,
+    playerSeed: hashSeed(state.setup.seed, state.blocks.length - 1, index) };
   const fixtures: LeagueFixture[] = [];
-  // Club strength changes the number of Poisson draws per fixture. Keep the
-  // player's production independent of other clubs' scorelines.
-  const scores = createRng(hashSeed(state.setup.seed, state.age, "fixtures"));
-  const out = simulateSeason(world, input, rng, matches, fixtures, scores);
+  // Use the same league stream as advanceDivisions, wherever the player signs.
+  const out = simulateSeason(world, input, rng, matches, fixtures);
   out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
   state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
   const record: SeasonRecord = {

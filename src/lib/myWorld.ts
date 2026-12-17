@@ -102,8 +102,8 @@ export {
  * (World.countries) and plays every league and cup of each.
  *
  * A season plays every league with the site's own engine: each game's score
- * from the club ratings (Dixon–Coles, as the season outlook draws them, with
- * its season rating noise), the table with the league's tiebreakers, and the
+ * from the club ratings (Dixon–Coles with shared squad depth and
+ * seasonal form), the table with the league's tiebreakers, and the
  * league's own play-off. Promotion and relegation come from the league configs
  * (their promotion and relegation places, and the play-off winner), applied to
  * a country's leagues at once; a reserve side (the Segunda División's B teams)

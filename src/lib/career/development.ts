@@ -1,3 +1,4 @@
+import { firstDraw, hashSeed } from "../../engine/rng.ts";
 import { youthTrust } from "./youth.ts";
 import { PROFILE, PROFILES, ROTATION, STARTER } from "./constants.ts";
 import { continentOf } from "../../config/continents.ts";
@@ -5,16 +6,24 @@ import type { CareerData } from "./data.ts";
 import { developmentRate, seasonForm, sustainedOutput } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 
-/** First year at a new club only. Returning to a familiar country is easier.
- * This shifts the form draw, never the player's rating or promised minutes. */
-export function adaptation(data: CareerData, history: SeasonRecord[], club: number, league: string, adaptability: number) {
+/** A first move can bring a slow start, a neutral transition or a lift.
+ * Use a separate draw so the move cannot change the fixture or form draws. */
+export function adaptation(data: CareerData, history: SeasonRecord[], club: number, league: string,
+  adaptability: number, seed: number, position: CareerState["setup"]["position"]) {
   const last = history.at(-1);
   if (!last || history.some(s => s.club === club)) return 0;
   const country = data.league.get(league)!.country;
   const from = data.league.get(last.league)?.country;
   const familiar = history.some(s => data.league.get(s.league)?.country === country);
   const distance = last.league === league ? 1 : !from || familiar ? 2 : continentOf(from) === continentOf(country) ? 3 : 4;
-  return 0.09 * distance * (20 - adaptability) / 19;
+  const difficulty = distance / 4 * (20 - adaptability) / 19;
+  const experience = Math.min(1, history.reduce((sum, s) => sum + s.apps, 0) / 150);
+  const risk = difficulty * (0.6 - 0.25 * experience);
+  const draw = firstDraw(hashSeed(seed, "adaptation", last.age + 1, club));
+  const adjustment = draw < risk ? 0.12 + 0.24 * difficulty : draw > 0.8 ? -0.12 : 0;
+  // Some of the player's recent form travels with them, including poor form.
+  const recent = seasonForm(position, last.minutes, last);
+  return adjustment - 0.25 * recent;
 }
 
 export type ManagerMessage =

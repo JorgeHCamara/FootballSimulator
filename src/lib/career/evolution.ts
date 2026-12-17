@@ -1,10 +1,15 @@
-import { contention, evolve, expectations, MIN_LEVEL, momentum, poorSeasons, starting, STEP, strength, type Attributes, type SeasonEvidence } from "../../engine/clubEvolution.ts";
+import {
+  contention, developClub, expectations, MIN_LEVEL, momentum, poorSeasons, seasonStyle,
+  starting, STEP, strength, type Attributes, type SeasonEvidence,
+} from "../../engine/clubEvolution.ts";
 import { continentalPlaces } from "../../engine/continentalSlots.ts";
 import type { CareerData } from "./data.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
+import { FULL_SHARE, ROTATION, type Position } from "./constants.ts";
+import { clamp, seasonForm } from "./engine.ts";
 import { clubForm } from "./divisions.ts";
 
-// Freeze style and opening odds with the save. Last change supplies momentum
+// Freeze the original style and odds with the save. Last change supplies momentum
 // without keeping hundreds of per-season club records.
 type Row = [...Attributes, style: number, odds: number | null, change: number, squad: number];
 export interface CareerEvolution {
@@ -82,7 +87,7 @@ export function careerDataForSave(data: CareerData, state: CareerState): CareerD
   for (const c of data.club.values()) {
     const [q, rep, , style, odds] = evolution.clubs[c.id]!;
     const tier = data.league.get(c.league)!.tier;
-    const [attack, defence] = strength(q, tier, style);
+    const [attack, defence] = strength(q, tier, seasonStyle(style, state.setup.seed, c.id, years));
     const level = MIN_LEVEL + (q - 48) * STEP;
     const projected = 25 * Math.max(0, Math.min(1, (level - tier * Math.log(0.85)) / 0.3)) ** 2;
     const weight = Math.max(0, 1 - years / 5);
@@ -110,13 +115,16 @@ export function seasonExpectations(data: CareerData, fields: Map<string, number[
   return new Map(data.leagues.flatMap(l => [...expectations(l.clubs, q, l.down, continentalPlaces(l.code), international)]));
 }
 
-/** Squad depth absorbs part of an isolated setback. Losses are never
- * reversed, and the buffer disappears after repeated poor seasons. */
-export function supportedOverall(q: number, next: number, reputation: number, resources: number, poorYears: number) {
-  if (next >= q || poorYears >= 2) return next;
-  const support = Math.max(0, Math.min(1, (Math.min(reputation, resources) - 70) / 18));
-  const retained = (q - next) * 0.6 * support * (1 - poorYears / 2);
-  return Math.round((next + retained) * 100) / 100;
+/** A productive regular can offset a small loss of squad quality. The
+ * finish already rewards good results, so this never adds growth on top. */
+export function retainQuality(q: number, next: number, position: Position, year: SeasonRecord) {
+  if (next >= q || year.relegated || year.minutes < ROTATION) return next;
+  const form = seasonForm(position, year.minutes, year);
+  if (form <= 0.1) return next;
+  const share = Math.min(1, year.minutes / FULL_SHARE);
+  const fit = clamp((year.ovr - playerScale(q) + 8) / 8, 0, 1);
+  const credit = Math.min(0.5, form - 0.1) * share * fit;
+  return Math.min(q, Math.round((next + credit) * 100) / 100);
 }
 
 export function developClubs(data: CareerData, state: CareerState, record: SeasonRecord,
@@ -130,14 +138,16 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
     const table = record.league === l.code ? record.table : record.leagues?.[l.code]?.table;
     table?.forEach(([id], i) => {
       const [q, rep, resources, style, odds, last, squad] = before.clubs[id]!;
-      const values = evolve([q,rep,resources], {
+      const values = developClub([q, rep, resources], {
         tier: l.tier, teams: table.length, place: i+1, lower: !!l.up, champion: i === 0,
         expected: expected.get(id)!, continental: runs.get(id), poorYears: poor.get(id),
         relegated: i >= table.length - l.down,
-      }, momentum([last]));
-      if (!l.up && i < table.length - l.down) {
-        values[0] = supportedOverall(q, values[0], rep, resources, poor.get(id) ?? 0);
-      }
+        recentTitles: l.code === "BSA" && i === 0 ? history.slice(-4).filter(year =>
+          (year.league === l.code ? year.table : year.leagues?.[l.code]?.table)?.[0]?.[0] === id).length : 0,
+      }, momentum([last]), {
+        league: l.code, seed: state.setup.seed, club: id, years: before.seasons, preseason: squad,
+      });
+      if (id === record.club) values[0] = retainQuality(q, values[0], state.setup.position, record);
       clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100, squad];
     });
   }
