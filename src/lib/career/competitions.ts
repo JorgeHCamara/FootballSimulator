@@ -228,7 +228,7 @@ const worldCupExitWeight: Record<number, number> = { 32: 0.1, 16: 0.25, 8: 0.4, 
 
 /** Estimate expectations before the season. Never carry a lower division's
  * title odds into the top flight or use this year's finish to predict it. */
-function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean) {
+function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean, continentalExpectation?: number) {
   const club = data.club.get(s.club)!;
   const league = data.league.get(s.league)!;
   // A quarter of the title market or a 0.3 log-strength advantage marks
@@ -238,14 +238,17 @@ function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean
     ? Math.sqrt(Math.min(1, club.odds / 25)) : strength;
   const form = data.recentForm?.get(s.club) ?? 0;
   const expectation = clamp((2 * opening + strength) / 3 + form / 0.3, 0, 1);
-  if (s.title || continental) return (continental ? 0.95 : 0.65) * (1 - expectation) ** 2;
+  // Use the opening field of qualifiers for a major continental win. Retain
+  // the old estimate for standalone season records without a preseason field.
+  if (continental) return 0.95 * (1 - (continentalExpectation ?? expectation)) ** 2;
+  if (s.title) return 0.65 * (1 - expectation) ** 2;
   const reputation = 0.3 * club.heritage + 0.7 * expectation;
   return 0.65 * reputation - 0.51;
 }
 
 /** World voting uses the completed season. Rate output above the player's
  * role across both league and club totals so a short cup run cannot carry it. */
-export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord) {
+export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord, continentalExpectation?: number) {
   const league = data.league.get(s.league)!;
   if (league.up || s.minutes < STARTER) return { ballon: 0, fifa: 0 };
   const form = seasonForm(position, s.minutes, s);
@@ -290,7 +293,7 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   // appearance. Both league and overall production must support it.
   const dominance = clamp((output - 1.1) / 0.6, 0, 1) * form;
   const double = s.title && continentalChampion;
-  const clubWeight = double ? 0 : clubAwardWeight(data, s, continentalChampion);
+  const clubWeight = double ? 0 : clubAwardWeight(data, s, continentalChampion, continentalExpectation);
   const legendary = clamp((s.ovr - 89) / 10, 0, 1) * dominance ** 2;
   // Exceptional 90+ doubles can reach half of European visibility on club
   // results alone. A standout World Cup can close the remaining gap.
@@ -318,8 +321,8 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   return { ballon: chance(11, 2), fifa: chance(10.5, 1.6) };
 }
 
-export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecord): Award[] {
-  const chances = worldAwardChances(data, setup.position, s);
+export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecord, continentalExpectation?: number): Award[] {
+  const chances = worldAwardChances(data, setup.position, s, continentalExpectation);
   const rng = createRng(hashSeed(setup.seed, s.age, "world-awards"));
   const awards: Award[] = [];
   if (rng() < chances.ballon) awards.push({ kind: "ballon" });
@@ -327,7 +330,9 @@ export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecor
   return awards;
 }
 
-export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord, history: readonly SeasonRecord[] = [], input?: SeasonInput, runs?: Runs) {
+export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord,
+  history: readonly SeasonRecord[] = [], input?: SeasonInput,
+  { runs, continentalExpectation }: { runs?: Runs; continentalExpectation?: number } = {}) {
   const previous = history.at(-1);
   const country = data.league.get(s.league)!.country;
   const clubs = data.leagues.filter(l => l.country === country).flatMap(l => l.clubs);
@@ -372,5 +377,5 @@ export function completeSeason(data: CareerData, state: CareerState, s: SeasonRe
     }
     s.international = international;
   }
-  awards.push(...worldAwards(data, state.setup, s));
+  awards.push(...worldAwards(data, state.setup, s, continentalExpectation));
 }

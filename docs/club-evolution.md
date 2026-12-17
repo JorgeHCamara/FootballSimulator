@@ -135,63 +135,28 @@ Three independent worlds used seeds 7, 42 and 107, all 15 divisions and a captur
 
 ## Award review
 
-**The candidate is offline only.** The game retains PR #366's formulas, including overachievement coefficients, minimum minutes, position benchmarks, trophyless eligibility, World Cup effects, geographic visibility, OVR curves and seeded voting. The current inputs evolve with the save. Original odds count only in the original division and fade over five seasons. The first column of each scenario gives the original PR with its original inputs. The middle column gives the shipped formula with updated inputs. The final column substitutes the proposed indicators. Each cell is FIFA / Ballon d’Or in percent.
+Career uses the club's preseason strength relative to the actual Champions League or Libertadores qualifiers when the player wins that competition without winning the league. The player must have made at least three appearances in the winning campaign. The club evolution engine supplies the same comparison before any matches are played. A domestic favourite can still be a continental outsider.
 
-The test striker has 92 OVR, 31 goals and 14 assists in 29 league appearances, five goals and two assists in five continental appearances, 0.8 performance and no international bonus. For this comparison only, each club enters its top domestic division and continental field alongside the strongest qualifiers by opening order. Resources never enter voting.
+For these winners the existing award weight is `0.95 × (1 − continental contention)²`. The strongest entrant has contention 1. An outsider's bonus shrinks as its Overall catches up with the strongest entrant. Historical Reputation and Resources do not directly enter that comparison. Season records without a preseason field retain the previous estimate.
 
-### League only
-
-| Club | PR #366 | Current | Candidate |
-| --- | --- | --- | --- |
-| Man City | 67.64 / 52.90 | 67.64 / 52.90 | 70.85 / 57.05 |
-| Brighton | 75.74 / 63.61 | 74.60 / 62.06 | 79.78 / 69.22 |
-| Bournemouth | 79.22 / 68.43 | 78.86 / 67.93 | 80.89 / 70.80 |
-| Celtic | 1.92 / 0.29 | 1.91 / 0.29 | 1.94 / 0.29 |
-| Benfica | 20.90 / 9.00 | 20.73 / 8.90 | 20.59 / 8.82 |
-| Flamengo | 8.24 / 3.53 | 8.24 / 3.53 | 8.24 / 3.53 |
-| Botafogo | 8.91 / 3.94 | 9.16 / 4.09 | 13.48 / 6.98 |
-| Sport | 14.37 / 7.63 | 14.37 / 7.63 | 14.24 / 7.53 |
+Domestic winners and trophyless players keep the previous calculation, including evolving Reputation for trophyless players. League and continental doubles bypass club weighting entirely. The player performance, OVR, World Cup, regional visibility and seeded voting rules are unchanged.
 
 ### Champions League or Libertadores only
 
-| Club | PR #366 | Current | Candidate |
-| --- | --- | --- | --- |
-| Man City | 83.62 / 72.33 | 83.62 / 72.34 | 87.31 / 78.61 |
-| Brighton | 90.26 / 83.74 | 89.38 / 82.20 | 92.29 / 87.34 |
-| Bournemouth | 92.82 / 88.28 | 92.56 / 87.82 | 93.11 / 88.79 |
-| Celtic | 7.72 / 1.66 | 7.65 / 1.64 | 17.11 / 4.79 |
-| Benfica | 36.49 / 20.42 | 36.16 / 20.15 | 49.44 / 31.70 |
-| Flamengo | 14.35 / 7.97 | 14.35 / 7.97 | 14.35 / 7.97 |
-| Botafogo | 15.71 / 9.08 | 16.20 / 9.50 | 22.32 / 15.14 |
-| Sport | 25.92 / 18.87 | 25.92 / 18.87 | 24.90 / 17.77 |
+The 92 OVR striker records 31 goals and 14 assists in 29 league appearances plus five goals and two assists in five continental appearances, with 0.8 performance and no World Cup bonus. Each club enters its top division and a fixed test field using the opening order for other qualifiers. The percentages are FIFA Player of the Year / Ballon d’Or. Actual saves use their own qualifiers and opening ratings.
 
-### Double
+| Club | Before (PR #368) | Continental expectation |
+| --- | --- | --- |
+| Man City | 83.62 / 72.34 | 87.31 / 78.61 |
+| Brighton | 89.38 / 82.20 | 92.29 / 87.34 |
+| Bournemouth | 92.56 / 87.82 | 93.11 / 88.79 |
+| Celtic | 7.65 / 1.64 | 17.11 / 4.79 |
+| Benfica | 36.16 / 20.15 | 49.43 / 31.70 |
+| Flamengo | 14.35 / 7.97 | 14.35 / 7.97 |
+| Botafogo | 16.20 / 9.50 | 22.33 / 15.14 |
+| Sport | 25.92 / 18.87 | 24.90 / 17.78 |
 
-| Club | PR #366 | Current | Candidate |
-| --- | --- | --- | --- |
-| Man City | 99.78 / 99.78 | 99.78 / 99.78 | 99.78 / 99.78 |
-| Brighton | 99.78 / 99.78 | 99.78 / 99.78 | 99.78 / 99.78 |
-| Bournemouth | 99.78 / 99.78 | 99.78 / 99.78 | 99.78 / 99.78 |
-| Celtic | 62.88 / 41.89 | 62.88 / 41.89 | 62.88 / 41.89 |
-| Benfica | 91.56 / 81.64 | 91.56 / 81.64 | 91.56 / 81.64 |
-| Flamengo | 39.37 / 35.10 | 39.37 / 35.10 | 39.37 / 35.10 |
-| Botafogo | 39.37 / 35.10 | 39.37 / 35.10 | 39.37 / 35.10 |
-| Sport | 39.37 / 35.10 | 39.37 / 35.10 | 39.37 / 35.10 |
-
-### Neither
-
-| Club | PR #366 | Current | Candidate |
-| --- | --- | --- | --- |
-| Man City | 29.76 / 15.64 | 29.68 / 15.58 | 24.92 / 12.18 |
-| Brighton | 18.91 / 8.24 | 19.48 / 8.60 | 17.18 / 7.18 |
-| Bournemouth | 17.40 / 7.32 | 17.54 / 7.40 | 16.75 / 6.93 |
-| Celtic | 0.04 / 0.00 | 0.04 / 0.00 | 0.04 / 0.00 |
-| Benfica | 0.93 / 0.12 | 0.95 / 0.12 | 1.01 / 0.13 |
-| Flamengo | 0.41 / 0.05 | 0.41 / 0.05 | 0.41 / 0.05 |
-| Botafogo | 0.30 / 0.04 | 0.29 / 0.03 | 0.18 / 0.02 |
-| Sport | 0.15 / 0.01 | 0.15 / 0.01 | 0.15 / 0.01 |
-
-**Recommendation for review.** Keep the current vote. The candidate materially increases recognition for continental outsiders such as Celtic and Benfica. It also changes trophyless visibility and can lower the domestic expectation of a leading club when a single rival is especially strong. Test the continental-only substitution separately before approving any tuning.
+The other three scenarios retain their prior probabilities for identical inputs. For example, the English double remains 99.78% for both awards and the Brazilian double remains 39.37% / 35.10%.
 
 The audit compared both double-winning probabilities directly with the implementation at c53bf95. All 117,936 combinations matched exactly across 702 clubs placed in their countries' top divisions, 24 OVR values (76–99) and seven international circumstances. Repeating the seeded voting across 40 scenarios for Manchester City, Brighton, Bournemouth and Botafogo produced a maximum error of 0.225 percentage points over four million votes. The 84 OVR trophyless case produced zero awards in 360,000 trials across 36 leagues. The tournament replay checked 100 seeds for each of 37 national teams and verified the six Brazil knockout outcomes.
 
@@ -207,7 +172,7 @@ The audit compared both double-winning probabilities directly with the implement
 
 ## Reproducing the audit
 
-Use Node 22.18 or later. The My World replay accepts a local start JSON as an optional argument. Without it the script runs the generated sample. The real pack is a point-in-time capture, so future snapshots will produce different outcomes. For a direct comparison with PR #366 pass a local copy of its source tree as the argument to the awards script. Without it the script checks double invariance against both extremes of the new indices.
+Use Node 22.18 or later. The My World replay accepts a local start JSON as an optional argument. Without it the script runs the generated sample. The real pack is a point-in-time capture, so future snapshots will produce different outcomes. For a direct comparison with PR #366 pass a local copy of its source tree as the argument to the awards script. Without it the script checks double invariance against both extremes of continental contention.
 
 ```sh
 node scripts/club-scenarios.ts

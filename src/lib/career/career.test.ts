@@ -4,6 +4,7 @@ import { continentOf } from "../../config/continents.ts";
 import { internationalSeason, nations } from "./national.ts";
 import { completeSeason, continentalZones, finishRating, leagueFinish, qualifiers, worldAwardChances, worldAwards } from "./competitions.ts";
 import { advanceDivisions, clubForm, divisionOf, initialRosters, leagueFixtures, seasonData, squadLevel } from "./divisions.ts";
+import { careerDataForSave, seasonExpectations } from "./evolution.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -962,6 +963,77 @@ describe("Career competitions", () => {
       leagueStats: { apps: 29, goals: 31, assists: 14, cleanSheets: 0 },
       cups: [{ name, winner: club, games: [], apps: 5, goals: 5, assists: 2, cleanSheets: 0, topScorer: false }] };
   }
+
+  it("judges continental winners against the qualifiers' opening strength, including in evolving saves", () => {
+    const saved = structuredClone(start);
+    const clubs = saved.evolution!.clubs;
+    for (const [name, league, strength, best, fifa, ballon] of [
+      ["Celtic", "SPFL", 73.25, 88.6, 17.11, 4.79],
+      ["Benfica", "PPL", 81.7, 88.6, 49.43, 31.70],
+      ["Man City", "PL", 84.08, 88.6, 87.31, 78.61],
+      ["Botafogo", "BSA", 72.21, 82.77, 22.33, 15.14],
+      ["Sport", "BSA", 64.33, 82.77, 24.90, 17.78],
+    ] as const) {
+      const club = [...data.club.values()].find(c => c.name === name)!.id;
+      const rival = data.league.get(league === "BSA" ? "ARG" : "PD")!.clubs[0]!;
+      const s = doubleWinner(league, 92);
+      const cup = s.cups![0]!;
+      Object.assign(s, { club, title: false, place: 3 });
+      cup.winner = club;
+      clubs[rival]![0] = best;
+      const votes = (overall: number, reputation: number) => {
+        clubs[club]![0] = overall;
+        clubs[club]![1] = reputation;
+        const world = careerDataForSave(data, saved);
+        const field = new Map([[cup.name, [club, rival]]]);
+        const opening = seasonExpectations(world, field).get(club)!.continental;
+        return worldAwardChances(world, "ST", s, opening);
+      };
+      const outsider = votes(strength, 47);
+      assert.ok(Math.abs(100 * outsider.fifa - fifa) < 0.01, name);
+      assert.ok(Math.abs(100 * outsider.ballon - ballon) < 0.01, name);
+      assert.deepEqual(votes(strength, 99), outsider);
+      const favourite = votes(best, 47);
+      assert.ok(favourite.fifa < outsider.fifa && favourite.ballon < outsider.ballon);
+    }
+  });
+
+  it("uses the preseason field in the actual end-of-season ballot", () => {
+    const world = careerDataForSave(data, state);
+    // These draws fall between the domestic and continental estimates.
+    for (const [name, seed, award] of [["Celtic", 468, "ballon"], ["Botafogo", 408, "fifa"]] as const) {
+      const { id: club, league } = [...data.club.values()].find(c => c.name === name)!;
+      const table = year.leagues![league]!.table;
+      const previous = { ...year, league, table: [...table].sort((a,b) => Number(b[0] === club) - Number(a[0] === club)) };
+      const continentalExpectation = seasonExpectations(world, qualifiers(previous)).get(club)!.continental;
+      const setup = { ...state.setup, seed };
+      const s = { ...year, age: 24, club, league, ovr: 92, place: 3, title: false, table, minutes: 1,
+        apps: 29, goals: 31, assists: 14, performance: 0.8, tournament: undefined };
+      completeSeason(world, { ...state, setup }, s, [previous], undefined, { runs: new Map(), continentalExpectation });
+      assert.ok(s.awards!.some(a => a.kind === award));
+      assert.deepEqual(worldAwards(world, setup, s), []);
+    }
+  });
+
+  it("limits continental expectation credit to eligible Champions League or Libertadores winners without a league title", () => {
+    for (const league of ["PL", "BSA"]) {
+      const s = doubleWinner(league, 92);
+      const cup = s.cups![0]!;
+      const single = { ...s, title: false, place: 3 };
+      for (const record of [
+        s, { ...s, cups: [] }, { ...single, cups: [] },
+        { ...single, cups: [{ ...cup, winner: -1 }] },
+        { ...single, cups: [{ ...cup, apps: 2 }] },
+        { ...single, cups: [{ ...cup, name: league === "PL" ? "Europa League" : "Sudamericana" }] },
+      ]) {
+        const prior = worldAwardChances(data, "ST", record);
+        for (const expectation of [0, 1])
+          assert.deepEqual(worldAwardChances(data, "ST", record, expectation), prior);
+      }
+      const eligible = { ...single, cups: [{ ...cup, apps: 3 }] };
+      assert.ok(worldAwardChances(data, "ST", eligible, 0).fifa > worldAwardChances(data, "ST", eligible, 1).fifa);
+    }
+  });
 
   it("makes a 52-contribution double rare at 84 and a strong favourite in Europe from 88", () => {
     for (const league of ["PL", "PD", "BL1", "SA", "FL1", "BSA"]) {

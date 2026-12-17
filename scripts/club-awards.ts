@@ -5,12 +5,11 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildCareerData, careerDataVersion } from "../src/lib/career/buildData.ts";
 import { newCareer } from "../src/lib/career/game.ts";
-import { careerDataForSave } from "../src/lib/career/evolution.ts";
+import { careerDataForSave, seasonExpectations } from "../src/lib/career/evolution.ts";
 import { parseCareerData } from "../src/lib/career/data.ts";
 import { nations } from "../src/lib/career/national.ts";
 import { tournament } from "../src/lib/career/tournaments.ts";
 import { worldAwardChances, continentalZones, worldAwards } from "../src/lib/career/competitions.ts";
-import { contention } from "../src/engine/clubEvolution.ts";
 import type { SeasonRecord } from "../src/lib/career/game.ts";
 
 const body = buildCareerData();
@@ -29,15 +28,6 @@ function example(club: number, league: string, ovr: number, title: boolean, cont
   } satisfies SeasonRecord;
 }
 
-// Invert the existing expectation formula using an ephemeral form input.
-// Nothing on this path is imported into the game.
-function preview(s: SeasonRecord, candidate: number) {
-  const c = data.club.get(s.club)!;
-  const strength = (c.c - data.league.get(s.league)!.tier * Math.log(0.85)) / 0.3;
-  const opening = c.league === s.league && c.odds !== undefined ? Math.sqrt(Math.min(1,c.odds/25)) : strength;
-  const form = 0.3 * (candidate - (2*opening + strength)/3);
-  return worldAwardChances({...data,recentForm:new Map([[s.club,form]])},"ST",s);
-}
 let checks=0;
 for (const c of data.club.values()) {
   const country = data.league.get(c.league)!.country;
@@ -45,15 +35,16 @@ for (const c of data.club.values()) {
   for (let ovr=76;ovr<=99;ovr++) for (const round of [0,32,16,8,4,2,1]) {
     const s = example(c.id,top.code,ovr,true,true,round);
     const live = worldAwardChances(data,"ST",s);
-    assert.deepEqual(live,preview(s,0));
-    assert.deepEqual(live,preview(s,1));
+    assert.deepEqual(live,worldAwardChances(data,"ST",s,0));
+    assert.deepEqual(live,worldAwardChances(data,"ST",s,1));
     if (reference) assert.deepEqual(live,reference(raw,"ST",s));
     checks++;
   }
 }
 console.log({checks,reference:!!reference});
-const q = (id:number) => state.evolution!.clubs[id]![0];
+const opening = new Map<number,number>();
 const percent = (x:number) => +(100*x).toFixed(3);
+console.log("League, continental, double, neither. Each pair is FIFA/Ballon d'Or (%) before and after.");
 for (const name of ["Man City","Brighton","Bournemouth","Celtic","Benfica","Flamengo","Botafogo","Sport"]) {
   const c = [...data.club.values()].find(c=>c.name===name)!;
   const league = name === "Sport" ? "BSA" : c.league;
@@ -61,22 +52,22 @@ for (const name of ["Man City","Brighton","Bournemouth","Celtic","Benfica","Flam
   // Counterfactual entry. Fill other berths from the strongest eligible
   // squads, replacing the last qualifier where necessary.
   const entrants = (ids:number[], n:number) => [c.id,...ids.filter(id=>id!==c.id)].slice(0,n);
-  const teams = data.league.get(league)!.clubs;
   const field = data.leagues.flatMap(l=>{
     const zone=continentalZones(l.code).find(z=>z.name===cup);
     return !zone ? [] : l.code===league ? entrants(l.clubs,zone.to) : l.clubs.slice(0,zone.to);
   });
-  const domestic = contention(entrants(teams,teams.length),q).get(c.id)!;
-  const international = contention(field,q,cup).get(c.id)!;
+  const international = seasonExpectations(data,new Map([[cup,field]])).get(c.id)!.continental;
+  assert.ok(international !== undefined);
+  opening.set(c.id,international);
   const rows = [[true,false],[false,true],[true,true],[false,false]].map(([title,won])=>{
     const s=example(c.id,league,92,!!title,!!won);
-    const live=worldAwardChances(data,"ST",s);
-    if (reference) assert.deepEqual(live,reference(data,"ST",s));
-    const alt=preview(s,won ? international : domestic);
-    const old = worldAwardChances(raw,"ST",s);
-    return [old.fifa,live.fifa,alt.fifa,old.ballon,live.ballon,alt.ballon].map(percent).join("/");
+    const before=worldAwardChances(data,"ST",s);
+    if (reference) assert.deepEqual(before,reference(data,"ST",s));
+    const live=worldAwardChances(data,"ST",s,international);
+    if (title || !won) assert.deepEqual(live,before);
+    return [before,live].map(p=>[p.fifa,p.ballon].map(percent).join("/")).join(" → ");
   });
-  console.log(name,percent(domestic),percent(international),...rows);
+  console.log(name,rows.join(" | "));
 }
 
 const setup = { ...state.setup, country:"Brazil" };
@@ -96,12 +87,13 @@ for (const name of ["Man City","Brighton","Bournemouth","Botafogo"]) {
   const votes: SeasonRecord[] = [...examples,...finals.map(tournament=>({...examples[0]!,tournament}))];
   for (const s of votes) {
     scenarios++;
-    const p = worldAwardChances(data,"ST",s);
-    if (reference) assert.deepEqual(p,reference(data,"ST",s));
+    const expectation = opening.get(c.id)!;
+    const p = worldAwardChances(data,"ST",s,expectation);
+    if (reference && (s.title || s.cups?.[0]?.winner !== c.id)) assert.deepEqual(p,reference(data,"ST",s));
     let fifa=0, ballon=0;
     for(let seed=1;seed<=100000;seed++){
       setup.seed=seed;
-      for (const vote of worldAwards(data,setup,s)) {
+      for (const vote of worldAwards(data,setup,s,expectation)) {
         if (vote.kind==="ballon") ballon++;
         if (vote.kind==="fifa") fifa++;
       }

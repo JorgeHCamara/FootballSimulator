@@ -841,10 +841,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
-  const baseline = seasonExpectations(world, qualifiers(lastSeason(state)));
   const runs: Runs = new Map();
   const history = seasons(state);
   const previous = history.at(-1);
+  const baseline = seasonExpectations(world, qualifiers(previous));
   const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
   // A newly accepted offer already includes the boost for its first season.
   const retained = !state.effects.captain && keepsArmband(state, history);
@@ -879,7 +879,9 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, history, input, runs);
+  completeSeason(world, state, record, history, input, {
+    runs, continentalExpectation: baseline.get(club.id)?.continental,
+  });
   state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
