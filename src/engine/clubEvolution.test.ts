@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contention, evolve, expectations, momentum, seasonStyle, standard, strength, type Attributes } from "./clubEvolution.ts";
+import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, type Attributes } from "./clubEvolution.ts";
 
 test("a favourite in a small league can be a continental outsider", () => {
   const q = (id: number) => id;
@@ -127,4 +127,65 @@ test("tactics evolve reproducibly without altering underlying quality", () => {
     return attack / defence;
   };
   assert.ok(Math.abs(ratio(late) - ratio(style(0))) < 1e-12);
+});
+
+test("Série A narrows the advantage at the top without reversing the order or adjusting Série B", () => {
+  for (const q of [65, 72, 74, 80, 84, 89, 95]) {
+    const normal = leagueDepth(q, 99, 90, 10);
+    for (const code of ["PL", "PPL", "BSB"]) assert.deepEqual(leagueDepth(q, 99, 90, 10, code), normal);
+    const edge = (x: number) => leagueDepth(x, 99, 90, 10, "BSA").edge;
+    if (q <= 74) assert.equal(edge(q), 0);
+    else assert.ok(edge(q) < normal.edge);
+    assert.ok(STEP + edge(q + 1) - edge(q) > 0);
+  }
+});
+
+test("recent Série A titles diminish domestic rewards without erasing the benefit of winning", () => {
+  const club: Attributes = [78, 92, 79];
+  const final = { ...serieA, place: 1, champion: true };
+  const first = evolve(club, final);
+  const repeat = evolve(club, { ...final, recentTitles: 1 });
+  const sweep = evolve(club, { ...final, recentTitles: 4 });
+  const second = evolve(club, { ...serieA, place: 2, champion: false });
+  for (const i of [0, 2] as const) {
+    assert.ok(first[i] > repeat[i] && repeat[i] > sweep[i] && sweep[i] > second[i]);
+  }
+  assert.equal(first[1], sweep[1]);
+  const double = { ...final, continental: { name: "Libertadores", round: 1 } };
+  assert.deepEqual(evolve(club, double), evolve(club, { ...double, recentTitles: 4 }));
+});
+
+test("United can rebuild after a bad opening season only if they survive and have backing", () => {
+  const united = starting(78.19, 100, -2);
+  const finish = { ...serieA, tier: 0, place: 17, champion: false };
+  const summer = { league: "PL", club: 360, seed: 1, years: 0, preseason: 78.19 };
+  const values = (seed: number) => developClub(united, finish, 0, { ...summer, seed });
+  const seeds = Array.from({ length: 100 }, (_, i) => i);
+  const recoveries = seeds.filter(seed => values(seed)[0] > united[0]);
+  assert.ok(recoveries.length > 50 && recoveries.length < 90);
+  const seed = recoveries[0]!;
+  const success = { ...summer, seed };
+  assert.deepEqual(values(seed), developClub(united, finish, 0, success));
+  const normal = developClub(united, finish, 0, { ...success, league: "SA" });
+  for (const change of [{ years: 1 }, { preseason: 76.2 }, { preseason: undefined }]) {
+    assert.deepEqual(developClub(united, finish, 0, { ...success, ...change }), normal);
+  }
+  const down = { ...finish, place: 18, relegated: true };
+  assert.deepEqual(developClub(united, down, 0, success), evolve(united, down));
+  for (const weak of [[76.19, 70, 81], [76.19, 99, 75]] as Attributes[]) {
+    assert.deepEqual(developClub(weak, finish, 0, success), developClub(weak, finish, 0, { ...success, league: "SA" }));
+  }
+});
+
+test("Brazilian survival can fund a modest recovery but repeated struggles and relegation still hurt", () => {
+  const club: Attributes = [73, 99, 78];
+  const finish = { ...serieA, place: 16, champion: false };
+  const draws = (poorYears: number) => Array.from({ length: 200 }, (_, seed) =>
+    developClub(club, { ...finish, poorYears }, 0, { league: "BSA", seed, club: 1, years: 7 })[0]);
+  const successes = (years: number) => draws(years).filter(q => q > club[0]).length;
+  assert.ok(successes(0) > successes(1) && successes(1) > 0);
+  assert.equal(successes(2), 0);
+  assert.ok(Math.max(...draws(0)) <= club[0] + 1.5);
+  const down = { ...finish, place: 17, relegated: true };
+  assert.deepEqual(developClub(club, down, 0, { league: "BSA", seed: 1, club: 1, years: 7 }), evolve(club, down));
 });

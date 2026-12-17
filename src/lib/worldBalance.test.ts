@@ -3,19 +3,21 @@ import { test } from "node:test";
 import { createRng } from "../engine/rng.ts";
 import { buildCareerData } from "./career/buildData.ts";
 import { parseCareerData } from "./career/data.ts";
+import { worldCups, worldDivisions, type WorldCountry } from "./worldCountries.ts";
+import { worldDepth } from "./worldEvolution.ts";
 import { createWorld, divisionState, simulateOfflineSeason, simulateRest, type StartPack } from "./myWorld.ts";
 
 // Use the shared club data with fixed goal rates and generated calendars.
 // No live results, deductions or forecasts can change this reproduction.
-function start() {
+function start(countries: WorldCountry[] = ["ESP", "GER"]) {
   const data = parseCareerData(buildCareerData(), "audit");
   const pack: StartPack = {
     dataset: data.version, leagues: [], missing: [], seeds: {}, heritage: {},
-    cups: (["CDR", "DFB"] as const).map(code => ({
+    cups: worldCups(countries).map(code => ({
       code, year: 0, teams: [], real: [], entrants: {}, divisions: {},
     })),
   };
-  for (const code of ["PD", "SD", "BL1", "BL2"] as const) {
+  for (const code of worldDivisions(countries)) {
     const league = data.league.get(code)!;
     const strengths: Record<number, [number, number]> = {};
     const teams = league.clubs.map(id => {
@@ -30,7 +32,8 @@ function start() {
     pack.leagues.push({ code, teams, year: 2026, games: [],
       model: { avgHomeGoals: 1.5, avgAwayGoals: 1.2, rho: league.rho, strengths } });
   }
-  const world = createWorld(pack, { league: "PD", club: 86, countries: ["ESP", "GER"] }, 472, new Date(0));
+  const opening = pack.leagues[0]!;
+  const world = createWorld(pack, { league: opening.code, club: opening.teams[0]!.id, countries }, 472, new Date(0));
   for (const d of world.divisions) delete d.games;
   return world;
 }
@@ -57,4 +60,33 @@ test("Rest of season draws usually keep deep squads in contention in both league
       assert.ok(runs.some(rows => rows[0] !== id));
     }
   }
+});
+
+test("Brazilian league fixtures and forecasts use the smaller advantage without weakening cup ratings", () => {
+  const world = start(["BRA"]);
+  const league = world.divisions.find(d => d.code === "BSA")!;
+  const flamengo = league.clubs.find(id => world.clubs[id]!.name === "Flamengo")!;
+  const cup = worldDepth(world, league, flamengo, "cup")!;
+  assert.equal(cup.edge, 0);
+  assert.ok(worldDepth(world, league, flamengo)!.edge < cup.edge);
+  const second = world.divisions.find(d => d.code === "BSB")!;
+  assert.equal(worldDepth(world, second, second.clubs[0]!), undefined);
+
+  const favourites = league.clubs.filter(id => ["Flamengo", "Palmeiras"].includes(world.clubs[id]!.name));
+  assert.equal(favourites.length, 2);
+  let lateTitles = 0;
+  let distinct = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    let saved = { ...world, seed };
+    const winners = new Set<number>();
+    for (let i = 0; i < 11; i++) {
+      saved = simulateOfflineSeason(saved);
+      const winner = saved.history[i]!.divisions.find(d => d.code === "BSA")!.rows[0]![0];
+      winners.add(winner);
+      if (i >= 8 && favourites.includes(winner)) lateTitles++;
+    }
+    distinct += winners.size;
+  }
+  assert.ok(distinct >= 80, "average at least four distinct champions");
+  assert.ok(lateTitles >= 12 && lateTitles <= 45, lateTitles + " of 60 titles");
 });

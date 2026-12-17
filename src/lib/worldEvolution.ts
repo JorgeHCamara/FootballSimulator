@@ -1,6 +1,6 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import {
-  evolve, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, supportedOverall,
+  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength,
 } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -69,10 +69,10 @@ export function preseason(world: World, d: DivisionSeason) {
 }
 
 /** Use the same top-flight depth in forecasts and simulated fixtures. */
-export function worldDepth(world: World, d: DivisionSeason, id: number) {
+export function worldDepth(world: World, d: DivisionSeason, id: number, competition: "league" | "cup" = "league") {
   const attributes = world.evolution?.clubs[id];
   if (!attributes || COUNTRY_LEAGUES[divisionCountry(d.code)][0] !== d.code) return undefined;
-  return leagueDepth(worldQuality(d.code, ...world.levels[id]!), attributes[0], attributes[1], world.history.length);
+  return leagueDepth(worldQuality(d.code, ...world.levels[id]!), attributes[0], attributes[1], world.history.length, competition === "league" ? d.code : undefined);
 }
 
 /** Freeze the prediction at entry. Real scores count towards projected position,
@@ -136,14 +136,17 @@ export function observeSeason(world: World, next: World): World {
       const target = destination.get(id);
       const [standing, resources, last] = evolution.clubs[id]!;
       const opening = levels.get(id)!;
-      const [overall, rep, cash] = evolve([opening, standing, resources], {
+      const [q, rep, cash] = developClub([opening, standing, resources], {
         expected, place: index + 1, teams: division.rows.length,
         tier: CLUB_TIERS[division.code]!.tier, lower: lower(division.code),
         champion: !!champions?.some(w => w.top[0]?.[0] === id),
         relegated: note === "R", poorYears: poor.get(id),
-      }, momentum([last * 5]));
-      const q = lower(division.code) || note === "R" ? overall
-        : supportedOverall(opening, overall, standing, resources, poor.get(id) ?? 0);
+        recentTitles: division.code === "BSA" && index === 0 ? world.history.slice(-4).filter(year =>
+          year.divisions.find(d => d.code === division.code)?.rows[0]?.[0] === id).length : 0,
+      }, momentum([last * 5]), {
+        league: division.code, seed: world.seed, club: world.clubs[id]!.realId ?? id,
+        years: world.history.length, preseason: world.evolution?.preseason?.[id],
+      });
       evolution.clubs[id] = [rep, cash, round(Math.max(-1, Math.min(1, (q - opening) / 5)))];
       if (target) {
         const [a,b] = next.levels[id]!;

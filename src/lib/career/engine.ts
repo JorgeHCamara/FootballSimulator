@@ -331,7 +331,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     const evolution = data.evolution;
     const squad = evolution?.clubs[id];
     const { edge, noise } = evolution && squad && !league.up
-      ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons)
+      ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons, league.code)
       : { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
     const logForm = edge + (form ?? 0);
     strength.set(id, {

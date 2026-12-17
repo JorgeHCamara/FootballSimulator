@@ -1003,7 +1003,7 @@ describe("Career competitions", () => {
   it("uses the preseason field in the actual end-of-season ballot", () => {
     const world = careerDataForSave(data, state);
     // These draws fall between the domestic and continental estimates.
-    for (const [name, seed, award] of [["Celtic", 7325, "ballon"], ["Botafogo", 959, "fifa"]] as const) {
+    for (const [name, seed, award] of [["Celtic", 7325, "ballon"], ["Botafogo", 2486, "fifa"]] as const) {
       const { id: club, league } = [...data.club.values()].find(c => c.name === name)!;
       const table = year.leagues![league]!.table;
       const previous = { ...year, league, table: [...table].sort((a,b) => Number(b[0] === club) - Number(a[0] === club)) };
@@ -1012,6 +1012,9 @@ describe("Career competitions", () => {
       const s = { ...year, age: 24, club, league, ovr: 92, place: 3, title: false, table, minutes: 1,
         apps: 29, goals: 31, assists: 14, performance: 0.8, tournament: undefined };
       completeSeason(world, { ...state, setup }, s, [previous], undefined, { runs: new Map(), continentalExpectation });
+      assert.ok(s.cups!.some(c => c.winner === club && (c.name === "Libertadores" || c.name === "Champions League")));
+      assert.ok(worldAwardChances(world, setup.position, s, continentalExpectation)[award] >
+        worldAwardChances(world, setup.position, s)[award]);
       assert.ok(s.awards!.some(a => a.kind === award));
       assert.deepEqual(worldAwards(world, setup, s), []);
     }

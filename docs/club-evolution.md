@@ -24,7 +24,7 @@ The implementation lives in [clubEvolution.ts](../src/engine/clubEvolution.ts). 
 
 Let Q, R and B be opening Overall, Reputation and Resources. Let L be the quality of an average side at the current league tier. Let r be the fraction of the field finishing above this club and s the difference between predicted and actual position divided by the number of opponents. Positive s indicates overachievement.
 
-1. The champion's prize is 18, or 9 below the top flight. Other clubs get `6 − 12r + 10 exp(−5r)`. Lower leagues use 65% of the prize up to 8. A top-flight non-champion subtracts `2 × domestic contention × clamp(prize / 6, 0, 1)`. Add the result to L to obtain the domestic target.
+1. The champion's prize is normally 18, or 9 below the top flight. In Brazilian Série A it is `18 − 4t / (1 + t)`, where t counts Série A titles in the four preceding seasons. The title still carries full reputation credit. Other clubs get `6 − 12r + 10 exp(−5r)`. Lower leagues use 65% of the prize up to 8. A top-flight non-champion subtracts `2 × domestic contention × clamp(prize / 6, 0, 1)`. Add the result to L to obtain the domestic target.
 2. Continental evidence C is prestige times 1 for a win, 0.75 for reaching the final, 0.5 for a semifinal, 0.25 for a quarterfinal and zero otherwise. Move the domestic target C of the way towards 98 when below 98 to get P. A missing competition contributes zero. There is no permanent country cap.
 3. Overall moves by `confidence × (rate × (P − Q) + 0.025 × (B − Q) + 0.65 × s)`, limited to −3 through +5. Rate is 0.255 for gains and 0.145 for losses. Confidence is 0.55 below the top flight. In the top flight it is 1 for a champion, top-three finish, bottom quarter or deep continental run and 0.48 otherwise.
 4. Resources move by `0.20 × (P − B) + 0.012 × (R − B)`, limited to −2 through +4. Higher resources have a small, symmetric effect on the following season's strength.
@@ -32,8 +32,8 @@ Let Q, R and B be opening Overall, Reputation and Resources. Let L be the qualit
    * A Champions League or Libertadores winner closes 14.5% of a positive gap. Domestic champions close `14.5% / (1 + 0.06 × tier)` in the top flight and 14.5% below it. Other top-three finishes close 13.5% through R = 65, tapering linearly to 5.4% at R = 80 and above. Other deep continental runs close 3.5% and ordinary finishes 1.75%.
    * Top-flight losses close 1.2% of the gap plus 0.7 percentage points per poor season in the prior four and up to 0.4 points for negative momentum. Below the top flight these values remain 2.3%, 1.1 and 0.6. Poor means outside the top quarter below the top flight or in the bottom 30% of the top flight. Momentum uses the latest signed Overall change divided by five.
    * Add `4C × (1 − continental contention)` for surprise, scaled linearly from full credit at 85 or below to half at 99. Annual limits remain −2.6 and `5 + 4C`. Only the opening Reputation matters for the tapers. An established club earns less from a first near-miss too. No trophy counter or save migration is required.
-6. Career and My World use full evolved strength with baseline seasonal attack and defence noise of 0.06 on the log scale. My World still centres attack and defence geometrically within each division and reduces uncertainty for imported games. A player's form effect scales with minutes, relative ability (±25%) and squad depth (up to 60% less at 88 Overall). Match outcomes remain random.
-7. In both modes, a top-flight club that stays up can absorb up to 60% of an Overall loss. Protection grows linearly as the lower of Reputation and Resources rises from 70 to 88. One poor finish in the previous four halves this effect and two remove it. This never turns losses into gains.
+6. Career and My World use evolved strength with baseline seasonal attack and defence noise of 0.06 on the log scale. My World still centres attack and defence geometrically within each division and reduces uncertainty for imported games. A player's form effect scales with minutes, relative ability (±25%) and squad depth (up to 60% less at 88 Overall). Match outcomes remain random.
+7. In both modes, a top-flight club that stays up can absorb up to 60% of an Overall loss. Protection grows linearly as the lower of Reputation and Resources rises from 70 to 88. One poor finish in the previous four halves this effect and two remove it. This cushion alone never turns losses into gains. A separate recruitment draw is described below.
 8. Career passes promotion places to eligible senior teams. Spanish and Dutch reserves drop below the playable pyramid if the senior team goes down, returning when it goes up. The remaining clubs still play each other home and away. Existing saves keep completed tables and repair illegal promotions at the next data refresh.
 
 ### Playing style and squad depth
@@ -44,11 +44,24 @@ Each club draws a log tempo between −0.065 and +0.065 every three years, inter
 
 The opening squad already contributes to the starting ratings. From seasons four through seven, top-flight clubs gradually replace it. Depth scales with current Reputation from 85 to 97 and the lower of current Overall and Resources from 80 to 86. The two factors multiply, so losing either form of backing reduces the effect. No team ID, league position or past title is required.
 
-At full depth the standard deviation of seasonal form falls from 0.06 to 0.03. Rotation improves the log attack rate and reduces the log concession rate by up to 0.18. Above 89 Overall this advantage shrinks by 0.01 per point, preserving more than half the underlying strength gain. Depth applies to Career league matches and My World projections and match form. My World cups share this form. These adjustments leave saved attributes and completed results intact.
+Under the standard rules, at full depth the standard deviation of seasonal form falls from 0.06 to 0.03. Rotation improves the log attack rate and reduces the log concession rate by up to 0.18. Above 89 Overall this advantage shrinks by 0.01 per point, preserving more than half the underlying strength gain. Depth applies to Career league matches and My World projections and match form. My World cups share this form. These adjustments leave saved attributes and completed results intact.
+
+### Brazilian title competition
+
+For Série A league matches and forecasts, each point of Overall through 74 carries full weight. Each point from 74 to 80 carries 60% and each additional point carries 30%. The maximum depth benefit is 0.04 on the log scale. Seasonal variation is 0.06, falling to 0.045 as Reputation rises from 85 to 97. Domestic cups, continental matches and lower divisions retain their normal strength calculations. The league adjustment leaves stored attributes intact. Results and the reduced reward for repeat championships feed into future development.
+
+### Recruitment after survival
+
+A club must finish below its predicted position, stay up and have more Resources than its opening Overall. A club already improving that summer gets no extra boost. The draw uses the save seed, club and completed season count, so a reload repeats the result without affecting other draws.
+
+* In Brazilian Série A, teams finishing 15th or 16th can recover up to 1.5 Overall. The chance is at most 35%. One poor season in the previous four halves it and two remove it.
+* In England, only the first summer is eligible. The club must start at least 1.5 Overall below its preseason estimate, have at least 95 Reputation and 78 Resources, and survive in the bottom half. The chance is at most 70%, with a gain up to 3 Overall. This leaves the opening Premier League fixtures, title rules and ongoing match model unchanged.
+
+Both chances scale with Reputation from 70 to 95 and the opening surplus of Resources over Overall from 0 to 4. The boost covers at most 65% of the gap between opening Resources and the post-season Overall after the ordinary cushion.
 
 ## Controlled trajectories
 
-Each triplet gives Overall / Reputation / Resources. The two reference runs start exactly at the requested values. The other rows use the packet unless a synthetic starting club is specified. Opponents hold their opening strength. Sport replaces a Série A participant for this exercise. In the packet it starts in Série B.
+Each triplet gives Overall / Reputation / Resources. These reference paths use the base evolution formula without repeat title adjustments or recruitment draws. The two reference runs start exactly at the requested values. The other rows use the packet unless a synthetic starting club is specified. Opponents hold their opening strength. Sport replaces a Série A participant for this exercise. In the packet it starts in Série B.
 
 | Club | Start | 1 | 3 | 5 | 10 | 15 |
 | --- | --- | --- | --- | --- | --- | --- |

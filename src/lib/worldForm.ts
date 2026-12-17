@@ -84,7 +84,8 @@ function currentForm(fixtures: readonly Fixture[], results: ResultMap) {
  * the season is played. `rng`: that stream, past the noise (playSeason draws
  * the rest of the season's games from it).
  */
-export function divisionForm(world: World, d: DivisionSeason, index: number, fixtures: readonly Fixture[] = [], results: ResultMap = {}): { model: LeagueModel; rng: Rng } {
+export function divisionForm(world: World, d: DivisionSeason, index: number, fixtures: readonly Fixture[] = [], results: ResultMap = {},
+  competition: "league" | "cup" = "league"): { model: LeagueModel; rng: Rng } {
   const rng = seasonRng(world, index);
   const played = new Map<TeamId, number>();
   for (const g of d.games ?? []) if (g[4] !== null && g[5] !== null) for (const id of [g[2], g[3]]) played.set(id, (played.get(id) ?? 0) + 1);
@@ -93,7 +94,7 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
   const strengths = new Map<TeamId, TeamStrength>();
   for (const id of d.clubs) {
     const [attack, defence] = world.ratings[id] ?? [1, 1];
-    const depth = worldDepth(world, d, id);
+    const depth = worldDepth(world, d, id, competition);
     const sd = ratingNoiseSd(depth?.noise ?? EVOLVING_NOISE, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
     const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
     const level = 0.5 * Math.log(attack / defence);
@@ -121,7 +122,7 @@ export function seasonStrengths(world: World): Map<TeamId, TeamStrength & { tier
   const out = new Map<TeamId, TeamStrength & { tier: number }>();
   world.divisions.forEach((d, i) => {
     const tier = world.divisions.filter((x, j) => j < i && divisionCountry(x.code) === divisionCountry(d.code)).length;
-    for (const [id, s] of divisionForm(world, d, i).model.strengths) out.set(id, { attack: s.attack, defence: s.defence, tier });
+    for (const [id, s] of divisionForm(world, d, i, [], {}, "cup").model.strengths) out.set(id, { attack: s.attack, defence: s.defence, tier });
   });
   return out;
 }

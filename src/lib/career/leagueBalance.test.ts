@@ -11,7 +11,7 @@ import { choose, newCareer, seasons, structuralDecision } from "./game.ts";
 import { reconcile } from "./storage.ts";
 
 const data = parseCareerData(buildCareerData(), "current");
-const start = () => newCareer(data, { seed: 857, name: "Jorge", number: 10, foot: "right",
+const start = (seed = 857) => newCareer(data, { seed, name: "Jorge", number: 10, foot: "right",
   country: "Germany", position: "CAM", speed: "intense" });
 
 test("elite squads usually contend but can lose, with or without the player", () => {
@@ -158,4 +158,40 @@ test("a mature Career projects new tactics from the saved identity on every relo
   assert.notEqual(Math.sqrt(club.attack * club.defence), identity);
   assert.equal(state.evolution!.clubs[83]![3], identity);
   assert.deepEqual(careerDataForSave(data, structuredClone(state)).club.get(83), club);
+});
+
+test("Série A remains competitive over eleven Career seasons while Flamengo and Palmeiras still contend", () => {
+  const ids = data.league.get("BSA")!.clubs;
+  const favourites = ids.filter(id => ["Flamengo", "Palmeiras"].includes(data.club.get(id)!.name));
+  assert.equal(favourites.length, 2);
+  let distinct = 0;
+  const titles = [0, 0];
+  for (let seed = 1; seed <= 20; seed++) {
+    let state = start(seed);
+    state.decision!.options = [{ kind: "club", club: 4471 }];
+    while (state.age < 27) {
+      const stay = state.decision!.options.findIndex(o => o.kind === "stay" || o.kind === "decline");
+      state = choose(data, state, Math.max(0, stay));
+    }
+    const winners = seasons(state).map(y => (y.league === "BSA" ? y.table : y.leagues!.BSA!.table)[0]![0]);
+    distinct += new Set(winners).size;
+    titles[0]! += winners.slice(0, 3).filter(id => favourites.includes(id)).length;
+    titles[1]! += winners.slice(-3).filter(id => favourites.includes(id)).length;
+  }
+  assert.ok(distinct >= 80, "average at least four distinct champions");
+  for (const count of titles) assert.ok(count >= 12 && count <= 45, count + " of 60 titles");
+});
+
+test("United keep the opening finish and can succeed or fail in their first summer", () => {
+  const united = data.league.get("PL")!.clubs.find(id => data.club.get(id)!.name === "Man United")!;
+  // Same opening tables as before the recovery rule, with different recruitment outcomes.
+  for (const [seed, place, improved] of [[13, 17, true], [1, 15, false], [12, 20, false]] as const) {
+    const state = start(seed);
+    state.decision!.options = [{ kind: "club", club: 4471 }];
+    const opening = state.evolution!.clubs[united]![0];
+    const next = choose(data, state, 0);
+    const table = seasons(next)[0]!.leagues!.PL!.table;
+    assert.equal(table[place - 1]![0], united);
+    assert.equal(next.evolution!.clubs[united]![0] > opening, improved);
+  }
 });

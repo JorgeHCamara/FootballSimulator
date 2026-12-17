@@ -65,6 +65,8 @@ export interface SeasonEvidence {
   champion: boolean;
   lower: boolean;
   relegated?: boolean;
+  /** Prior Série A wins in the last four completed seasons. */
+  recentTitles?: number;
   poorYears?: number;
   continental?: { name: string; round: number }; // 1 won, 2 finalist, 4 semi, ...
 }
@@ -102,13 +104,16 @@ function nextReputation(rep: number, season: SeasonEvidence, trend: number, base
 }
 
 /** One update per completed league table. Targets follow current competition
- * evidence, never the seed, club identity, previous trophies or real odds. */
+ * evidence. Recent league titles can reduce the marginal domestic reward. */
 export function evolve([q, rep, cash]: Attributes, season: SeasonEvidence, trend = 0): Attributes {
   const { tier, teams, place, expected, lower, champion, continental } = season;
   const base = standard(tier);
   const rank = (place - 1) / Math.max(1, teams - 1);
   const surprise = (expected.position - place) / Math.max(1, teams - 1);
-  const prize = champion ? (lower ? 9 : 18) : 6 - 12 * rank + 10 * Math.exp(-5 * rank);
+  // Repeated titles provide less new evidence. Even the fourth repeat
+  // still earns more than second place. Continental runs keep their own target.
+  const titles = season.recentTitles ?? 0;
+  const prize = champion ? (lower ? 9 : 18 - 4 * titles / (1 + titles)) : 6 - 12 * rank + 10 * Math.exp(-5 * rank);
   // Routine near-misses give an established favourite less evidence than
   // the same result from an unexpected challenger.
   const routine = champion ? 0 : Math.min(1, Math.max(0, prize / 6)) * 2 * expected.domestic;
@@ -157,10 +162,16 @@ export const EVOLVING_NOISE = 0.06;
 
 /** The opening ratings already include the original squad. As it turns
  * over, depth depends on the quality and backing the club has retained. */
-export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number) {
+export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number, league?: string) {
   const turnover = limit((seasons - 2) / 4, 0, 1);
   const backing = limit((reputation - 85) / 12, 0, 1);
   const depth = turnover * backing * limit((Math.min(overall, resources) - 80) / 6, 0, 1);
+  if (league === "BSA") {
+    // Translate the upper end of the strength scale into smaller domestic
+    // advantages. Keep the full scale for the relegation fight and cups.
+    const excess = 0.4 * Math.max(0, overall - 74) + 0.3 * Math.max(0, overall - 80);
+    return { edge: 0.04 * depth - STEP * excess, noise: EVOLVING_NOISE * (1 - 0.25 * backing) };
+  }
   // The best starting elevens gain less from rotation. Above 89, keep
   // more than half of the strength gain per OVR even at maximum depth.
   return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise: EVOLVING_NOISE * (1 - 0.5 * depth) };
@@ -173,4 +184,42 @@ export function supportedOverall(q: number, next: number, reputation: number, re
   const support = Math.max(0, Math.min(1, (Math.min(reputation, resources) - 70) / 18));
   const retained = (q - next) * 0.6 * support * (1 - poorYears / 2);
   return Math.round((next + retained) * 100) / 100;
+}
+
+export interface Offseason {
+  league: string;
+  seed: number;
+  club: number;
+  years: number;
+  preseason?: number;
+}
+
+/** One off-season draw after a disappointing finish. In England only the
+ * first summer after a severe opening form penalty qualifies. In Brazil
+ * successive bad finishes weaken the response as resources are depleted. */
+function rebuild({ league, seed, club, years, preseason }: Offseason,
+  [q, reputation, resources]: Attributes, next: number, season: SeasonEvidence) {
+  if (next > q || resources <= q || season.place <= season.expected.position) return next;
+  const poor = season.poorYears ?? 0;
+  const brazil = league === "BSA";
+  if (brazil) {
+    if (poor >= 2 || season.place <= season.teams * 0.7) return next;
+  } else if (league !== "PL" || years !== 0 || preseason === undefined || preseason - q < 1.5 ||
+      reputation < 95 || resources < 78 || season.place <= season.teams / 2) return next;
+
+  const backing = limit((reputation - 70) / 25, 0, 1) * limit((resources - q) / 4, 0, 1);
+  const chance = (brazil ? 0.35 : 0.7) * backing * (1 - poor / 2);
+  if (firstDraw(hashSeed(seed, "rebuild", club, years)) >= chance) return next;
+  return rating(next + Math.min(brazil ? 1.5 : 3, (resources - next) * 0.65));
+}
+
+/** Apply the same survival conditions and recruitment rules in both modes. */
+export function developClub(current: Attributes, evidence: SeasonEvidence, trend: number, summer: Offseason) {
+  const values = evolve(current, evidence, trend);
+  if (!evidence.lower && !evidence.relegated) {
+    const [q, rep, resources] = current;
+    const cushioned = supportedOverall(q, values[0], rep, resources, evidence.poorYears ?? 0);
+    values[0] = rebuild(summer, current, cushioned, evidence);
+  }
+  return values;
 }
