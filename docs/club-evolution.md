@@ -8,6 +8,16 @@ My World's ratings panel distinguishes preseason rank from current projected fin
 
 Career uses sporting strength immediately in league and cup matches. Promotion affects role requirements immediately. The player-facing squad estimate gives bids two seasons and selection five seasons before phasing out the initial squad over four seasons. Selection still uses the existing trimmed five-year calculation throughout. Above 88, only half of additional Overall counts in the squad comparison. This protects the academy and transfer pathways while allowing newly successful clubs to raise their requirements. The player development, captaincy, supporter, rivalry and national-selection rules are unchanged. Match scores use a separate seeded stream so variable draws in another fixture cannot change the player's production draw.
 
+### Career transfers and league form
+
+First-time arrivals can start well, settle normally or struggle. One draw per player, season and destination determines the adjustment. Crossing countries or continents raises the risk, while prior appearances and adaptability reduce it. A quarter of the last season's role-adjusted form carries into the move. Academy debuts and returns get no adjustment. From 78 to 90 OVR, individual form gradually becomes less volatile and has a slightly higher baseline, including for players who stay.
+
+The league draws its baseline club form and fixtures from the same seed whether the player joins or plays elsewhere. The player draws goal and assist opportunities before matches. The simulation compares these with the role's expected production and combines them with individual form. Defensive roles rely more on individual form because clean sheets depend on the final scores. Relative ability, minutes and squad depth determine the player's influence.
+
+Only the player's own league fixtures can change directly. An increase in expected goals adds a Poisson draw for the difference. A decrease keeps each baseline goal with probability equal to the new rate divided by the old rate. Scores stay within the match limit, and credited goals plus assists cannot exceed the club's actual goals. A good season can still coincide with a worse finish than the year before.
+
+At season end, a regular in good form can offset up to 0.5 points of lost squad quality, scaled by minutes and ability relative to the squad. This cannot produce a net gain or protect a relegated club. The rule applies to returning and continuing players too. Cup matches and My World use their existing calculations.
+
 ## Starting a save
 
 The build used for these figures produced `career.d977e09260.txt` for 702 clubs in 36 leagues. The new columns carry a signed form adjustment and a canonical registry ID where it differs from an existing save key. The My World start route reads that same static file and resolves provider IDs through the registry. There are no new network requests, background seasons or runtime data feeds.

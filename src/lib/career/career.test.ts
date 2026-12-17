@@ -2792,9 +2792,11 @@ describe("Hidden characteristics and dynamic potential", () => {
     assert.equal(Math.sign(draw(1)), Math.sign(draw(20)));
     assert.ok(Math.abs(draw(1)) > Math.abs(draw(20)));
     assert.ok(draw(10, 0.3) < draw(10));
-    assert.equal(adaptation(data, [template], template.club, template.league, 1), 0);
+    assert.equal(adaptation(data, [template], template.club, template.league, 1, setup.seed, setup.position), 0);
     const abroad = data.league.get("BSA")!.clubs[0]!;
-    assert.ok(adaptation(data, [template], abroad, "BSA", 1) > adaptation(data, [template], abroad, "BSA", 20));
+    const draws = (trait: number) => Array.from({ length: 200 }, (_, seed) =>
+      adaptation(data, [template], abroad, "BSA", trait, seed, setup.position));
+    assert.ok(avg(draws(1)) > avg(draws(20)));
   });
 
   it("allows single-season breakthroughs above +2 even at an established 85 OVR", () => {

@@ -5,6 +5,8 @@ import {
 import { continentalPlaces } from "../../engine/continentalSlots.ts";
 import type { CareerData } from "./data.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
+import { FULL_SHARE, ROTATION, type Position } from "./constants.ts";
+import { clamp, seasonForm } from "./engine.ts";
 import { clubForm } from "./divisions.ts";
 
 // Freeze the original style and odds with the save. Last change supplies momentum
@@ -113,6 +115,18 @@ export function seasonExpectations(data: CareerData, fields: Map<string, number[
   return new Map(data.leagues.flatMap(l => [...expectations(l.clubs, q, l.down, continentalPlaces(l.code), international)]));
 }
 
+/** A productive regular can offset a small loss of squad quality. The
+ * finish already rewards good results, so this never adds growth on top. */
+export function retainQuality(q: number, next: number, position: Position, year: SeasonRecord) {
+  if (next >= q || year.relegated || year.minutes < ROTATION) return next;
+  const form = seasonForm(position, year.minutes, year);
+  if (form <= 0.1) return next;
+  const share = Math.min(1, year.minutes / FULL_SHARE);
+  const fit = clamp((year.ovr - playerScale(q) + 8) / 8, 0, 1);
+  const credit = Math.min(0.5, form - 0.1) * share * fit;
+  return Math.min(q, Math.round((next + credit) * 100) / 100);
+}
+
 export function developClubs(data: CareerData, state: CareerState, record: SeasonRecord,
   history: SeasonRecord[], expected: ReturnType<typeof seasonExpectations>, runs: Runs) {
   const before = state.evolution!;
@@ -133,6 +147,7 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
       }, momentum([last]), {
         league: l.code, seed: state.setup.seed, club: id, years: before.seasons, preseason: squad,
       });
+      if (id === record.club) values[0] = retainQuality(q, values[0], state.setup.position, record);
       clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100, squad];
     });
   }

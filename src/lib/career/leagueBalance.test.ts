@@ -120,8 +120,9 @@ test("a poor individual season no longer sends Madrid down in the season 11 repr
   assert.ok(yearThree.slice(0, 4).some(r => r[0] === 132));
   const world = seasonData(careerDataForSave(data, state), state);
   assert.ok(world.league.get("PD")!.clubs.includes(86));
-  const result = simulateSeason(world, { league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM" },
-    createRng(hashSeed(10857, 10, 0)), undefined, undefined, createRng(hashSeed(10857, 26, "fixtures")));
+  // Use the original player's seed and low consistency to reproduce a severe slump.
+  const result = simulateSeason(world, { league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM",
+    consistency: 6, playerSeed: hashSeed(10857, 10, 0) }, createRng(hashSeed(10857, "league", "PD", 26)));
   assert.ok(result.performance! < -0.75);
   assert.ok(result.place <= 6);
 });
