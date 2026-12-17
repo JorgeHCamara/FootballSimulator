@@ -246,8 +246,23 @@ function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean
   return 0.65 * reputation - 0.51;
 }
 
-/** World voting uses the completed season. Rate output above the player's
- * role across both league and club totals so a short cup run cannot carry it. */
+/** A decisive knockout run can carry a scoring champion or treble winner.
+ * Use the same form and output scales as the regular ballot. A weak league
+ * season, ordinary club totals or a short run reduce the available credit. */
+function scoringCampaign(position: Position, s: SeasonRecord, cup: Cup, benchmark: number, domesticScorer: boolean) {
+  if (!s.leagueStats || s.leagueStats.apps < 14 || s.apps < 20) return 0;
+  const league = outputAboveRole(position, s.leagueStats) / benchmark;
+  const season = outputAboveRole(position, s) / benchmark;
+  const continental = clamp(outputAboveRole(position, cup) / benchmark, 0, 1.5);
+  // Full weight needs five appearances, at least normal league production
+  // and above-average returns across the whole season.
+  const support = clamp(Math.min((cup.apps - 2) / 3, 1 + 5 * league, season / 0.35, continental), 0, 1);
+  const output = (Math.min(1.8, season) + continental) / 2;
+  const scoringTitles = (cup.topScorer ? 1 : 0) + (domesticScorer ? 1 : 0);
+  return support * (4 + 5 * output + scoringTitles);
+}
+
+/** World voting uses the completed season. */
 export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord, continentalExpectation?: number) {
   const league = data.league.get(s.league)!;
   if (league.up || s.minutes < STARTER) return { ballon: 0, fifa: 0 };
@@ -258,18 +273,33 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   const attack = profile.goals + profile.assists;
   const benchmark = profile.cleanSheets ? 0.4 + 0.5 * attack : 0.3 + 0.7 * attack;
   const output = sustainedOutput(position, s) / benchmark;
-  if (form < 0.4 || output < 0.5) return { ballon: 0, fifa: 0 };
+  const qualifies = form >= 0.4 && output >= 0.5;
+  if (!qualifies && !s.title) return { ballon: 0, fifa: 0 };
 
   // Only credit this year's medals and cups the player helped win.
   let honours = s.title ? 3 : 0;
-  let continentalChampion = false;
+  let continentalCup: Cup | undefined;
+  let domesticChampion = false;
+  let domesticScorer = false;
   for (const cup of s.cups ?? []) {
     if (cup.winner !== s.club || cup.apps < 3) continue;
     if (cup.name === europe[0] || cup.name === america[0]) {
-      continentalChampion = true;
+      continentalCup = cup;
       honours += 4;
-    } else honours++;
+    } else {
+      if (domestic[league.country]?.includes(cup.name)) {
+        domesticChampion = true;
+        domesticScorer ||= cup.topScorer;
+      }
+      honours++;
+    }
   }
+  // Take the stronger case once. A cup run cannot stack with an already
+  // exceptional league season or unlock the high-output dominance bonus.
+  const continentalChampion = !!continentalCup;
+  const campaign = s.title && continentalCup && (continentalCup.topScorer || domesticChampion)
+    ? scoringCampaign(position, s, continentalCup, benchmark, domesticScorer) : 0;
+  if (!qualifies && !campaign) return { ballon: 0, fifa: 0 };
   const finals = s.tournament;
   if (finals?.won && finals.apps >= 3) honours += finals.cup === "world" ? 5 : 2;
 
@@ -287,11 +317,12 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   // good, 87–89 top level and 90+ legendary. OVR alone has diminishing returns.
   const rating = s.ovr <= 88 ? s.ovr : 88 + Math.log1p(s.ovr - 88) / 3;
   const recognition = 1 / (1 + Math.exp(1.15 * (87 - rating)));
-  const score = (rating - 85) / 3 + 4 * form + 5 * Math.min(1.8, output) + honours + 2 * impact - 4 * league.tier;
+  const individual = Math.max(campaign, qualifies ? 4 * form + 5 * Math.min(1.8, output) : 0);
+  const score = (rating - 85) / 3 + individual + honours + 2 * impact - 4 * league.tier;
 
   // For strikers the bonus builds from 1.18 to 1.51 contributions per
   // appearance. Both league and overall production must support it.
-  const dominance = clamp((output - 1.1) / 0.6, 0, 1) * form;
+  const dominance = qualifies ? clamp((output - 1.1) / 0.6, 0, 1) * form : 0;
   const double = s.title && continentalChampion;
   const clubWeight = double ? 0 : clubAwardWeight(data, s, continentalChampion, continentalExpectation);
   const legendary = clamp((s.ovr - 89) / 10, 0, 1) * dominance ** 2;
