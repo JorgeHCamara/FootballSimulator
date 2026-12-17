@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { lazy, Suspense, type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FEET, PITCH, POSITIONS, type Foot, type Position } from "../../lib/career/constants.ts";
-import { clearCareer, loadCareer, type SavedCareer } from "../../lib/career/save.ts";
+import { loadCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { Icon } from "../Icon.tsx";
 import { ShirtPrint } from "./ShirtPrint.tsx";
@@ -55,7 +55,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const shirt = Number.parseInt(setup.number, 10);
     const number = shirt >= 1 && shirt <= 99 ? shirt : 9;
-    setStart({ setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: "intense", seed } });
+    setStart({ requireEmpty: !saved, setup: { name: setup.name.trim().slice(0, 24), number, foot: setup.foot, country: setup.country, position: setup.position, speed: "intense", seed } });
   }
 
   function exit(failed = false) {
@@ -63,8 +63,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
       setStart(null);
       return;
     }
-    clearCareer();
-    setSaved(null);
+    setSaved(loadCareer());
     setStart(null);
   }
 

@@ -5,7 +5,7 @@ import { isPackedCupTies, isWorldCup } from "./worldCups.ts";
  * My World's save: one world per browser, in localStorage (no account, no
  * server). It is written after every step (a new world, every score typed in,
  * rolled or simulated, a round or a season played, the next season started),
- * so a refresh loses nothing. A save from another
+ * with an explicit failure result if storage is unavailable. A save from another
  * version, or one that can't be read, is set aside and a new world starts:
  * it never breaks the page.
  */
@@ -15,7 +15,7 @@ export const WORLD_KEY = "footsimu:my-world";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** What loading found: the world, or why there is none ("none": nothing saved; "incompatible": an older version's; "unreadable": broken; "unavailable": no storage). */
-export type LoadResult = { world: World; reason?: undefined } | { world: null; reason: "none" | "incompatible" | "unreadable" | "unavailable" };
+export type LoadResult = { world: World; reason?: undefined } | { world: null; reason: "none" | "incompatible" | "unreadable" | "unavailable" | "future" };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -156,18 +156,28 @@ export function loadWorld(store: Store | undefined, pack?: StartPack): LoadResul
     clearWorld(store);
     return { world: null, reason: "incompatible" };
   }
+  if (isRecord(value) && isRecord(value.evolution) && isNumber(value.evolution.version) && value.evolution.version > 1)
+    return { world: null, reason: "future" };
   if (!isWorld(value)) {
     clearWorld(store);
     return { world: null, reason: "unreadable" };
+  }
+  // An invalid optional report must never invalidate a playable save.
+  for (const season of value.history) for (const d of season.divisions) {
+    if (d.progress !== undefined && !(Array.isArray(d.progress) && d.progress.length === d.rows.length &&
+      d.progress.every(row => Array.isArray(row) && row.length === 3 && row.every((n, i) =>
+        (i === 2 && n === null) || (Number.isInteger(n) && n! >= 1 && n! <= (i === 1 ? d.rows.length : 99)))))) delete d.progress;
   }
   // Brought up to date: a season not yet being played takes the realistic calendar, a world from before the cups gets them (see upgradeWorld).
   return { world: upgradeWorld(value, pack) };
 }
 
 /** Saves the world; false when the browser won't keep it (private browsing, storage full): the world goes on, unsaved. */
-export function saveWorld(store: Store | undefined, world: World): boolean {
+export function saveWorld(store: Store | undefined, world: World, requireEmpty = false): boolean {
   if (!store) return false;
   try {
+    // A previously inaccessible save may have become readable since setup.
+    if (requireEmpty && store.getItem(WORLD_KEY) !== null) return false;
     store.setItem(WORLD_KEY, JSON.stringify(world));
     return true;
   } catch {

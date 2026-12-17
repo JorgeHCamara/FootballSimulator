@@ -1,3 +1,6 @@
+import { starting, strength } from "../engine/clubEvolution.ts";
+import { CLUB_TIERS } from "../engine/leagueStrength.ts";
+import { historicalEstimate, observations, observeSeason, type Evolution } from "./worldEvolution.ts";
 import type { CupRoundKey } from "../config/cups.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import { expectedGoals, expectedGoalsNeutral, sampleDixonColes, sampleLikelyScore, simulateFixtures } from "../engine/match.ts";
@@ -99,8 +102,8 @@ export {
  * (World.countries) and plays every league and cup of each.
  *
  * A season plays every league with the site's own engine: each game's score
- * from the club ratings (Dixon–Coles, as the season outlook draws them, with
- * its season rating noise), the table with the league's tiebreakers, and the
+ * from the club ratings (Dixon–Coles with shared squad depth and
+ * seasonal form), the table with the league's tiebreakers, and the
  * league's own play-off. Promotion and relegation come from the league configs
  * (their promotion and relegation places, and the play-off winner), applied to
  * a country's leagues at once; a reserve side (the Segunda División's B teams)
@@ -116,14 +119,9 @@ export {
  * stand, every later one is drawn among the world's clubs, with the real cups'
  * non-league sides (World.cupPool) in the FA Cup and the Copa del Rey.
  *
- * Between seasons each club's rating carries over through the world's own
- * rule (src/lib/worldLevels.ts): every club has a level, where it stands over
- * the years (its real rating when the world starts, then settling a little
- * each season towards how it did), and a season's rating starts from that
- * level keeping only part of the season just played; a promoted club becomes
- * a below-average one in its new league, a relegated club the reverse, and a
- * new club starts below average (the real starting ratings' values,
- * src/engine/offseason.ts). Nothing here touches the live outlook, snapshots
+ * Between seasons, worldEvolution applies the shared sporting rule to
+ * each completed table. worldLevels supplies playing style and defaults
+ * for arriving clubs. Nothing here touches the live outlook, snapshots
  * or SIM_VERSION.
  *
  * A season is played league by league as on the league pages: any score typed
@@ -235,6 +233,8 @@ export type RowNote = "" | "C" | "P" | "W" | "O" | "R";
 export type SavedRow = [TeamId, number, number, number, number, number, number, number, RowNote];
 
 export interface SavedDivision {
+  /** Aligned with final rows. Null when leaving the playable pyramid. */
+  progress?: [opening: number, predicted: number, incoming: number | null][];
   code: DivisionCode;
   /** The final table, in order. */
   rows: SavedRow[];
@@ -254,7 +254,27 @@ export interface SavedDivision {
 }
 
 /** Finished seasons whose every result is kept (older ones keep their final tables only). */
-export const FIXTURE_SEASONS = 50;
+export const FIXTURE_SEASONS = 20;
+export const WORLD_SEASONS = 50;
+export const worldComplete = (world: World) => world.history.length >= WORLD_SEASONS;
+
+/** Apply the same window to older saves and newly completed seasons. Keep
+ * standings, movement, progression, finalists and winners indefinitely. */
+function trimResults(history: SeasonRecord[]): SeasonRecord[] {
+  let trimmed = history;
+  for (let i = 0; i < history.length - FIXTURE_SEASONS; i++) {
+    const season = history[i]!;
+    if (!season.divisions.some(d => d.games !== undefined || d.playoff) &&
+        !season.cups?.some(c => c.rounds || c.clubs || c.ties)) continue;
+    if (trimmed === history) trimmed = history.slice();
+    trimmed[i] = {
+      ...season,
+      divisions: season.divisions.map(({ games: _g, playoff: _p, ...rest }) => rest),
+      ...(season.cups ? { cups: season.cups.map(({ rounds: _r, clubs: _c, ties: _t, ...rest }) => rest) } : {}),
+    };
+  }
+  return trimmed;
+}
 
 const packChar = (n: number) => String.fromCharCode(48 + n);
 
@@ -309,6 +329,7 @@ export interface WorldWinners {
 }
 
 export interface World {
+  evolution?: Evolution;
   version: typeof WORLD_VERSION;
   /** Which pyramid (only England so far). */
   pyramid: "ENG";
@@ -418,6 +439,8 @@ export interface StartCup {
 /** Everything a new world starts from (every country's leagues and cups); `missing`: those whose live data didn't load (their country can't be played then). */
 export interface StartPack {
   heritage?: Record<number, number>;
+  seeds?: Record<number, [preseason: number, live: number]>;
+  dataset?: string;
   leagues: StartLeague[];
   cups: StartCup[];
   missing: (DivisionCode | WorldCupCode)[];
@@ -432,7 +455,7 @@ export interface StartPack {
  */
 export function upgradeWorld(world: World, pack?: StartPack): World {
   let upgraded = world;
-  if (pack?.heritage) {
+  if (pack?.heritage && !world.evolution?.dataset) {
     for (const club of Object.values(world.clubs)) {
       const value = club.realId && pack.heritage[club.realId];
       if (!value || club.heritage !== undefined) continue;
@@ -480,7 +503,14 @@ export function upgradeWorld(world: World, pack?: StartPack): World {
     const redraw = upgraded.cups.filter((c) => !cupPlayable(c)).map((c) => c.code);
     if (redraw.length) upgraded = withCups(upgraded, redraw);
   }
-  return upgraded;
+  const history = trimResults(upgraded.history);
+  const review = worldComplete(upgraded) || upgraded.review;
+  if (history !== upgraded.history || review !== upgraded.review) upgraded = { ...upgraded, history, review };
+  const evolution = observations(upgraded);
+  const saved = upgraded.evolution;
+  if (saved?.version === 1 && saved.preseason === evolution.preseason && saved.clubs && Object.keys(saved.clubs).length === Object.keys(evolution.clubs).length &&
+      Object.entries(evolution.clubs).every(([id, value]) => saved.clubs[Number(id)] === value)) return upgraded;
+  return { ...upgraded, evolution };
 }
 
 /** Can a world with these countries start from this pack: each one's leagues, with full clubs lists, in the same season, and its cups. */
@@ -656,6 +686,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
   const params = {} as Record<DivisionCode, DivisionParams>;
   const divisions: DivisionSeason[] = [];
   let next = 1;
+  const preseason: Record<number, number> = {};
   let userClub: TeamId | undefined;
   for (const code of worldDivisions(countries)) {
     const league = pack.leagues.find((l) => l.code === code)!;
@@ -666,6 +697,15 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
       clubs[id] = { id, name: team.name, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crest: team.crest } : {}), origin: "real", country: divisionCountry(code), realId: team.id, ...(pack.heritage?.[team.id] ? { heritage: pack.heritage[team.id] } : {}) };
       const s = league.model.strengths[team.id];
       ratings[id] = s ? [s[0], s[1]] : [1, 1];
+      const seed = pack.seeds?.[team.id];
+      const tier = CLUB_TIERS[code]!.tier;
+      if (seed) {
+        preseason[id] = seed[0];
+        const [q] = starting(seed[0], clubs[id]!.heritage ?? 0, seed[1]);
+        ratings[id] = strength(q, tier, s ? Math.sqrt(s[0] * s[1]) : 1);
+      } else if (league.games.some(g => g[4] !== null)) {
+        preseason[id] = historicalEstimate(code, clubs[id]!.heritage);
+      }
       if (code === user.league && team.id === user.club) userClub = id;
     }
     params[code] = { avgHomeGoals: league.model.avgHomeGoals, avgAwayGoals: league.model.avgAwayGoals, rho: league.model.rho };
@@ -728,7 +768,7 @@ export function createWorld(pack: StartPack, user: { league: DivisionCode; club:
     return season ? [season] : [];
   });
   return withCups(
-    { ...world, cups: inherited },
+    { ...world, cups: inherited, evolution: { ...observations(world), preseason, ...(pack.dataset ? {dataset: pack.dataset} : {}) } },
     worldCups(countries).filter((code) => !inherited.some((c) => c.code === code)),
   );
 }
@@ -1752,6 +1792,15 @@ function playPlayout(world: World, index: number, played: PlayedDivision[]): voi
  * world after it, with the season's review showing.
  */
 export function playSeason(world: World): World {
+  return worldComplete(world) ? world : finishSeason(world);
+}
+
+/** Offline balance runs have no playable season limit. */
+export function simulateOfflineSeason(world: World): World {
+  return { ...finishSeason(world), review: false };
+}
+
+function finishSeason(world: World): World {
   const played = world.divisions.map((d, i) => playLeague(world, d, i));
   world.divisions.forEach((_, i) => playPlayoff(world, i, played));
   world.divisions.forEach((_, i) => playPlayout(world, i, played));
@@ -1812,7 +1861,7 @@ export function playSeason(world: World): World {
       if (nextClubs[at[k]!]!.length !== divisionTeams(p.code, world.year + 1)) throw new Error(`${p.code}: ${nextClubs[at[k]!]!.length} clubs next season`);
     });
 
-    // Next season's ratings and levels: each division's from this season's results, through the world's between-season rule.
+    // Retain the existing style measurement and defaults for clubs entering the pyramid.
     own.forEach((p, k) => {
       const next = nextSeason(nextClubs[at[k]!]!, p.ratings, own[k + 1]?.ratings ?? null, own[k - 1]?.ratings ?? null, world.levels);
       for (const [id, st] of next.ratings) ratings[id] = [st.attack, st.defence];
@@ -1842,24 +1891,8 @@ export function playSeason(world: World): World {
     clubs,
     ratings,
     levels,
-    divisions: nextClubs.map((ids, i) => {
-      const code = world.divisions[i]!.code;
-      // Série C in two groups (from 2028): drawn in turn by rating, the stronger clubs spread across both; Argentina's zones the same way.
-      const grouped = isSplitDivision(code) && serieCFormat(world.year + 1).groups === 2;
-      const byStrength = [...ids].sort((a, b) => quality({ ratings }, b) - quality({ ratings }, a) || a - b);
-      if (isZoneDivision(code)) return { code, clubs: ids, calendar: 2 as const, groups: drawZones(byStrength) };
-      return { code, clubs: ids, calendar: 2 as const, ...(grouped ? { groups: serieCGroups(byStrength) } : {}) };
-    }),
-    // Every result of the last FIXTURE_SEASONS seasons; older ones keep their final tables.
-    history: [...world.history, record].map((season, i, all) =>
-      i < all.length - FIXTURE_SEASONS
-        ? {
-            ...season,
-            divisions: season.divisions.map(({ games: _g, playoff: _p, ...rest }) => rest),
-            ...(season.cups ? { cups: season.cups.map(({ rounds: _r, clubs: _c, ties: _t, ...rest }) => rest) } : {}),
-          }
-        : season,
-    ),
+    divisions: nextClubs.map((ids, i) => ({ code: world.divisions[i]!.code, clubs: ids, calendar: 2 })),
+    history: trimResults([...world.history, record]),
     review: true,
     nationalLeague,
     cupPool,
@@ -1884,12 +1917,19 @@ export function playSeason(world: World): World {
     ],
     cups: [],
   };
-  // Next season's cups, drawn among its clubs.
-  return withCups(next, WORLD_CUPS);
+  // Use the evolved squad for next year's draws as well as its matches.
+  const developed = observeSeason(world, next);
+  for (const d of developed.divisions) {
+    const grouped = isSplitDivision(d.code) && serieCFormat(developed.year).groups === 2;
+    if (!grouped && !isZoneDivision(d.code)) continue;
+    const ranked = [...d.clubs].sort((a, b) => quality(developed, b) - quality(developed, a) || a - b);
+    d.groups = grouped ? serieCGroups(ranked) : drawZones(ranked);
+  }
+  return withCups(developed, WORLD_CUPS);
 }
 
 /** The next season starts, from the last season's review: its tables and fixtures show. */
-export const startNextSeason = (world: World): World => ({ ...world, review: false });
+export const startNextSeason = (world: World): World => worldComplete(world) ? world : { ...world, review: false };
 
 /** A row of a table as the page shows it. */
 export interface TableRow {

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
+import { ProgressReview, WorldProgress } from "./WorldProgress.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 import { encodeWorldResult, resultHeadline, worldCardPath } from "../lib/worldCard.ts";
 import { summarizeSeason } from "../lib/worldSummary.ts";
@@ -31,6 +32,9 @@ import {
   seasonMoves,
   seasonStates,
   startNextSeason,
+  worldComplete,
+  FIXTURE_SEASONS,
+  WORLD_SEASONS,
   type DivisionCode,
   type PathOutcome,
   type SeasonRecord,
@@ -43,6 +47,7 @@ import {
   worldCups,
   worldDivisions,
 } from "../lib/myWorld.ts";
+import { SaveWarning } from "./SaveWarning.tsx";
 import { browserStore, clearWorld, loadWorld, saveWorld } from "../lib/myWorldStorage.ts";
 import { markWorldPlaying } from "./WorldPlayingFlag.tsx";
 import { countryFacts, PLAY_ANCHOR } from "../lib/worldHero.ts";
@@ -55,7 +60,7 @@ import { WorldCup } from "./WorldCup.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DivisionTabs, openingMatchday, Picker, WorldSeason } from "./WorldSeason.tsx";
 
-type View = { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unreadable" } | { kind: "world"; world: World; saved: boolean };
+type View = { kind: "future" } | { kind: "loading" } | { kind: "setup"; reset?: "incompatible" | "unreadable" } | { kind: "world"; world: World; saved: boolean };
 
 /** Changes within a season that Undo can take back (in this visit only). */
 const UNDO_STEPS = 50;
@@ -70,11 +75,13 @@ const secondary = "flex h-11 items-center justify-center gap-2 rounded-lg border
  * (src/lib/myWorldStorage.ts).
  */
 export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLocale }) {
+  const development = useTranslations("World.development");
   const [view, setView] = useState<View>({ kind: "loading" });
   // The live data a new world starts from (issue #179: read from its own address once in the browser, not the page's HTML).
   const [pack, setPack] = useState<StartPack | null>(null);
   const [packFailed, setPackFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const requireEmpty = useRef(true);
   // The worlds before each change in the season in progress, for Undo.
   const [past, setPast] = useState<World[]>([]);
 
@@ -97,6 +104,8 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
   useEffect(() => {
     if (!pack || view.kind !== "loading") return;
     const found = loadWorld(browserStore(), pack);
+    if (found.reason === "future") return setView({ kind: "future" });
+    requireEmpty.current = !found.world;
     setView(found.world ? { kind: "world", world: found.world, saved: true } : { kind: "setup", ...(found.reason === "incompatible" || found.reason === "unreadable" ? { reset: found.reason } : {}) });
   }, [pack]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,7 +114,11 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
     if (view.kind !== "loading") markWorldPlaying(view.kind === "world");
   }, [view.kind]);
 
-  const keep = (world: World) => setView({ kind: "world", world, saved: saveWorld(browserStore(), world) });
+  const keep = (world: World) => {
+    const saved = saveWorld(browserStore(), world, requireEmpty.current);
+    if (saved) requireEmpty.current = false;
+    setView({ kind: "world", world, saved });
+  };
   /** A change in the season in progress: Undo can take it back. */
   const change = (world: World) => {
     if (view.kind === "world") {
@@ -127,6 +140,7 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
   };
 
   if (view.kind === "loading" || !pack) return <Loading failed={packFailed} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (view.kind === "future") return <p role="alert" className={card}>{development("future")}</p>;
   if (view.kind === "setup") {
     const onCreate = (league: DivisionCode, club: number, countries: WorldCountry[]) => {
       commit(createWorld(pack, { league, club, countries }));
@@ -147,6 +161,7 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
       onUndo={undo}
       onReset={() => {
         clearWorld(browserStore());
+        requireEmpty.current = true;
         setPast([]);
         setView({ kind: "setup" });
       }}
@@ -241,6 +256,11 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const shownClubs = [...clubs].sort((a, b) => a.name.localeCompare(b.name, locale)).filter((c) => !q || c.name.toLocaleLowerCase(locale).includes(q));
   const tag = "inline-flex items-center gap-1";
   const muted = (text: string) => <span className="font-normal text-zinc-500 dark:text-zinc-400">{text}</span>;
+  const limit = (
+    <p className="text-sm leading-snug text-slate-200" data-testid="world-limit">
+      {t("limit", { seasons: WORLD_SEASONS, details: FIXTURE_SEASONS })}
+    </p>
+  );
   const rows: [string, ReactNode][] = [
     [t("setup.rowCountries"), countries.length ? countries.map((c) => t(`countries.${c}`)).join(", ") : muted(t("setup.noneYet"))],
     [t("competitions"), counts || muted("–")],
@@ -399,6 +419,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                     <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("setup.filterClubs")} className="lp-input w-40 pl-7 sm:w-44" data-testid="world-club-search" />
                   </label>
                 </div>
+                {limit}
                 <p className="world-hint">{name(league)} · {t("setup.clubs", { count: clubs.length })}</p>
                 {shownClubs.length === 0 ? (
                   <p className="p-4 text-center text-xs text-zinc-400" data-testid="world-club-none">
@@ -426,6 +447,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
             )}
           </div>
 
+          {step === 0 && limit}
           <div className="world-pick" aria-live="polite">
             {chosen && <TeamBadge team={chosen} size={56} textless />}
             <div>
@@ -520,12 +542,14 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   // The matchday each league's fixtures show (else its next round).
   const [matchdays, setMatchdays] = useState<Partial<Record<DivisionCode, number>>>({});
   // The season the tables and fixtures show: this one, or a finished one picked to look back at.
-  const [year, setYear] = useState(world.year);
+  const last = world.history.at(-1);
+  const complete = worldComplete(world);
+  const [year, setYear] = useState(world.review && last ? last.year : world.year);
   const [playing, setPlaying] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const last = world.history.at(-1);
   // The season's review, over the tables once the season ends ("Keep viewing tables" closes it, the header opens it again).
   const [reviewOpen, setReviewOpen] = useState(Boolean(world.review));
+  const warning = !saved && <SaveWarning mode="world" message={t("notSaved")} retry={t("retrySave")} onRetry={() => onSet(world)} />;
   const stripRef = useRef<HTMLDivElement>(null);
   // Where the visitor's club is when the season changes: its own division, on its next round, this season (while the
   // review is out, the season just finished).
@@ -591,6 +615,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   };
   /** The next season, from the review: it opens at the top, on the club and its games left. */
   const startNext = () => {
+    if (complete) return;
     onSet(startNextSeason(world));
     requestAnimationFrame(() => document.querySelector('[data-testid="world-club-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -626,6 +651,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
 
   return (
     <div className="space-y-3.5" data-testid="world" data-year={world.year}>
+      {!(world.review && reviewOpen) && warning}
       {/* The command header: the visitor's club, the season's games left (all countries, then the one shown) and the
           season's end, and a new world. */}
       <section className="lp-card relative scroll-mt-4 p-4" data-testid="world-club-card">
@@ -640,7 +666,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                     ·
                   </span>
                   <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400" data-testid="world-season-tag">
-                    {t("season", { season: finished ? reviewSeason : worldSeasonLabel(world, world.year, myCountry) })}
+                    {t("season", { season: finished || complete ? reviewSeason : worldSeasonLabel(world, world.year, myCountry) })}
                   </span>
                 </p>
                 <h2 className="truncate text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white" data-testid="world-my-club">
@@ -670,12 +696,13 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                     <button type="button" onClick={() => setReviewOpen(true)} className="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 max-sm:min-h-9 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800" data-testid="world-review-open">
                       {t("review.open")}
                     </button>
-                    <button type="button" onClick={startNext} className="flex items-center gap-1 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 max-sm:min-h-9" data-testid="world-review-next">
+                    {!complete && <button type="button" onClick={startNext} className="flex items-center gap-1 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 max-sm:min-h-9" data-testid="world-review-next">
                       {t("review.next")}
                       <Icon name="arrow-right" size={13} strokeWidth={2.5} className="shrink-0" />
-                    </button>
+                    </button>}
                   </div>
                 </div>
+                {complete && <Completion seasons={world.history.length} />}
                 <ProgressBar share={1} />
               </div>
             ) : (
@@ -761,19 +788,13 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
           {/* A new world, and where this one is saved: the right column on a wide screen, the card's top right corner below it. */}
           <div className="flex flex-col items-end justify-center gap-1.5 max-xl:absolute max-xl:right-4 max-xl:top-4 xl:col-span-2 xl:border-l xl:border-zinc-100 xl:pl-4 xl:dark:border-zinc-800">
             {newWorldButton("")}
-            <p className="text-right text-[10px] leading-tight text-zinc-400 max-xl:hidden dark:text-zinc-500" data-testid="world-saved-note">
+            {saved && <p className="text-right text-[10px] leading-tight text-zinc-400 max-xl:hidden dark:text-zinc-500" data-testid="world-saved-note">
               {t("savedNote")}
-            </p>
+            </p>}
           </div>
         </div>
       </section>
 
-      {!saved && (
-        <p className="lp-card flex gap-2 p-4 text-sm" role="status" data-testid="world-unsaved">
-          <Icon name="info" size={18} className="mt-0.5 shrink-0 text-red-600" />
-          {t("notSaved")}
-        </p>
-      )}
       {!myDivision && me.left !== undefined && (
         <p className="lp-card flex gap-2 p-4 text-sm" role="status" data-testid="world-out">
           <Icon name="info" size={18} className="mt-0.5 shrink-0 text-pitch-700" />
@@ -849,6 +870,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                 </div>
               )}
             </header>
+            {state && <WorldProgress world={world} code={state.code} year={year} />}
             {cupShown ? (
               <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
             ) : state ? (
@@ -881,13 +903,22 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
         confirmTestId="world-new-confirm"
         cancelTestId="world-new-cancel"
       />
-      {world.review && last && <Review open={reviewOpen} record={last} world={world} locale={locale} onKeep={() => setReviewOpen(false)} onStart={startNext} />}
+      {world.review && last && <Review warning={reviewOpen && warning} open={reviewOpen} record={last} world={world} locale={locale} onKeep={() => setReviewOpen(false)} onStart={startNext} />}
     </div>
   );
 }
 
+function Completion({ seasons }: { seasons: number }) {
+  const t = useTranslations("World");
+  return (
+    <p className="rounded-lg bg-pitch-50 p-3 text-sm font-semibold text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" data-testid="world-complete">
+      {t("complete", { seasons, details: FIXTURE_SEASONS })}
+    </p>
+  );
+}
+
 /** The season just ended: how the visitor's club did, then one country at a time (the club's to begin with) its champions, cup finals and who went up and down; the next season starts from here. */
-function Review({ open, record, world, locale, onKeep, onStart }: { open: boolean; record: SeasonRecord; world: World; locale: SiteLocale; onKeep: () => void; onStart: () => void }) {
+function Review({ warning, open, record, world, locale, onKeep, onStart }: { warning: ReactNode; open: boolean; record: SeasonRecord; world: World; locale: SiteLocale; onKeep: () => void; onStart: () => void }) {
   const t = useTranslations("World");
   // A modal over the tables (the native <dialog>: focus kept inside, Esc closes it).
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -954,7 +985,9 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
           <Icon name="x" size={16} />
         </button>
       </div>
+      {warning}
       <section className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm" data-testid="world-review" data-note={note}>
+      {worldComplete(world) && <Completion seasons={world.history.length} />}
       {headline && (
         <p className={`rounded-lg p-3 text-sm font-semibold ${good ? "bg-pitch-50 text-pitch-800 dark:bg-pitch-900/40 dark:text-pitch-100" : note === "R" ? "bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200" : "bg-zinc-50 dark:bg-zinc-800"}`} data-testid="world-review-headline">
           {headline}
@@ -989,6 +1022,7 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
       <div className="flex">
         <CountryPicker world={world} value={shown} onChange={setShown} testId="world-review-country" />
       </div>
+      <ProgressReview world={world} divisions={divisions} />
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("review.champions")}</h3>
         <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -1044,10 +1078,10 @@ function Review({ open, record, world, locale, onKeep, onStart }: { open: boolea
         <button type="button" onClick={onKeep} className="rounded-xl border border-zinc-200 px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800" data-testid="world-review-keep">
           {t("review.keep")}
         </button>
-        <button type="button" onClick={onStart} className="flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="world-start-season">
+        {!worldComplete(world) && <button type="button" onClick={onStart} className="flex items-center gap-1.5 rounded-xl bg-pitch-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-pitch-700" data-testid="world-start-season">
           {t("review.next")}
           <Icon name="arrow-right" size={14} strokeWidth={2.5} className="shrink-0" />
-        </button>
+        </button>}
       </div>
     </dialog>
   );

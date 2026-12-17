@@ -1,20 +1,21 @@
+import { careerDataForSave, developClubs, migrateClubs, seasonExpectations, type CareerEvolution, type Runs } from "./evolution.ts";
 import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
-import { clubLegacy, loyaltyChoice, loyaltyOffer, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
+import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
-import { internationalSeason } from "./national.ts";
-import { completeSeason, type Cup, type Award } from "./competitions.ts";
-import { academyCountry } from "./origins.ts";
-import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
+import type { TournamentRecord } from "./tournaments.ts";
+import { completeSeason, qualifiers, type Cup, type Award } from "./competitions.ts";
+import { academyCountry, canadianClubs } from "./origins.ts";
+import { advanceDivisions, divisionOf, inactiveReserve, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
-import { countryLeagues, type CareerData } from "./data.ts";
+import { countryLeagues, type CareerData, type CareerLeague } from "./data.ts";
 import { breakthroughForm, clamp, develop, drawPotential, hashSeed, minutesShare, outputAboveRole, playerTraits, type PlayerTraits, seasonForm, simulateSeason, sustainedOutput, type LeagueFixture, type MatchResult, type TableRow } from "./engine.ts";
 
 /*
  * FootSimu Career's game (issue #267): a player from 16, a decision at a time, one season per block.
- * Everything random comes from the career's seed S: season s of block b from hash(S, b, s), a decision's
+ * Everything random comes from the career's seed S: league L at age A from hash(S, "league", L, A), a decision's
  * offers and events from hash(S, "offers"|"event", step), so the same seed and the same choices give the same career
  * and the same tables. The state is plain data, saved as it is (storage.ts).
  */
@@ -54,6 +55,8 @@ export interface Decision {
 }
 
 export interface SeasonRecord {
+  continentalWinners?: Record<string, number>;
+  tournament?: TournamentRecord;
   international?: import("./progress.ts").PlayerLine;
   leagueStats?: import("./progress.ts").PlayerLine;
   cups?: Cup[];
@@ -109,6 +112,7 @@ export interface EventResult {
 }
 
 export interface CareerState {
+  evolution?: CareerEvolution;
   /** Exclusive end ages. The parent deal keeps running on loan. */
   until?: number;
   /** The age the current permanent deal (a signing or a renewal) started at. */
@@ -142,6 +146,8 @@ export interface CareerState {
   /** Decisions taken (offers' and events' seeds). */
   step: number;
   effects: Effects;
+  /** Offers in this spell, including refusals. Older saves may list other clubs. */
+  captainOffers?: number[];
   lastEvent: EventResult | null;
   retired: boolean;
 }
@@ -167,6 +173,17 @@ function selectionCredit(data: CareerData, position: K.Position, destinationTier
   const exposure = Math.min(1, year.apps / 18, year.minutes / K.ROTATION);
   const stepUp = Math.max(0, league.tier - destinationTier);
   return performance * exposure / (1 + stepUp);
+}
+
+/** Captaincy carries across renewals and division changes. Only consecutive
+ * seasons as captain below starter minutes or in poor form end the role. */
+function keepsArmband(state: CareerState, history: SeasonRecord[]) {
+  const last = history.at(-1);
+  if (!last?.captain || last.club !== state.club || last.loan || state.parent !== null) return false;
+  const prior = history.at(-2);
+  if (!prior?.captain || prior.club !== last.club || prior.loan) return true;
+  const poor = (s: SeasonRecord) => seasonForm(state.setup.position, s.minutes, s) < -0.35;
+  return !(last.minutes < K.STARTER && prior.minutes < K.STARTER) && !(poor(last) && poor(prior));
 }
 
 /** The share of minutes he'd expect at a club this season. */
@@ -204,7 +221,7 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
   // Even a thin squad cannot guarantee starts well below the division's level.
   const available = gap > 0 ? Math.min(base, Math.max(0.3, K.STARTER - 0.02 * gap)) : base;
   if (last?.club !== club) return available;
-  const captain = state.effects.captain && gap <= 0 ? K.STARTER : 0;
+  const captain = gap <= 0 && (state.effects.captain || keepsArmband(state, history)) ? K.STARTER : 0;
 
   // Reward form at this club progressively on both sides of the starting line.
   const earned = clamp(K.STARTER - (gap > 0 ? 0.054 : 0.048) * gap, 0.3, K.MINUTES_MAX);
@@ -240,6 +257,7 @@ export function newCareer(data: CareerData, setup: CareerSetup): CareerState {
     lastEvent: null,
     retired: false,
   };
+  state.evolution = migrateClubs(data, state);
   state.decision = academyDecision(data, state);
   return state;
 }
@@ -274,7 +292,7 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
     if (left.length) chosen.push(pick(rotation.length ? rotation : left, rng));
   }
   if (state.setup.country === "Canada") {
-    const canadian = clubs.filter(id => [9727, 7318, 9720].includes(id)); // Vancouver, Toronto, Montréal
+    const canadian = clubs.filter(id => canadianClubs.has(id));
     if (canadian.length && !chosen.some(id => canadian.includes(id))) {
       const local = pick(canadian, rng);
       const distance = (id: number) => Math.abs(data.club.get(id)!.q - data.club.get(local)!.q);
@@ -287,25 +305,46 @@ function academyDecision(data: CareerData, state: CareerState): Decision {
 
 const ELITE_QUALITY = 82;
 
+function marketLevel(data: CareerData, id: number) {
+  const club = data.club.get(id)!;
+  return club.recruitment?.level ?? club.q;
+}
+
 /** Screen the live divisions before sampling. Never widen into an implausible division
  * just to fill the window. League tier measures strength, not domestic division number. */
 export function offerPool(data: CareerData, state: CareerState, ovr = expectedOvr(state)): number[] {
   return transferMarket(data, state, ovr).pool;
 }
 
+/** Compare past form with today's competition. A stronger league makes
+ * good results more impressive and poor results more forgivable. */
+function scoutingForm(form: number, playedTier: number, currentTier: number) {
+  return form * Math.pow(K.TIER_FACTOR, Math.sign(form) * (playedTier - currentTier));
+}
+
 /** One European scouting decision per season, independent of the number of clubs
  * in the market. A strong year counts more when backed by regular playing time. */
-function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: number, tier: number, form: number) {
+function europeanInterest(data: CareerData, state: CareerState, history: SeasonRecord[], ovr: number,
+  tier: number, depth: number, form: number) {
   const k = K.EUROPE_SCOUTING;
   const last = history.at(-1)!;
   const exposure = (s: SeasonRecord) => Math.min(1, s.apps / k.sampleApps, s.minutes / K.STARTER);
   const previous = history.slice(-3, -1);
-  const trackRecord = previous.reduce((sum, s) =>
-    sum + exposure(s) * seasonForm(state.setup.position, s.minutes, s), 0) / Math.max(1, previous.length);
+  const trackRecord = previous.reduce((sum, s) => {
+    const past = seasonForm(state.setup.position, s.minutes, s);
+    return sum + exposure(s) * scoutingForm(past, data.league.get(s.league)?.tier ?? tier, tier);
+  }, 0) / Math.max(1, previous.length);
+  return scoutedByEurope(state, ovr, tier, depth, form, trackRecord, exposure(last));
+}
+
+function scoutedByEurope(state: CareerState, ovr: number, tier: number, depth: number,
+  form: number, trackRecord: number, exposure: number) {
+  const k = K.EUROPE_SCOUTING;
   const age = clamp((27 - state.age) * k.age, -k.maxAgeEffect, k.maxAgeEffect);
-  const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier +
+  // International visibility drops below the top flight, even in strong leagues.
+  const logOdds = k.base + age + (ovr - 75) * k.rating + (1 - tier) * k.tier - depth * k.division +
     form * k.form + trackRecord * k.pastForm;
-  const current = exposure(last) / (1 + Math.exp(-logOdds));
+  const current = exposure / (1 + Math.exp(-logOdds));
   // At the top of the scale very few clubs outside Europe can afford a move.
   // Gradually give established quality more weight than a single quiet year.
   const reputation = clamp((ovr - K.TOP_FLIGHT_OVR) / (k.worldClass - K.TOP_FLIGHT_OVR), 0, 1);
@@ -313,17 +352,52 @@ function europeanInterest(state: CareerState, history: SeasonRecord[], ovr: numb
   return createRng(hashSeed(state.setup.seed, "europe", state.age))() < chance;
 }
 
-/** Domestic scouts can move early for a standout below the second division.
- * Rate the season just played, but find buyers in next season's divisions. */
-export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
+/** One foreign bid at most. Draw the market separately so the number of
+ * clubs in the five strongest leagues doesn't crowd out other destinations. */
+function europeanProspectBid(data: CareerData, state: CareerState, ovr: number, source: CareerLeague,
+  depth: number, current: number, previous: number[]) {
+  // Use observed production relative to the position. A season at twice
+  // the normal rate is worth 0.25 form, with two seasons of scouting history.
+  const signal = (rate: number) => clamp(rate - 1, 0, 1.5) / 4;
+  const history = previous.slice(-2).reduce((sum, rate) => sum + signal(rate), 0) / 2;
+  if (!scoutedByEurope(state, ovr, source.tier, depth, signal(current), history, 1)) return;
+
+  const rng = createRng(hashSeed(state.setup.seed, "europe-buyer", state.age));
+  const elite: number[] = [], major: number[] = [], other: number[] = [];
+  for (const league of data.leagues) {
+    if (league.country === source.country || continentOf(league.country) !== "Europe") continue;
+    // No jump from a third or fourth division into a foreign top flight.
+    if ((depth >= 2) !== (league.up > 0)) continue;
+    for (const id of state.rosters?.[league.code] ?? league.clubs) {
+      if (id === state.club || id === state.parent) continue;
+      const q = marketLevel(data, id);
+      const contender = q >= ELITE_QUALITY;
+      if ((data.club.get(id)!.recruitment?.pull ?? q) < ovr - K.PROVEN_GAP || q > ovr + (contender ? 7 : 4)) continue;
+      if (expectedMinutes(data, state, id, false) < (contender ? 0.15 : K.LOAN_BENCH)) continue;
+      if (contender) elite.push(id);
+      else if (league.tier <= 0.6) major.push(id);
+      else other.push(id);
+    }
+  }
+  if (elite.length && history > 0 && rng() < clamp((ovr - 75) * 0.02, 0, 0.2)) return pick(elite, rng);
+  const majorShare = clamp(0.35 + (ovr - 76) * 0.04, 0.15, 0.85);
+  if (major.length && (!other.length || rng() < majorShare)) return pick(major, rng);
+  if (other.length) return pick(other, rng);
+}
+
+/** Rate the season just played, but find buyers in next season's divisions. */
+export function prospectBids(data: CareerData, state: CareerState, ovr = expectedOvr(state)) {
   const history = seasons(state);
   const last = history.at(-1);
-  if (!last || last.age < 17 || last.age > 22) return [];
+  if (!last || last.age > 22) return [];
   const source = data.league.get(last.league);
   if (!source) return [];
   const ladder = countryLeagues(data, source.country);
   const depth = ladder.indexOf(source);
-  if (depth < 2) return [];
+  const early = state.age < K.TRANSFER_AGE;
+  const abroad = state.age >= K.ABROAD_AGE && ovr >= K.ABROAD_OVR;
+  if (depth === 0 && !early) return [];
+  if (depth === 1 && !early && !abroad) return [];
 
   // Compare output to the position's usual rate. Both league and overall
   // production must hold up, so a short cup run cannot open a window.
@@ -332,28 +406,66 @@ export function lowerLeagueBids(data: CareerData, state: CareerState, ovr = expe
   const baseline = profile.cleanSheets ? K.CLEAN_SHEET_RATE :
     (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
   const production = (year: SeasonRecord) => {
+    const played = data.league.get(year.league);
+    if (!played) return 0;
     const league = year.leagueStats ?? year;
-    if (year.minutes < 0.6 || year.apps < 24 || league.apps < 20) return 0;
-    return 1 + Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
+    // Academy minutes are halved at 16. Scale samples down for short schedules.
+    const minutes = year.age === K.START_AGE ? 0.3 : 0.6;
+    if (year.minutes < minutes || year.apps < Math.min(24, played.games * 0.8) ||
+        league.apps < Math.min(20, played.games * 0.7)) return 0;
+    const excess = Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
+    return 1 + scoutingForm(excess, played.tier, source.tier);
   };
   const current = production(last);
-  const standout = current >= 1.45;
-  const proven = history.slice(-4, -1).some(s => s.league === last.league && production(s) >= 1.45);
-  if (!standout && (state.age < K.TRANSFER_AGE || (current < 1.1 && !(proven && current >= 0.85)))) return [];
+  const debut = last.age === K.START_AGE;
+  const standout = current >= (debut ? 1.8 : 1.45);
+  const previous = history.slice(-4, -1).map(production);
+  const proven = previous.some(rate => rate >= 1.45);
+  // Scouts keep watching a breakout if the next season is still above the
+  // positional baseline, even when the player's overall hasn't increased.
+  const followUp = proven && current >= (early ? 1.1 : 0.85);
+  if (!standout && !followUp && (early || current < 1.1)) return [];
+
+  // Keep sustained second-tier prospects on scouts' radar when standard
+  // windows open. The normal market already handles first-division adults.
+  const continuing = depth === 1 && proven && standout;
+  if (!early && depth === 1 && !continuing) return [];
+  const overseas = abroad && (early || continuing)
+    ? europeanProspectBid(data, state, ovr, source, depth, current, previous) : undefined;
+  if (!early && depth === 1 && overseas === undefined) return [];
 
   // One step is normal. Two require exceptional production or a proven
-  // regular already at second-tier level. Never skip into the top flight.
-  const jump = depth >= 3 && (standout && ovr >= 65 || proven && current >= 0.95 && ovr >= 70);
+  // regular already at second-tier level. Never skip into the top flight or jump twice on debut.
+  const jump = !debut && depth >= 3 && (standout && ovr >= 65 || proven && current >= 0.95 && ovr >= 70);
+  const targets = ladder.slice(Math.max(0, depth - (jump ? 2 : 1)), depth);
+  // A stronger squad in the same division is also a step up. Prefer higher
+  // divisions where available and never send a promoted player back down.
+  if (early && !last.promoted && !last.relegated) targets.push(source);
   const groups: number[][] = [];
-  for (const league of ladder.slice(depth - (jump ? 2 : 1), depth)) {
-    const buyers = (state.rosters?.[league.code] ?? league.clubs).filter(id => {
-      if (id === state.club || id === state.parent) return false;
-      const q = data.club.get(id)!.q;
-      return q >= ovr - K.OFFER_BELOW && q <= ovr + 4 && q < ELITE_QUALITY &&
-        expectedMinutes(data, state, id, false) >= K.ROTATION;
-    });
-    if (buyers.length) groups.push(buyers);
+  for (const league of targets) {
+    const same = league === source;
+    if (same && groups.flat().length >= (overseas === undefined ? 2 : 1)) break;
+    const currentQ = same ? squadLevel(data, state, last.club, history).q : 0;
+    const rotation: number[] = [], prospects: number[] = [];
+    for (const id of state.rosters?.[league.code] ?? league.clubs) {
+      if (id === state.club || id === state.parent) continue;
+      const q = same ? squadLevel(data, state, id, history).q : marketLevel(data, id);
+      if (same && q <= currentQ) continue;
+      const pull = same ? q : data.club.get(id)!.recruitment?.pull ?? q;
+      if (pull < ovr - K.OFFER_BELOW || q > ovr + 4) continue;
+      // A top-flight regular can already be close to an elite domestic squad.
+      if (q >= ELITE_QUALITY && (!same || ovr < q - 3)) continue;
+      const minutes = expectedMinutes(data, state, id, false);
+      // Before 18, allow clubs to recruit for development at the youth
+      // minute share, but prioritise an immediate rotation place if available.
+      if (minutes >= K.ROTATION) rotation.push(id);
+      else if (debut && minutes >= K.ROTATION / 2) prospects.push(id);
+    }
+    if (rotation.length) groups.push(rotation);
+    if (prospects.length) groups.push(prospects);
   }
+  // Keep the first domestic step, using the second slot for Europe.
+  if (overseas !== undefined) groups.splice(1, 0, [overseas]);
   return groups;
 }
 
@@ -407,7 +519,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const earnedStep = breakout || last && last.minutes >= K.ROTATION && form > 0.12 && (ovr > previous || form > 0.35);
   const highest = Math.max(0, depth - (earnedStep ? 1 : 0));
   const topOnly = ovr >= K.TOP_FLIGHT_OVR || (regular && !data.league.get(last.league)?.up);
-  const level = state.club === null ? ovr : data.club.get(state.club)!.q;
+  const level = state.club === null ? ovr : marketLevel(data, state.club);
   // Above the strongest clubs on the scale, compare against the elite club ceiling.
   const market = Math.min(ovr, K.Q_MIN + K.Q_RANGE);
   const floor = proven ? Math.max(market, level) - K.PROVEN_GAP : market - K.OFFER_BELOW;
@@ -434,7 +546,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   // prospect can be scouted below 72 without unlocking other overseas markets.
   const scoutEurope = inSouthAmerica && continentOf(home) === "South America" && !exportProspect;
   const interested = scoutEurope && state.age >= K.ABROAD_AGE && (!homeOnly || depth === 0) &&
-    europeanInterest(state, history, ovr, source.tier, form);
+    europeanInterest(data, state, history, ovr, source.tier, depth, form);
   const preferRegion = scoutEurope && !interested && depth === 0;
   for (const country of data.countries) {
     const region = continentOf(country);
@@ -454,13 +566,17 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
       for (const [index, id] of roster.entries()) {
         if (id === state.club || id === state.parent) continue;
         const candidate = data.club.get(id)!;
-        const q = candidate.q;
+        const q = candidate.recruitment?.level ?? candidate.q;
         const local = country === source?.country;
         // A relegated European powerhouse is still a major club.
         if (restrictEurope && (q >= 78 || (candidate.league === ladder[0]!.code && candidate.rank <= 4))) continue;
         // Domestic contenders can sit just below the international price band.
         const minimum = breakout && local ? market - K.PROVEN_GAP - 2 : floor;
-        if (q < minimum || q > maxQuality) continue;
+        if ((candidate.recruitment?.pull ?? q) < minimum) continue;
+        // A proven top-flight player can bridge the final point up to the
+        // elite three-point limit if the buyer already projects him to start.
+        if (q > maxQuality && !(pedigree && q <= ovr + 3 &&
+          expectedMinutes(data, state, id, false) >= K.STARTER)) continue;
         // Domestic leaders can have modest Q in a weaker league. An overseas
         // move there still requires a track record, even on a free transfer.
         const foreignLeader = !league.up && country !== source?.country &&
@@ -487,7 +603,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   if (!pool.length && last && prospect && homeOnly && source?.country === home && !topOnly) {
     const bottom = countryLeagues(data, home).at(-1)!;
     for (const id of state.rosters?.[bottom.code] ?? bottom.clubs) {
-      const q = data.club.get(id)!.q;
+      const q = marketLevel(data, id);
       if (id === state.club || id === state.parent || q < floor || q > ovr + 4 || q >= ELITE_QUALITY) continue;
       if (expectedMinutes(data, state, id, false) >= K.ROTATION) pool.push(id);
     }
@@ -502,27 +618,44 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
     if (familiar.length) preferred.push(familiar);
     if (preferRegion) preferred.push(regional);
   }
-  const steps = lowerLeagueBids(data, state, ovr);
+  const steps = prospectBids(data, state, ovr);
   for (const group of steps) for (const id of group) if (!pool.includes(id)) pool.push(id);
   return { pool, preferred: [...steps, ...preferred] };
 }
 
-/** n offers from a pool: one ambitious (Q above his OVR) and one safe if there are, then any, best first. */
+/** Draw in priority order, with an ambitious and a lower-rated buyer when available. */
 function pickOffers(data: CareerData, pool: number[], n: number, ovr: number, rng: Rng, preferred: number[][] = []): number[] {
   const chosen: number[] = [];
   // At the top of the rating scale there may be no stronger club left.
   // Still draw the ambitious bid from the strongest eligible buyers.
-  const ambitious = pool.filter(id => data.club.get(id)!.q > ovr);
+  const ambitious = pool.filter(id => marketLevel(data, id) > ovr);
   if (!ambitious.length && ovr >= ELITE_QUALITY) {
-    const best = Math.max(...pool.map(id => data.club.get(id)!.q));
-    ambitious.push(...pool.filter(id => data.club.get(id)!.q >= best - 2));
+    const best = Math.max(...pool.map(id => marketLevel(data, id)));
+    ambitious.push(...pool.filter(id => marketLevel(data, id) >= best - 2));
   }
-  const groups = [...preferred, ambitious, pool.filter((id) => data.club.get(id)!.q <= ovr), pool];
+  const groups = [...preferred, ambitious, pool.filter((id) => marketLevel(data, id) <= ovr), pool];
   for (let i = 0; chosen.length < n && i < groups.length + n; i++) {
     const left = groups[Math.min(i, groups.length - 1)]!.filter((id) => !chosen.includes(id));
     if (left.length) chosen.push(pick(left, rng));
   }
-  return chosen.sort((a, b) => data.club.get(b)!.q - data.club.get(a)!.q);
+  return chosen;
+}
+
+function pickTransfers(data: CareerData, state: CareerState, pool: number[], ovr: number, rng: Rng,
+  preferred: number[][], fixedClub?: number) {
+  const chosen = pickOffers(data, pool, fixedClub === undefined ? 2 : 1, ovr, rng, preferred);
+  if (fixedClub !== undefined) chosen.unshift(fixedClub);
+  // Preserve the ambitious bid, a reunion or the option to sign after a loan.
+  // If both bids mean Bench, look for real minutes within the eligible market.
+  const plays = (id: number) => expectedMinutes(data, state, id, false) >= K.ROTATION;
+  if (chosen.length === 2 && !chosen.some(plays)) {
+    // Protect separately scouted markets (e.g. a domestic step and a European offer).
+    const group = preferred.find(ids => ids.includes(chosen[1]!));
+    const alternatives = (group ?? pool).filter(plays);
+    if (alternatives.length) chosen[1] = pick(alternatives, rng);
+  }
+  if (fixedClub !== undefined) return chosen;
+  return chosen.sort((a, b) => marketLevel(data, b) - marketLevel(data, a));
 }
 
 /**
@@ -542,13 +675,14 @@ function loanOffers(data: CareerData, state: CareerState, rng: Rng): number[] {
   if (!options.length && state.age <= K.LOAN_LAST) {
     const league = data.league.get(state.league!)!;
     const ladder = countryLeagues(data, league.country);
-    const q = data.club.get(state.club!)!.q;
+    const q = marketLevel(data, state.club!);
     options = ladder.slice(ladder.indexOf(league)).flatMap(l => state.rosters?.[l.code] ?? l.clubs)
-      .filter(id => id !== state.club && data.club.get(id)!.q < q && eligible(id))
+      .filter(id => id !== state.club && marketLevel(data, id) < q && eligible(id))
       .sort((a, b) => minutes(b) - minutes(a)).slice(0, 6);
   }
   const rotation = options.filter(id => minutes(id) >= K.ROTATION);
-  return pickOffers(data, rotation.length ? rotation : options, 3, expectedOvr(state), rng);
+  return pickOffers(data, rotation.length ? rotation : options, 3, expectedOvr(state), rng)
+    .sort((a, b) => marketLevel(data, b) - marketLevel(data, a));
 }
 
 /**
@@ -593,11 +727,11 @@ export function served(state: CareerState): number {
 }
 
 /**
- * A long deal (LONG_DEAL seasons or more) one season in: the club won't sell. Only a forced sale (contractDecision) or
- * a relegation opens the door that early.
+ * Protect the first season of a long signing or renewal. The initial academy
+ * deal is different: a standout can earn domestic bids after his debut.
  */
 export function settling(state: CareerState): boolean {
-  if (state.club === null || state.parent !== null || state.until === undefined) return false;
+  if (state.age === K.START_AGE + 1 || state.club === null || state.parent !== null || state.until === undefined) return false;
   const n = served(state);
   return n <= 1 && n + state.until - state.age >= K.LONG_DEAL;
 }
@@ -613,7 +747,8 @@ export function contractTerm(state: CareerState, club: number, loan = false): nu
 
 function contractDecision(data: CareerData, state: CareerState): Decision | null {
   const last = lastSeason(state);
-  if (!last || state.parent !== null) return null;
+  const displaced = inactiveReserve(data, state, state.parent ?? state.club);
+  if (!last || (state.parent !== null && !displaced)) return null;
   const club = state.club ?? last.club;
   const expired = state.age >= (state.until ?? Infinity);
   const rng = createRng(hashSeed(state.setup.seed, "contract", state.age, club));
@@ -627,7 +762,7 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
   // losing a place in the team can still end a contract.
   const backed = (clubLegacy(state).clubs.get(club)?.affinity ?? 0) >= 45;
   const release = state.age >= 20 && (streak >= 3 || (streak === 2 && rng() < (backed ? 0.15 : 0.45)));
-  const reason = state.club === null ? state.decision?.reason :
+  const reason = displaced ? "released" : state.club === null ? state.decision?.reason :
     expired ? release || last.minutes < 0.2 || (surplus && rng() < (backed ? 0.35 : 0.65)) ? "expired" : "renew" :
     release ? "released" : surplus && !settling(state) && rng() < (backed ? 0.2 : 0.45) ? "youth" :
     state.age >= 20 && rng() < 0.035 ? "finance" : undefined;
@@ -640,12 +775,12 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
     // in the division just played. Never jump a division to fill the list.
     const league = data.league.get(last.league) ?? data.league.get(state.league ?? "");
     const candidates = league && (state.rosters?.[league.code] ?? league.clubs);
-    const distance = (id: number) => Math.abs(data.club.get(id)!.q - last.ovr);
-    pool.push(...(candidates ?? last.table.map(r => r[0])).filter(id => id !== club && (data.club.get(id)?.q ?? Infinity) < ELITE_QUALITY)
+    const distance = (id: number) => Math.abs(marketLevel(data, id) - last.ovr);
+    pool.push(...(candidates ?? last.table.map(r => r[0])).filter(id => id !== club && data.club.has(id) && marketLevel(data, id) < ELITE_QUALITY)
       .sort((a,b) => distance(a) - distance(b)).slice(0, 3));
   }
   if (!pool.length && reason !== "renew") return null;
-  const options: Option[] = pickOffers(data, pool, 2, last.ovr, rng, preferred).map(id => ({ kind: "club", club: id }));
+  const options: Option[] = pickTransfers(data, market, pool, last.ovr, rng, preferred).map(id => ({ kind: "club", club: id }));
   if (reason === "renew") options.push({ kind: "stay" });
   if (state.age >= K.RETIRE_AGE) options.push({ kind: "retire" });
   return { kind: free ? "free" : reason === "renew" ? "renew" : "sale", reason, options };
@@ -658,30 +793,30 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
   const clubs = (ids: number[]): Option[] => ids.map((club) => ({ kind: "club", club }));
   const contract = contractDecision(data, state);
   if (contract) return contract;
-  if (state.parent !== null && state.age < (state.loanUntil ?? 0))
+  if (state.parent !== null && !inactiveReserve(data, state, state.club) && state.age < (state.loanUntil ?? 0))
     return { kind: "continue", options: [{ kind: "stay" }] };
   if (!state.club) return academyDecision(data, state);
   if (state.parent !== null) {
     const loanClub = state.club;
     const { pool, preferred } = transferMarket(data, state, ovr);
-    const others = pickOffers(data, pool, loanClub === state.parent ? 2 : 1, ovr, rng, preferred);
-    return { kind: "return", options: [...clubs(loanClub === state.parent ? others : [loanClub, ...others]), { kind: "stay" }] };
+    const bids = pickTransfers(data, state, pool, ovr, rng, preferred, loanClub === state.parent || inactiveReserve(data, state, loanClub) ? undefined : loanClub);
+    return { kind: "return", options: [...clubs(bids), { kind: "stay" }] };
   }
   // A youngster who barely played goes out on loan even when his club went down. An older player gets offers first.
   const youth = loanDecision(data, state, rng, false);
   if (youth) return youth;
   const bids = () => {
     const { pool, preferred } = transferMarket(data, state, ovr);
-    return clubs(pickOffers(data, pool, 2, ovr, rng, preferred));
+    return clubs(pickTransfers(data, state, pool, ovr, rng, preferred));
   };
   if (lastSeason(state)?.relegated)
     return { kind: "relegation", options: [...bids(), { kind: "stay" }] };
   const senior = loanDecision(data, state, rng, true);
   if (senior) return senior;
   if (state.age < K.TRANSFER_AGE && !settling(state)) {
-    const steps = lowerLeagueBids(data, state, ovr);
+    const steps = prospectBids(data, state, ovr);
     if (steps.length) {
-      const early = pickOffers(data, steps.flat(), 2, ovr, rng, steps);
+      const early = pickTransfers(data, state, steps.flat(), ovr, rng, steps);
       return { kind: "transfer", options: [...clubs(early), { kind: "stay" }] };
     }
   }
@@ -701,7 +836,7 @@ function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
   const events: EventKind[] = ["nutrition", "pain"];
   if (state.age >= 25) events.push("mentor");
   if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan &&
-    last.ovr >= squadLevel(data, state, last.club).minimum) {
+    last.ovr >= squadLevel(data, state, last.club).minimum && canOfferCaptaincy(state, last.club)) {
     events.push("captain");
     if ((clubLegacy(state).clubs.get(last.club)?.affinity ?? 0) >= 45) events.push("captain");
   }
@@ -710,9 +845,13 @@ function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
 
 /** The next decision: sometimes an event first. */
 function nextDecision(data: CareerData, state: CareerState): Decision {
+  if (state.parent !== null && inactiveReserve(data, state, state.club)) return structuralDecision(data, state);
   const contract = contractDecision(data, state);
   if (contract) {
     if (contract.kind === "free") {
+      delete state.loanUntil;
+      state.parent = null;
+      state.parentLeague = null;
       delete state.until;
       delete state.signed;
       state.club = null;
@@ -727,7 +866,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
 
 /** Plays one season at his club. */
 function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[]): SeasonRecord {
-  const rng = createRng(hashSeed(state.setup.seed, state.blocks.length - 1, index));
+  const rng = createRng(hashSeed(state.setup.seed, "league", state.league!, state.age));
   const { position } = state.setup;
   const club = data.club.get(state.club!)!;
   const opening = expectedOvr(state);
@@ -735,12 +874,19 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   if (state.effects.rest && index === 0) minutes *= K.REST_MINUTES;
   minutes = clamp(minutes, K.MINUTES_MIN / 2, K.MINUTES_MAX);
   const world = seasonData(data, state);
+  const runs: Runs = new Map();
   const history = seasons(state);
   const previous = history.at(-1);
-  const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability);
-  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost: state.effects.boost,
-    consistency: state.traits.consistency, adaptation: adjustment };
+  const baseline = seasonExpectations(world, qualifiers(previous));
+  const adjustment = adaptation(data, history, club.id, state.league!, state.traits.adaptability, state.setup.seed, position);
+  // A newly accepted offer already includes the boost for its first season.
+  const retained = !state.effects.captain && keepsArmband(state, history);
+  const boost = state.effects.boost + (retained ? K.CAPTAIN_CLUB : 0);
+  const input = { league: state.league!, club: club.id, ovr: opening, minutes, position, boost,
+    consistency: state.traits.consistency, adaptation: adjustment,
+    playerSeed: hashSeed(state.setup.seed, state.blocks.length - 1, index) };
   const fixtures: LeagueFixture[] = [];
+  // Use the same league stream as advanceDivisions, wherever the player signs.
   const out = simulateSeason(world, input, rng, matches, fixtures);
   out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
   state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
@@ -759,19 +905,20 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     promoted: out.promoted,
     relegated: out.relegated,
     loan: block.loan,
-    captain: state.effects.captain,
+    captain: state.effects.captain || retained,
     value: K.VALUE_BASE,
     table: out.table,
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, previous, input);
+  completeSeason(world, state, record, history, input, {
+    runs, continentalExpectation: baseline.get(club.id)?.continental,
+  });
   state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
-  const international = internationalSeason(world, state.setup, record);
-  if (international) record.international = international;
   advanceDivisions(world, state, record);
+  developClubs(world, state, record, history, baseline, runs);
   state.age++;
   return record;
 }
@@ -818,8 +965,10 @@ function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
 /** Takes option `index` of the current decision: the new state (the given one is left as it was). */
 export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][]): CareerState {
   // Completed blocks are immutable. Share their archives instead of copying every league on each decision.
-  const state: CareerState = structuredClone({ ...current, blocks: [] });
+  const state: CareerState = structuredClone({ ...current, blocks: [], evolution: undefined });
   state.blocks = current.blocks.slice();
+  state.evolution = current.evolution ?? migrateClubs(data, current);
+  data = careerDataForSave(data, state);
   const decision = state.decision;
   const option = decision?.options[index];
   if (!decision || !option || state.retired) return state;
@@ -828,6 +977,12 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     return { ...state, decision: structuralDecision(data, state) };
   if (state.club !== null) state.until ??= state.age + 3;
   if (decision.kind === "academy") delete state.youth;
+  // Record the offering club before a transfer can change it. Both the
+  // manager event and a promise to stay count, whatever the answer.
+  const offer = loyaltyOffer(data, current);
+  if (state.club !== null && (decision.event === "captain" || offer?.kind === "armband")) {
+    (state.captainOffers ??= []).push(state.club);
+  }
   state.step++;
   if (decision.kind === "event") {
     applyEvent(state, decision.event!, option.kind === "accept");
@@ -841,8 +996,14 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.decision = null;
     return state;
   }
-  state.rosters ??= initialRosters(data, state);
+  if (!state.rosters) {
+    state.rosters = initialRosters(data, state);
+    if (state.club !== null) state.league = divisionOf(data, state, state.club);
+    if (state.parent !== null) state.parentLeague = divisionOf(data, state, state.parent);
+  }
   if (option.kind === "club") {
+    // A transfer or loan starts a new spell, including a later return.
+    delete state.captainOffers;
     // The armband stays at the club that offered it.
     if (state.effects.captain) {
       state.effects.captain = false;
@@ -872,8 +1033,7 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.until = state.age + contractTerm(state, state.club!);
     state.signed = state.age;
   }
-  const offer = option.kind === "stay" ? loyaltyOffer(data, current) : undefined;
-  if (offer?.kind === "armband") {
+  if (option.kind === "stay" && offer?.kind === "armband") {
     state.effects.captain = true;
     state.effects.boost += K.CAPTAIN_CLUB;
   }
@@ -881,20 +1041,21 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
   if (state.age > K.LAST_AGE) {
     state.retired = true;
     state.decision = null;
-  } else state.decision = nextDecision(data, state);
+  } else state.decision = nextDecision(careerDataForSave(data, state), state);
   return state;
 }
 
 /** League codes and cup names use the same keys as the trophy cabinet. */
 export function seasonTitles(year: SeasonRecord) {
   const cups = (year.cups ?? []).filter(c => c.winner === year.club).map(c => c.name);
+  if (year.tournament?.won) cups.push(year.tournament.cup);
   return year.title ? [year.league, ...cups] : cups;
 }
 
 /** The career's totals for the end card. */
 export function summary(state: CareerState) {
   const all = seasons(state);
-  const titles: { age: number; club: number; league: string }[] = [];
+  const titles: { age: number; club: number; league: string; nation?: string }[] = [];
   const clubs = new Map<number, { club: number; seasons: number; apps: number; goals: number; assists: number; titles: number; loan: boolean }>();
   for (const s of all) {
     const entry = clubs.get(s.club) ?? { club: s.club, seasons: 0, apps: 0, goals: 0, assists: 0, titles: 0, loan: true };
@@ -903,6 +1064,10 @@ export function summary(state: CareerState) {
     entry.goals += s.goals;
     entry.assists += s.assists;
     for (const league of seasonTitles(s)) {
+      if (s.tournament?.cup === league) {
+        titles.push({ age: s.age, club: s.club, league, nation: state.setup.country });
+        continue;
+      }
       entry.titles++;
       titles.push({ age: s.age, club: s.club, league });
     }

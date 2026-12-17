@@ -24,6 +24,7 @@
  */
 
 export const TRACED_FILES = {
+  squads: ["./public/career/career.*.txt"],
   leagueTables: ["./src/data/history.json"],
   history: ["./src/data/history/**/*"],
   // The cup and continental titles of the club pages' honours block (issue #244).
@@ -53,7 +54,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   // My World (issue #179): the page (static) hashes the history for its link; the two static files carry the data.
   "/[locale]/my-world/page": ["history", "xg"],
   "/data/my-world/winners.json/route": ["history"],
-  "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables"],
+  "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables", "squads"],
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
   "/[locale]/[league]/past-winners/page": ["history"],

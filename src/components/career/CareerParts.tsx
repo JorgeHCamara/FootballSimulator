@@ -1,13 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { nations } from "../../lib/career/national.ts";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { clubLegacy, loyaltyOffer, moveContext, reception } from "../../lib/career/supporters.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
-import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
+import { promotionPlaces, neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { contractTerm, expectedMinutes, seasons, seasonTitles, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
@@ -162,7 +162,7 @@ export function CareerLedger({ view, onSeason }: { view: CareerView; onSeason: (
         <span>{t("end.apps")}</span><span>{t(defensive ? "sheets" : "end.goals")}</span><span>{t(defensive ? "end.goals" : "ast")}</span>
       </div>
       {years.map((s, i) => {
-        const titles = seasonTitles(s).map(key => data.league.get(key)?.name ?? key);
+        const titles = seasonTitles(s).map(key => s.tournament?.cup === key ? t(`tournaments.${s.tournament.cup}`) : data.league.get(key)?.name ?? key);
         const label = [
           t("age", { age: s.age }), clubName(data, s.club), `${t("ovr")} ${s.ovr}`,
           t("stats.apps", { count: s.apps }), t("stats.goals", { count: s.goals }), t("stats.assists", { count: s.assists }),
@@ -337,28 +337,37 @@ function trophyKind(data: CareerData, key: string) {
   return data.league.has(key) && key !== "BL1" && key !== "PL" ? "league" : key;
 }
 
+function useNationalName() {
+  const locale = useLocale();
+  const tc = useTranslations("Countries");
+  const regions = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);
+  return (code: string) => code === "EN" ? tc("England") : code === "SC" ? tc("Scotland") : regions.of(code);
+}
+
 function SeasonTitles({ year, data }: { year: SeasonRecord; data: CareerData }) {
   const t = useTranslations("Career");
+  const country = useNationalName();
   const titles = seasonTitles(year);
   if (!titles.length) return null;
   return (
     <ul data-season-titles="" data-testid="season-titles" aria-label={t("titlesCount", { count: titles.length })}>
       {titles.map(key => {
+        const international = year.tournament?.cup === key ? year.tournament : undefined;
         const cup = year.cups?.find(c => c.name === key);
-        const final = cup?.games.find(g => g.round === 2);
+        const final = international?.games.at(-1) ?? cup?.games.find(g => g.round === 2);
         return (
           <li key={key}>
             <div data-trophy=""><Honour kind={trophyKind(data, key)} /></div>
             <div data-title-name="">
-              <small>{t(cup ? "cupWinners" : "champions")}</small>
-              <strong>{data.league.get(key)?.name ?? key}</strong>
+              <small>{t(cup || international ? "cupWinners" : "champions")}</small>
+              <strong>{international ? t(`tournaments.${international.cup}`) + " " + international.year : data.league.get(key)?.name ?? key}</strong>
             </div>
             {final && <div data-final-score="">
               <small>{t("cupFinal")}</small>
               <div>
-                <span>{clubName(data, year.club)}</span>
+                <span>{international ? country(international.winner) : clubName(data, year.club)}</span>
                 <b>{final.gf} – {final.ga}{final.gf === final.ga && ` (${t("pens")})`}</b>
-                <span>{clubName(data, final.opponent)}</span>
+                <span>{typeof final.opponent === "string" ? country(final.opponent) : clubName(data, final.opponent)}</span>
               </div>
             </div>}
           </li>
@@ -372,7 +381,13 @@ function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerVi
   const { data } = view;
   const tc = useTranslations("Countries");
   const t = useTranslations("Career");
+  const country = useNationalName();
   if (!year.leagueStats) return null;
+  const finals = year.tournament;
+  const last = finals?.games.at(-1);
+  const stage = (round: number) => round === 0 ? t("tournaments.group") : round === 2 ? t("cupFinal") : t("lastRound", { count: round });
+  const outcome = !last ? t("tournaments.out") : !year.international ? t("tournaments.missed") :
+    finals?.won ? t("cupWinners") : last.round === 2 ? t("runnerUp") : stage(last.round);
   const line = (name: string, stats: PlayerLine, outcome: string, won: boolean) => (
     <span data-comp-line="">
       <span><strong>{name}</strong><small data-win={won}>{won && <Icon name="trophy" size={13} />}{outcome}</small></span>
@@ -399,8 +414,18 @@ function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerVi
         </details>;
       })}
       {year.international && <div data-callup="">
-        {line(tc(view.state.setup.country), year.international, t("calledUp"), false)}
+        {line(tc(view.state.setup.country), year.international, finals?.games.length ? t("tournaments.total") : t("calledUp"), false)}
       </div>}
+      {finals && <details data-callup="" data-testid="career-tournament">
+        <summary>{line(t(`tournaments.${finals.cup}`) + " " + finals.year, finals, outcome, finals.won)}</summary>
+        <small>{tc(view.state.setup.country)}</small>
+        {finals.games.map((g,i) => <div key={i} data-cup-game="">
+          <span>{stage(g.round)}</span>
+          <b data-win={g.pens ?? g.gf > g.ga}>{country(g.opponent)}</b>
+          <strong>{g.gf} – {g.ga} {g.pens !== undefined && `(${t("pens")} · ${t(g.pens ? "table.w" : "table.l")})`}</strong>
+        </div>)}
+        {finals.winner && <small>{t("cupWinners")} · {country(finals.winner)}</small>}
+      </details>}
       {year.awards?.map((award, i) => <div data-prize="" key={i}><Icon name="trophy" size={16} /><AwardName data={data} award={award} /></div>)}
     </div>
   );
@@ -867,8 +892,9 @@ function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRe
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
   const continental = continentalZones(season.league);
+  const promoted = promotionPlaces(data, season.table.map(row => row[0]), league?.up ?? 0);
   const zoneOf = (i: number) => {
-    if (league && i < league.up) return "up";
+    if (promoted.includes(season.table[i]![0])) return "up";
     if (league && i >= season.table.length - league.down) return "down";
     const place = continental.find((z) => i + 1 >= z.from && i + 1 <= z.to);
     return place ? `c${place.tone}` : undefined;
@@ -1037,14 +1063,19 @@ function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; d
   const id = useId();
   const [active, setActive] = useState<string>();
   const [pinned, setPinned] = useState<string>();
+  const tc = useTranslations("Countries");
   const groups = new Map<string, { name: string; kind: string; wins: string[] }>();
-  const add = (key: string, name: string, kind: string, age: number, club: number, goals?: number) => {
+  const add = (key: string, name: string, kind: string, age: number, club: number | string, goals?: number) => {
     const group = groups.get(key) ?? { name, kind, wins: [] as string[] };
     const year = t("seasonNumber", { number: age - K.START_AGE + 1 });
-    group.wins.push([year, t("age", { age }), clubName(data, club), goals === undefined ? "" : t("stats.goals", { count: goals })].filter(Boolean).join(" · "));
+    group.wins.push([year, t("age", { age }), typeof club === "string" ? tc(club) : clubName(data, club), goals === undefined ? "" : t("stats.goals", { count: goals })].filter(Boolean).join(" · "));
     groups.set(key, group);
   };
-  for (const { league, age, club } of career.titles) {
+  for (const { league, age, club, nation } of career.titles) {
+    if (nation) {
+      add(league, t(`tournaments.${league}`), league, age, nation);
+      continue;
+    }
     const competition = data.league.get(league);
     add(league, competition?.name ?? league, trophyKind(data, league), age, club);
   }

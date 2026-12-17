@@ -8,11 +8,7 @@ export const CAREER_DATA_FORMAT = 1;
 /** The save's version (localStorage). */
 export const CAREER_SAVE_VERSION = 1;
 
-/** One tier below the Premier League: × this on attack, ÷ on defence (src/lib/continental.ts's scale). */
-export const TIER_FACTOR = 0.85;
-/** Q = Q_MIN + Q_RANGE·(c − cmin)/(cmax − cmin): the weakest club 48, the strongest 88. */
-export const Q_MIN = 48;
-export const Q_RANGE = 40;
+export { Q_MIN, Q_RANGE, TIER_FACTOR } from "../../engine/clubQuality.ts";
 /** Club level bars (1-5): Q below each bound. */
 export const STAR_BANDS = [55, 62, 69, 76] as const;
 
@@ -21,7 +17,7 @@ export const AVG_HOME_GOALS = 1.5;
 export const AVG_AWAY_GOALS = 1.2;
 /** Each club's form for a season: attack and defence × e^N(0, this). */
 export const SEASON_NOISE = 0.15;
-/** Maximum log change in the club's scoring and conceding rates combined. */
+/** Base log change at full participation, before squad depth and relative ability. */
 export const FORM_IMPACT = 0.24;
 
 /** Minutes: a logistic of (OVR − Q)/MINUTES_SCALE, within MINUTES_MIN..MINUTES_MAX, halved under YOUTH_AGE. */
@@ -76,7 +72,7 @@ export const LOAN_AGE = 17;
 export const YOUTH_LOAN_GAIN = 0.1;
 export const LOAN_LAST = 20;
 export const TRANSFER_AGE = 20;
-/** A deal of LONG_DEAL seasons or more: its club takes no bids after its first season (forced sales and relegation aside). */
+/** A long signing or renewal blocks first-year bids except for forced sales and relegation. */
 export const LONG_DEAL = 3;
 /**
  * After LOAN_LAST and up to LOAN_SENIOR_LAST, a club loans out a player who hardly played for it last season (minutes
@@ -101,10 +97,10 @@ export const ABROAD_OVR = 72;
  * The usual eligibility and offer draws still apply. */
 export const SOUTH_AMERICA_SCOUTING_CHANCE = 0.05;
 
-/** European scouting of players in South America. Log odds for a 27-year-old
- * 75 OVR regular in a tier-one league, with adjustments per unit. */
+/** European scouting of prospects and South American regulars. Log odds for
+ * a 27-year-old 75 OVR regular in a top division of strength tier 1. */
 export const EUROPE_SCOUTING = {
-  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1,
+  base: -2, age: 0.2, maxAgeEffect: 1.4, rating: 0.32, tier: 1.1, division: 0.55,
   form: 3.2, pastForm: 1.2, sampleApps: 20, worldClass: 85,
 } as const;
 
@@ -120,7 +116,7 @@ export const MENTOR_MINUTES = 0.85;
 export const PAIN_RISK = 0.3;
 export const PAIN_COST = -2;
 export const REST_MINUTES = 0.5;
-/** Captain's armband (from CAPTAIN_AGE, starters only): the club × e^CAPTAIN_CLUB, minutes at least STARTER, for the next block. */
+/** Captain's armband (from CAPTAIN_AGE, starters only): the club × e^CAPTAIN_CLUB, minutes at least STARTER, while captain and above the squad minimum. */
 export const CAPTAIN_AGE = 27;
 export const CAPTAIN_CLUB = 0.03;
 

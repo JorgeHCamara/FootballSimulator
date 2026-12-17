@@ -1,6 +1,7 @@
+import { squadQuality } from "./evolution.ts";
 import { historicalLift } from "../clubStrength.ts";
 import { createRng } from "../../engine/rng.ts";
-import { countryLeagues, type CareerData } from "./data.ts";
+import { promotionPlaces, countryLeagues, type CareerData } from "./data.ts";
 import { TIER_FACTOR } from "./constants.ts";
 import { clamp, hashSeed, simulateSeason, type LeagueFixture, type TableRow } from "./engine.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
@@ -28,11 +29,17 @@ export function squadLevel(data: CareerData, state: CareerState, id: number, his
   const club = data.club.get(id)!;
   const league = data.league.get(divisionOf(data, state, id))!;
   const ladder = countryLeagues(data, league.country);
+  const baseline = state.evolution?.clubs[id] ? squadQuality(state.evolution, id, true) : club.q;
   const changes = [0, 0, 0, 0, 0];
   for (const [i, year] of history.slice(-changes.length).entries()) {
     for (const played of ladder) {
       const table = year.league === played.code ? year.table : year.leagues?.[played.code]?.table;
-      if (!table || table.length !== played.clubs.length || table.length < 2) continue;
+      if (!table || table.length < 2) continue;
+      if (table.length !== played.clubs.length) {
+        // A complete lower division can omit reserves whose parents went down.
+        const absent = played.clubs.filter(id => table.some(row => row[0] === data.club.get(id)?.reserveOf));
+        if (table.length + absent.length !== played.clubs.length) continue;
+      }
       const index = table.findIndex(row => row[0] === id);
       if (index < 0 || !table[index]![1]) continue;
       // A champion sits ten points above the league standard, last place two below.
@@ -42,12 +49,12 @@ export function squadLevel(data: CareerData, state: CareerState, id: number, his
       // Phase in positive changes between the bottom fifth and mid-table.
       const progress = 1 - index / (table.length - 1);
       const gain = played.down ? 1 : clamp((progress - 0.2) / 0.3, 0, 1);
-      changes[i] = level > club.q ? (level - club.q) * gain : Math.max(-6, level - club.q);
+      changes[i] = level > baseline ? (level - baseline) * gain : Math.max(-6, level - baseline);
       break;
     }
   }
   changes.sort((a, b) => a - b);
-  const q = club.q + Math.round((changes[1]! + changes[2]! + changes[3]!) / 3);
+  const q = baseline + Math.round((changes[1]! + changes[2]! + changes[3]!) / 3);
   // Excellent form can bridge two points of squad quality, subject to the division.
   const minimum = Math.round(Math.max(q - 2, leagueStandard(league.tier) - (league.up ? 5 : 0)));
   // Thin squads in the lowest available division can give prospects a
@@ -68,7 +75,45 @@ export function initialRosters(data: CareerData, state: CareerState): Rosters {
     from[from.indexOf(id)] = to[index]!;
     to[index] = id;
   }
+  applyReserveRules(data, rosters);
   return rosters;
+}
+
+/** Apply to a newly allocated roster. The Spanish and Dutch pyramids end
+ * in division two. A reserve drops out while its parent plays at that level
+ * and can rejoin when the senior side goes back up. */
+export function applyReserveRules(data: CareerData, rosters: Rosters, last?: SeasonRecord) {
+  const reserves = [...data.club.values()].filter(c => c.reserveOf !== undefined && rosters[c.league]);
+  for (const club of reserves) {
+    const lower = rosters[club.league]!;
+    const country = data.league.get(club.league)!.country;
+    const upper = rosters[countryLeagues(data, country)[0]!.code]!;
+    if (upper === lower) continue;
+    const index = upper.indexOf(club.id);
+    if (index >= 0) {
+      // Pass a saved illegal promotion to the best remaining finisher.
+      // Older saves without a table fall back to the saved squad order.
+      const table = last?.league === club.league ? last.table : last?.leagues?.[club.league]?.table;
+      const remaining = table?.map(row => row[0]).filter(id => lower.includes(id)) ?? [];
+      const [replacement] = promotionPlaces(data, [...remaining, ...lower], 1);
+      if (replacement === undefined) continue;
+      upper[index] = replacement;
+      lower[lower.indexOf(replacement)] = club.id;
+    }
+  }
+  // Only check parents after every senior replacement has been promoted.
+  for (const club of reserves) {
+    const lower = rosters[club.league]!;
+    const slot = lower.indexOf(club.id);
+    const blocked = lower.includes(club.reserveOf!);
+    if (blocked && slot >= 0) lower.splice(slot, 1);
+    if (!blocked && slot < 0) lower.push(club.id);
+  }
+}
+
+export function inactiveReserve(data: CareerData, state: CareerState, id: number | null) {
+  const club = id === null ? undefined : data.club.get(id);
+  return club?.reserveOf !== undefined && !!state.rosters?.[club.league]?.includes(club.reserveOf);
 }
 
 /** Estimate each club's recent level on the same log scale as its base rating.
@@ -120,8 +165,14 @@ export function clubForm(data: CareerData, history: SeasonRecord[]) {
 
 export function seasonData(data: CareerData, state: CareerState): CareerData {
   const rosters = state.rosters!;
-  const leagues = data.leagues.map(l => ({ ...l, clubs: rosters[l.code]! }));
-  const recentForm = clubForm(data, state.blocks.flatMap(b => b.seasons));
+  const leagues = data.leagues.map(l => {
+    const clubs = rosters[l.code]!;
+    // Preserve home and away fixtures when a reserve drops below the playable pyramid.
+    const games = clubs.length !== l.clubs.length && l.games === 2 * (l.clubs.length - 1)
+      ? 2 * (clubs.length - 1) : l.games;
+    return { ...l, clubs, games };
+  });
+  const recentForm = data.evolution ? undefined : clubForm(data, state.blocks.flatMap(b => b.seasons));
   return { ...data, recentForm, leagues, league: new Map(leagues.map(l => [l.code, l])) };
 }
 
@@ -169,11 +220,12 @@ export function advanceDivisions(data: CareerData, state: CareerState, played: S
       const upper = next[ladder[i - 1]!.code]!;
       const lower = next[ladder[i]!.code]!;
       const places = ladder[i]!.up;
-      const promoted = lower.slice(0, places);
-      const relegated = upper.splice(upper.length - places, places, ...promoted);
-      lower.splice(0, places, ...relegated);
+      const promoted = promotionPlaces(data, lower, places);
+      const relegated = upper.splice(upper.length - promoted.length, promoted.length, ...promoted);
+      promoted.forEach((id, index) => { lower[lower.indexOf(id)] = relegated[index]!; });
     }
   }
+  applyReserveRules(data, next);
   for (const ids of Object.values(next)) ids.sort((a, b) => data.club.get(b)!.c - data.club.get(a)!.c || a - b);
   state.rosters = next;
   state.league = divisionOf(data, state, state.club!);

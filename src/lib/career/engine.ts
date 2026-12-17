@@ -1,8 +1,9 @@
-import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
-import { createRng, type Rng } from "../../engine/rng.ts";
+import { EVOLVING_NOISE, leagueDepth } from "../../engine/clubEvolution.ts";
+import { MAX_SCORE, clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
+import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
 import * as K from "./constants.ts";
-import { strengthIn, type CareerData } from "./data.ts";
+import { promotionPlaces, strengthIn, type CareerData } from "./data.ts";
 
 /*
  * FootSimu Career's model (issue #267): the player's rating by age, his minutes at a club, and a league season with
@@ -11,16 +12,7 @@ import { strengthIn, type CareerData } from "./data.ts";
 
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-/** FNV-1a of the parts: a season's seed from the career's, its block's and its own index. */
-export function hashSeed(...parts: (string | number)[]): number {
-  let h = 0x811c9dc5;
-  for (const part of parts)
-    for (const ch of `${part}|`) {
-      h ^= ch.charCodeAt(0);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-  return h >>> 0;
-}
+export { hashSeed } from "../../engine/rng.ts";
 
 /** Separate from potential, the opening OVR and all fixture draws. Durability is
  * reserved for injuries, not a second penalty on development or longevity. */
@@ -91,9 +83,15 @@ export function seasonForm(position: K.Position, minutes: number, result: Season
 
 /** Form matters most for regulars. A cameo barely moves either match rate.
  * Split the effect across attack and defence according to the player's role. */
-export function playerImpact(position: K.Position, minutes: number, performance: number) {
+export function playerImpact(position: K.Position, minutes: number, performance: number, squad = 70, ovr = 70) {
   const share = Math.min(1, minutes / K.FULL_SHARE);
-  const influence = K.FORM_IMPACT * performance * share ** 1.5;
+  // Strong squads can cover an individual's bad spell. A standout relative
+  // to his teammates still has more influence than a fringe player.
+  const depth = clamp((squad - 70) / 18, 0, 1);
+  const importance = clamp((ovr - squad) / 10, -1, 1);
+  const upgrade = 0.06 * Math.max(0, importance) * clamp(1 + performance, 0, 1);
+  const influence = share ** 1.5 * (upgrade + K.FORM_IMPACT * performance *
+    (1 - 0.6 * depth) * (1 + 0.25 * importance));
   const attack = position === "GK" ? 0 : K.PROFILES[K.PROFILE[position]].cleanSheets ? 0.2 : position === "ST" ? 0.9 : 0.6;
   return { attack: Math.exp(influence * attack), defence: Math.exp(-influence * (1 - attack)) };
 }
@@ -227,6 +225,8 @@ export interface SeasonInput {
   boost?: number;
   consistency?: number;
   adaptation?: number;
+  /** Personal stream from the career block, independent of the league seed. */
+  playerSeed?: number;
 }
 
 export interface SeasonOutput {
@@ -320,8 +320,19 @@ export function sortTable(rows: TableRow[], tiebreakers: string, rng: Rng): Tabl
 
 export const points = (r: TableRow) => 3 * r[2] + r[3];
 
+/** Add the extra expected goals, or retain a fraction of the original ones.
+ * A player's influence never redraws the underlying game or later fixtures. */
+function adjustedGoals(goals: number, rate: number, factor: number, rng: Rng) {
+  if (factor === 1) return goals;
+  const target = clampRate(rate * factor);
+  if (target >= rate) return Math.min(MAX_SCORE, goals + samplePoisson(target - rate, rng));
+  let kept = 0;
+  for (let i = 0; i < goals; i++) if (rng() < target / rate) kept++;
+  return kept;
+}
+
 /** A league season with the player in it. */
-export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[]): SeasonOutput {
+export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, matches?: MatchResult[], fixtures?: LeagueFixture[], fixturesRng: Rng = rng): SeasonOutput {
   const league = data.league.get(input.league)!;
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
@@ -329,23 +340,51 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
     const form = data.recentForm?.get(id);
-    // With prior results available, less of the season is an independent shock.
-    const noise = form === undefined ? K.SEASON_NOISE : 0.07;
+    // Use the full evolved attack and defence. The seasonal draw is residual
+    // variation, independent of the per-match scoring draws.
+    const evolution = data.evolution;
+    const squad = evolution?.clubs[id];
+    const { edge, noise } = evolution && squad && !league.up
+      ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons, league.code)
+      : { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
+    const logForm = edge + (form ?? 0);
     strength.set(id, {
-      attack: base.attack * Math.exp((form ?? 0) + noise * sampleNormal(rng)),
-      defence: base.defence * Math.exp(-(form ?? 0) + noise * sampleNormal(rng)),
+      attack: base.attack * Math.exp(logForm + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-logForm + noise * sampleNormal(rng)),
     });
   }
-  // Draw individual form before any results. A weaker team does not automatically
-  // make a player worse, nor does winning a title guarantee a good season.
+  // Always reserve two draws, including in background divisions. Neither
+  // minutes nor the number of goals a player scores can move the league RNG.
+  const fallbackSeed = rng() * 2 ** 32;
+  const personal = createRng(input.playerSeed ?? fallbackSeed);
+  const impactRng = createRng(rng() * 2 ** 32);
+  // Preserve the personal draws of existing careers. The old stream had
+  // two normal draws per club before form, then a tiebreak lot per club.
+  if (input.playerSeed !== undefined) for (let i = 0; i < 4 * ids.length; i++) personal();
   const spread = 0.65 - ((input.consistency ?? 10.5) - 10.5) * 0.03;
-  const performance = Math.tanh(sampleNormal(rng) * spread - (input.adaptation ?? 0));
-  const share = Math.min(1, input.minutes / K.FULL_SHARE);
-  const impact = playerImpact(input.position, input.minutes, performance);
-  const own = strength.get(input.club)!;
+  const proven = clamp((input.ovr - 78) / 12, 0, 1);
+  const performance = Math.tanh(sampleNormal(personal) * spread * (1 - 0.2 * proven)
+    + 0.15 * proven - (input.adaptation ?? 0));
+  const profile = K.PROFILES[K.PROFILE[input.position]];
+  const played = input.minutes / K.FULL_SHARE;
+  const share = Math.min(1, played);
+  const skill = Math.exp(K.GOALS_SKILL * (input.ovr - q));
+  const chances = league.games * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * played;
+  const production = chances * (1 + 0.65 * performance);
+  if (input.playerSeed !== undefined) for (let i = 0; i < ids.length; i++) personal();
+  const scoring = samplePoisson(production * profile.goals * Math.min(K.GOALS_CAP, skill), personal);
+  const creating = samplePoisson(production * profile.assists * Math.min(K.ASSISTS_CAP, skill), personal);
+
+  // Use the same role benchmark as seasonForm. Clean sheets are a consequence
+  // of the matches, so defensive roles rely more on the independent form draw.
+  const expected = chances * (profile.goals + profile.assists);
+  const output = (scoring + creating - expected) / Math.max(3, expected);
+  const weight = input.position === "GK" ? 1 : profile.cleanSheets ? 0.85 : 0.35;
+  const contribution = clamp(weight * performance + (1 - weight) * output, -1, 1);
+  const impact = playerImpact(input.position, input.minutes, contribution, data.evolution?.clubs[input.club]?.[0] ?? q, input.ovr);
   const boost = Math.exp(input.boost ?? 0);
-  own.attack *= impact.attack * boost;
-  own.defence *= impact.defence / boost;
+  const attack = impact.attack * boost;
+  const defence = impact.defence / boost;
 
   const rows = new Map<number, TableRow>(ids.map((id) => [id, [id, 0, 0, 0, 0, 0, 0]]));
   let clubGoals = 0;
@@ -357,7 +396,11 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
       home: clampRate(K.AVG_HOME_GOALS * h.attack * a.defence),
       away: clampRate(K.AVG_AWAY_GOALS * a.attack * h.defence),
     };
-    const score = sampleDixonColes(xg, league.rho, rng);
+    const score = sampleDixonColes(xg, league.rho, fixturesRng);
+    if (homeId === input.club || awayId === input.club) {
+      score.home = adjustedGoals(score.home, xg.home, homeId === input.club ? attack : defence, impactRng);
+      score.away = adjustedGoals(score.away, xg.away, awayId === input.club ? attack : defence, impactRng);
+    }
     fixtures?.push([round, homeId, awayId, score.home, score.away]);
     for (const [id, gf, ga] of [
       [homeId, score.home, score.away],
@@ -378,14 +421,9 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   const table = sortTable([...rows.values()], league.tiebreakers, rng);
   const place = table.findIndex((r) => r[0] === input.club) + 1;
 
-  const profile = K.PROFILES[K.PROFILE[input.position]];
-  const skill = input.ovr - q;
-  const played = input.minutes / K.FULL_SHARE;
-  // Use league-average chances for the role. The actual scorelines bound
-  // contributions, but a prolific team no longer inflates the player's rating.
-  const chances = league.games * (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (1 + 0.65 * performance);
-  const goals = Math.min(clubGoals, samplePoisson(chances * profile.goals * played * Math.min(K.GOALS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng));
-  const assists = Math.min(clubGoals - goals, samplePoisson(chances * profile.assists * played * Math.min(K.ASSISTS_CAP, Math.exp(K.GOALS_SKILL * skill)), rng));
+  // Keep credited goals and assists inside the club's actual goal total.
+  const goals = Math.min(clubGoals, scoring);
+  const assists = Math.min(clubGoals - goals, creating);
   return {
     performance,
     table,
@@ -395,7 +433,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     assists,
     cleanSheets: profile.cleanSheets ? Math.round(clubCleanSheets * share) : 0,
     title: place === 1,
-    promoted: place <= league.up,
+    promoted: promotionPlaces(data, table.map(row => row[0]), league.up).includes(input.club),
     relegated: league.down > 0 && place > table.length - league.down,
   };
 }

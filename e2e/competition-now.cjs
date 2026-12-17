@@ -64,6 +64,9 @@ const PAGES = [
           // A league or cup page keeps the section in its Info & FAQ tab (issues #257, #258).
           if (await p.locator("#tab-info").count()) await p.locator("#tab-info").click();
           const section = p.getByTestId("competition-now");
+          // The Info tab groups secondary content into native disclosures.
+          const summary = section.locator(":scope > summary");
+          if (await summary.count() && !(await section.evaluate(el => el.open))) await summary.click();
           await section.scrollIntoViewIfNeeded();
           assert.ok(await section.isVisible());
           const lines = await section.locator('[data-testid="competition-now-lines"] li').allInnerTexts();

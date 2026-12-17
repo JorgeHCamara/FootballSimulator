@@ -1,3 +1,4 @@
+import { clubLevel, clubQuality } from "../../engine/clubQuality.ts";
 import { localCrest } from "../crestImage.ts";
 import { Q_MIN, Q_RANGE, STAR_BANDS, TIER_FACTOR } from "./constants.ts";
 
@@ -27,6 +28,9 @@ export interface CareerLeague {
 }
 
 export interface CareerClub {
+  reserveOf?: number;
+  canonical?: number;
+  live?: number;
   id: number;
   name: string;
   tla: string;
@@ -43,11 +47,14 @@ export interface CareerClub {
   /** Level on the Premier League's scale, and on the players' (48-88). */
   c: number;
   q: number;
+  /** Derived for this window only. Pull sets the strongest player a buyer can attract. */
+  recruitment?: { level: number; pull: number };
   /** 1-based, by level within its league. */
   rank: number;
 }
 
 export interface CareerData {
+  evolution?: import("./evolution.ts").CareerEvolution;
   /** Log-strength adjustments for the current career season only. */
   recentForm?: ReadonlyMap<number, number>;
   /** The file's content hash: a save remembers it. */
@@ -78,10 +85,11 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = ""] = f;
-    const c = 0.5 * (Math.log(Number(attack)) - Math.log(Number(defence))) + current.tier * Math.log(TIER_FACTOR);
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = "", live = "", canonical = "", reserve] = f;
+    const c = clubLevel(Number(attack), Number(defence), current.tier);
     const entry: CareerClub = {
-      id: Number(id),
+      ...(reserve ? { reserveOf: Number(reserve) } : {}),
+      id: Number(id), canonical: Number(canonical || id), live: Number(live) / 10,
       heritage: Number(heritage) / 100,
       name,
       tla,
@@ -105,7 +113,7 @@ export function parseCareerData(text: string, version: string): CareerData {
   const span = max - min || 1;
   for (const team of club.values()) {
     if (!team.q) {
-      team.q = Q_MIN + (Q_RANGE * (team.c - min)) / span;
+      team.q = clubQuality(team.c, min, max);
       continue;
     }
     const level = min + (team.q - Q_MIN) * span / Q_RANGE;
@@ -150,4 +158,10 @@ export function neighbourLeague(data: CareerData, code: string, direction: "up" 
 export function strengthIn(data: CareerData, club: CareerClub, code: string): { attack: number; defence: number } {
   const shift = Math.pow(TIER_FACTOR, data.league.get(club.league)!.tier - data.league.get(code)!.tier);
   return { attack: club.attack * shift, defence: club.defence / shift };
+}
+
+/** Keep the final table intact. Promotion slots pass to the next eligible club. */
+export function promotionPlaces(data: CareerData, order: number[], places: number) {
+  if (!places) return [];
+  return order.filter(id => data.club.get(id)?.reserveOf === undefined).slice(0, places);
 }

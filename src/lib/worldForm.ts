@@ -1,3 +1,5 @@
+import { worldDepth } from "./worldEvolution.ts";
+import { EVOLVING_NOISE } from "../engine/clubEvolution.ts";
 import { sampleNormal } from "../engine/match.ts";
 import { ratingNoiseSd } from "../engine/montecarlo.ts";
 import type { LeagueModel, TeamStrength } from "../engine/ratings.ts";
@@ -10,8 +12,8 @@ import { divisionCountry } from "./worldCountries.ts";
 
 /*
  * A My World season's form: what the leagues (src/lib/myWorld.ts) and the
- * cups (src/lib/worldCups.ts) share. Each club's rating takes the season
- * outlook's rating noise once per season, from the season's own random
+ * cups (src/lib/worldCups.ts) share. Each club's rating takes the evolving
+ * squad's rating noise once per season, from the season's own random
  * stream, so leagues and cups share the same baseline. League fixtures also
  * reflect the results known when the user simulates the remaining games.
  */
@@ -76,13 +78,14 @@ function currentForm(fixtures: readonly Fixture[], results: ResultMap) {
 }
 
 /**
- * A division's form this season: each club's rating with the season outlook's
+ * A division's form this season: each club's rating with seasonal
  * rating noise (less for the games the season started with already played),
  * drawn once from the season's own random stream, so it is the same however
  * the season is played. `rng`: that stream, past the noise (playSeason draws
  * the rest of the season's games from it).
  */
-export function divisionForm(world: World, d: DivisionSeason, index: number, fixtures: readonly Fixture[] = [], results: ResultMap = {}): { model: LeagueModel; rng: Rng } {
+export function divisionForm(world: World, d: DivisionSeason, index: number, fixtures: readonly Fixture[] = [], results: ResultMap = {},
+  competition: "league" | "cup" = "league"): { model: LeagueModel; rng: Rng } {
   const rng = seasonRng(world, index);
   const played = new Map<TeamId, number>();
   for (const g of d.games ?? []) if (g[4] !== null && g[5] !== null) for (const id of [g[2], g[3]]) played.set(id, (played.get(id) ?? 0) + 1);
@@ -91,17 +94,20 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
   const strengths = new Map<TeamId, TeamStrength>();
   for (const id of d.clubs) {
     const [attack, defence] = world.ratings[id] ?? [1, 1];
-    const sd = ratingNoiseSd(SEASON_RATING_NOISE.sd, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
+    const depth = worldDepth(world, d, id, competition);
+    const sd = ratingNoiseSd(depth?.noise ?? EVOLVING_NOISE, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
     const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
     const level = 0.5 * Math.log(attack / defence);
-    const history = historicalLift(heritage, level + tier * Math.log(WORLD_TIER_STEP));
+    // Legacy worlds phase out the old lift. A shared seed already accounts for history.
+    const history = world.evolution?.dataset ? 0 : Math.max(0, 1 - world.history.length / 5) *
+      historicalLift(heritage, level + tier * Math.log(WORLD_TIER_STEP));
     // Shrink small samples. Live ratings already include real results, so
     // blend toward observed form rather than adding the full signal twice.
     const row = form.get(id);
     const weight = row ? row.games / (row.games + 10) : 0;
     const observed = row ? (0.12 * row.margin + 0.15 * (row.points - 1.37 * row.games)) / row.games : level;
     const residual = Math.max(-0.3, Math.min(0.3, observed - level));
-    const adjustment = 0.35 * (1 - weight) * history + 0.5 * weight * residual;
+    const adjustment = (depth?.edge ?? 0) + 0.35 * (1 - weight) * history + 0.5 * weight * residual;
     strengths.set(id, {
       attack: attack * Math.exp(adjustment + sd * sampleNormal(rng)),
       defence: defence * Math.exp(-adjustment + sd * sampleNormal(rng)),
@@ -116,7 +122,7 @@ export function seasonStrengths(world: World): Map<TeamId, TeamStrength & { tier
   const out = new Map<TeamId, TeamStrength & { tier: number }>();
   world.divisions.forEach((d, i) => {
     const tier = world.divisions.filter((x, j) => j < i && divisionCountry(x.code) === divisionCountry(d.code)).length;
-    for (const [id, s] of divisionForm(world, d, i).model.strengths) out.set(id, { attack: s.attack, defence: s.defence, tier });
+    for (const [id, s] of divisionForm(world, d, i, [], {}, "cup").model.strengths) out.set(id, { attack: s.attack, defence: s.defence, tier });
   });
   return out;
 }

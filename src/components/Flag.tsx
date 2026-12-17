@@ -1,7 +1,7 @@
 import type { FlagCode } from "../config/leagues.ts";
 
 /** Every flag drawn here (the footer's sprite, src/lib/flagSprite.tsx, holds them all). */
-export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "fifa", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at", "ca", "bo", "cz", "dk", "hu", "lu", "pl", "ch"] as const satisfies readonly FlagCode[];
+export const FLAG_CODES = ["gb-eng", "es", "de", "it", "fr", "pt", "nl", "br", "us", "eu", "conmebol", "fifa", "ar", "cl", "co", "uy", "py", "mx", "ec", "pe", "sa", "jp", "gb-sct", "tr", "be", "gr", "at", "ca", "bo", "cz", "dk", "hu", "lu", "pl", "ch", "ma", "ng", "gh", "sn", "nz"] as const satisfies readonly FlagCode[];
 // Every FlagCode is listed above (a code added to the type but not here fails to compile).
 const _allListed: readonly FlagCode[] extends readonly (typeof FLAG_CODES)[number][] ? true : never = true;
 void _allListed;
@@ -12,6 +12,25 @@ void _allListed;
 /** A flag's shapes, on a 30×20 canvas. */
 export function shapes(code: FlagCode) {
   switch (code) {
+    case "ng":
+      return <><rect width="30" height="20" fill="#008751" /><rect x="10" width="10" height="20" fill="white" /></>;
+    case "ma":
+      return <><rect width="30" height="20" fill="#c1272d" /><path d="M15 4l3.53 10.85-9.24-6.7h11.42l-9.24 6.7Z" fill="none" stroke="#006233" /></>;
+    case "sn":
+    case "gh":
+      return <>
+        <rect width="30" height="20" fill="#fcd116" />
+        {code === "sn" ? <><rect width="10" height="20" fill="#00853f" /><rect x="20" width="10" height="20" fill="#e31b23" /></>
+          : <><rect width="30" height="6.67" fill="#ce1126" /><rect y="13.33" width="30" height="6.67" fill="#006b3f" /></>}
+        <path d="M15 6.5l.8 2.5h2.7l-2.2 1.6.8 2.6-2.1-1.6-2.1 1.6.8-2.6L11.5 9h2.7Z" fill={code === "sn" ? "#00853f" : "#000"} />
+      </>;
+    case "nz":
+      return <>
+        <rect width="30" height="20" fill="#00247d" />
+        <path d="M0 0l15 10M0 10L15 0M7.5 0v10M0 5h15" stroke="white" strokeWidth="2" />
+        <path d="M7.5 0v10M0 5h15" stroke="#cc142b" strokeWidth="1.3" />
+        {[[22,4],[18,9],[26,8],[22,15]].map(([x,y]) => <path key={y} transform={`translate(${x} ${y})`} d="M0-1.7l.4 1.2h1.3L.65.3l.4 1.2L0 .75l-1.05.75.4-1.2-1.05-.8h1.3Z" stroke="white" strokeWidth=".3" fill="#cc142b" />)}
+      </>;
     case "ca":
       return (
         <>
