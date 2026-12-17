@@ -2323,6 +2323,41 @@ describe("National teams", () => {
       return (prior: SeasonRecord[], country = "Brazil") => rate(country, code, [sport.id], division.games, world, prior, true);
     };
 
+    it("uses live opposition and club reputation for debuts and recalls without rewarding resources", () => {
+      const state = structuredClone(player);
+      state.rosters = initialRosters(data, { ...state, club: sport.id, league: "BSA" });
+      const evolution = state.evolution!;
+      const row = evolution.clubs[sport.id]!;
+      const selection = (prior: SeasonRecord[]) => {
+        const world = seasonData(careerDataForSave(data, state), state);
+        return rate("Brazil", "BSA", [sport.id], 38, world, prior, true);
+      };
+      for (const prior of [[], history]) {
+        evolution.seasons = 0;
+        const opening = selection(prior);
+        assert.equal(opening, atSport("BSA")(prior));
+        // Sport after finishing 1st, 3rd, 1st, 2nd and 1st.
+        evolution.seasons = 5;
+        row.splice(0, 3, 79.17, 69.29, 74.49);
+        const rising = selection(prior);
+        assert.ok(rising > opening + 0.06 && rising < opening + 0.12);
+        row[2] = 99;
+        assert.equal(selection(prior), rising);
+        row[1] = 20;
+        assert.ok(selection(prior) < rising);
+        row[1] = 69.29;
+        // The transfer market still uses opening squads in year one.
+        // Selectors can already see stronger opponents on the pitch.
+        evolution.seasons = 1;
+        const ordinary = selection(prior);
+        const opponents = state.rosters!.BSA!.filter(id => id !== sport.id);
+        const original = opponents.map(id => evolution.clubs[id]![0]);
+        for (const id of opponents) evolution.clubs[id]![0] = 83;
+        assert.ok(selection(prior) > ordinary);
+        opponents.forEach((id, i) => { evolution.clubs[id]![0] = original[i]!; });
+      }
+    });
+
     it("limits lower-division call-ups and favours nearby national teams at Sport", () => {
       const first = atSport("BSA"), second = atSport("BSB"), third = atSport("BSC");
       for (const prior of [[], history]) {
