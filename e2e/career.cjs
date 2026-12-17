@@ -207,6 +207,24 @@ async function playThrough(page, lang) {
         assert.equal(await call.count(), 0);
         assert.match(await page.getByTestId("competition-results").innerText(), /World Cup 2038/);
       }
+
+      // Next year France calls the player again without a tournament.
+      // Check the first screen after the fixtures, before any timer could dismiss it.
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const save = JSON.parse(localStorage.getItem(key));
+        save.decision = { kind: "continue", options: [{ kind: "stay" }] };
+        localStorage.setItem(key, JSON.stringify(save));
+      });
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      await page.getByTestId("career-option-stay").click();
+      await page.getByTestId("career-show-result").click();
+      const results = page.getByTestId("competition-results");
+      await call.or(results).waitFor();
+      assert.equal(await call.count(), 0);
+      assert.match(await results.locator("div[data-callup]").innerText(), /France[\s\S]*Called up/);
       await page.close();
     });
 

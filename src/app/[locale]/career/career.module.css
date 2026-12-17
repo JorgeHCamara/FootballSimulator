@@ -1065,7 +1065,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .page [data-call-up] { --beat: .4s; }
   .page [data-call-up="world"] { --beat: .5s; }
-  .page [data-call-up="regular"] { --beat: .1s; }
   .page [data-national-shirt] { animation: kitIn calc(2.4 * var(--beat)) both; }
   .page [data-call-country] { animation: revealLine var(--beat) both; }
   .page [data-invitation] h2 { animation: revealLine var(--beat) var(--beat) both; }

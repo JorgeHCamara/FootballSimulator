@@ -2277,7 +2277,6 @@
     "callUp": {
       "debut": "Your first call-up",
       "return": "Back in the squad",
-      "regular": "Called up again",
       "firstWorld": "Your first World Cup",
       "gap": "You’re back after {count} seasons away."
     },

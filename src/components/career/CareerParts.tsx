@@ -504,7 +504,7 @@ function NationalCallUp({ view, season, selection, onDone }: {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const { country, position, name, number } = view.state.setup;
-  const { kind, debut, missed, firstWorld, cup, year } = selection;
+  const { kind, debut, returning, missed, firstWorld, cup, year } = selection;
   const nation = nations[country]!;
   const yellow = country === "Brazil" || country === "Colombia" || country === "Ecuador";
   const colors = {
@@ -513,12 +513,7 @@ function NationalCallUp({ view, season, selection, onDone }: {
     "--ink": yellow ? nation.primary : "white",
   } as CSSProperties;
   const player = name || t("namePlaceholder");
-  const heading = debut ? t("callUp.debut") : missed >= 2 ? t("callUp.return") : t("callUp.regular");
-  useEffect(() => {
-    if (kind !== "regular") return;
-    const timer = window.setTimeout(onDone, 1000);
-    return () => window.clearTimeout(timer);
-  }, [kind, onDone]);
+  const heading = debut ? t("callUp.debut") : returning ? t("callUp.return") : t("calledUp");
 
   return (
     <div data-call-up={kind} style={colors} data-testid="career-call-up">
@@ -526,9 +521,9 @@ function NationalCallUp({ view, season, selection, onDone }: {
       <div data-invitation="" role="status">
         <div data-call-country=""><SpriteFlag sprite={view.sprite} code={view.flagOf(country)} />{tc(country)}</div>
         <h2>{cup ? `${t(`tournaments.${cup}`)} ${year}` : heading}</h2>
-        {cup && <strong>{debut || missed >= 2 ? heading : t("calledUp")}</strong>}
+        {cup && <strong>{heading}</strong>}
         {firstWorld && <span data-first-world=""><Honour kind="world" />{t("callUp.firstWorld")}</span>}
-        {missed >= 2 && <p>{t("callUp.gap", { count: missed })}</p>}
+        {returning && <p>{t("callUp.gap", { count: missed })}</p>}
         <div data-selected-player="">
           <strong>{player}</strong>
           <p>{t(`pos.${position}`)} · {clubName(view.data, season.club)} · {t("age", { age: season.age })}</p>
