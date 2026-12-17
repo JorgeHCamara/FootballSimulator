@@ -60,6 +60,19 @@ test("Sport can recruit an 82 OVR Bahia starter after three Série A titles in f
   assert.ok(pull() < before);
   assert.ok(!offerPool(careerDataForSave(data, state), state, 83).includes(sport));
   assert.equal(roleOf(expectedMinutes(careerDataForSave(data, state), state, sport)), "starter");
+
+  // Ten seasons in, Sport has just crossed the usual two-point bid ceiling.
+  evolution.seasons = 10;
+  row.splice(0, 3, 84.28, 84.82, 82.22);
+  const dominant = careerDataForSave(data, state);
+  assert.equal(roleOf(expectedMinutes(dominant, state, sport)), "starter");
+  assert.ok(offerPool(dominant, state).includes(sport));
+  // A projected substitute cannot use the same exception.
+  for (const s of seasons) Object.assign(s, { goals: 13, assists: 5, performance: 0.25 });
+  assert.notEqual(roleOf(expectedMinutes(dominant, state, sport)), "starter");
+  assert.ok(!offerPool(dominant, state).includes(sport));
+  row[0] = 84;
+  assert.ok(offerPool(careerDataForSave(data, state), state).includes(sport));
 });
 
 test("Birmingham's 76 OVR midfielder gets Newcastle rotation alongside an ambitious Bench bid", () => {

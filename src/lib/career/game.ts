@@ -572,7 +572,11 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
         if (restrictEurope && (q >= 78 || (candidate.league === ladder[0]!.code && candidate.rank <= 4))) continue;
         // Domestic contenders can sit just below the international price band.
         const minimum = breakout && local ? market - K.PROVEN_GAP - 2 : floor;
-        if ((candidate.recruitment?.pull ?? q) < minimum || q > maxQuality) continue;
+        if ((candidate.recruitment?.pull ?? q) < minimum) continue;
+        // A proven top-flight player can bridge the final point up to the
+        // elite three-point limit if the buyer already projects him to start.
+        if (q > maxQuality && !(pedigree && q <= ovr + 3 &&
+          expectedMinutes(data, state, id, false) >= K.STARTER)) continue;
         // Domestic leaders can have modest Q in a weaker league. An overseas
         // move there still requires a track record, even on a free transfer.
         const foreignLeader = !league.up && country !== source?.country &&
