@@ -1,5 +1,5 @@
 import { careerDataForSave, migrateClubs } from "./evolution.ts";
-import { divisionOf, type Rosters } from "./divisions.ts";
+import { applyReserveRules, divisionOf, inactiveReserve, type Rosters } from "./divisions.ts";
 import { canOfferCaptaincy } from "./supporters.ts";
 import { playerTraits } from "./engine.ts";
 import { academyCountry } from "./origins.ts";
@@ -19,7 +19,7 @@ export function similarClub(data: CareerData, league: string | null, q: number):
 /** Reserve surviving clubs in their simulated divisions before assigning any
  * newcomers. Fill the actual vacancies in fixture order, even when a missing
  * club had been promoted. Handle resized or new divisions within each country. */
-function repairRosters(data: CareerData, saved: Rosters): Rosters {
+function repairRosters(data: CareerData, saved: Rosters, blocks: CareerState["blocks"]): Rosters {
   const available = new Set(data.club.keys());
   const slots = data.leagues.map(league => {
     const ids = (saved[league.code] ?? []).map(id => {
@@ -51,6 +51,7 @@ function repairRosters(data: CareerData, saved: Rosters): Rosters {
       return next;
     });
   }
+  applyReserveRules(data, rosters, blocks.at(-1)?.seasons.at(-1));
   return rosters;
 }
 
@@ -81,7 +82,7 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (saved.setup.speed !== "intense") saved = { ...saved, setup: { ...saved.setup, speed: "intense" } };
   const evolution = migrateClubs(data, saved);
   if (evolution !== saved.evolution) saved = { ...saved, evolution };
-  if (saved.data !== data.version && saved.rosters) saved = { ...saved, rosters: repairRosters(data, saved.rosters) };
+  if (saved.data !== data.version && saved.rosters) saved = { ...saved, rosters: repairRosters(data, saved.rosters, saved.blocks) };
   data = careerDataForSave(data, saved);
   if (saved.data === data.version) {
     if (!saved.retired && saved.club !== null && saved.decision?.event === "captain" && !canOfferCaptaincy(saved, saved.club))
@@ -117,9 +118,9 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (state.rosters && state.club !== null) state.league = divisionOf(data, state, state.club);
   if (state.rosters && state.parent !== null) state.parentLeague = divisionOf(data, state, state.parent);
   if (state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
-  const missingBid = state.decision?.options.some(o => o.kind === "club" && !data.club.has(o.club));
-  if (!state.retired && (missingBid || state.club !== saved.club || state.parent !== saved.parent ||
-      state.league !== saved.league || state.parentLeague !== saved.parentLeague || state.decision?.kind === "loan"))
+  const missingBid = state.decision?.options.some(o => o.kind === "club" && (!data.club.has(o.club) || inactiveReserve(data, state, o.club)));
+  if (!state.retired && (missingBid || inactiveReserve(data, state, state.club) || inactiveReserve(data, state, state.parent) ||
+      state.club !== saved.club || state.parent !== saved.parent || state.league !== saved.league || state.parentLeague !== saved.parentLeague || state.decision?.kind === "loan"))
     state.decision = structuralDecision(data, state);
   state.data = data.version;
   return state;

@@ -336,9 +336,11 @@ describe("FootSimu Career's game", () => {
       assert.deepEqual(new Set(s.table.map(r => r[0])), new Set(before));
       const rosters = state.rosters!;
       const ids = Object.values(rosters).flat();
-      assert.equal(ids.length, data.club.size);
+      const inactive = [...data.club.values()].filter(c => c.reserveOf !== undefined && rosters[c.league]!.includes(c.reserveOf));
+      assert.deepEqual(new Set([...ids, ...inactive.map(c => c.id)]), new Set(data.club.keys()));
+      assert.equal(ids.length + inactive.length, data.club.size);
       assert.equal(new Set(ids).size, ids.length);
-      for (const l of data.leagues) assert.equal(rosters[l.code]!.length, l.clubs.length);
+      for (const l of data.leagues) assert.equal(rosters[l.code]!.length + inactive.filter(c => c.league === l.code).length, l.clubs.length);
       for (const [i, row] of s.table.entries()) {
         const destination = i < league.up ? neighbourLeague(data, s.league, "up") :
           i >= s.table.length - league.down ? neighbourLeague(data, s.league, "down") : league;
@@ -1001,7 +1003,7 @@ describe("Career competitions", () => {
   it("uses the preseason field in the actual end-of-season ballot", () => {
     const world = careerDataForSave(data, state);
     // These draws fall between the domestic and continental estimates.
-    for (const [name, seed, award] of [["Celtic", 468, "ballon"], ["Botafogo", 408, "fifa"]] as const) {
+    for (const [name, seed, award] of [["Celtic", 7325, "ballon"], ["Botafogo", 959, "fifa"]] as const) {
       const { id: club, league } = [...data.club.values()].find(c => c.name === name)!;
       const table = year.leagues![league]!.table;
       const previous = { ...year, league, table: [...table].sort((a,b) => Number(b[0] === club) - Number(a[0] === club)) };

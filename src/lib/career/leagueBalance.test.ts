@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { STEP } from "../../engine/clubEvolution.ts";
+import { createRng, hashSeed } from "../../engine/rng.ts";
+import { buildCareerData } from "./buildData.ts";
+import { parseCareerData, promotionPlaces } from "./data.ts";
+import { advanceDivisions, applyReserveRules, initialRosters, seasonData } from "./divisions.ts";
+import { leagueDepth, playerImpact, simulateSeason, type TableRow } from "./engine.ts";
+import { careerDataForSave, supportedOverall } from "./evolution.ts";
+import { choose, newCareer, seasons, structuralDecision } from "./game.ts";
+import { reconcile } from "./storage.ts";
+
+const data = parseCareerData(buildCareerData(), "current");
+const start = () => newCareer(data, { seed: 857, name: "Jorge", number: 10, foot: "right",
+  country: "Germany", position: "CAM", speed: "intense" });
+
+test("elite squads usually contend but can lose, with or without the player", () => {
+  const world = careerDataForSave(data, start());
+  for (const [league, club, minutes] of [["BL1", 132, 0], ["PD", 86, 0.85]] as const) {
+    const places = Array.from({ length: 500 }, (_, i) => simulateSeason(world, {
+      league, club, minutes, ovr: 84, position: "CAM",
+    }, createRng(hashSeed(i, league)), undefined, undefined, createRng(hashSeed(i, "fixtures"))).place);
+    const titles = places.filter(p => p === 1).length;
+    const topFour = places.filter(p => p <= 4).length;
+    assert.ok(topFour >= 460 && topFour < 500, league + " top four " + topFour);
+    if (club === 132) assert.ok(titles >= 300 && titles <= 420, "Bayern titles " + titles);
+    assert.ok(places.every(p => p <= world.league.get(league)!.clubs.length - world.league.get(league)!.down));
+  }
+});
+
+test("one poor spell hurts a deep squad less, and a standout has more influence", () => {
+  const effect = (q: number, ovr: number) => playerImpact("CAM", 0.85, -1, q, ovr).attack;
+  assert.ok(effect(88, 84) > effect(70, 84));
+  assert.ok(effect(88, 84) > effect(88, 96));
+  assert.ok(effect(88, 84) < 1);
+  assert.equal(playerImpact("CAM", 0, -1, 88, 84).attack, 1);
+});
+
+test("a club needs both resources and reputation to cushion an isolated setback", () => {
+  assert.equal(supportedOverall(88, 86, 90, 65, 0), 86);
+  assert.equal(supportedOverall(88, 86, 65, 90, 0), 86);
+  assert.equal(supportedOverall(88, 86, 90, 90, 0), 87.2);
+  assert.equal(supportedOverall(88, 86, 90, 90, 1), 86.6);
+  assert.equal(supportedOverall(88, 86, 90, 90, 2), 86);
+  assert.equal(supportedOverall(88, 89, 90, 90, 0), 89);
+});
+
+for (const [lower, upper, reserves] of [["SD", "PD", [20983, 131858]], ["DJL", "DED", [9983, 18278, 18748, 10597]]] as const) {
+  test(lower + " passes all promotion places down the table and keeps senior teams separate", () => {
+    const state = choose(data, start(), 0);
+    const league = data.league.get(lower)!;
+    const order = [...reserves, ...league.clubs.filter(id => data.club.get(id)!.reserveOf === undefined)];
+    const promoted = order.slice(reserves.length, reserves.length + league.up);
+    assert.deepEqual(promotionPlaces(data, order, league.up), promoted);
+    const table: TableRow[] = order.map(id => [id, league.games, 0, 0, 0, 0, 0]);
+    const record = { ...seasons(state)[0]!, league: lower, table };
+    advanceDivisions(data, state, record);
+    assert.deepEqual(record.table.map(r => r[0]), order);
+    for (const id of promoted) assert.ok(state.rosters![upper]!.includes(id));
+    for (const id of reserves) assert.ok(!state.rosters![upper]!.includes(id));
+
+    const rosters = initialRosters(data, start());
+    const senior = data.club.get(reserves[0])!.reserveOf!;
+    const index = rosters[upper]!.indexOf(senior);
+    const up = rosters[lower]!.indexOf(promoted[0]!);
+    [rosters[upper]![index], rosters[lower]![up]] = [promoted[0]!, senior];
+    applyReserveRules(data, rosters);
+    assert.ok(!rosters[lower]!.includes(reserves[0]));
+    const active = seasonData(data, { ...state, rosters });
+    const season = simulateSeason(active, { league: lower, club: senior, minutes: 0, ovr: 80, position: "ST" }, createRng(1));
+    assert.ok(season.table.every(r => r[1] === 2 * (season.table.length - 1)));
+    const displaced = { ...state, rosters, club: reserves[0], league: lower, parent: null };
+    const decision = structuralDecision(data, displaced);
+    assert.equal(decision.kind, "free");
+    assert.ok(decision.options.some(o => o.kind === "club"));
+    assert.ok(!decision.options.some(o => o.kind === "club" && o.club === displaced.club));
+    [rosters[upper]![index], rosters[lower]![rosters[lower]!.indexOf(senior)]] = [senior, promoted[0]!];
+    applyReserveRules(data, rosters);
+    assert.deepEqual(new Set(rosters[lower]), new Set(league.clubs));
+  });
+}
+
+test("a saved Real Sociedad II promotion is repaired without replaying the season", () => {
+  const saved = choose(data, start(), 0);
+  saved.data = "before-reserve-rules";
+  saved.club = 20983;
+  saved.league = "PD";
+  saved.rosters = initialRosters(data, start());
+  const { PD, SD } = saved.rosters;
+  const index = SD!.indexOf(saved.club);
+  [SD![index], PD![0]] = [PD![0]!, saved.club];
+  const nextEligible = seasons(saved)[0]!.leagues!.SD!.table.find(([id]) =>
+    SD!.includes(id) && data.club.get(id)!.reserveOf === undefined)![0];
+  const restored = reconcile(data, saved);
+  assert.ok(restored.rosters!.PD!.includes(nextEligible));
+  assert.equal(restored.league, "SD");
+  assert.ok(restored.rosters!.SD!.includes(20983));
+  assert.ok(!restored.rosters!.PD!.includes(20983));
+  assert.equal(restored.rosters!.PD!.length, PD!.length);
+  assert.deepEqual(restored.blocks, saved.blocks);
+  assert.equal(PD![0], 20983);
+  assert.deepEqual(reconcile(data, restored).rosters, restored.rosters);
+});
+
+function seasonEleven() {
+  let state = start();
+  state.decision!.options = [{ kind: "club", club: 4471 }]; // Karlsruher
+  while (state.age < 26) {
+    const stay = state.decision!.options.findIndex(o => o.kind === "stay" || o.kind === "decline");
+    state = choose(data, state, Math.max(0, stay));
+  }
+  return state;
+}
+
+test("a poor individual season no longer sends Madrid down in the season 11 reproduction", () => {
+  // The UAT draw gave Bayern fifth in season three and Madrid 18th on 41 points
+  // with an 84 OVR attacking midfielder in the year eleven replay.
+  const state = seasonEleven();
+  const yearThree = seasons(state)[2]!.leagues!.BL1!.table;
+  assert.ok(yearThree.slice(0, 4).some(r => r[0] === 132));
+  const world = seasonData(careerDataForSave(data, state), state);
+  assert.ok(world.league.get("PD")!.clubs.includes(86));
+  const result = simulateSeason(world, { league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM" },
+    createRng(hashSeed(10857, 10, 0)), undefined, undefined, createRng(hashSeed(10857, 26, "fixtures")));
+  assert.ok(result.performance! < -0.75);
+  assert.ok(result.place <= 6);
+});
+
+test("league depth depends on current quality and backing after the opening squad turns over", () => {
+  const opening = leagueDepth(88, 99, 90, 2);
+  assert.equal(opening.edge, 0);
+  for (const [q, rep, funds] of [[80, 99, 90], [88, 85, 90], [88, 99, 80]] as const)
+    assert.deepEqual(leagueDepth(q, rep, funds, 10), opening);
+  const established = leagueDepth(88, 99, 90, 10);
+  assert.ok(established.edge > 0 && established.noise < opening.noise);
+  assert.equal(leagueDepth(88, 99, 90, 4).edge, established.edge / 2);
+  for (let q = 80; q < 99; q++) {
+    const strength = (level: number) => STEP * level + leagueDepth(level, 99, 90, 10).edge;
+    assert.ok(strength(q + 1) > strength(q));
+  }
+});
+
+test("Madrid remains a consistent top-four contender in a mature league without a guaranteed title", () => {
+  const state = seasonEleven();
+  const world = seasonData(careerDataForSave(data, state), state);
+  const places = Array.from({ length: 1000 }, (_, seed) => simulateSeason(world, {
+    league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM",
+  }, createRng(hashSeed(seed, 10, 0)), undefined, undefined, createRng(hashSeed(seed, 26, "fixtures"))).place);
+  const topFour = places.filter(p => p <= 4).length;
+  assert.ok(topFour >= 980, "Madrid top four " + topFour);
+  assert.ok(places.includes(1) && places.some(p => p > 1));
+});

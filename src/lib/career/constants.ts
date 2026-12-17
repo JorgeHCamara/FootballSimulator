@@ -17,7 +17,9 @@ export const AVG_HOME_GOALS = 1.5;
 export const AVG_AWAY_GOALS = 1.2;
 /** Each club's form for a season: attack and defence × e^N(0, this). */
 export const SEASON_NOISE = 0.15;
-/** Maximum log change in the club's scoring and conceding rates combined. */
+/** Evolving clubs already carry performance between seasons. */
+export const EVOLVING_NOISE = 0.06;
+/** Base log change at full participation, before squad depth and relative ability. */
 export const FORM_IMPACT = 0.24;
 
 /** Minutes: a logistic of (OVR − Q)/MINUTES_SCALE, within MINUTES_MIN..MINUTES_MAX, halved under YOUTH_AGE. */

@@ -28,6 +28,7 @@ export interface CareerLeague {
 }
 
 export interface CareerClub {
+  reserveOf?: number;
   canonical?: number;
   live?: number;
   id: number;
@@ -84,9 +85,10 @@ export function parseCareerData(text: string, version: string): CareerData {
       continue;
     }
     if (!current) continue;
-    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = "", live = "", canonical = ""] = f;
+    const [id, name = "", tla = "", attack, defence, crest = "", odds = "", heritage = "", quality = "", live = "", canonical = "", reserve] = f;
     const c = clubLevel(Number(attack), Number(defence), current.tier);
     const entry: CareerClub = {
+      ...(reserve ? { reserveOf: Number(reserve) } : {}),
       id: Number(id), canonical: Number(canonical || id), live: Number(live) / 10,
       heritage: Number(heritage) / 100,
       name,
@@ -156,4 +158,10 @@ export function neighbourLeague(data: CareerData, code: string, direction: "up" 
 export function strengthIn(data: CareerData, club: CareerClub, code: string): { attack: number; defence: number } {
   const shift = Math.pow(TIER_FACTOR, data.league.get(club.league)!.tier - data.league.get(code)!.tier);
   return { attack: club.attack * shift, defence: club.defence / shift };
+}
+
+/** Keep the final table intact. Promotion slots pass to the next eligible club. */
+export function promotionPlaces(data: CareerData, order: number[], places: number) {
+  if (!places) return [];
+  return order.filter(id => data.club.get(id)?.reserveOf === undefined).slice(0, places);
 }

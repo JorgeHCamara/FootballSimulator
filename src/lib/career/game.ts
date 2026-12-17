@@ -7,7 +7,7 @@ import { continentOf } from "../../config/continents.ts";
 import type { TournamentRecord } from "./tournaments.ts";
 import { completeSeason, qualifiers, type Cup, type Award } from "./competitions.ts";
 import { academyCountry, canadianClubs } from "./origins.ts";
-import { advanceDivisions, divisionOf, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
+import { advanceDivisions, divisionOf, inactiveReserve, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
 import * as K from "./constants.ts";
 import { countryLeagues, type CareerData, type CareerLeague } from "./data.ts";
@@ -747,7 +747,8 @@ export function contractTerm(state: CareerState, club: number, loan = false): nu
 
 function contractDecision(data: CareerData, state: CareerState): Decision | null {
   const last = lastSeason(state);
-  if (!last || state.parent !== null) return null;
+  const displaced = inactiveReserve(data, state, state.parent ?? state.club);
+  if (!last || (state.parent !== null && !displaced)) return null;
   const club = state.club ?? last.club;
   const expired = state.age >= (state.until ?? Infinity);
   const rng = createRng(hashSeed(state.setup.seed, "contract", state.age, club));
@@ -761,7 +762,7 @@ function contractDecision(data: CareerData, state: CareerState): Decision | null
   // losing a place in the team can still end a contract.
   const backed = (clubLegacy(state).clubs.get(club)?.affinity ?? 0) >= 45;
   const release = state.age >= 20 && (streak >= 3 || (streak === 2 && rng() < (backed ? 0.15 : 0.45)));
-  const reason = state.club === null ? state.decision?.reason :
+  const reason = displaced ? "released" : state.club === null ? state.decision?.reason :
     expired ? release || last.minutes < 0.2 || (surplus && rng() < (backed ? 0.35 : 0.65)) ? "expired" : "renew" :
     release ? "released" : surplus && !settling(state) && rng() < (backed ? 0.2 : 0.45) ? "youth" :
     state.age >= 20 && rng() < 0.035 ? "finance" : undefined;
@@ -792,13 +793,13 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
   const clubs = (ids: number[]): Option[] => ids.map((club) => ({ kind: "club", club }));
   const contract = contractDecision(data, state);
   if (contract) return contract;
-  if (state.parent !== null && state.age < (state.loanUntil ?? 0))
+  if (state.parent !== null && !inactiveReserve(data, state, state.club) && state.age < (state.loanUntil ?? 0))
     return { kind: "continue", options: [{ kind: "stay" }] };
   if (!state.club) return academyDecision(data, state);
   if (state.parent !== null) {
     const loanClub = state.club;
     const { pool, preferred } = transferMarket(data, state, ovr);
-    const bids = pickTransfers(data, state, pool, ovr, rng, preferred, loanClub === state.parent ? undefined : loanClub);
+    const bids = pickTransfers(data, state, pool, ovr, rng, preferred, loanClub === state.parent || inactiveReserve(data, state, loanClub) ? undefined : loanClub);
     return { kind: "return", options: [...clubs(bids), { kind: "stay" }] };
   }
   // A youngster who barely played goes out on loan even when his club went down. An older player gets offers first.
@@ -844,9 +845,13 @@ function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
 
 /** The next decision: sometimes an event first. */
 function nextDecision(data: CareerData, state: CareerState): Decision {
+  if (state.parent !== null && inactiveReserve(data, state, state.club)) return structuralDecision(data, state);
   const contract = contractDecision(data, state);
   if (contract) {
     if (contract.kind === "free") {
+      delete state.loanUntil;
+      state.parent = null;
+      state.parentLeague = null;
       delete state.until;
       delete state.signed;
       state.club = null;
@@ -992,7 +997,11 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.decision = null;
     return state;
   }
-  state.rosters ??= initialRosters(data, state);
+  if (!state.rosters) {
+    state.rosters = initialRosters(data, state);
+    if (state.club !== null) state.league = divisionOf(data, state, state.club);
+    if (state.parent !== null) state.parentLeague = divisionOf(data, state, state.parent);
+  }
   if (option.kind === "club") {
     // A transfer or loan starts a new spell, including a later return.
     delete state.captainOffers;
