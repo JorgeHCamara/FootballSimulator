@@ -110,6 +110,15 @@ export function seasonExpectations(data: CareerData, fields: Map<string, number[
   return new Map(data.leagues.flatMap(l => [...expectations(l.clubs, q, l.down, continentalPlaces(l.code), international)]));
 }
 
+/** Squad depth absorbs part of an isolated setback. Losses are never
+ * reversed, and the buffer disappears after repeated poor seasons. */
+export function supportedOverall(q: number, next: number, reputation: number, resources: number, poorYears: number) {
+  if (next >= q || poorYears >= 2) return next;
+  const support = Math.max(0, Math.min(1, (Math.min(reputation, resources) - 70) / 18));
+  const retained = (q - next) * 0.6 * support * (1 - poorYears / 2);
+  return Math.round((next + retained) * 100) / 100;
+}
+
 export function developClubs(data: CareerData, state: CareerState, record: SeasonRecord,
   history: SeasonRecord[], expected: ReturnType<typeof seasonExpectations>, runs: Runs) {
   const before = state.evolution!;
@@ -126,6 +135,9 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
         expected: expected.get(id)!, continental: runs.get(id), poorYears: poor.get(id),
         relegated: i >= table.length - l.down,
       }, momentum([last]));
+      if (!l.up && i < table.length - l.down) {
+        values[0] = supportedOverall(q, values[0], rep, resources, poor.get(id) ?? 0);
+      }
       clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100, squad];
     });
   }

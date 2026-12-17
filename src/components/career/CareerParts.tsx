@@ -7,7 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import * as K from "../../lib/career/constants.ts";
 import { clubLegacy, loyaltyOffer, moveContext, reception } from "../../lib/career/supporters.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
-import { neighbourLeague, type CareerData } from "../../lib/career/data.ts";
+import { promotionPlaces, neighbourLeague, type CareerData } from "../../lib/career/data.ts";
 import { points, roleOf, type MatchResult, type TableRow } from "../../lib/career/engine.ts";
 import { contractTerm, expectedMinutes, seasons, seasonTitles, summary, type CareerState, type EventKind, type Option, type SeasonRecord } from "../../lib/career/game.ts";
 import { divisionOf, leagueFixtures } from "../../lib/career/divisions.ts";
@@ -892,8 +892,9 @@ function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRe
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
   const continental = continentalZones(season.league);
+  const promoted = promotionPlaces(data, season.table.map(row => row[0]), league?.up ?? 0);
   const zoneOf = (i: number) => {
-    if (league && i < league.up) return "up";
+    if (promoted.includes(season.table[i]![0])) return "up";
     if (league && i >= season.table.length - league.down) return "down";
     const place = continental.find((z) => i + 1 >= z.from && i + 1 <= z.to);
     return place ? `c${place.tone}` : undefined;

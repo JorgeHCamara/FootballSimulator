@@ -1,9 +1,8 @@
-import { matchAdjustment } from "../../engine/clubEvolution.ts";
 import { clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
 import * as K from "./constants.ts";
-import { strengthIn, type CareerData } from "./data.ts";
+import { promotionPlaces, strengthIn, type CareerData } from "./data.ts";
 
 /*
  * FootSimu Career's model (issue #267): the player's rating by age, his minutes at a club, and a league season with
@@ -83,9 +82,14 @@ export function seasonForm(position: K.Position, minutes: number, result: Season
 
 /** Form matters most for regulars. A cameo barely moves either match rate.
  * Split the effect across attack and defence according to the player's role. */
-export function playerImpact(position: K.Position, minutes: number, performance: number) {
+export function playerImpact(position: K.Position, minutes: number, performance: number, squad = 70, ovr = 70) {
   const share = Math.min(1, minutes / K.FULL_SHARE);
-  const influence = K.FORM_IMPACT * performance * share ** 1.5;
+  // Strong squads can cover an individual's bad spell. A standout relative
+  // to his teammates still has more influence than a fringe player.
+  const depth = clamp((squad - 70) / 18, 0, 1);
+  const importance = clamp((ovr - squad) / 10, -1, 1);
+  const influence = K.FORM_IMPACT * performance * share ** 1.5 *
+    (1 - 0.6 * depth) * (1 + 0.25 * importance);
   const attack = position === "GK" ? 0 : K.PROFILES[K.PROFILE[position]].cleanSheets ? 0.2 : position === "ST" ? 0.9 : 0.6;
   return { attack: Math.exp(influence * attack), defence: Math.exp(-influence * (1 - attack)) };
 }
@@ -321,12 +325,12 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
     const form = data.recentForm?.get(id);
-    const adjustment = data.evolution ? matchAdjustment(Math.log(base.attack / base.defence) / 2) : 0;
-    // With prior results available, less of the season is an independent shock.
-    const noise = form === undefined ? K.SEASON_NOISE : 0.07;
+    // Use the full evolved attack and defence. The seasonal draw is residual
+    // variation, independent of the per-match scoring draws.
+    const noise = data.evolution ? K.EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07;
     strength.set(id, {
-      attack: base.attack * Math.exp(adjustment + (form ?? 0) + noise * sampleNormal(rng)),
-      defence: base.defence * Math.exp(-adjustment - (form ?? 0) + noise * sampleNormal(rng)),
+      attack: base.attack * Math.exp((form ?? 0) + noise * sampleNormal(rng)),
+      defence: base.defence * Math.exp(-(form ?? 0) + noise * sampleNormal(rng)),
     });
   }
   // Draw individual form before any results. A weaker team does not automatically
@@ -334,7 +338,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   const spread = 0.65 - ((input.consistency ?? 10.5) - 10.5) * 0.03;
   const performance = Math.tanh(sampleNormal(rng) * spread - (input.adaptation ?? 0));
   const share = Math.min(1, input.minutes / K.FULL_SHARE);
-  const impact = playerImpact(input.position, input.minutes, performance);
+  const impact = playerImpact(input.position, input.minutes, performance, data.evolution?.clubs[input.club]?.[0] ?? q, input.ovr);
   const own = strength.get(input.club)!;
   const boost = Math.exp(input.boost ?? 0);
   own.attack *= impact.attack * boost;
@@ -388,7 +392,7 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
     assists,
     cleanSheets: profile.cleanSheets ? Math.round(clubCleanSheets * share) : 0,
     title: place === 1,
-    promoted: place <= league.up,
+    promoted: promotionPlaces(data, table.map(row => row[0]), league.up).includes(input.club),
     relegated: league.down > 0 && place > table.length - league.down,
   };
 }

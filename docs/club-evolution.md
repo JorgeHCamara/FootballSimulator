@@ -32,7 +32,9 @@ Let Q, R and B be opening Overall, Reputation and Resources. Let L be the qualit
    * A Champions League or Libertadores winner closes 14.5% of a positive gap. Domestic champions close `14.5% / (1 + 0.06 × tier)` in the top flight and 14.5% below it. Other top-three finishes close 13.5% through R = 65, tapering linearly to 5.4% at R = 80 and above. Other deep continental runs close 3.5% and ordinary finishes 1.75%.
    * Top-flight losses close 1.2% of the gap plus 0.7 percentage points per poor season in the prior four and up to 0.4 points for negative momentum. Below the top flight these values remain 2.3%, 1.1 and 0.6. Poor means outside the top quarter below the top flight or in the bottom 30% of the top flight. Momentum uses the latest signed Overall change divided by five.
    * Add `4C × (1 − continental contention)` for surprise, scaled linearly from full credit at 85 or below to half at 99. Annual limits remain −2.6 and `5 + 4C`. Only the opening Reputation matters for the tapers. An established club earns less from a first near-miss too. No trophy counter or save migration is required.
-6. Match odds reflect only 40% of strength above a nine-point advantage over the division standard. The saved quality remains intact. My World also centres attack and defence geometrically within each division. Temporary scoring form and noise are separate. No title is reserved, rotated or blocked.
+6. My World applies 40% of strength above a nine-point advantage over the division standard and centres attack and defence geometrically within each division. Career league matches use full evolved strength with seasonal attack and defence noise of 0.06 on the log scale. A player's form effect scales with minutes, relative ability (±25%) and squad depth (up to 60% less at 88 Overall). Match outcomes remain random.
+7. In Career, a top-flight club that stays up can absorb up to 60% of an Overall loss. Protection grows linearly as the lower of Reputation and Resources rises from 70 to 88. One poor finish in the previous four halves this effect and two remove it. This never turns losses into gains.
+8. Career passes promotion places to eligible senior teams. Spanish and Dutch reserves drop below the playable pyramid if the senior team goes down, returning when it goes up. The remaining clubs still play each other home and away. Existing saves keep completed tables and repair illegal promotions at the next data refresh.
 
 ## Controlled trajectories
 
@@ -185,4 +187,4 @@ FOOTSIMU_SAMPLE_DATA=1 npm run build
 npm run traces:check
 ```
 
-With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test now uses seed 3556 to reproduce the same twelfth-place finish and 1–0 cup final against Bayern after fixture scoring moved to a separate random stream.
+With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test now uses seed 3556 to reproduce an eighth-place finish and 1–0 cup final against Bayern after fixture scoring moved to a separate random stream.

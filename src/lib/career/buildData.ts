@@ -10,6 +10,12 @@ import PRIORS from "../../data/priors/2026.ts";
 import { leagueClubs } from "../siteSearchIndex.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 
+// Canonical senior club IDs for the reserve teams in the playable pyramid.
+const reserveParents = new Map([
+  [20983, 89], [131858, 85], // Real Sociedad, Celta
+  [9983, 148], [18278, 153], [18748, 140], [10597, 139], // PSV, Utrecht, AZ, Ajax
+]);
+
 /*
  * FootSimu Career's data file (issue #267), built once per build by scripts/build-career-data.ts into
  * public/career/career.<hash>.txt: a static file the CDN keeps for a year, fetched by the browser only when a game
@@ -24,7 +30,7 @@ import { CAREER_TIERS } from "./leagueTiers.ts";
  *
  * The format, a line each:
  *   L|code|name|country|flag|tier|games|up|down|tiebreakers|rho
- *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q|form (tenths of Q)|canonical ID if different
+ *   id|short name|code|attack|defence|crest|title odds|historical strength (0-100)|optional Career Q|form (tenths of Q)|canonical ID if different|senior club ID (0 for unlinked reserves)
  * a league's line followed by its clubs'. `up` and `down`: the places promoted and relegated when the country has a
  * league above or below in the file (0 otherwise). `tiebreakers`: the table's own (p points, w wins, d goal
  * difference, f goals for), in order. `crest`: empty for the club's own badge, otherwise its badge ID or 0 for none.
@@ -128,7 +134,8 @@ export function buildCareerData(): string {
       const badge = badgeId(club.crest);
       const crest = badge === id ? "" : String(badge ?? 0);
       const title = odds.get(club.id);
-      const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? "", live(club.id, attack, defence), id === canonical ? "" : canonical];
+      const reserve = league.reserveTeams?.some(prefix => club.name.startsWith(prefix));
+      const row = [id, club.shortName, club.tla, num(attack, 3), num(defence, 3), crest, title === undefined ? "" : num(title * 100, 1), history(canonical) || "", clubById(canonical)?.careerQuality ?? "", live(club.id, attack, defence), id === canonical ? "" : canonical, reserve ? reserveParents.get(canonical) ?? 0 : ""];
       for (const field of row) if (/[|\n]/.test(String(field))) throw new Error(`${league.code}: "${field}" can't be in the career data`);
       lines.push(row.join("|").replace(/\|+$/, ""));
     }
