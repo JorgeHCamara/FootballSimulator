@@ -81,7 +81,11 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
 
   // Use this season's division roster so promotion and relegation change
   // the level of competition. Keep average leagues around 66 neutral.
-  const quality = league.clubs.reduce((sum, id) => sum + data.club.get(id)!.q, 0) / league.clubs.length;
+  // Selectors see the opposition faced this season, independently of how
+  // quickly new players can be recruited. Preserve the opening calibration.
+  const evolution = data.evolution?.seasons ? data.evolution : undefined;
+  const strength = (id: number) => evolution?.clubs[id]?.[0] ?? data.club.get(id)!.q;
+  const quality = league.clubs.reduce((sum, id) => sum + strength(id), 0) / league.clubs.length;
   const exposure = Math.min(1, stats.apps / 20, s.minutes / 0.6);
   const gap = quality - clamp(quality, 65.5, 66.5);
   const difficulty = exposure * clamp(gap * 0.02, -0.07, 0.16);
@@ -134,7 +138,12 @@ export function internationalSeason(data: CareerData, setup: CareerSetup, s: Sea
   // below the top flight. Preserve the base credit for borderline players.
   const advantage = clamp(aboveFloor / 10, 0, 1);
   const rating = advantage - Math.max(0, advantage - 0.5) * (1 - 0.65 ** depth);
-  const prestige = clamp((data.club.get(s.club)!.q - 60) / 25, 0, 1);
+  // Phase reputation into the existing club component over three seasons.
+  // It can account for at most 2.5% of the score. Resources play no part.
+  const level = clamp((strength(s.club) - 60) / 25, 0, 1);
+  const reputation = evolution?.clubs[s.club]?.[1];
+  const weight = Math.min(3, evolution?.seasons ?? 0) / 12;
+  const prestige = reputation === undefined ? level : level + weight * (reputation / 100 - level);
   const score = 0.65 * form + 0.25 * rating + 0.1 * prestige;
   const penalty = depth > 0 ? 0.1 + 0.05 * (depth - 1) : 0;
   const threshold = 0.25 + 0.1 * clamp((nation.floor - 73) / 4, 0, 1) + penalty;
