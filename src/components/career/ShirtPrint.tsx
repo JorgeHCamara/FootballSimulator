@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 // Angular shirt numerals in a 90 × 180 grid. The counters use the even-odd fill rule.
 const digits = [
@@ -80,5 +80,46 @@ export function ShirtPrint({ name, number }: { name: string; number: number }) {
       <img ref={photo} src="/career-kit.webp" width="1024" height="1536" alt="" />
       <canvas ref={canvas} width={width} height={height} style={{ position: "absolute", left: "34.1796875%", top: "52.083333%", width: "31.25%" }} />
     </div>
+  );
+}
+
+/** The back of the national kit, with the same numerals as the setup portrait. */
+export function NationalShirt({ name, number }: { name: string; number: number }) {
+  const id = useId();
+  const text = String(number);
+  const print = name.toUpperCase();
+  const outline = "M107 16Q150 28 193 16L257 40 298 119 249 144 230 112 234 277Q150 289 66 277L70 112 51 144 2 119 43 40Z";
+  return (
+    <svg aria-hidden="true" viewBox="0 0 300 300" data-national-shirt="">
+      <defs>
+        <linearGradient id={id} x2="100%" y2="5%">
+          <stop stopColor="#000" stopOpacity=".32" />
+          <stop offset=".16" stopColor="#fff" stopOpacity=".15" />
+          <stop offset=".24" stopColor="#000" stopOpacity=".27" />
+          <stop offset=".31" stopColor="#fff" stopOpacity=".08" />
+          <stop offset=".53" stopColor="#000" stopOpacity=".03" />
+          <stop offset=".69" stopColor="#fff" stopOpacity=".16" />
+          <stop offset=".76" stopColor="#000" stopOpacity=".28" />
+          <stop offset=".87" stopColor="#fff" stopOpacity=".12" />
+          <stop offset="1" stopColor="#000" stopOpacity=".32" />
+        </linearGradient>
+        <pattern id={id+"-mesh"} width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r=".82" fill="#000" opacity=".14" />
+        </pattern>
+      </defs>
+      <path d={outline} fill="var(--kit)" stroke="#ffffff60" strokeWidth="1.5" />
+      <path fill="var(--trim)" d="M107 16Q150 29 193 16L202 20Q150 59 98 20ZM2 119L51 144L56 135 7 109ZM298 119L249 144L244 135 293 109Z" />
+      <path d="M47 44L101 24M253 44L199 24" stroke="var(--trim)" strokeWidth="4" />
+      <path d="M70 112Q67 54 99 25M230 112Q233 54 201 25M66 268Q150 280 234 268" stroke="#0003" fill="none" />
+      <path d={outline} fill={`url(#${id}-mesh)`} />
+      <g fill="var(--ink)">
+        <text x="150" y="81" fontSize="19" fontWeight="900" textAnchor="middle"
+          textLength={Math.min(print.length * 14, 142)} lengthAdjust="spacingAndGlyphs">{print}</text>
+        <g transform={`translate(${150 - (text.length === 1 ? 45 : 98) * 0.6} 100) scale(.6 .74)`}>
+          {[...text].map((digit, i) => <path key={i} transform={`translate(${106 * i} 0)`} fillRule="evenodd" d={digits[Number(digit)]} />)}
+        </g>
+      </g>
+      <path d={outline} fill={`url(#${id})`} />
+    </svg>
   );
 }

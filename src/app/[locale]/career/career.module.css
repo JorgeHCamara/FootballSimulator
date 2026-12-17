@@ -978,3 +978,106 @@
 @container career (max-width:400px) {
   .page [data-youth-results] tbody b {display:block}
 }
+
+/* Squad announcement between the last fixture and the season report. */
+.page [data-testid="career-reveal"]:has([data-call-up]) { padding: 0; }
+.page [data-call-up] {
+  --glow: var(--kit);
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  align-items: center;
+  padding: clamp(32px, 7cqw, 76px) 5%;
+  min-height: 460px;
+  text-align: left;
+  background:
+    linear-gradient(90deg, transparent, #041822ed 55%, #041822),
+    radial-gradient(ellipse at 25% 45%, color-mix(in srgb, var(--glow) 68%, transparent), #02151fb5 65%),
+    url("/stadium-hero.webp") center / cover;
+}
+.page [data-call-up="world"] { --accent: #ffdb81; --glow: #bc801d; }
+.page [data-national-shirt] {
+  width: 81%;
+  justify-self: center;
+  filter: drop-shadow(0 18px 16px #0009) drop-shadow(0 0 24px #ffffff38);
+}
+.page [data-invitation] { min-width: 0; overflow-wrap: anywhere; }
+.page [data-call-country], .page [data-first-world], .page [data-invitation] button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+}
+.page [data-call-country] { font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+.page [data-call-country] svg { width: 33px; height: 22px; }
+.page [data-invitation] h2 {
+  margin: 14px 0 6px;
+  color: var(--accent);
+  font-size: clamp(32px, 5cqw, 54px);
+  font-weight: 900;
+  letter-spacing: -.045em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.page [data-first-world] { margin-top: 8px; color: var(--accent); gap: 5px; }
+.page [data-first-world] svg { width: 27px; height: 31px; }
+.page [data-invitation] p { color: #cfdee6; font-size: 15px; }
+.page [data-selected-player] { margin: 24px 0; border-left: 3px solid var(--accent); padding-left: 14px; }
+.page [data-selected-player] strong { font-size: 23px; font-weight: 900; }
+.page [data-invitation] button {
+  background: var(--accent);
+  color: #041822;
+  padding: 12px 30px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.page [data-invitation] button:hover { filter: brightness(1.12); }
+.page [data-invitation] button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+@container (max-width: 640px) {
+  .page [data-call-up] {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 16px;
+    background:
+      linear-gradient(transparent, #041822ed 52%, #041822),
+      radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--glow) 65%, transparent), #02151fbb 60%),
+      url("/stadium-hero.webp") center / cover;
+  }
+  .page [data-national-shirt] { width: min(54cqw, 27svh); }
+  .page [data-call-country], .page [data-first-world] { justify-content: center; }
+  .page [data-selected-player] { border: none; padding: 0; margin: 16px 0; }
+  .page [data-invitation] button { margin: auto; }
+}
+@keyframes kitIn {
+  from { opacity: 0; transform: perspective(600px) rotateY(-65deg) translateY(16%) scale(.75); }
+  68% { opacity: 1; transform: perspective(600px) rotateY(6deg) translateY(-3%); }
+  to { transform: perspective(600px) rotateY(0); }
+}
+@keyframes revealLine {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes ready {
+  from { opacity: .65; }
+}
+@keyframes spotlight {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(420%) skewX(-18deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page [data-call-up] { --beat: .4s; }
+  .page [data-call-up="world"] { --beat: .5s; }
+  .page [data-call-up="regular"] { --beat: .1s; }
+  .page [data-national-shirt] { animation: kitIn calc(2.4 * var(--beat)) both; }
+  .page [data-call-country] { animation: revealLine var(--beat) both; }
+  .page [data-invitation] h2 { animation: revealLine var(--beat) var(--beat) both; }
+  .page [data-invitation] > :is(strong, p, span) { animation: revealLine var(--beat) calc(2 * var(--beat)) both; }
+  .page [data-selected-player] { animation: revealLine var(--beat) calc(2.5 * var(--beat)) both; }
+  .page [data-invitation] button:not(:focus, :hover) { animation: ready var(--beat) calc(4 * var(--beat)) backwards; }
+  .page [data-call-up]::after {
+    content: "";
+    position: absolute;
+    inset: 0 70% 0 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #fff2, transparent);
+    animation: spotlight calc(3 * var(--beat)) var(--beat) both;
+  }
+}
