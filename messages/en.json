@@ -1547,6 +1547,27 @@
       "en": "English",
       "pt": "Portuguese",
       "es": "Spanish"
+    },
+    "guide": {
+      "howTitle": "How the daily quiz works",
+      "howDaily": "{count} new questions arrive every day at midnight UTC. Everyone playing in the same language gets the same set, so you can compare scores with friends.",
+      "howHistory": "Most of them come from the final tables of {leagues} leagues, every season from {firstYear} to the last one finished: {seasons} seasons in FootSimu's archive of official standings.",
+      "howLive": "Up to two are about the season in progress: which of two clubs is likelier to win the title, finish in a continental or promotion place, or go down. Those chances come from {count} simulations of the matches still to play, the same numbers as on the league pages.",
+      "howReveal": "Once you answer, you see the facts behind it: the club's final place and points, or both clubs' simulated chances.",
+      "todayTitle": "In today's quiz",
+      "todayIntro": "Today's questions come from these competitions. Brush up on their history and odds, without any answers given away.",
+      "simulator": "Simulator",
+      "pastWinners": "Past winners",
+      "odds": "Latest odds",
+      "exploreTitle": "Explore more on FootSimu",
+      "oddsTitle": "Latest odds",
+      "oddsBody": "Every league's title, continental and relegation chances after each round.",
+      "careerTitle": "Career",
+      "careerBody": "Start as a 16-year-old and play a whole career, from the academy to retirement.",
+      "myWorldTitle": "My World",
+      "myWorldBody": "Pick a club and take it through season after season of leagues and cups.",
+      "archivesTitle": "Past winners",
+      "archivesBody": "Every champion, runner-up and third place, season by season."
     }
   },
   "Chances": {
