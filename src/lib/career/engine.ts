@@ -1,4 +1,4 @@
-import { EVOLVING_NOISE, topFlightForm } from "../../engine/clubEvolution.ts";
+import { EVOLVING_NOISE, topFlightForms } from "../../engine/clubEvolution.ts";
 import { MAX_SCORE, clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
@@ -337,15 +337,16 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   const ids = seasonClubs(data, league.code, input.club);
   const q = data.club.get(input.club)!.q;
   const strength = new Map<number, { attack: number; defence: number }>();
+  const evolution = data.evolution;
+  const forms = evolution && !league.up
+    ? topFlightForms(ids, id => evolution.clubs[id], evolution.seasons, league.code, league.tier)
+    : undefined;
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
     const form = data.recentForm?.get(id);
     // Apply domestic strength before the independent seasonal and fixture draws.
-    const evolution = data.evolution;
-    const squad = evolution?.clubs[id];
-    const { edge, noise } = evolution && squad && !league.up
-      ? topFlightForm(squad[0], squad[1], squad[2], evolution.seasons, league.code, league.tier)
-      : { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
+    const { edge, noise } = forms?.get(id) ??
+      { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
     const logForm = edge + (form ?? 0);
     strength.set(id, {
       attack: base.attack * Math.exp(logForm + noise * sampleNormal(rng)),

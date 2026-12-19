@@ -255,6 +255,36 @@ export function topFlightForm(overall: number, reputation: number, resources: nu
   };
 }
 
+/** Compare the strongest two squads in this season's actual field, before
+ * temporary form. Only an isolated leader can have a gap above six points. */
+export function topFlightForms(ids: readonly number[], attributes: (id: number) => readonly [...Attributes, ...unknown[]] | undefined,
+  completed: number, league: string, tier: number) {
+  const forms = new Map<number, ReturnType<typeof topFlightForm>>();
+  let leader: number | undefined;
+  let best = -Infinity, second = -Infinity;
+  for (const id of ids) {
+    const squad = attributes(id);
+    if (!squad) continue;
+    const [overall, reputation, resources] = squad;
+    const form = topFlightForm(overall, reputation, resources, completed, league, tier);
+    forms.set(id, form);
+    const effective = overall + form.edge / STEP;
+    if (effective > best) {
+      second = best;
+      best = effective;
+      leader = id;
+    } else {
+      second = Math.max(second, effective);
+    }
+  }
+  // A partial legacy roster cannot reliably identify the closest rival.
+  if (league !== "BSA" && leader !== undefined && forms.size === ids.length && ids.length > 1) {
+    const excess = Math.max(0, best - second - 6);
+    forms.get(leader)!.edge -= 0.25 * squadTurnover(completed) * excess * STEP;
+  }
+  return forms;
+}
+
 /** Squad depth absorbs part of an isolated setback. Losses are never
  * reversed, and the buffer disappears after repeated poor seasons. */
 export function supportedOverall(q: number, next: number, reputation: number, resources: number, poorYears: number) {

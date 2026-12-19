@@ -261,3 +261,25 @@ test("Sport retains the benefit of 15 Série A finishes when its midfielder join
   const risk = replay(q);
   assert.ok(risk > 0 && risk < replay(68.87));
 });
+
+test("Career narrows a ten-point lead to nine before adding temporary form", () => {
+  const state = start();
+  const evolution = state.evolution!;
+  evolution.seasons = 6;
+  const ids = data.league.get("PL")!.clubs;
+  const leader = ids[0]!;
+  for (const id of ids) evolution.clubs[id]!.splice(0, 3, 70, 50, 65);
+  const tables = (overall: number, temporary: number) => {
+    evolution.clubs[leader]![0] = overall;
+    const world = careerDataForSave(data, state);
+    world.recentForm = new Map([[leader, temporary * STEP]]);
+    return Array.from({ length: 5 }, (_, i) => simulateSeason(world, {
+      league: "PL", club: leader, minutes: 0, position: "CAM", ovr: 80,
+    }, createRng(i)).table);
+  };
+  // With six points of permanent advantage the full temporary boost survives.
+  const expected = tables(76, 3);
+  assert.notDeepEqual(tables(76, 4), expected);
+  assert.deepEqual(tables(80, 0), expected);
+  assert.equal(evolution.clubs[leader]![0], 80);
+});
