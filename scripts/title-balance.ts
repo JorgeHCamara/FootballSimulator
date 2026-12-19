@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 
 // Opt in to the longer paired panel. Keep the usual 100-season audits available.
-export const checkTitles = process.env.CHECK_TITLES === "1";
-export const balanceSeeds = Array.from({ length: 100 }, (_, i) => 350001 + i * 607);
+const finalPanel = process.env.CHECK_TITLES === "final";
+export const checkTitles = finalPanel || process.env.CHECK_TITLES === "1";
+export const balanceSeeds = Array.from({ length: 100 }, (_, i) =>
+  finalPanel ? 3950021 + i * 4001 : 350001 + i * 607);
 
 export function concentration(titles: readonly number[]) {
   const count = new Map<number, number>();
