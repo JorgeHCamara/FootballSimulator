@@ -1,3 +1,4 @@
+import { readStoredSeason, useStoredSeason } from "./seasonStore.ts";
 import { hasCanonicalIds } from "./canonicalIds.ts";
 import { restoreMatchdays, seasonKeyFor } from "./fixtureRegistry.ts";
 import { reviewFootballData } from "./footballDataIdentity.ts";
@@ -210,6 +211,8 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
   const perTeam = gamesPerTeam(league);
   const current = currentSeasonYear(league);
   for (const year of years ?? [current, current - 1]) {
+    // The previous season may itself be a stored pilot during rollover.
+    if (useStoredSeason(league.code, year)) return (await readStoredSeason(league, year)).data;
     let all = standingResults(await fetchEspnSeason(slug, year, seasons, init), feed.resultsStand);
     // Optional groups (a split later in the season): one table until they exist.
     const groups = league.groups
@@ -508,8 +511,8 @@ export function attachXg(data: LeagueData, stored: Readonly<Record<number, reado
  * when ESPN fails; the cached copy itself with sample data.
  */
 export async function freshLeagueData(league: LeagueConfig, { xg = true }: { xg?: boolean } = {}): Promise<LeagueData | undefined> {
-  // Sample data, or a first-party league's committed season: nothing fresher to fetch.
-  if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty) return xg ? getLeagueData(league) : getLeagueBase(league);
+  // Stored seasons are refreshed by publication, never by the sports feed.
+  if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty || useStoredSeason(league.code, currentSeasonYear(league))) return xg ? getLeagueData(league) : getLeagueBase(league);
   try {
     // Each ESPN request given up after ESPN_TIMEOUT_MS: the route then keeps the cached copy (refreshReason "unavailable").
     const data = await loadEspn(league, undefined, true, { timeoutMs: ESPN_TIMEOUT_MS, perf: true });
@@ -539,12 +542,14 @@ export async function uncachedLeagueData(league: LeagueConfig, year?: number): P
       // Only the one season of their own.
       if (year !== undefined) return undefined;
       data = league.firstParty ? firstPartyData(league) : loadSample(league);
+    } else if (useStoredSeason(league.code, year ?? currentSeasonYear(league))) {
+      data = (await readStoredSeason(league, year ?? currentSeasonYear(league))).data;
     } else {
       data = await loadEspn(league, year === undefined ? undefined : [year], true);
     }
     return { ...data, teams: leagueClubPages(league, data) };
   } catch (error) {
-    console.warn(`${league.code}: no ${year ?? "current"} season straight from ESPN:`, error);
+    console.warn(`${league.code}: no ${year ?? "current"} season from source:`, error);
     return undefined;
   }
 }
@@ -585,6 +590,9 @@ const pastInflight = new Map<string, Promise<LeagueData | undefined>>();
 export function getPastSeasonData(league: LeagueConfig, year: number): Promise<LeagueData | undefined> {
   // A first-party league has only its committed season (no feed to ask for another).
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty) return Promise.resolve(undefined);
+  if (useStoredSeason(league.code, year)) {
+    return readStoredSeason(league, year).then(({ data }) => ({ ...data, teams: leagueClubPages(league, data) }));
+  }
   const key = `${league.code}:${year}`;
   const pending = pastInflight.get(key);
   if (pending) return pending;
@@ -609,6 +617,9 @@ async function loadLeagueData(league: LeagueConfig): Promise<LeagueData> {
   // The site's own data (Série C): real clubs and results, sample data or not, and never a feed.
   if (league.firstParty) return firstPartyData(league);
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") return loadSample(league);
+
+  const year = currentSeasonYear(league);
+  if (useStoredSeason(league.code, year)) return (await readStoredSeason(league, year)).data;
 
   const sources: { name: string; load: () => Promise<LeagueData> }[] = [{ name: "ESPN", load: () => keptEspn(league, undefined, leagueDataKeepSeconds()) }];
   const apiKey = process.env.FOOTBALL_DATA_API_KEY;

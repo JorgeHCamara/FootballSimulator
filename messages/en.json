@@ -198,7 +198,7 @@
     "seasonOver": "The {season} season is over: this is its final table.",
     "cupSeasonOver": "The {season} edition is over: these are its final results.",
     "seasonNext": "The {season} season starts on {date}.",
-    "firstPartySource": {"BSC": "Official results from the CBF (Brazilian Football Confederation), kept on FootSimu", "COLB": "Results and fixtures of Dimayor's Torneo BetPlay, compiled from the Spanish Wikipedia's season article and kept on FootSimu (updated by hand)"},
+    "firstPartySource": {"PL": "Fixtures and results stored by FootSimu", "BSA": "Fixtures and results stored by FootSimu", "BSC": "Official results from the CBF (Brazilian Football Confederation), kept on FootSimu", "COLB": "Results and fixtures of Dimayor's Torneo BetPlay, compiled from the Spanish Wikipedia's season article and kept on FootSimu (updated by hand)"},
     "editResult": "Change this result",
     "position": "#",
     "team": "Team",

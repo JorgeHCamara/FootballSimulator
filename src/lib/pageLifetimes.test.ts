@@ -120,6 +120,8 @@ const CLOCKS: Record<string, string[]> = {
   // fetch, an hour, which only runs when ESPN failed: a page built from it should look again soon.
   "lib/leagueData.ts": ["keepSeconds", "REVALIDATE_SECONDS", "leagueDataKeepSeconds()", "leagueDataKeepSeconds()"],
   "lib/publishedData.ts": ["keep"],
+  // The pilot stores the validated season and corrections together, with the existing publication safety net.
+  "lib/seasonStore.ts": ["publishedKeepSeconds()"],
   // The home page's odds-card summaries (#238): kept as long as the shorter of the league's data and snapshots they summarise, and tagged with both.
   "lib/leagueSummary.ts": ["seconds"],
   "lib/oddsPage.ts": ["leagueDataKeepSeconds()"],

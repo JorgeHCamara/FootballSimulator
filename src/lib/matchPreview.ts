@@ -1,3 +1,4 @@
+import { readStoredSeason, useStoredSeason } from "./seasonStore.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { cache } from "react";
@@ -289,6 +290,10 @@ async function locate(leagueSlug: string, slug: string): Promise<FoundMatch | { 
   // Match day: the game's own state, fresher than the league's data.
   let result = fixture.result;
   let state: MatchState = result ? "played" : "upcoming";
+  if (!result && data.provider === "first-party" && data.seasonYear && useStoredSeason(league.code, data.seasonYear)) {
+    const { states } = await readStoredSeason(league, data.seasonYear);
+    state = states[fixture.id] ?? state;
+  }
   if (!result && data.provider === "espn" && league.espn && isMatchDay(fixture.utcDate)) {
     const slug = league.espn.slug;
     // Once it can be over: its final score, read once and kept (the page then lasts its six hours, not ten minutes).
