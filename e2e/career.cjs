@@ -853,6 +853,12 @@ async function playThrough(page, lang) {
         state.blocks.flatMap(b => b.seasons).forEach((season, i) => {
           season.title = i < 3;
           if (season.title) season.league = "BL1";
+          // Save migration restores a missing medal from the archived winner.
+          // Make the table agree with the three scripted wins, even after a real title.
+          const row = season.table.findIndex(([id]) => id === season.club);
+          const target = season.title ? 0 : Math.max(1, row);
+          [season.table[row][0], season.table[target][0]] = [season.table[target][0], season.club];
+          season.place = target + 1;
           season.awards = i === 2 ? [{ kind: "ballon" }, { kind: "scorer", competition: "BL1", goals: 24 }] : [];
         });
         localStorage.setItem("footsimu-career", JSON.stringify(state));
