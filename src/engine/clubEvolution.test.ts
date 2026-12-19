@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, topFlightHistory, type Attributes } from "./clubEvolution.ts";
+import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, topFlightForm, topFlightForms, topFlightHistory, type Attributes } from "./clubEvolution.ts";
 
 test("a favourite in a small league can be a continental outsider", () => {
   const q = (id: number) => id;
@@ -277,4 +277,78 @@ test("15 consecutive 16th places build Sport's reputation without protecting a f
   assert.ok(reputation < fifteenth && fifteenth < replay(promoted, 12)[1]);
   const giant = replay([82, 99, 85], 16);
   assert.ok(giant[1] > reputation && giant[1] < 75);
+});
+
+test("domestic variation and the combined strength adjustment phase in over seasons four to seven", () => {
+  const tier = 0.25;
+  const q = standard(tier) + 15;
+  for (const [completed, weight] of [[0, 0], [2, 0], [3, 0.25], [4, 0.5], [5, 0.75], [6, 1], [50, 1]] as const) {
+    const raw = leagueDepth(q, 99, 90, completed);
+    const league = topFlightForm(q, 99, 90, completed, "PD", tier);
+    const combined = 15 + raw.edge / STEP;
+    assert.ok(Math.abs(15 + league.edge / STEP - (combined - weight * 0.35 * (combined - 9))) < 1e-10);
+    assert.ok(Math.abs(league.noise - (0.06 + weight * 0.025) * (1 - weight / 2)) < 1e-10);
+    assert.deepEqual(topFlightForm(q, 99, 90, completed, "BSA", 0.9), leagueDepth(q, 99, 90, completed, "BSA"));
+  }
+  const base = standard(tier);
+  assert.equal(topFlightForm(base + 9, 50, 70, 10, "PD", tier).edge, 0);
+  assert.ok(Math.abs(topFlightForm(base, 50, 70, 10, "PD", tier).noise - 0.085) < 1e-10);
+});
+
+test("Bundesliga halves the adjustment and every improvement still adds match strength", () => {
+  const raw = leagueDepth(89, 99, 90, 10, "BL1");
+  const german = topFlightForm(89, 99, 90, 10, "BL1", 0.35);
+  const normal = topFlightForm(89, 99, 90, 10, "SA", 0.35);
+  assert.ok(Math.abs(german.edge - (raw.edge + normal.edge) / 2) < 1e-10);
+  assert.ok(Math.abs(german.noise - 0.03625) < 1e-10);
+  for (const [code, tier] of [["BL1", 0.35], ["PL", 0], ["BSA", 0.9], ["ECU", 1.9]] as const) {
+    for (const completed of [0, 3, 5, 6, 50]) {
+      const rating = (q: number) => q * STEP + topFlightForm(q, 99, 90, completed, code, tier).edge;
+      for (let q = 48; q < 99; q++) assert.ok(rating(q + 1) > rating(q), code + " at " + q);
+    }
+  }
+});
+
+test("only the isolated domestic leader gives up a quarter of the excess above six after turnover", () => {
+  // Below the tier taper with no depth, so the input and effective gaps coincide.
+  const squad = (id: number): Attributes => [id, 50, 65];
+  for (const [completed, weight] of [[2, 0], [3, 0.25], [4, 0.5], [5, 0.75], [6, 1], [50, 1]] as const) {
+    for (const gap of [5, 6, 10, 20]) {
+      const rival = 80 - gap;
+      const ids = [rival, 80, 55];
+      const forms = topFlightForms(ids, squad, completed, "PL", 0);
+      assert.deepEqual(forms, topFlightForms([...ids].reverse(), squad, completed, "PL", 0));
+      for (const id of ids) {
+        const raw = topFlightForm(...squad(id), completed, "PL", 0);
+        const form = forms.get(id)!;
+        assert.equal(form.noise, raw.noise);
+        const reduction = id === 80 ? weight * 0.25 * Math.max(0, gap - 6) : 0;
+        assert.ok(Math.abs((raw.edge - form.edge) / STEP - reduction) < 1e-10);
+      }
+    }
+  }
+});
+
+test("rotation and tier adjustment determine the best rival before the gap is narrowed", () => {
+  const squads: Attributes[] = [[89, 99, 90], [85, 55, 75], [84, 99, 90]];
+  const raw = squads.map(row => topFlightForm(...row, 6, "BL1", 0.35));
+  const strength = squads.map(([q], i) => q + raw[i]!.edge / STEP);
+  assert.ok(strength[2]! > strength[1]!);
+  const gap = strength[0]! - strength[2]!;
+  assert.ok(gap > 6);
+  const forms = topFlightForms([0, 1, 2], id => squads[id], 6, "BL1", 0.35);
+  assert.ok(Math.abs((raw[0]!.edge - forms.get(0)!.edge) / STEP - 0.25 * (gap - 6)) < 1e-10);
+  assert.deepEqual(forms.get(1), raw[1]);
+  assert.deepEqual(forms.get(2), raw[2]);
+});
+
+test("ties, incomplete fields and Brazilian Série A keep their existing form", () => {
+  const squad = (id: number): Attributes | undefined => id === 3 ? undefined : [id === 2 ? 60 : 93, 99, 92];
+  for (const ids of [[0], [0, 1, 2], [0, 2, 3]]) {
+    const forms = topFlightForms(ids, squad, 10, "ECU", 1.9);
+    assert.deepEqual(forms.get(0), topFlightForm(...squad(0)!, 10, "ECU", 1.9));
+    assert.equal(forms.get(3), undefined);
+  }
+  const brazil = topFlightForms([0, 2], squad, 10, "BSA", 0.9);
+  assert.deepEqual(brazil.get(0), leagueDepth(...squad(0)!, 10, "BSA"));
 });

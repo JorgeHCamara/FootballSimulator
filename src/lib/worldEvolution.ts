@@ -1,6 +1,6 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import {
-  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightHistory,
+  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightForms, topFlightHistory, type Attributes,
 } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -69,18 +69,32 @@ export function preseason(world: World, d: DivisionSeason) {
 }
 
 /** Use the same top-flight depth in forecasts and simulated fixtures. */
-export function worldDepth(world: World, d: DivisionSeason, id: number, competition: "league" | "cup" = "league") {
-  const attributes = world.evolution?.clubs[id];
-  if (!attributes || COUNTRY_LEAGUES[divisionCountry(d.code)][0] !== d.code) return undefined;
-  return leagueDepth(worldQuality(d.code, ...world.levels[id]!), attributes[0], attributes[1], world.history.length, competition === "league" ? d.code : undefined);
+export function worldDepths(world: World, d: DivisionSeason, competition: "league" | "cup" = "league") {
+  const clubs = world.evolution?.clubs;
+  if (!clubs || COUNTRY_LEAGUES[divisionCountry(d.code)][0] !== d.code) return undefined;
+  const attributes = (id: number): Attributes | undefined => {
+    const row = clubs[id];
+    return row && [worldQuality(d.code, ...world.levels[id]!), row[0], row[1]];
+  };
+  const completed = world.history.length;
+  if (competition === "league")
+    return topFlightForms(d.clubs, attributes, completed, d.code, CLUB_TIERS[d.code]!.tier);
+
+  const cups = new Map<number, ReturnType<typeof leagueDepth>>();
+  for (const id of d.clubs) {
+    const squad = attributes(id);
+    if (squad) cups.set(id, leagueDepth(...squad, completed));
+  }
+  return cups;
 }
 
 /** Freeze the prediction at entry. Real scores count towards projected position,
  * but only games played inside this world contribute to sporting surprise. */
 export function forecast(world: World, d: DivisionSeason, fixtures: Fixture[], results: ResultMap = {}, current = false) {
+  const depths = worldDepths(world, d);
   const strengths = new Map(d.clubs.map(id => {
     const [attack, defence] = world.ratings[id]!;
-    const depth = Math.exp(worldDepth(world, d, id)?.edge ?? 0);
+    const depth = Math.exp(depths?.get(id)?.edge ?? 0);
     return [id, { attack: attack * depth, defence: defence / depth }];
   }));
   const model = { ...world.params[d.code], strengths };

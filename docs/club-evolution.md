@@ -42,7 +42,7 @@ Let Q, R and B be opening Overall, Reputation and Resources. Let L be the qualit
    * A Champions League or Libertadores winner closes 14.5% of a positive gap. Domestic champions close `14.5% / (1 + 0.06 × tier)` in the top flight and 14.5% below it. Other top-three finishes close 13.5% through R = 65, tapering linearly to 5.4% at R = 80 and above. Other deep continental runs close 3.5% and ordinary finishes 1.75%.
    * Top-flight losses close 1.2% of the gap plus 0.7 percentage points per poor season in the prior four and up to 0.4 points for negative momentum. Below the top flight these values remain 2.3%, 1.1 and 0.6. Poor means outside the top quarter below the top flight or in the bottom 30% of the top flight. Momentum uses the latest signed Overall change divided by five.
    * Add `4C × (1 − continental contention)` for surprise, scaled linearly from full credit at 85 or below to half at 99. Annual limits remain −2.6 and `5 + 4C`. Only the opening Reputation matters for the tapers. An established club earns less from a first near-miss too. No trophy counter or save migration is required.
-6. Career and My World use evolved strength with baseline seasonal attack and defence noise of 0.06 on the log scale. My World still centres attack and defence geometrically within each division and reduces uncertainty for imported games. A player's form effect scales with minutes, relative ability (±25%) and squad depth (up to 60% less at 88 Overall). Match outcomes remain random.
+6. Career and My World use evolved strength with seasonal attack and defence noise starting at 0.06 on the log scale. The domestic top-flight rule below adjusts this as squads turn over. My World still centres attack and defence geometrically within each division and reduces uncertainty for imported games. A player's form effect scales with minutes, relative ability (±25%) and squad depth (up to 60% less at 88 Overall). Match outcomes remain random.
 7. In both modes, a top-flight club that stays up can absorb up to 60% of an Overall loss. Protection grows linearly as the lower of Reputation and Resources rises from 70 to 88. One poor finish in the previous four halves this effect and two remove it. This cushion alone never turns losses into gains. A separate recruitment draw is described below.
 8. Career passes promotion places to eligible senior teams. Spanish and Dutch reserves drop below the playable pyramid if the senior team goes down, returning when it goes up. The remaining clubs still play each other home and away. Existing saves keep completed tables and repair illegal promotions at the next data refresh.
 
@@ -54,13 +54,28 @@ Each club draws a log tempo between −0.065 and +0.065 every three years, inter
 
 The opening squad already contributes to the starting ratings. From seasons four through seven, top-flight clubs gradually replace it. Depth scales with current Reputation from 85 to 97 and the lower of current Overall and Resources from 80 to 86. The two factors multiply, so losing either form of backing reduces the effect. No team ID, league position or past title is required.
 
-Under the standard rules, at full depth the standard deviation of seasonal form falls from 0.06 to 0.03. Rotation improves the log attack rate and reduces the log concession rate by up to 0.18. Above 89 Overall this advantage shrinks by 0.01 per point, preserving more than half the underlying strength gain. Depth applies to Career league matches and My World projections and match form. My World cups share this form. These adjustments leave saved attributes and completed results intact.
+Rotation improves log attack and reduces log concession rate by up to 0.18. Above 89 Overall the standard benefit shrinks by 0.01 per point. Depth also reduces the seasonal standard deviation by up to half. My World cups continue to use these benefits with a base variation of 0.06.
+
+### Domestic competitive balance
+
+Career league matches, My World league matches and My World projections use the same top-flight adjustment. For an advantage S in rating points, add the rotation effect to Overall relative to the league tier. Apply diminishing returns to the combined advantage once, before temporary form.
+
+* `S = Overall − standard(tier) + rotation / STEP`
+* `weight = clamp((completed seasons − 2) / 4, 0, 1)`
+* `domestic advantage = S − 0.35 × weight × max(0, S − 9)`
+* `base seasonal variation = 0.06 + 0.025 × weight`, retaining the squad depth discount.
+
+Seasons one through three keep their original behaviour. The weight reaches 25% in season four and 100% in season seven. At full weight each additional point above nine contributes 0.65 points. The Bundesliga uses half the weight for this tier adjustment and the change in seasonal variation. Brazilian Série A keeps its existing domestic rule below. Lower divisions and cup calculations keep their previous behaviour.
+
+Next, compare the two highest effective strengths in the current division, using `Overall + edge / STEP` after the tier adjustment. Reduce the leader's effective advantage by `0.25 × weight × max(0, gap − 6)` rating points. Use the full turnover weight here, including in Germany. A ten-point lead becomes nine in season seven. A tie, a gap of six or less, or an incomplete roster leaves the field unchanged. This comparison excludes Brazilian Série A, lower divisions and cups. It takes place before temporary form, so a short run of results cannot trigger the reduction.
+
+The adjustment consumes no extra random draws and leaves the preseason assessment and permanent ratings intact. Results still affect future development. In an existing save the completed-season counter determines the weight for future simulations. Imported and manually entered scores stand.
 
 ### Bundesliga squad rotation
 
 In German top-flight league fixtures and forecasts, a club can also support rotation through current squad quality and resources. Take the lower of Overall and Resources plus two. From 73 to 80 this measure progressively unlocks up to 30% of the full rotation benefit, using the same squad turnover schedule. A club keeps whichever benefit is larger. The two do not stack. Reputation still governs the reduction in seasonal variation.
 
-The Bundesliga keeps the full 0.18 multiplier above 89 Overall so elite squads retain their depth as their starting players improve. The first three seasons remain unchanged. The formula uses no club IDs or title quotas and leaves cup ratings, other divisions and stored attributes alone. League results still feed future club development.
+The Bundesliga keeps the full 0.18 rotation benefit above 89 Overall before the domestic adjustment. The first three seasons remain unchanged. The formula uses no club IDs or title quotas and leaves cup ratings, other divisions and stored attributes alone. League results still feed future club development.
 
 ### Brazilian title competition
 
@@ -138,6 +153,42 @@ At year 50, the mean for clubs starting at 85+ changed from 81.62 to 79.95 in Ca
 Domestic champions per top division over 50 years changed from 8.92 to 9.01 in Career and 10.56 to 10.29 in My World. The most successful club's average title share went from 25.95% to 26.10% and 26.77% to 26.40% respectively. Five-year returns after relegation went from 56.70% to 57.06% and 60.74% to 61.01%. Career had 29 distinct Champions League winners and 25 Libertadores winners on average, up from 28.50 and 24.25.
 
 The existing budget calculation carries a small fraction of Reputation into future seasons. Individual timelines diverge even when overall averages remain close. In 192 paired striker careers across 24 countries, non-loan club options averaged 33.26 → 33.03, loan options 9.43 → 9.36, starter seasons 9.69 → 9.85, rotation seasons 5.08 → 4.93 and peak Overall 81.68 → 81.55. Players stayed or declined whenever possible, otherwise taking the first option. This measures one decision strategy.
+
+## Phase 3.5 domestic balance audit before the final adjustment
+
+Each revision used the same 100 new seeds per mode, starting at 350001 and advancing by 607. Each save ran for 50 seasons. Career used all 36 divisions, continental knockouts and no controlled player. My World used all 15 divisions in the six-country 2026 start pack with automatic results. The pack's SHA-256 was `90bd3f02876401ad87095082e4c860ac01d76151ff689e985155978e7b40016a`. Both revisions used club data version `581366c526`.
+
+Each top division in each save gets equal weight. Leader share counts championships won by that league's most successful club across 50 seasons. The streak column measures how often a league had at least 20 consecutive titles by one club. My World counts the Apertura and Clausura separately.
+
+| Mode and revision | Leader share | Different winners | Mean longest run | Streak of 20+ | Complete sweeps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Career, UAT 1e61b27 | 58.60% | 5.29 | 13.11 | 21.75% | 6 of 2,400 |
+| Career, Phase 3.5 | 42.19% | 7.39 | 6.39 | 2.38% | 0 of 2,400 |
+| My World, UAT 1e61b27 | 50.84% | 7.31 | 9.46 | 11.67% | 0 of 600 |
+| My World, Phase 3.5 | 43.60% | 8.41 | 6.45 | 2.67% | 0 of 600 |
+
+The first three seasons matched across all pairs for top-flight standings, champions and world attribute means. Mean leader share fell in 100 Career pairs and 90 My World pairs. The longest remaining runs were 45 championships in Ecuador in Career and 33 in Germany in My World. Germany accounted for 13 of the 16 My World streaks of at least 20. These are sample observations. The simulation has no title limits.
+
+## Final Phase 3.5 adjustment
+
+The second panel compares 26611d9 with the nearest-rival adjustment. It uses 100 fresh seeds per mode (`3950021 + 4001 × i` for i from 0 to 99), the same data files and the same 50-season format as the first panel. Seasons 1–3 matched across all 200 pairs for top-flight tables, trophies and mean club attributes. The final mean of each attribute moved by less than 0.02 in both modes.
+
+| Mode and revision | Leader share | Different winners | Mean longest run | Runs of 20+ | Runs of 30+ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Career, 26611d9 | 42.25% | 7.43 | 6.32 | 63 of 2,400 | 14 |
+| Career, final | 41.51% | 7.44 | 5.96 | 36 of 2,400 | 5 |
+| My World, 26611d9 | 43.67% | 8.45 | 6.33 | 15 of 600 | 0 |
+| My World, final | 42.98% | 8.46 | 6.18 | 11 of 600 | 0 |
+
+Run counts measure league histories with at least one such streak. During the first 25 seasons, the maximum playable Career, saves with any streak of 20+ fell from eight to two. In My World, Bayern won 59.10% of Bundesliga titles compared with 62.68% before. Its streaks of 20+ fell from 12 histories to six, with a longest run of 27.
+
+Ecuador had seven histories with runs of 20+ compared with eight before. Independiente del Valle itself had six compared with four, and its title share rose from 34.10% to 35.56%. In seed 4150071 it won 12 Libertadores titles and the final 44 domestic titles. A 100-seed sample still leaves substantial uncertainty about individual clubs. The adjustment preserves the domestic benefit of sustained international success.
+
+### Player regression check
+
+The original 60 English careers at 26611d9 averaged 77.48 peak Overall for loyal strikers and 74.63 for loyal goalkeepers. With the final adjustment they averaged 77.92 and 74.70. The striker mean exceeded the old 77.5 limit. A paired check over seeds 1–100 found both revisions exceeded that limit (78.41 and 78.72). Goalkeepers averaged 75.02 and 75.10. Loyal strikers averaged 718.73 and 718.56 appearances, and ambitious strikers averaged 601.23 and 609.26.
+
+The regression now checks the same original 60 seeds against their pre-adjustment means with a one-point tolerance. It retains the goalkeeper upper bound, position ordering and requirement that ambitious strikers play fewer than 90% as many games as loyal ones. No player progression parameters changed.
 
 ## Original Career balance audit (PR #367)
 
@@ -236,4 +287,13 @@ FOOTSIMU_SAMPLE_DATA=1 npm run build
 npm run traces:check
 ```
 
-With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test now uses seed 3556 to reproduce an eighth-place finish and 1–0 cup final against Bayern after fixture scoring moved to a separate random stream.
+For the dedicated title checks, run these commands from the repository root. The second command needs the same real start pack across both revisions. A generated sample uses recycled IDs and different starting strengths.
+
+```sh
+CHECK_TITLES=1 node scripts/club-evolution.ts
+CHECK_TITLES=1 node scripts/club-worlds.ts /path/to/start-pack.json
+```
+
+Use `CHECK_TITLES=final` in place of `CHECK_TITLES=1` to replay the second panel of seeds. Each check runs 100 fixed seeds through 50 seasons. Without the flag, both scripts retain their standard 100-season horizons. Career keeps 12 seasons of tables for top-flight establishment. My World counts both Argentine trophies even when a club wins both in the same year.
+
+With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test uses seed 3556 to reproduce a sixth-place finish and a 1–0 cup final win against Bayern.

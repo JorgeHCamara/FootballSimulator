@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRng } from "../engine/rng.ts";
+import { leagueDepth, STEP, strength, topFlightForm } from "../engine/clubEvolution.ts";
 import { buildCareerData } from "./career/buildData.ts";
 import { parseCareerData } from "./career/data.ts";
 import { worldCups, worldDivisions, type WorldCountry } from "./worldCountries.ts";
-import { observeSeason, worldDepth } from "./worldEvolution.ts";
+import { observeSeason, worldDepths } from "./worldEvolution.ts";
 import { worldQuality } from "./worldQuality.ts";
-import { createWorld, divisionState, simulateOfflineSeason, simulateRest, type StartPack } from "./myWorld.ts";
+import { createWorld, divisionState, setScore, simulateOfflineSeason, simulateRest, type StartPack } from "./myWorld.ts";
 
 // Use the shared club data with fixed goal rates and generated calendars.
 // No live results, deductions or forecasts can change this reproduction.
@@ -67,11 +68,11 @@ test("Brazilian league fixtures and forecasts use the smaller advantage without 
   const world = start(["BRA"]);
   const league = world.divisions.find(d => d.code === "BSA")!;
   const flamengo = league.clubs.find(id => world.clubs[id]!.name === "Flamengo")!;
-  const cup = worldDepth(world, league, flamengo, "cup")!;
+  const cup = worldDepths(world, league, "cup")!.get(flamengo)!;
   assert.equal(cup.edge, 0);
-  assert.ok(worldDepth(world, league, flamengo)!.edge < cup.edge);
+  assert.ok(worldDepths(world, league)!.get(flamengo)!.edge < cup.edge);
   const second = world.divisions.find(d => d.code === "BSB")!;
-  assert.equal(worldDepth(world, second, second.clubs[0]!), undefined);
+  assert.equal(worldDepths(world, second), undefined);
 
   const favourites = league.clubs.filter(id => ["Flamengo", "Palmeiras"].includes(world.clubs[id]!.name));
   assert.equal(favourites.length, 2);
@@ -141,4 +142,44 @@ test("My World reads Sport's previous Série A tables after reload and only rewa
       assert.ok(worldQuality("BSA", ...replay.levels[sport]!) > worldQuality("BSA", ...next.levels[sport]!));
     }
   }
+});
+
+test("a mature My World applies domestic form only to the top flight and preserves cup form on reload", () => {
+  let world = start(["ESP"]);
+  for (let year = 0; year < 6; year++) world = simulateOfflineSeason(world);
+  const [first, second] = world.divisions;
+  const id = first!.clubs.find(id => world.clubs[id]!.realId === 86)!;
+  const q = worldQuality("PD", ...world.levels[id]!);
+  const [rep, funds] = world.evolution!.clubs[id]!;
+  const cup = leagueDepth(q, rep, funds, 6);
+  const league = topFlightForm(q, rep, funds, 6, "PD", 0.25);
+  assert.ok(league.edge < cup.edge && league.noise > cup.noise);
+  for (const save of [world, JSON.parse(JSON.stringify(world)) as typeof world]) {
+    assert.deepEqual(worldDepths(save, first!)!.get(id), league);
+    assert.deepEqual(worldDepths(save, first!, "cup")!.get(id), cup);
+    assert.equal(worldDepths(save, second!), undefined);
+  }
+});
+
+test("My World narrows an isolated lead before form, preserves cup strength and honours entered results", () => {
+  let world = start(["ENG"]);
+  for (let year = 0; year < 6; year++) world = simulateOfflineSeason(world);
+  const first = world.divisions.find(d => d.code === "PL")!;
+  const leader = first.clubs[0]!;
+  for (const id of first.clubs) {
+    world.levels[id] = strength(id === leader ? 80 : 70, 0, 1);
+    world.evolution!.clubs[id] = [50, 65, 0];
+  }
+  const league = worldDepths(world, first)!;
+  assert.ok(Math.abs(league.get(leader)!.edge + STEP) < 1e-10);
+  assert.equal(worldDepths(world, first, "cup")!.get(leader)!.edge, 0);
+  const fixture = divisionState(world, "PL").fixtures.find(f => f.homeId === leader)!;
+  const manual = { home: 0, away: 4 };
+  const edited = setScore(world, "PL", fixture, manual);
+  const loaded = JSON.parse(JSON.stringify(edited)) as typeof world;
+  const finish = (save: typeof world) => divisionState(simulateRest(save, "PL", createRng(10)), "PL").results;
+  const results = finish(loaded);
+  assert.deepEqual(results[fixture.id], manual);
+  assert.deepEqual(results, finish(edited));
+  assert.deepEqual(loaded.evolution, world.evolution);
 });

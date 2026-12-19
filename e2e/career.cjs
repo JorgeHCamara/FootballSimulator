@@ -235,7 +235,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-start").click();
       await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
-      // Start just before the season. This draw finishes eighth and wins the cup.
+      // Start just before the season. This draw finishes sixth and wins the cup.
       await page.evaluate(() => {
         const key = "footsimu-career";
         const save = JSON.parse(localStorage.getItem(key));
@@ -252,7 +252,7 @@ async function playThrough(page, lang) {
       await titles.waitFor();
       assert.equal(await titles.locator("li").count(), 1);
       assert.match(await titles.innerText(), /cup winners[\s\S]*DFB-Pokal[\s\S]*Stuttgart\s*1 – 0\s*Bayern/i);
-      assert.match(await page.getByTestId("club-record").innerText(), /#8\/18/);
+      assert.match(await page.getByTestId("club-record").innerText(), /#6\/18/);
       assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
       const results = page.getByTestId("competition-results");
@@ -853,6 +853,12 @@ async function playThrough(page, lang) {
         state.blocks.flatMap(b => b.seasons).forEach((season, i) => {
           season.title = i < 3;
           if (season.title) season.league = "BL1";
+          // Save migration restores a missing medal from the archived winner.
+          // Make the table agree with the three scripted wins, even after a real title.
+          const row = season.table.findIndex(([id]) => id === season.club);
+          const target = season.title ? 0 : Math.max(1, row);
+          [season.table[row][0], season.table[target][0]] = [season.table[target][0], season.club];
+          season.place = target + 1;
           season.awards = i === 2 ? [{ kind: "ballon" }, { kind: "scorer", competition: "BL1", goals: 24 }] : [];
         });
         localStorage.setItem("footsimu-career", JSON.stringify(state));

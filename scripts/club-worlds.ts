@@ -4,12 +4,15 @@ import { createWorld, simulateOfflineSeason, WORLD_COUNTRIES, type StartPack } f
 import { worldStartPack } from "../src/lib/myWorldStart.ts";
 import { COUNTRY_LEAGUES } from "../src/lib/worldCountries.ts";
 import { worldClubQualities } from "../src/lib/worldQuality.ts";
+import { balanceSeeds, checkTitleBalance, checkTitles } from "./title-balance.ts";
 import { buildCareerData, careerDataVersion } from "../src/lib/career/buildData.ts";
 import { parseCareerData } from "../src/lib/career/data.ts";
 import { registryId } from "../src/lib/clubRegistry.ts";
 
+if (checkTitles && !process.argv[2]) throw new Error("CHECK_TITLES requires a real start pack for all six countries");
 process.env.FOOTSIMU_SAMPLE_DATA="1";
 const pack: StartPack = process.argv[2] ? JSON.parse(readFileSync(process.argv[2],"utf8")) : await worldStartPack();
+const histories: number[][] = [];
 const body = buildCareerData();
 const data = parseCareerData(body,careerDataVersion(body));
 const byId = new Map([...data.club.values()].map(c=>[c.canonical,c]));
@@ -26,10 +29,10 @@ if (process.argv[2]) {
   }
 }
 const mean = (xs: number[]) => +(xs.reduce((s,x)=>s+x,0)/xs.length).toFixed(2);
-for (const seed of [7,42,107]) {
+for (const seed of checkTitles ? balanceSeeds : [7,42,107]) {
   let world=createWorld(pack,{league:"PL",club:pack.leagues.find(l=>l.code==="PL")!.teams[0]!.id,countries:WORLD_COUNTRIES},seed,new Date(0));
   let elapsed=0;
-  for(let year=1;year<=100;year++){
+  for(let year=1;year<=(checkTitles ? 50 : 100);year++){
     const start=performance.now();
     world=simulateOfflineSeason(world);
     elapsed+=performance.now()-start;
@@ -37,9 +40,12 @@ for (const seed of [7,42,107]) {
     const q=worldClubQualities({divisions:world.divisions,ratings:world.levels});
     const attrs=[...q.keys()].map(id=>world.evolution!.clubs[id]!);
     const winners=WORLD_COUNTRIES.map(country=>world.winners!.filter(w=>w.code===COUNTRY_LEAGUES[country][0]).map(w=>w.top[0]![0]));
+    // Count both Argentine titles, including when the same club wins both.
+    if (checkTitles && year === 50) histories.push(...winners);
     const n=JSON.stringify(world).length;
     const old=JSON.stringify(world,(key,value)=>key==="progress" || key==="evolution" ? undefined : value).length;
     console.log(seed,year,JSON.stringify({overall:mean([...q.values()]),rep:mean(attrs.map(a=>a[0])),resources:mean(attrs.map(a=>a[1])),
       champions:mean(winners.map(ids=>new Set(ids).size)),size:n,added:n-old,ms:Math.round(elapsed/year)}));
   }
 }
+if (checkTitles) checkTitleBalance("My World", histories);
