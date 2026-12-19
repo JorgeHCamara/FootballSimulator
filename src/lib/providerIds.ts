@@ -1,3 +1,4 @@
+import fixtureProviders from "../data/registry/fixtureProviders.json" with { type: "json" };
 import serieC from "../data/registry/serieC.json" with { type: "json" };
 import providers from "../data/registry/providerIds.json" with { type: "json" };
 
@@ -41,3 +42,10 @@ export const serieCClubId = (raw: string | number) => resolveClubId("cbf", raw) 
 export const serieCLocalId = clubIdMapper(Object.fromEntries(
   Object.entries(serieC).map(([local, id]) => [id, Number(local)]),
 ));
+
+// Keep the original event number when the feed replaces a postponed game.
+// External requests still need the raw event number.
+const espnEvents = providerIndex(Object.entries<number>(fixtureProviders.espnAliases));
+const footballDataEvents = providerIndex(Object.entries<number>(fixtureProviders.footballData));
+export const espnFixtureId = (id: string | number) => espnEvents.get(Number(id)) ?? Number(id);
+export const footballDataFixtureId = (id: number) => footballDataEvents.get(id);

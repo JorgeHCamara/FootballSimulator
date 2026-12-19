@@ -13,6 +13,7 @@
 // fixture as it is. Run monthly by .github/workflows/snapshot-fixtures.yml, which opens one pull request with
 // every change; by hand after a change meant to alter the snapshots (a SIM_VERSION bump).
 
+import { hasCanonicalIds } from "../src/lib/canonicalIds.ts";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,8 +52,8 @@ for (const code of codes) {
   const league = getLeagueByCode(code);
   const file = await read<LeagueSnapshots>(join(SNAPSHOTS, `${code}.json`));
   const data = league && (await getLeagueData(league).catch(() => undefined));
-  if (!league || !file || !data || data.source !== "live" || data.provider !== "espn") {
-    console.log(`${code}: kept (no ESPN data now)`);
+  if (!league || !file || !data || data.source !== "live" || !hasCanonicalIds(data)) {
+    console.log(`${code}: kept (no canonical season now)`);
     kept.push(code);
     continue;
   }

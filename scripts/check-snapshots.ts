@@ -29,6 +29,7 @@
 // from ESPN, with no snapshot of its current season, or whose latest snapshot is
 // of a model today's engine can't retake, is skipped (and reported), not failed.
 
+import { hasCanonicalIds } from "../src/lib/canonicalIds.ts";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,9 +94,9 @@ for (const code of codes) {
   }
   const file = JSON.parse(await readFile(join(DIR, `${code}.json`), "utf8")) as LeagueSnapshots;
   const data = await getLeagueData(league).catch(() => undefined);
-  // The snapshots are of ESPN data (its game ids and rounds): nothing to compare with otherwise.
-  if (!data || data.source !== "live" || data.provider !== "espn") {
-    console.log(`${code}: skipped (no ESPN data now)`);
+  // Only compare seasons with the published fixture IDs and rounds.
+  if (!data || data.source !== "live" || !hasCanonicalIds(data)) {
+    console.log(`${code}: skipped (no canonical season now)`);
     skipped++;
     continue;
   }

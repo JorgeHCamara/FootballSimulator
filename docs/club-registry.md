@@ -50,7 +50,7 @@ For a new season, add a membership file keyed by the start year, register it in 
 
 * `providerIds.json` lists legacy ESPN numbers from the 2026 competition memberships excluding Série C as a source. The same number is the canonical ID for these entries. Put additional verified external numbers in `espnAliases` keyed by new ESPN number. Retain the old mappings. This covers teams, participants, groups, deductions and pending cup ties.
 * `serieC.json` remains the single CBF crosswalk. Keep legacy IDs at the league and save boundaries.
-* The initial 25 football-data.org mappings come from the [v4 competition examples](https://docs.football-data.org/general/v4/competition.html), [match examples](https://docs.football-data.org/general/v4/match.html) and [team example](https://docs.football-data.org/general/v4/team.html). They identify club metadata and frozen slugs. Unmapped fallback teams still use a unique roster name match for display only. Event IDs, prediction keys and the fallback's raw team IDs stay unchanged pending fixture reconciliation.
+* The initial 25 football-data.org mappings come from the [v4 competition examples](https://docs.football-data.org/general/v4/competition.html), [match examples](https://docs.football-data.org/general/v4/match.html) and [team example](https://docs.football-data.org/general/v4/team.html). These verified numbers take precedence over labels. See [fixture identities](fixture-identities.md) for the checks required before the backup feed can supply a league season.
 
 ## Checks
 

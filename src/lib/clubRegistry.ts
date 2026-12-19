@@ -92,8 +92,8 @@ export function careerClubId(code: Code, id: number): number {
   return code === "BSC" && id === 20043 ? registryId(code, id) : id;
 }
 
-// Preserve the fallback's save and fixture IDs. A verified provider mapping
-// takes precedence over the legacy metadata-only name match.
+// Display-only compatibility for legacy raw football-data IDs. Current feeds
+// must reconcile the whole season through reviewFootballData instead.
 export function footballDataTeams(code: Code, year: number, teams: Team[]): Team[] {
   const roster = rosterTeams(code, year);
   return teams.map(team => {

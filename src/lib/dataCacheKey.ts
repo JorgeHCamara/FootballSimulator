@@ -1,3 +1,5 @@
+import { schedulesFor } from "./fixtureRegistry.ts";
+import fixtureProviders from "../data/registry/fixtureProviders.json" with { type: "json" };
 import { createHash } from "node:crypto";
 import { CREST_FALLBACKS } from "../config/crests.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
@@ -70,7 +72,7 @@ function stableJson(value: unknown): string {
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 
 /** The shared club tables every competition's data is read with. */
-const SHARED_TABLES = hash(stableJson({ overrides: TEAM_OVERRIDES, crests: CREST_FALLBACKS, rekeys: providers.espnAliases }));
+const SHARED_TABLES = hash(stableJson({ overrides: TEAM_OVERRIDES, crests: CREST_FALLBACKS, rekeys: providers.espnAliases, events: fixtureProviders.espnAliases }));
 
 // Include only the fields used to construct Teams. An editorial change to
 // e.g. stadium capacity must not invalidate unrelated leagues or outlooks.
@@ -83,7 +85,7 @@ function registryFingerprint(code: string): string {
     const club = clubById(id);
     return [id, club?.name, club?.shortName, club?.tla, club?.crest, registeredSlug(key, id)];
   });
-  const fingerprint = hash(JSON.stringify(rows));
+  const fingerprint = hash(JSON.stringify([rows, schedulesFor(code)]));
   fingerprints.set(code, fingerprint);
   return fingerprint;
 }
