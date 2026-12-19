@@ -273,4 +273,4 @@ CHECK_TITLES=1 node scripts/club-worlds.ts /path/to/start-pack.json
 
 Each check runs 100 fixed seeds through 50 seasons. Without the flag, both scripts retain their standard 100-season horizons. Career keeps 12 seasons of tables for top-flight establishment. My World counts both Argentine trophies even when a club wins both in the same year.
 
-With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test now uses seed 3556 to reproduce an eighth-place finish and 1–0 cup final against Bayern after fixture scoring moved to a separate random stream.
+With the sample production server running and Playwright Chromium installed, run `npm run test:e2e`. The Stuttgart recap test uses seed 3556 to reproduce a sixth-place finish and a 1–0 cup final win against Bayern.
