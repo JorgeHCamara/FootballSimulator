@@ -54,7 +54,7 @@ export function oddsCardEntry({ report, teams }: Pick<LoadedReport, "report" | "
 /** The data cache entry of a league's odds-card summary: its key, its tags and how long it is kept. */
 export function oddsCardSummary(league: Pick<LeagueConfig, "code">, config: unknown, snapshotsStamp: string, env: Record<string, string | undefined> = process.env) {
   return {
-    key: ["league-summary", "odds-card", `v${SUMMARY_VERSION}`, `parser-${ESPN_PARSER_VERSION}`, cacheScope(env), league.code, configFingerprint(config), snapshotsStamp],
+    key: ["league-summary", "odds-card", `v${SUMMARY_VERSION}`, `parser-${ESPN_PARSER_VERSION}`, cacheScope(env), league.code, configFingerprint(config, league.code), snapshotsStamp],
     tags: [dataTag(league.code), publishedTag("snapshots", league.code)],
     seconds: Math.min(leagueDataKeepSeconds(env), publishedKeepSeconds(env)),
   };

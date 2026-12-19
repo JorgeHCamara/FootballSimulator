@@ -68,7 +68,7 @@ export function pastRound(league: LeagueConfig, file: LeagueSnapshots | undefine
 
 /** The entry's key: everything the entry is worked out from. */
 export function archiveKey(league: LeagueConfig, report: OddsReport, env: Record<string, string | undefined> = process.env, version = ODDS_ARCHIVE_VERSION): string[] {
-  const fingerprint = configFingerprint({ league, snapshot: report.snapshot, previous: report.previous ?? null });
+  const fingerprint = configFingerprint({ league, snapshot: report.snapshot, previous: report.previous ?? null }, league.code);
   return ["odds-archive", `v${version}`, cacheScope(env), league.code, report.seasonKey, String(report.snapshot.round), fingerprint];
 }
 

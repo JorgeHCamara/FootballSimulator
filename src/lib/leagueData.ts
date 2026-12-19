@@ -1,5 +1,5 @@
 import { espnClubId } from "./providerIds.ts";
-import { footballDataTeams, registeredTeams } from "./clubRegistry.ts";
+import { footballDataTeams, registeredSlug, registeredTeams, registryId } from "./clubRegistry.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import type { BerthHolder } from "./berthHolders.ts";
@@ -449,6 +449,17 @@ function loadSample(league: LeagueConfig): LeagueData {
   };
 }
 
+/** Apply the same URL policy to current, archived, cache-only and direct reads.
+ * Samples reuse numbers. Fallback Teams carry their resolved slug because
+ * their raw IDs belong to a different provider. */
+export function leagueClubPages(league: LeagueConfig, data: Pick<LeagueData, "teams" | "source" | "provider">) {
+  return withClubPages(league, data.teams, team => {
+    if (data.source === "sample") return undefined;
+    if (data.provider === "football-data") return team.slug;
+    return registeredSlug(league.code, registryId(league.code, team.id));
+  });
+}
+
 /**
  * Real data, in order of preference: ESPN's public feed, then football-data.org
  * (when FOOTBALL_DATA_API_KEY is set and the league is in its free tier). Generated
@@ -474,7 +485,7 @@ export function getLeagueData(league: LeagueConfig): Promise<LeagueData> {
  * so it never decides it). Shared like getLeagueData's.
  */
 export function getLeagueBase(league: LeagueConfig): Promise<LeagueData> {
-  return shared(baseInflight, league, () => loadLeagueData(league).then((data) => ({ ...data, teams: withClubPages(league, data.teams) })));
+  return shared(baseInflight, league, () => loadLeagueData(league).then((data) => ({ ...data, teams: leagueClubPages(league, data) })));
 }
 
 /** One load per league while it's in flight (for the whole build during one). */
@@ -522,7 +533,7 @@ export async function freshLeagueData(league: LeagueConfig, { xg = true }: { xg?
   try {
     // Each ESPN request given up after ESPN_TIMEOUT_MS: the route then keeps the cached copy (refreshReason "unavailable").
     const data = await loadEspn(league, undefined, true, { timeoutMs: ESPN_TIMEOUT_MS, perf: true });
-    const base = { ...data, teams: withClubPages(league, data.teams) };
+    const base = { ...data, teams: leagueClubPages(league, data) };
     return xg ? await withXg(league, base) : base;
   } catch (error) {
     console.warn(`${league.code}: no fresh ESPN data:`, error);
@@ -551,7 +562,7 @@ export async function uncachedLeagueData(league: LeagueConfig, year?: number): P
     } else {
       data = await loadEspn(league, year === undefined ? undefined : [year], true);
     }
-    return { ...data, teams: withClubPages(league, data.teams) };
+    return { ...data, teams: leagueClubPages(league, data) };
   } catch (error) {
     console.warn(`${league.code}: no ${year ?? "current"} season straight from ESPN:`, error);
     return undefined;
@@ -599,9 +610,9 @@ export function getPastSeasonData(league: LeagueConfig, year: number): Promise<L
   if (pending) return pending;
   // A card's cache-only read (src/lib/cacheOnly.ts): the kept season or NotCached, and not shared (a page joining it
   // would get its NotCached).
-  if (isCacheOnly()) return keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then((data) => ({ ...data, teams: withClubPages(league, data.teams) }));
+  if (isCacheOnly()) return keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then((data) => ({ ...data, teams: leagueClubPages(league, data) }));
   const promise = keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then(
-    (data) => ({ ...data, teams: withClubPages(league, data.teams) }),
+    (data) => ({ ...data, teams: leagueClubPages(league, data) }),
     (error: unknown) => {
       console.warn(`${league.code}: no ${year} season on ESPN:`, error);
       return undefined;
