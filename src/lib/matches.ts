@@ -1,3 +1,4 @@
+import { publishedSchedule } from "./fixtureRegistry.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { dataVersion } from "./clubOutlook.ts";
@@ -24,7 +25,7 @@ const DAY = 86_400_000;
 // The window of games search engines are pointed at (src/lib/indexPolicy.ts), re-exported for the pages that read it from here.
 export { INDEX_NEXT_DAYS, INDEX_PAST_DAYS, inIndexWindow } from "./indexPolicy.ts";
 
-/** An old address redirects to the same clubs' game only when that game is at most this many days from the address's date. */
+/** Proximity limit for addresses without a published identity. */
 export const MOVED_WITHIN_DAYS = 21;
 
 const indexes = new Map<string, { version: string; matches: MatchRef[]; bySlug: Map<string, MatchRef> }>();
@@ -61,7 +62,7 @@ function index(league: LeagueConfig, data: LeagueData) {
 
 /**
  * The game a page address names. A game moved to another day keeps its old
- * address working: the same clubs' game nearest that day, if it's within
+ * address working. Try its published fixture ID first, then the same clubs' nearest game within
  * MOVED_WITHIN_DAYS, is returned as `moved`, for a permanent redirect. Any
  * other date is no game (a 404), not the clubs' other meeting months away.
  */
@@ -75,6 +76,17 @@ export function findMatch(league: LeagueConfig, data: LeagueData, slug: string):
   const day = Date.parse(`${date}T12:00:00Z`);
   const candidates = matches.filter((m) => m.slug.startsWith(`${pairing}-`) && DATE_SUFFIX.exec(m.slug)?.[1] === pairing);
   if (!candidates.length || !Number.isFinite(day)) return undefined;
+  // A known published URL survives even a months-long postponement.
+  // Match by ID and both participants before considering proximity.
+  for (const key of data.tournaments?.map(t => t.seasonKey) ?? [data.seasonKey]) {
+    const schedule = publishedSchedule(key);
+    if (!schedule) continue;
+    const moved = candidates.find(({ fixture: f }) => {
+      const game = schedule.byId.get(f.id);
+      return game && game.date === date && game.homeId === f.homeId && game.awayId === f.awayId;
+    });
+    if (moved) return { moved };
+  }
   const distance = (m: MatchRef) => Math.abs(Date.parse(m.fixture.utcDate) - day);
   const nearest = candidates.sort((a, b) => distance(a) - distance(b))[0]!;
   // Within the limit by calendar day: the address's date against the game's own (local) one.

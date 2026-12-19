@@ -3,6 +3,7 @@ import { after, before, describe, it, mock } from "node:test";
 import { getCupBySlug } from "../config/cups.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { runMonteCarlo } from "../engine/montecarlo.ts";
+import { publishedSchedule } from "./fixtureRegistry.ts";
 import type { EspnEvent } from "./espn.ts";
 import { loadEspnCupDraw } from "./cupData.ts";
 import { earlyRollover, seasonOver, uncachedLeagueData } from "./leagueData.ts";
@@ -68,7 +69,9 @@ after(() => {
 });
 
 const bsa = getLeagueByCode("BSA")!;
-const season2026 = (lastPlayed = true) => roundRobin(2026, "2026-01-28T22:00:00Z", 38, (r) => r < 37 || lastPlayed, 600_000);
+// 2026 is already published. Only the new year's draw uses synthetic IDs.
+const season2026 = (lastPlayed = true) => [...publishedSchedule("BSA:espn:2026")!.byId.values()].map(g =>
+  event(g.id, g.date + "T22:00:00Z", g.homeId, g.awayId, 2026, g.matchday < 38 || lastPlayed));
 
 describe("the Brasileirão 2027 from its first rounds (issue #177)", () => {
   it("rounds 1–4 published, 2026 over: 2027 with 0 played and every game of its season simulated", async () => {

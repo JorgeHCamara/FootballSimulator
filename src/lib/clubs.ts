@@ -34,15 +34,27 @@ export const clubPath = (league: Pick<LeagueConfig, "slug">, slug: string) => `/
  * clash, rare, gets the club id: "nacional-2154"). Clubs sorted by id first,
  * so the same club keeps the same slug whatever order the feed lists them in.
  */
-export function withClubPages(league: LeagueConfig, teams: readonly Team[]): Team[] {
+export function withClubPages(league: LeagueConfig, teams: readonly Team[], frozen?: (team: Team) => string | undefined): Team[] {
   if (!hasClubPages(league)) return [...teams];
   const taken = new Set<string>();
   const slugs = new Map<number, string>();
   const bases = new Map<number, string>();
-  for (const team of teams) bases.set(team.id, slugify(team.name) || slugify(team.shortName) || String(team.id));
+  // Reserve the published addresses first. A new entrant with the same
+  // name can never force an existing club to take an ID suffix.
+  for (const team of teams) {
+    const slug = frozen?.(team);
+    if (slug) {
+      if (taken.has(slug)) throw new Error(`Duplicate registered slug ${league.code}/${slug}`);
+      slugs.set(team.id, slug);
+      taken.add(slug);
+    } else {
+      bases.set(team.id, slugify(team.name) || slugify(team.shortName) || String(team.id));
+    }
+  }
   const counts = new Map<string, number>();
   for (const base of bases.values()) counts.set(base, (counts.get(base) ?? 0) + 1);
   for (const team of [...teams].sort((a, b) => a.id - b.id)) {
+    if (slugs.has(team.id)) continue;
     const base = bases.get(team.id)!;
     let slug = counts.get(base)! > 1 ? `${base}-${team.id}` : base;
     while (taken.has(slug)) slug = `${slug}-${team.id}`;

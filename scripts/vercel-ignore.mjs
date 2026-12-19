@@ -44,7 +44,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 /** The folders the running site reads from the repository instead of from its own build. */
-export const PUBLISHED_FOLDERS = ["src/data/snapshots/", "src/data/xg/"];
+export const PUBLISHED_FOLDERS = ["src/data/snapshots/", "src/data/xg/", "src/data/seasons/", "src/data/overrides/"];
 
 /**
  * Whether to build, and why: `changed` is every file that differs between the

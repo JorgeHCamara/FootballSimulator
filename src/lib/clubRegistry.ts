@@ -1,7 +1,8 @@
 // Server/build only. Send individual Teams to the browser, never the catalogue.
 import records from "../data/registry/clubs.json" with { type: "json" };
 import rosters from "../data/registry/2026.json" with { type: "json" };
-import { serieCClubId, serieCLocalId } from "./providerIds.ts";
+import routes from "../data/registry/clubUrls.json" with { type: "json" };
+import { resolveClubId, serieCClubId, serieCLocalId } from "./providerIds.ts";
 import { competitionIds } from "../data/registry/competitions.ts";
 import type { Team } from "../engine/types.ts";
 
@@ -21,6 +22,25 @@ export interface Club {
 }
 
 type Code = keyof typeof competitionIds;
+
+interface ClubUrl {
+  id: number;
+  slug: string;
+  aliases?: readonly string[];
+  // For two clubs with the same slug entering the same division.
+  byLeague?: Partial<Record<Code, string>>;
+}
+
+const urls = new Map<number, ClubUrl>(routes.map(row => [row.id, row]));
+export function registeredSlug(code: Code, canonicalId: number) {
+  const route = urls.get(canonicalId);
+  return route?.byLeague?.[code] ?? route?.slug;
+}
+
+export function clubAliases(id: number): readonly string[] {
+  return urls.get(id)?.aliases ?? [];
+}
+
 const clubs = new Map<number, Club>(records.map(c => [c.id, c]));
 const seasons = new Map<number, typeof rosters>([[2026, rosters]]);
 export const registrySeason = 2026;
@@ -72,12 +92,16 @@ export function careerClubId(code: Code, id: number): number {
   return code === "BSC" && id === 20043 ? registryId(code, id) : id;
 }
 
-// football-data.org has an unrelated ID namespace. Keep its save keys;
-// only attach metadata for an unambiguous match in the specified season.
+// Display-only compatibility for legacy raw football-data IDs. Current feeds
+// must reconcile the whole season through reviewFootballData instead.
 export function footballDataTeams(code: Code, year: number, teams: Team[]): Team[] {
   const roster = rosterTeams(code, year);
   return teams.map(team => {
-    const matches = roster.filter(c => c.name === team.name || c.shortName === team.shortName);
-    return matches.length === 1 ? { ...matches[0]!, id: team.id } : team;
+    const id = resolveClubId("footballData", team.id);
+    const matches = id !== undefined
+      ? roster.filter(c => c.id === id)
+      : roster.filter(c => c.name === team.name || c.shortName === team.shortName);
+    const match = matches.length === 1 ? matches[0] : undefined;
+    return match ? { ...match, id: team.id, slug: registeredSlug(code, match.id) } : team;
   });
 }

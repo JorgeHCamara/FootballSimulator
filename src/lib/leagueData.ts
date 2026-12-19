@@ -1,5 +1,9 @@
+import { readStoredSeason, useStoredSeason } from "./seasonStore.ts";
+import { hasCanonicalIds } from "./canonicalIds.ts";
+import { restoreMatchdays, seasonKeyFor } from "./fixtureRegistry.ts";
+import { reviewFootballData } from "./footballDataIdentity.ts";
 import { espnClubId } from "./providerIds.ts";
-import { footballDataTeams, registeredTeams } from "./clubRegistry.ts";
+import { registeredSlug, registeredTeams, registryId } from "./clubRegistry.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import type { BerthHolder } from "./berthHolders.ts";
@@ -7,7 +11,7 @@ import { gamesPerTeam, isStage, seasonsOf, type EspnStages, type LeagueConfig } 
 import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { EspnError, espnFixtures, espnSplitSeason, espnTeams, espnVenues, fetchEspnDeductions, fetchEspnGroups, fetchEspnSeason, ESPN_TIMEOUT_MS, type EspnEvent, type EspnInit } from "./espn.ts";
-import { FootballDataError, fetchMatches, mapMatches, seasonOf, teamsFromMatches, type ApiSeason } from "./footballData.ts";
+import { FootballDataError, fetchMatches, type ApiSeason } from "./footballData.ts";
 import { sampleLeague } from "./sampleLeague.ts";
 import { firstPartyData } from "./firstParty.ts";
 import { withClubPages } from "./clubs.ts";
@@ -55,7 +59,7 @@ export interface LeagueData {
   deductions?: Record<number, number>;
   /** A split league: the first phase's games by ESPN's stage tag (see `split.espnStage`). */
   firstPhaseIds?: number[];
-  /** Where the data came from (ESPN's game ids differ from football-data.org's; "first-party": the site's own committed data). */
+  /** Where the data came from ("first-party": the site's own committed data). */
   provider?: "espn" | "football-data" | "first-party";
   /**
    * Order of clubs level on every criterion the site counts, by the league's
@@ -180,28 +184,7 @@ async function loadLive(league: LeagueConfig, apiKey: string): Promise<LeagueDat
     { next: { revalidate: REVALIDATE_SECONDS, tags: [`league:${league.code}`] } },
     { maxRetries: isBuildPhase() ? 2 : 0 },
   );
-  // Knockout games after the regular season (e.g. Championship play-offs) feed the
-  // play-off bracket instead of the table.
-  const isLeague = (m: (typeof matches)[number]) => !m.stage || m.stage === "REGULAR_SEASON";
-  const fixtures = mapMatches(matches.filter(isLeague));
-  const postseason = mapMatches(matches.filter((m) => !isLeague(m)).map((m) => ({ ...m, matchday: m.matchday ?? 0 })));
-  if (fixtures.length === 0) throw new Error(`No fixtures returned for ${league.code}`);
-  const season = seasonOf(matches) ?? {
-    id: 0,
-    startDate: fixtures[0]!.utcDate,
-    endDate: fixtures.at(-1)!.utcDate,
-  };
-  return {
-    teams: footballDataTeams(league.code, Number(season.startDate.slice(0, 4)),
-      applyTeamOverrides(teamsFromMatches(matches.filter(isLeague)), { league: league.code })),
-    fixtures,
-    season: seasonLabel(season),
-    seasonKey: `${league.code}:${season.id || season.startDate.slice(0, 4)}`,
-    seasonYear: Number(season.startDate.slice(0, 4)),
-    source: "live",
-    provider: "football-data",
-    ...(postseason.length ? { postseason } : {}),
-  };
+  return reviewFootballData(league, matches).data;
 }
 
 /** The season currently being played, by its starting year (2026 = 2026/27). */
@@ -228,6 +211,8 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
   const perTeam = gamesPerTeam(league);
   const current = currentSeasonYear(league);
   for (const year of years ?? [current, current - 1]) {
+    // The previous season may itself be a stored pilot during rollover.
+    if (useStoredSeason(league.code, year)) return (await readStoredSeason(league, year)).data;
     let all = standingResults(await fetchEspnSeason(slug, year, seasons, init), feed.resultsStand);
     // Optional groups (a split later in the season): one table until they exist.
     const groups = league.groups
@@ -251,9 +236,8 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
       all = all.filter((e) => !isTable(e.season?.slug) || (e.competitions[0]?.competitors ?? []).every((c) => isMember(c.team.id)));
     }
     const yearLabel = seasons === "split" ? `${year}/${String(year + 1).slice(2)}` : String(year);
-    // ESPN and football-data.org use different match ids, so each source keeps
-    // its own saved predictions (Série B has only ever used ESPN).
-    const baseKey = league.espnOnly ? `${league.code}:${year}` : `${league.code}:espn:${year}`;
+    const baseKey = seasonKeyFor(league.code, year, league.espnOnly);
+    const seasonKey = baseKey + (stageSets.length > 1 && stages ? ":" + stages.table : "");
     // Games after a club's full league schedule are post-season (play-offs);
     // they feed the play-off bracket, or are left out when the site has none.
     const split = (set: EspnStages | undefined) =>
@@ -266,7 +250,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
     // Cancelled play-off games (e.g. a series' unneeded game 3) are left out.
     const realPostseason = (events: EspnEvent[]) => espnFixtures(events.filter((e) => e.status.type.name !== "STATUS_CANCELED"));
     const { league: events, postseason } = split(stages);
-    const fixtures = espnFixtures(events, weeklyRounds ? { weekly: true } : { roundCount: perTeam });
+    const fixtures = restoreMatchdays(seasonKey, espnFixtures(events, weeklyRounds ? { weekly: true } : { roundCount: perTeam }));
     // Skip a year until at least half of its games are published, unless it's a calendar year's new season of one
     // double round robin (the Brasileirão) with its first round out and the last season over (issue #177): then it's
     // shown from its first round, the games it still owes standing in for the unpublished ones (src/lib/unscheduled.ts).
@@ -287,7 +271,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
         const parts = split(set);
         if (parts.league.length === 0) continue;
         tournamentEvents.push(...parts.league, ...parts.postseason);
-        const own = espnFixtures(parts.league, { roundCount: set.gamesPerTeam ?? perTeam });
+        const own = restoreMatchdays(baseKey + ":" + set.table, espnFixtures(parts.league, { roundCount: set.gamesPerTeam ?? perTeam }));
         const playoff = set.playoff === null ? undefined : (set.playoff ?? league.playoff);
         tournaments.push({
           id: set.table,
@@ -317,7 +301,7 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
       fixtures,
       season: stages?.name ? `${stages.name} ${stages.yearOffset !== undefined ? year + stages.yearOffset : yearLabel}` : yearLabel,
       // Each tournament of a season (Apertura, Clausura) keeps its own predictions.
-      seasonKey: `${baseKey}${stageSets.length > 1 && stages ? `:${stages.table}` : ""}`,
+      seasonKey,
       seasonYear: year,
       source: "live",
       provider: "espn",
@@ -449,6 +433,16 @@ function loadSample(league: LeagueConfig): LeagueData {
   };
 }
 
+/** Apply the same URL policy to current, archived, cache-only and direct reads.
+ * Samples and legacy fallback seasons have their own number spaces. */
+export function leagueClubPages(league: LeagueConfig, data: Pick<LeagueData, "teams" | "source" | "provider"> & { seasonKey?: string }) {
+  return withClubPages(league, data.teams, team => {
+    if (data.source === "sample") return undefined;
+    if (data.provider === "football-data" && !hasCanonicalIds(data)) return team.slug;
+    return registeredSlug(league.code, registryId(league.code, team.id));
+  });
+}
+
 /**
  * Real data, in order of preference: ESPN's public feed, then football-data.org
  * (when FOOTBALL_DATA_API_KEY is set and the league is in its free tier). Generated
@@ -474,7 +468,7 @@ export function getLeagueData(league: LeagueConfig): Promise<LeagueData> {
  * so it never decides it). Shared like getLeagueData's.
  */
 export function getLeagueBase(league: LeagueConfig): Promise<LeagueData> {
-  return shared(baseInflight, league, () => loadLeagueData(league).then((data) => ({ ...data, teams: withClubPages(league, data.teams) })));
+  return shared(baseInflight, league, () => loadLeagueData(league).then((data) => ({ ...data, teams: leagueClubPages(league, data) })));
 }
 
 /** One load per league while it's in flight (for the whole build during one). */
@@ -494,11 +488,11 @@ function shared(map: Map<string, Promise<LeagueData>>, league: LeagueConfig, loa
 
 /**
  * The season's played games' stored xG, for a league whose ratings use it
- * (ESPN data only: the files are by ESPN game id). Every other league's data
+ * (the files are keyed by the adopted game ids). Every other league's data
  * is returned as it is.
  */
 async function withXg(league: LeagueConfig, data: LeagueData): Promise<LeagueData> {
-  if (data.source !== "live" || data.provider !== "espn" || !(ratingXgWeight(league) > 0)) return data;
+  if (data.source !== "live" || !hasCanonicalIds(data) || !(ratingXgWeight(league) > 0)) return data;
   return attachXg(data, await readXg(league.code));
 }
 
@@ -517,12 +511,12 @@ export function attachXg(data: LeagueData, stored: Readonly<Record<number, reado
  * when ESPN fails; the cached copy itself with sample data.
  */
 export async function freshLeagueData(league: LeagueConfig, { xg = true }: { xg?: boolean } = {}): Promise<LeagueData | undefined> {
-  // Sample data, or a first-party league's committed season: nothing fresher to fetch.
-  if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty) return xg ? getLeagueData(league) : getLeagueBase(league);
+  // Stored seasons are refreshed by publication, never by the sports feed.
+  if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty || useStoredSeason(league.code, currentSeasonYear(league))) return xg ? getLeagueData(league) : getLeagueBase(league);
   try {
     // Each ESPN request given up after ESPN_TIMEOUT_MS: the route then keeps the cached copy (refreshReason "unavailable").
     const data = await loadEspn(league, undefined, true, { timeoutMs: ESPN_TIMEOUT_MS, perf: true });
-    const base = { ...data, teams: withClubPages(league, data.teams) };
+    const base = { ...data, teams: leagueClubPages(league, data) };
     return xg ? await withXg(league, base) : base;
   } catch (error) {
     console.warn(`${league.code}: no fresh ESPN data:`, error);
@@ -548,12 +542,14 @@ export async function uncachedLeagueData(league: LeagueConfig, year?: number): P
       // Only the one season of their own.
       if (year !== undefined) return undefined;
       data = league.firstParty ? firstPartyData(league) : loadSample(league);
+    } else if (useStoredSeason(league.code, year ?? currentSeasonYear(league))) {
+      data = (await readStoredSeason(league, year ?? currentSeasonYear(league))).data;
     } else {
       data = await loadEspn(league, year === undefined ? undefined : [year], true);
     }
-    return { ...data, teams: withClubPages(league, data.teams) };
+    return { ...data, teams: leagueClubPages(league, data) };
   } catch (error) {
-    console.warn(`${league.code}: no ${year ?? "current"} season straight from ESPN:`, error);
+    console.warn(`${league.code}: no ${year ?? "current"} season from source:`, error);
     return undefined;
   }
 }
@@ -594,14 +590,17 @@ const pastInflight = new Map<string, Promise<LeagueData | undefined>>();
 export function getPastSeasonData(league: LeagueConfig, year: number): Promise<LeagueData | undefined> {
   // A first-party league has only its committed season (no feed to ask for another).
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1" || league.firstParty) return Promise.resolve(undefined);
+  if (useStoredSeason(league.code, year)) {
+    return readStoredSeason(league, year).then(({ data }) => ({ ...data, teams: leagueClubPages(league, data) }));
+  }
   const key = `${league.code}:${year}`;
   const pending = pastInflight.get(key);
   if (pending) return pending;
   // A card's cache-only read (src/lib/cacheOnly.ts): the kept season or NotCached, and not shared (a page joining it
   // would get its NotCached).
-  if (isCacheOnly()) return keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then((data) => ({ ...data, teams: withClubPages(league, data.teams) }));
+  if (isCacheOnly()) return keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then((data) => ({ ...data, teams: leagueClubPages(league, data) }));
   const promise = keptEspn(league, [year], PAST_SEASON_KEEP_SECONDS).then(
-    (data) => ({ ...data, teams: withClubPages(league, data.teams) }),
+    (data) => ({ ...data, teams: leagueClubPages(league, data) }),
     (error: unknown) => {
       console.warn(`${league.code}: no ${year} season on ESPN:`, error);
       return undefined;
@@ -618,6 +617,9 @@ async function loadLeagueData(league: LeagueConfig): Promise<LeagueData> {
   // The site's own data (Série C): real clubs and results, sample data or not, and never a feed.
   if (league.firstParty) return firstPartyData(league);
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") return loadSample(league);
+
+  const year = currentSeasonYear(league);
+  if (useStoredSeason(league.code, year)) return (await readStoredSeason(league, year)).data;
 
   const sources: { name: string; load: () => Promise<LeagueData> }[] = [{ name: "ESPN", load: () => keptEspn(league, undefined, leagueDataKeepSeconds()) }];
   const apiKey = process.env.FOOTBALL_DATA_API_KEY;

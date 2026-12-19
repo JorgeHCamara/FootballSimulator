@@ -1,5 +1,5 @@
 import { localCrest } from "./crestImage.ts";
-import { espnClubId } from "./providerIds.ts";
+import { espnClubId, espnFixtureId } from "./providerIds.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { refuseWork } from "./cacheOnly.ts";
 import { perfLog, since } from "./perfLog.ts";
@@ -102,7 +102,7 @@ export function espnVenues(events: readonly EspnEvent[]): Record<number, string>
   const venues: Record<number, string> = {};
   for (const e of events) {
     const name = e.competitions[0]?.venue?.fullName?.trim();
-    if (name) venues[Number(e.id)] = name;
+    if (name) venues[espnFixtureId(e.id)] = name;
   }
   return venues;
 }
@@ -175,7 +175,7 @@ export function espnGameState(event: EspnEvent): EspnGameState {
 export async function fetchEspnGameState(slug: string, eventId: number, kickoff: string, revalidate: number): Promise<EspnGameState | null> {
   const time = Date.parse(kickoff);
   const events = await fetchEspnDays(slug, time, time, revalidate > 0 ? { next: { revalidate } } : { cache: "no-store" });
-  const event = events.find((e) => Number(e.id) === eventId);
+  const event = events.find((e) => espnFixtureId(e.id) === eventId);
   return event ? espnGameState(event) : null;
 }
 
@@ -258,7 +258,7 @@ export function espnOpenGames(events: readonly EspnEvent[]): EspnOpenGame[] {
     const competitors = event.competitions[0]?.competitors ?? [];
     if (competitors.length !== 2 || !competitors.some(isPlaceholder) || event.status.type.state !== "pre") return [];
     if (Number.isNaN(Date.parse(event.date))) return [];
-    return [{ id: Number(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => espnClubId(c.team.id)) }];
+    return [{ id: espnFixtureId(event.id), utcDate: event.date, clubs: competitors.filter((c) => !isPlaceholder(c)).map((c) => espnClubId(c.team.id)) }];
   });
 }
 
@@ -464,7 +464,7 @@ export interface EspnFixtureOptions {
  */
 export function espnFixtures(events: readonly EspnEvent[], { roundCount, weekly }: EspnFixtureOptions = {}): Fixture[] {
   const matches = leagueMatches(dropReplacedPostponements(events)).sort(
-    (a, b) => a.event.date.localeCompare(b.event.date) || Number(a.event.id) - Number(b.event.id),
+    (a, b) => a.event.date.localeCompare(b.event.date) || espnFixtureId(a.event.id) - espnFixtureId(b.event.id),
   );
   const games = matches.map(({ event, home, away }) => ({
     home: espnClubId(home.team.id),
@@ -479,7 +479,7 @@ export function espnFixtures(events: readonly EspnEvent[], { roundCount, weekly 
     const awayGoals = Number(away.score);
     const hasScore = home.score !== undefined && away.score !== undefined && Number.isFinite(homeGoals) && Number.isFinite(awayGoals);
     return {
-      id: Number(event.id),
+      id: espnFixtureId(event.id),
       matchday: rounds[i]! + 1,
       utcDate: event.date,
       homeId: games[i]!.home,

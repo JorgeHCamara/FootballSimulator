@@ -73,15 +73,13 @@ test("the index: every club with a page once, each to the page withClubPages giv
   const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && !getLeagueByCode(c.code)!.continental);
   const keys = new Set<string>();
   let expected = 0;
-  const seen = new Set<number>();
+
   for (const c of leagues) {
     const league = getLeagueByCode(c.code)!;
     const teams = leagueClubs(league, false);
     assert.ok(teams.length > 0, `${league.code}: clubs in the index`);
     const pages = withClubPages(league, teams);
     for (const team of pages) {
-      if (seen.has(team.id)) continue;
-      seen.add(team.id);
       expected++;
       keys.add(clubPath(league, team.slug!));
     }

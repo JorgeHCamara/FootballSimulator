@@ -66,7 +66,7 @@ const cacheCalls = (file: string) => [...readFileSync(join(root, file), "utf8").
 
 describe("data-cache entries shared by the pages and the route handlers", () => {
   it("finds the modules both bundles use (the league's data, its run, the match day's state…)", () => {
-    for (const file of ["src/lib/leagueData.ts", "src/lib/sharedOutlook.ts", "src/lib/publishedData.ts", "src/lib/matchPreview.ts", "src/lib/oddsPage.ts"]) {
+    for (const file of ["src/lib/leagueData.ts", "src/lib/sharedOutlook.ts", "src/lib/publishedData.ts", "src/lib/seasonStore.ts", "src/lib/matchPreview.ts", "src/lib/oddsPage.ts"]) {
       assert.ok(shared.includes(file), `${file} is used by both the pages and a route handler`);
     }
   });

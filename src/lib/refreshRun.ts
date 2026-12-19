@@ -9,7 +9,8 @@ import { cacheOnly } from "./cacheOnly.ts";
 import { cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
 import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
 import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
-import { freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
+import { useStoredSeason } from "./seasonStore.ts";
+import { currentSeasonYear, freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
 import { parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
@@ -116,6 +117,12 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
   const now = deps.now ?? Date.now();
   const results: RefreshResult[] = [];
   const check = async (league: LeagueConfig) => {
+    // Publications invalidate the stored season. Even a forced check must
+    // not download a scoreboard or compare it to editorial corrections.
+    if (useStoredSeason(league.code, currentSeasonYear(league, new Date(now)))) {
+      results.push({ league: league.code, reason: "unchanged", why: "own-data" });
+      return;
+    }
     const cached = await cachedOf(league);
     const plan = refreshPlan(league, cached, now, Boolean(full) || Boolean(only));
     if (!plan.check) {
