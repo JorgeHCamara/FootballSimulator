@@ -1,6 +1,6 @@
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import {
-  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightHistory,
+  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightForm, topFlightHistory,
 } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
@@ -72,7 +72,11 @@ export function preseason(world: World, d: DivisionSeason) {
 export function worldDepth(world: World, d: DivisionSeason, id: number, competition: "league" | "cup" = "league") {
   const attributes = world.evolution?.clubs[id];
   if (!attributes || COUNTRY_LEAGUES[divisionCountry(d.code)][0] !== d.code) return undefined;
-  return leagueDepth(worldQuality(d.code, ...world.levels[id]!), attributes[0], attributes[1], world.history.length, competition === "league" ? d.code : undefined);
+  const overall = worldQuality(d.code, ...world.levels[id]!);
+  const [reputation, resources] = attributes;
+  return competition === "cup"
+    ? leagueDepth(overall, reputation, resources, world.history.length)
+    : topFlightForm(overall, reputation, resources, world.history.length, d.code, CLUB_TIERS[d.code]!.tier);
 }
 
 /** Freeze the prediction at entry. Real scores count towards projected position,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, topFlightHistory, type Attributes } from "./clubEvolution.ts";
+import { contention, developClub, evolve, expectations, leagueDepth, momentum, seasonStyle, standard, starting, STEP, strength, topFlightForm, topFlightHistory, type Attributes } from "./clubEvolution.ts";
 
 test("a favourite in a small league can be a continental outsider", () => {
   const q = (id: number) => id;
@@ -277,4 +277,34 @@ test("15 consecutive 16th places build Sport's reputation without protecting a f
   assert.ok(reputation < fifteenth && fifteenth < replay(promoted, 12)[1]);
   const giant = replay([82, 99, 85], 16);
   assert.ok(giant[1] > reputation && giant[1] < 75);
+});
+
+test("domestic variation and the combined strength adjustment phase in over seasons four to seven", () => {
+  const tier = 0.25;
+  const q = standard(tier) + 15;
+  for (const [completed, weight] of [[0, 0], [2, 0], [3, 0.25], [4, 0.5], [5, 0.75], [6, 1], [50, 1]] as const) {
+    const raw = leagueDepth(q, 99, 90, completed);
+    const league = topFlightForm(q, 99, 90, completed, "PD", tier);
+    const combined = 15 + raw.edge / STEP;
+    assert.ok(Math.abs(15 + league.edge / STEP - (combined - weight * 0.35 * (combined - 9))) < 1e-10);
+    assert.ok(Math.abs(league.noise - (0.06 + weight * 0.025) * (1 - weight / 2)) < 1e-10);
+    assert.deepEqual(topFlightForm(q, 99, 90, completed, "BSA", 0.9), leagueDepth(q, 99, 90, completed, "BSA"));
+  }
+  const base = standard(tier);
+  assert.equal(topFlightForm(base + 9, 50, 70, 10, "PD", tier).edge, 0);
+  assert.ok(Math.abs(topFlightForm(base, 50, 70, 10, "PD", tier).noise - 0.085) < 1e-10);
+});
+
+test("Bundesliga halves the adjustment and every improvement still adds match strength", () => {
+  const raw = leagueDepth(89, 99, 90, 10, "BL1");
+  const german = topFlightForm(89, 99, 90, 10, "BL1", 0.35);
+  const normal = topFlightForm(89, 99, 90, 10, "SA", 0.35);
+  assert.ok(Math.abs(german.edge - (raw.edge + normal.edge) / 2) < 1e-10);
+  assert.ok(Math.abs(german.noise - 0.03625) < 1e-10);
+  for (const [code, tier] of [["BL1", 0.35], ["PL", 0], ["BSA", 0.9], ["ECU", 1.9]] as const) {
+    for (const completed of [0, 3, 5, 6, 50]) {
+      const rating = (q: number) => q * STEP + topFlightForm(q, 99, 90, completed, code, tier).edge;
+      for (let q = 48; q < 99; q++) assert.ok(rating(q + 1) > rating(q), code + " at " + q);
+    }
+  }
 });

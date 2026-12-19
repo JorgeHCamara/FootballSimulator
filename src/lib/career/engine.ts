@@ -1,4 +1,4 @@
-import { EVOLVING_NOISE, leagueDepth } from "../../engine/clubEvolution.ts";
+import { EVOLVING_NOISE, topFlightForm } from "../../engine/clubEvolution.ts";
 import { MAX_SCORE, clampRate, sampleDixonColes, sampleNormal, samplePoisson } from "../../engine/match.ts";
 import { createRng, hashSeed, type Rng } from "../../engine/rng.ts";
 import type { PlayerLine } from "./progress.ts";
@@ -340,12 +340,11 @@ export function simulateSeason(data: CareerData, input: SeasonInput, rng: Rng, m
   for (const id of ids) {
     const base = strengthIn(data, data.club.get(id)!, league.code);
     const form = data.recentForm?.get(id);
-    // Use the full evolved attack and defence. The seasonal draw is residual
-    // variation, independent of the per-match scoring draws.
+    // Apply domestic strength before the independent seasonal and fixture draws.
     const evolution = data.evolution;
     const squad = evolution?.clubs[id];
     const { edge, noise } = evolution && squad && !league.up
-      ? leagueDepth(squad[0], squad[1], squad[2], evolution.seasons, league.code)
+      ? topFlightForm(squad[0], squad[1], squad[2], evolution.seasons, league.code, league.tier)
       : { edge: 0, noise: evolution ? EVOLVING_NOISE : form === undefined ? K.SEASON_NOISE : 0.07 };
     const logForm = edge + (form ?? 0);
     strength.set(id, {

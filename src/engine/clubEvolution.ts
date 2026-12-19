@@ -212,10 +212,12 @@ export function seasonStyle(identity: number, seed: number, club: number, season
 /** Evolving clubs already carry performance between seasons. */
 export const EVOLVING_NOISE = 0.06;
 
+const squadTurnover = (completed: number) => limit((completed - 2) / 4, 0, 1);
+
 /** The opening ratings already include the original squad. As it turns
  * over, depth depends on the quality and backing the club has retained. */
 export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number, league?: string) {
-  const turnover = limit((seasons - 2) / 4, 0, 1);
+  const turnover = squadTurnover(seasons);
   const backing = limit((reputation - 85) / 12, 0, 1);
   const depth = turnover * backing * limit((Math.min(overall, resources) - 80) / 6, 0, 1);
   if (league === "BSA") {
@@ -236,6 +238,21 @@ export function leagueDepth(overall: number, reputation: number, resources: numb
   // The best starting elevens gain less from rotation. Above 89, keep
   // more than half of the strength gain per OVR even at maximum depth.
   return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise };
+}
+
+/** Domestic top-flight matches and projections only. Scale the combined
+ * advantage once, before temporary form. Cups keep their existing depth. */
+export function topFlightForm(overall: number, reputation: number, resources: number, completed: number, league: string, tier: number) {
+  const depth = leagueDepth(overall, reputation, resources, completed, league);
+  // Brazil already narrows the gap. Germany retains more of its rotation benefit.
+  if (league === "BSA") return depth;
+  const weight = squadTurnover(completed) * (league === "BL1" ? 0.5 : 1);
+  const excess = Math.max(0, (overall - standard(tier) - 9) * STEP + depth.edge);
+  return {
+    edge: depth.edge - weight * 0.35 * excess,
+    // Preserve the relative stability of deep squads as seasonal variation rises.
+    noise: depth.noise * (1 + weight * (0.085 / EVOLVING_NOISE - 1)),
+  };
 }
 
 /** Squad depth absorbs part of an isolated setback. Losses are never

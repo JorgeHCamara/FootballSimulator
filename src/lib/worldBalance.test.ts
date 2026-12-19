@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRng } from "../engine/rng.ts";
+import { leagueDepth, topFlightForm } from "../engine/clubEvolution.ts";
 import { buildCareerData } from "./career/buildData.ts";
 import { parseCareerData } from "./career/data.ts";
 import { worldCups, worldDivisions, type WorldCountry } from "./worldCountries.ts";
@@ -140,5 +141,22 @@ test("My World reads Sport's previous Série A tables after reload and only rewa
       assert.ok(after[0] > initial[0] && after[1] > initial[1]);
       assert.ok(worldQuality("BSA", ...replay.levels[sport]!) > worldQuality("BSA", ...next.levels[sport]!));
     }
+  }
+});
+
+test("a mature My World applies domestic form only to the top flight and preserves cup form on reload", () => {
+  let world = start(["ESP"]);
+  for (let year = 0; year < 6; year++) world = simulateOfflineSeason(world);
+  const [first, second] = world.divisions;
+  const id = first!.clubs.find(id => world.clubs[id]!.realId === 86)!;
+  const q = worldQuality("PD", ...world.levels[id]!);
+  const [rep, funds] = world.evolution!.clubs[id]!;
+  const cup = leagueDepth(q, rep, funds, 6);
+  const league = topFlightForm(q, rep, funds, 6, "PD", 0.25);
+  assert.ok(league.edge < cup.edge && league.noise > cup.noise);
+  for (const save of [world, JSON.parse(JSON.stringify(world)) as typeof world]) {
+    assert.deepEqual(worldDepth(save, first!, id), league);
+    assert.deepEqual(worldDepth(save, first!, id, "cup"), cup);
+    assert.equal(worldDepth(save, second!, second!.clubs[0]!), undefined);
   }
 });
