@@ -11,6 +11,7 @@
 //   npm run snapshots -- --projected  add each club's projected place to the season's stored rounds that lack it
 //   npm run snapshots -- --rebuild    take the season's stored rounds again with today's engine (each as of its own moment)
 
+import { hasCanonicalIds } from "../src/lib/canonicalIds.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,10 +54,10 @@ let failed = 0;
 for (const league of LEAGUES.filter((l) => hasClubPages(l) && (!only.length || only.includes(l.code)))) {
   try {
     const data = await getLeagueData(league);
-    // ESPN only: its game ids and rebuilt rounds stay the same from run to run.
+    // Only seasons using the original fixture and club IDs.
     // A first-party league (Série C 2026) is a finished season of the site's own data: no rounds to follow.
-    if (data.source !== "live" || data.provider !== "espn") {
-      console.warn(`${league.code}: skipped (${data.provider === "first-party" ? "first-party data" : "no ESPN data"})`);
+    if (data.source !== "live" || !hasCanonicalIds(data)) {
+      console.warn(`${league.code}: skipped (${data.provider === "first-party" ? "first-party data" : "no canonical season"})`);
       continue;
     }
     const file = await read(league.code);

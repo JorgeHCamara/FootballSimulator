@@ -4,7 +4,9 @@ import type { Fixture, ResultMap } from "../engine/types.ts";
 // shared without a server: the predictions travel in the link itself. Fixtures
 // are referenced by their index in the season's fixture list sorted by id.
 //
-// Version 2 (written now), for links short enough to share:
+// Version 3 adds a four-byte schedule check after the version byte. Dates,
+// matchdays and scores can change without invalidating a prediction.
+// Version 2 (legacy links and cup slots):
 //   [2] [n: varint, the fixture count]
 //   [run lengths: varints, alternately not predicted / predicted, adding up to n]
 //   [scores: three per 16-bit big-endian word, each symbol home×6+away for
@@ -65,9 +67,18 @@ class Reader {
   }
 }
 
+function scheduleCheck(fixtures: readonly Fixture[]): number[] {
+  let hash = 0x811c9dc5;
+  for (const game of [...fixtures].sort((a, b) => a.id - b.id)) {
+    for (const c of [game.id, game.homeId, game.awayId].join("/") + ";")
+      hash = Math.imul(hash ^ c.charCodeAt(0), 0x01000193);
+  }
+  return [hash >>> 24, (hash >>> 16) & 255, (hash >>> 8) & 255, hash & 255];
+}
+
 export function encodeResults(fixtures: readonly Fixture[], results: ResultMap): string {
   const order = fixtureOrder(fixtures);
-  const out: number[] = [2];
+  const out = fixtures.some(f => f.homeId || f.awayId) ? [3, ...scheduleCheck(fixtures)] : [2];
   pushVarint(out, order.length);
   // Runs: not predicted, predicted, not predicted…
   const predicted = order.map((id) => Boolean(results[id]));
@@ -107,7 +118,8 @@ export function decodeResults(fixtures: readonly Fixture[], code: string): Resul
   }
   const order = fixtureOrder(fixtures);
   if (bytes[0] === 1) return decodeV1(order, bytes);
-  if (bytes[0] === 2) {
+  if (bytes[0] === 3 && !scheduleCheck(fixtures).every((v, i) => bytes[i + 1] === v)) return null;
+  if (bytes[0] === 2 || bytes[0] === 3) {
     try {
       return decodeV2(order, bytes);
     } catch {
@@ -119,7 +131,7 @@ export function decodeResults(fixtures: readonly Fixture[], code: string): Resul
 
 function decodeV2(order: readonly number[], bytes: Uint8Array): ResultMap | null {
   const reader = new Reader(bytes);
-  reader.byte();
+  reader.offset = bytes[0] === 3 ? 5 : 1;
   if (reader.varint() !== order.length) return null;
   const ids: number[] = [];
   let index = 0;

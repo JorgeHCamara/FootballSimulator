@@ -198,6 +198,7 @@
     "seasonOver": "A temporada {season} terminou: esta é a classificação final.",
     "cupSeasonOver": "A edição {season} terminou: estes são os resultados finais.",
     "seasonNext": "A temporada {season} começa em {date}.",
+    "storedSeasonSource": "Jogos e resultados armazenados pelo FootSimu",
     "firstPartySource": {"BSC": "Resultados oficiais da CBF, guardados no FootSimu", "COLB": "Resultados e jogos do Torneo BetPlay da Dimayor, compilados do artigo da temporada na Wikipédia em espanhol e guardados no FootSimu (atualizados à mão)"},
     "editResult": "Alterar este resultado",
     "position": "#",

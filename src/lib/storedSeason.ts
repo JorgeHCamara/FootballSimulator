@@ -1,0 +1,173 @@
+// Treat both the published season and editorial corrections as untrusted input.
+import { seasonsOf, type LeagueConfig } from "../config/leagues.ts";
+import type { Fixture, Score } from "../engine/types.ts";
+import { rosterTeams } from "./clubRegistry.ts";
+import { seasonLayout, type Slot } from "./seasonLayout.ts";
+import type { LeagueData, Tournament } from "./leagueData.ts";
+
+export interface StoredSeason {
+  data: LeagueData;
+  // Preserve the engine's contract. A live or suspended match has no final score.
+  states: Record<number, "live" | "off">;
+}
+
+type Row = Record<string, unknown>;
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error("Invalid stored season: " + message);
+}
+
+function object(value: unknown, label: string, fields?: string[]): Row {
+  check(value && typeof value === "object" && !Array.isArray(value), label);
+  if (fields) for (const key of Object.keys(value)) check(fields.includes(key), label + " unknown field " + key);
+  return value as Row;
+}
+
+function document(value: unknown, code: string, year: number, label: string) {
+  const row = object(value, label, ["version", "code", "year", "fixtures", "deductions", "groups"]);
+  check(row.version === 1 && row.code === code && row.year === year, label + " identity " + code + " " + year);
+  check(Array.isArray(row.fixtures), label + " fixtures");
+  const games = new Map<number, Row>();
+  for (const item of row.fixtures) {
+    const game = object(item, label + " fixture", ["id", "utcDate", "status", "score", "penalties", "venue"]);
+    const id = game.id;
+    check(typeof id === "number" && Number.isSafeInteger(id) && id > 0 && !games.has(id), label + " duplicate or invalid ID " + id);
+    check(Object.keys(game).length > 1, label + " empty fixture " + id);
+    games.set(id, game);
+  }
+  return { games, deductions: object(row.deductions, label + " deductions"), groups: row.groups };
+}
+
+function goals(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 99;
+}
+
+function readGame(row: Row, year: number, split: boolean, playoff: boolean) {
+  const { id, utcDate, status, venue } = row;
+  check(typeof utcDate === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$/.test(utcDate)
+    && Number.isFinite(Date.parse(utcDate)) && new Date(utcDate).toISOString().startsWith(utcDate.slice(0, -1)), "UTC kickoff " + id);
+  const start = Date.UTC(year, split ? 5 : 0, 1);
+  check(Date.parse(utcDate) >= start && Date.parse(utcDate) < Date.UTC(year + 1, split ? 7 : 2, 1), "kickoff outside season " + id);
+  check(venue === undefined || (typeof venue === "string" && venue.trim() && venue.length <= 250), "venue " + id);
+  check(status === "finished" || status === "awarded" || status === "scheduled" || status === "live" ||
+    status === "postponed" || status === "suspended", "status " + id);
+  let result: Score | null = null;
+  if (status === "finished" || status === "awarded") {
+    const score = object(row.score, "missing score " + id, ["home", "away"]);
+    check(goals(score.home) && goals(score.away), "invalid score " + id);
+    result = { home: score.home, away: score.away };
+  } else check(row.score === undefined, "unfinished fixture with a score " + id);
+  let penalties: Score | undefined;
+  if (row.penalties !== undefined) {
+    const shootout = object(row.penalties, "penalties " + id, ["home", "away"]);
+    check(playoff && result && goals(shootout.home) && goals(shootout.away) &&
+      shootout.home !== shootout.away, "invalid penalties " + id);
+    penalties = { home: shootout.home, away: shootout.away };
+  }
+  return { utcDate, status, venue, result, penalties };
+}
+
+function groupsOf(league: Pick<LeagueConfig, "groups" | "groupsOptional">, value: unknown, clubs: Set<number>): LeagueData["groups"] {
+  if (value === undefined && (!league.groups || league.groupsOptional)) return;
+  check(league.groups && Array.isArray(value) && value.length === league.groups.length, "group count");
+  const assigned = new Set<number>();
+  const groups = league.groups.map(({ id }, i) => {
+    const group = object(value[i], "group", ["id", "teamIds"]);
+    check(group.id === id && Array.isArray(group.teamIds) && group.teamIds.length > 0, "group " + id);
+    const teamIds = group.teamIds.map((team: unknown) => {
+      check(typeof team === "number" && clubs.has(team) && !assigned.has(team), "group membership " + team);
+      assigned.add(team);
+      return team;
+    });
+    return { id, teamIds };
+  });
+  check(assigned.size === clubs.size, "incomplete groups");
+  return groups;
+}
+
+export function reviewedFacts(code: string, year: number, raw: unknown, overrides: unknown, byId: ReadonlyMap<number, Slot>, split: boolean) {
+  const base = document(raw, code, year, "season");
+  const patches = document(overrides, code, year, "overrides");
+  for (const file of [base, patches]) {
+    for (const id of file.games.keys()) check(byId.has(id), "unregistered fixture " + id);
+  }
+  check(base.games.size === byId.size, "incomplete schedule " + code);
+
+  function gameFor(id: number, playoff: boolean) {
+    const original = base.games.get(id)!;
+    let game = readGame(original, year, split, playoff);
+    const patch = patches.games.get(id);
+    if (patch) {
+      const merged = { ...original, ...patch };
+      // Reopening a game invalidates the imported final score on every read.
+      if (patch.status && patch.status !== "finished" && patch.status !== "awarded" && !("score" in patch))
+        delete merged.score;
+      if ((!merged.score && !("penalties" in patch)) || patch.penalties === null) delete merged.penalties;
+      game = readGame(merged, year, split, playoff);
+    }
+    return game;
+  }
+  return { base, patches, gameFor };
+}
+
+export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
+  const { code } = league;
+  const { meta, tables, byId } = seasonLayout(league, year);
+  const current = tables[0]!;
+  const roster = rosterTeams(code, year);
+  const clubs = new Map(roster.map(t => [t.id, t]));
+  const teams = (meta.teamIds ?? current.teamIds)?.map(id => {
+    const team = clubs.get(id);
+    check(team, "unregistered club " + id);
+    return team;
+  }) ?? roster;
+  check(teams.length === clubs.size && new Set(teams.map(t => t.id)).size === clubs.size, "inconsistent roster");
+  // Sudamericana knockout entrants from Libertadores have no group place.
+  const tableIds = new Set(current.games.flatMap(g => [g.homeId, g.awayId]));
+  const ids = league.continental ? tableIds : new Set(clubs.keys());
+  check(ids.size === league.teams && teams.every(t => ids.has(t.id) ||
+    current.playoffs.some(g => g.homeId === t.id || g.awayId === t.id)), "inconsistent table roster");
+  const { base, patches, gameFor } = reviewedFacts(code, year, raw, overrides, byId, seasonsOf(league) === "split");
+  const deductions: Record<number, number> = {};
+  for (const file of [base, patches]) {
+    for (const [id, points] of Object.entries(file.deductions)) {
+      check(String(Number(id)) === id && ids.has(Number(id)) && typeof points === "number" &&
+        Number.isSafeInteger(points) && points >= 0, "deduction for " + id);
+      if (points === 0) delete deductions[Number(id)];
+      else deductions[Number(id)] = points;
+    }
+  }
+  let groups = groupsOf(league, base.groups, ids);
+  if (patches.groups !== undefined) groups = groupsOf(league, patches.groups, ids);
+
+  const venues: Record<number, string> = {};
+  const states: StoredSeason["states"] = {};
+  const games = (slots: Slot[], playoff = false): Fixture[] => slots.map(({ id, matchday, homeId, awayId }) => {
+    check(clubs.has(homeId) && clubs.has(awayId) && homeId !== awayId, "participants " + id);
+    const game = gameFor(id, playoff);
+    if (game.venue) venues[id] = game.venue;
+    if (game.status === "live") states[id] = "live";
+    if (game.status === "postponed" || game.status === "suspended") states[id] = "off";
+    return { id, matchday, homeId, awayId, utcDate: game.utcDate, result: game.result,
+      ...(game.penalties ? { penalties: game.penalties } : {}) };
+  }).sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate) || a.id - b.id);
+
+  const tournaments: Tournament[] = tables.map(({ stage, games: slots, playoffs, seasonKey, season }) => {
+    const id = stage?.table ?? "";
+    const ownGroups = groupsOf({ groups: stage?.groups }, meta.tournamentGroups?.[id], ids);
+    return {
+      id, name: stage?.name ?? id, seasonKey, season, fixtures: games(slots),
+      ...(playoffs.length ? { postseason: games(playoffs, true) } : {}),
+      ...(ownGroups ? { groups: ownGroups } : {}),
+    };
+  });
+  const { fixtures, postseason, seasonKey, season } = tournaments[0]!;
+  const data: LeagueData = {
+    teams, fixtures, venues, seasonKey, seasonYear: year, source: "live", provider: "first-party", season,
+    ...(postseason ? { postseason } : {}),
+    ...(tournaments.length > 1 ? { tournaments } : {}),
+    ...(meta.firstPhaseIds ? { firstPhaseIds: [...meta.firstPhaseIds] } : {}),
+    ...(groups ? { groups } : {}),
+    ...(Object.keys(deductions).length ? { deductions } : {}),
+  };
+  return { data, states };
+}

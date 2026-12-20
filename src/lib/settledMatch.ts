@@ -1,4 +1,5 @@
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
+import { hasCanonicalIds } from "./canonicalIds.ts";
 import { unstable_cache } from "next/cache.js";
 import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 import { leagueTimeZone } from "../config/timezones.ts";
@@ -147,7 +148,7 @@ class NotSettled extends Error {}
 
 /** The league's season with the stored xG its ratings use, as the live page reads it (getLeagueData). */
 async function withStoredXg(league: LeagueConfig, data: LeagueData): Promise<LeagueData> {
-  if (data.source !== "live" || data.provider !== "espn" || !(ratingXgWeight(league) > 0)) return data;
+  if (data.source !== "live" || !hasCanonicalIds(data) || !(ratingXgWeight(league) > 0)) return data;
   return attachXg(data, await readXg(league.code));
 }
 

@@ -1,3 +1,4 @@
+import { hasCanonicalIds } from "./canonicalIds.ts";
 import { continentOf } from "../config/competitions.ts";
 import { CUPS, cupForSeason, type CupConfig, type CupRoundKey, type CupTieName } from "../config/cups.ts";
 import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
@@ -8,8 +9,7 @@ import type { Fixture, Team, TeamId } from "../engine/types.ts";
  * A club page's games in the other competitions on the site (issue #269): its country's cups, its continent's
  * competitions (Champions League, Libertadores...) and FIFA's (the Intercontinental Cup). Only real games still to
  * play, with both clubs known: a cup's real draw (no simulated one), a continental competition's own fixtures. The
- * club is found by its id, which is ESPN's in the cups, the continental competitions and a league read from ESPN; a
- * league read from football-data.org (another id for every club) or the site's own data finds none.
+ * club is found by its adopted ID, shared by the cups and leagues with reconciled identities.
  */
 
 /** Where a competition's tab goes in the club page's fixtures: its league, then its cups, the continental ones, FIFA's. */
@@ -215,8 +215,8 @@ export function continentalGames(
  * club found in them by its id. The sample data (src/lib/sampleLeague.ts) numbers each league's clubs 1, 2, 3..., so
  * only the clubs a fixed-ties cup names (by their real ids, in their sample league too) are found, in that cup alone.
  */
-export const sharesEspnIds = (data: { provider?: string; source: string }): "espn" | "sample" | undefined =>
-  data.source === "sample" ? "sample" : data.provider === "espn" ? "espn" : undefined;
+export const sharesEspnIds = (data: { provider?: string; source: string; seasonKey?: string }): "espn" | "sample" | undefined =>
+  data.source === "sample" ? "sample" : hasCanonicalIds(data) ? "espn" : undefined;
 
 /**
  * A club's games in every competition, soonest first: its league's and the others' (#269), the league's first at the
