@@ -1,3 +1,4 @@
+import { readStoredCup, useStoredSeason } from "./seasonStore.ts";
 import { registeredTeams } from "./clubRegistry.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
@@ -19,6 +20,7 @@ import { cupKeepSeconds } from "./costChoices.ts";
 import { countRead, readsSoFar, withRequestScope } from "./requestScope.ts";
 
 export interface CupData {
+  provider?: "first-party";
   /** Every club in the competition so far, plus the clubs still to enter. */
   teams: Team[];
   /** Ties the real draw has made, with results where played. */
@@ -92,8 +94,10 @@ export function getCupData(cup: CupConfig): Promise<CupData> {
 
 async function loadCupData(cup: CupConfig): Promise<CupData> {
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") return sampleCup(cup);
+  // Never replace a failed stored publication with a provider or sample draw.
+  if (useStoredSeason(cup.code, currentSeasonYear(cup))) return assembleCup(cup);
   try {
-    return await loadEspnCup(cup);
+    return await assembleCup(cup);
   } catch (error) {
     // A cache-only read that found nothing: no fallback either (src/lib/cacheOnly.ts).
     if (isNotCached(error)) throw error;
@@ -165,7 +169,9 @@ export interface CupDraw {
  * inside this function, each would have been downloaded again (a cached
  * function skips the data cache within it), every hour, for every cup.
  */
-async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
+async function keptCupDraw(cup: CupConfig): Promise<CupDraw> {
+  const year = currentSeasonYear(cup);
+  if (useStoredSeason(cup.code, year)) return readStoredCup(cup, year);
   const load = () => loadEspnCupDraw(cup);
   try {
     // Keyed by its parts alone (keyedByParts, #210): unstable_cache's key otherwise includes the callback's compiled
@@ -185,7 +191,7 @@ async function keptEspnCupDraw(cup: CupConfig): Promise<CupDraw> {
  * What the refresh job compares (refreshCups): the draw as the data cache keeps it now, read cache-only (undefined when
  * it isn't cached: nothing to compare, the next page that needs it loads it) and ESPN's draw now, past every cache.
  */
-export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => cacheOnly(() => keptEspnCupDraw(cup)).catch(() => undefined);
+export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => cacheOnly(() => keptCupDraw(cup)).catch(() => undefined);
 /**
  * The refresh job's read of a cup's kept draw (#285), as the cup's own page reads it: kept (one download) when it isn't,
  * refreshed in the background when past its keep time, returned as it is otherwise (nothing fetched). `filled`: this
@@ -195,21 +201,22 @@ export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => c
  */
 export const keepCupDraw = (cup: CupConfig): Promise<{ draw?: CupDraw; filled: boolean }> =>
   withRequestScope(async () => {
-    const draw = await keptEspnCupDraw(cup).catch((error: unknown) => {
+    const draw = await keptCupDraw(cup).catch((error: unknown) => {
       console.warn(`${cup.code}: no draw to keep:`, error);
       return undefined;
     });
     return { ...(draw ? { draw } : {}), filled: readsSoFar().writes > 0 };
   });
 export const freshCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> =>
-  loadEspnCupDraw(cup, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }).catch((error: unknown) => {
-    console.warn(`${cup.code}: no ESPN draw to compare:`, error);
+  (useStoredSeason(cup.code, currentSeasonYear(cup)) ? keptCupDraw(cup) :
+    loadEspnCupDraw(cup, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true })).catch((error: unknown) => {
+    console.warn(`${cup.code}: no draw to compare:`, error);
     return undefined;
   });
 
 /** A cup's data: its kept draw, with its feeder leagues' clubs, divisions, ratings and later entrants. */
-async function loadEspnCup(cup: CupConfig): Promise<CupData> {
-  const { year, real, roundDates, teams: drawn } = await keptEspnCupDraw(cup);
+async function assembleCup(cup: CupConfig): Promise<CupData> {
+  const { year, real, roundDates, teams: drawn } = await keptCupDraw(cup);
   const feeders = await loadFeeders(cup);
   const entrants: Partial<Record<CupRoundKey, TeamId[]>> = {};
   const inCup = new Set(real.flatMap((t) => [t.homeId, t.awayId]));
@@ -243,6 +250,7 @@ async function loadEspnCup(cup: CupConfig): Promise<CupData> {
     season: cupSeasonLabel(cup, year),
     seasonKey: `${cup.code}:${year}`,
     source: "live",
+    ...(useStoredSeason(cup.code, year) ? { provider: "first-party" as const } : {}),
   };
 }
 
@@ -251,7 +259,7 @@ export const cupSeasonLabel = (cup: Pick<CupConfig, "espn">, year: number) => (c
 
 /**
  * The cup's own draw and clubs, nothing more (#208): what a league's berths need (the finalists and the winner, by club
- * id). It's the kept draw alone (keptEspnCupDraw), so a cache-only read of it doesn't also need the feeder leagues' data
+ * id). It's the kept draw alone (keptCupDraw), so a cache-only read of it doesn't also need the feeder leagues' data
  * (their seasons, their xG: loadFeeders), any of which can be cold on a fresh deployment while the draw is cached.
  */
 export async function getCupDraw(
@@ -261,7 +269,7 @@ export async function getCupDraw(
     const { season, teams, real } = sampleCup(cup);
     return { season, year: currentSeasonYear(cup), teams, real };
   }
-  const { year, real, teams, venues, open } = await keptEspnCupDraw(cup);
+  const { year, real, teams, venues, open } = await keptCupDraw(cup);
   return { season: cupSeasonLabel(cup, year), year, teams, real, ...(venues ? { venues } : {}), ...(open ? { open } : {}) };
 }
 
@@ -269,6 +277,7 @@ export async function getCupDraw(
 export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: { revalidate: cupKeepSeconds(), tags: [`cup:${cup.code}`] } }): Promise<CupDraw> {
   const current = currentSeasonYear(cup);
   for (const year of [current, current - 1]) {
+    if (useStoredSeason(cup.code, year)) return readStoredCup(cup, year);
     const years = cup.espn.seasons === "split" ? [year, year + 1] : [year];
     const boards = await Promise.all(years.map((y) => fetchEspnYear(cup.espn.slug, y, init)));
     const events = new Map<string, EspnEvent>();

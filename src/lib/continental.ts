@@ -1,6 +1,6 @@
 import { domesticModelOptions } from "./priors.ts";
-import { continentOf } from "../config/competitions.ts";
-import { LEAGUES, getLeagueByCode, type CompetitionCode, type LeagueConfig } from "../config/leagues.ts";
+import { continentalFeeders, LEAGUE_TIERS } from "../config/continentalFeeders.ts";
+import { getLeagueByCode, type LeagueConfig } from "../config/leagues.ts";
 import { tierStrength } from "../engine/cupModel.ts";
 import { buildLeagueModel, type TeamStrength } from "../engine/ratings.ts";
 import { realResults } from "../engine/results.ts";
@@ -15,29 +15,7 @@ import { getLeagueData } from "./leagueData.ts";
 // league-phase results then pull the ratings toward the club's European form
 // (see buildLeagueModel's priorStrengths).
 
-/**
- * League strength in tiers below the Premier League, roughly following UEFA's
- * country coefficients (a judgement call, not an official figure).
- */
-export const LEAGUE_TIERS: Partial<Record<CompetitionCode, number>> = {
-  PL: 0,
-  PD: 0.25,
-  BL1: 0.35,
-  SA: 0.35,
-  FL1: 0.6,
-  PPL: 0.9,
-  DED: 1,
-  ELC: 1.4,
-  SD: 1.5,
-  BL2: 1.5,
-  SB: 1.6,
-  FL2: 1.8,
-  DJL: 2.4,
-  // Only meets other leagues in the Libertadores, where scores are relative to
-  // the competition: Brazil's clubs start a little above the rest.
-  BSA: 0.9,
-  BSB: 2.1,
-};
+export { LEAGUE_TIERS };
 
 /** Combines domestic ratings into priors for the competition's clubs, averaging 1 across them. */
 export function continentalPriors(
@@ -63,8 +41,7 @@ export function continentalPriors(
 export async function getContinentalPriors(league: LeagueConfig, clubs: readonly TeamId[]): Promise<Record<TeamId, TeamStrength>> {
   if (!league.continental || process.env.FOOTSIMU_SAMPLE_DATA === "1") return {};
   // Domestic leagues of the competition's own continent (Europe for UEFA, South America for CONMEBOL).
-  const continent = continentOf(league.country);
-  const feeders = LEAGUES.filter((l) => LEAGUE_TIERS[l.code] !== undefined && continentOf(l.country) === continent);
+  const feeders = continentalFeeders(league);
   const domestic = (
     await Promise.all(
       feeders.map(async (feeder) => {

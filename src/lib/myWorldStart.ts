@@ -6,6 +6,7 @@ import { clubHistory } from "./clubHistory.ts";
 import { unstable_cache } from "next/cache.js";
 import { outlookSetup } from "./clubOutlook.ts";
 import { currentSeasonYear as cupSeasonYear, getCupData } from "./cupData.ts";
+import { useStoredSeason } from "./seasonStore.ts";
 import { espnDataKey } from "./dataCacheKey.ts";
 import { getLeagueData, leagueDataKeepSeconds } from "./leagueData.ts";
 import { divisionConfig, divisionTeams, isDivision, WORLD_LEAGUES, type DivisionCode, type StartCup, type StartLeague, type StartPack, type WorldGame, type WorldPlayoffGame } from "./myWorld.ts";
@@ -134,6 +135,9 @@ async function keptStartCup(code: WorldCupCode): Promise<StartCup> {
   try {
     // Keyed like the cups' own data (src/lib/dataCacheKey.ts): a parser change or another environment never reads it.
     const cup = cupConfig(code);
+    // A stored draw and its feeder leagues are already cached independently.
+    // Never reuse a pre-migration start or hide a reviewed draw behind it.
+    if (useStoredSeason(code, cupSeasonYear(cup))) return load();
     countRead("world-start-cup");
     return await unstable_cache(load, espnDataKey("world-start-cup", code, `current-${cupSeasonYear(cup)}`, cup), { tags: [`cup:${cup.code}`], revalidate: leagueDataKeepSeconds() })();
   } catch (error) {

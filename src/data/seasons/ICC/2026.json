@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "code": "ICC",
+  "year": 2026,
+  "deductions": {},
+  "fixtures": [
+    {"id":401909659,"utcDate":"2026-08-26T18:00Z","status":"finished","score":{"home":1,"away":0}},
+    {"id":401913270,"utcDate":"2026-09-19T13:00Z","status":"finished","score":{"home":2,"away":1}},
+    {"id":401931552,"utcDate":"2026-12-09T17:00Z","status":"finished","score":{"home":2,"away":1}},
+    {"id":401931554,"utcDate":"2026-12-16T16:00Z","status":"finished","score":{"home":2,"away":0}},
+    {"id":401931575,"utcDate":"2026-12-12T17:00Z","status":"finished","score":{"home":0,"away":0},"penalties":{"home":4,"away":5}}
+  ]
+}

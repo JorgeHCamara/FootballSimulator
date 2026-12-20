@@ -4,7 +4,8 @@ import { dropReplacedPostponements, fetchEspnSeason, type EspnEvent } from "../.
 import { fetchMatches, type ApiMatch, type ApiMatchStatus } from "../../src/lib/footballData.ts";
 import { reviewFootballData } from "../../src/lib/footballDataIdentity.ts";
 import { espnFixtureId, resolveClubId } from "../../src/lib/providerIds.ts";
-import { seasonLayout } from "../../src/lib/seasonLayout.ts";
+import { isCup, type Competition } from "../../src/lib/seasonFiles.ts";
+import { cupLayout, seasonLayout } from "../../src/lib/seasonLayout.ts";
 
 export type Fact = {
   id: number;
@@ -16,28 +17,47 @@ export type Fact = {
 
 export interface Importer {
   name: string;
-  supports?(league: LeagueConfig): boolean;
-  fetch(league: LeagueConfig, year: number): Promise<Fact[]>;
+  supports?(league: Competition): boolean;
+  fetch(league: Competition, year: number, report?: (issue: string) => void): Promise<Fact[]>;
 }
 
-export function espnFacts(league: LeagueConfig, year: number, events: EspnEvent[]): Fact[] {
-  const { meta, byId } = seasonLayout(league, year);
+export function espnFacts(league: Competition, year: number, events: EspnEvent[], report?: (issue: string) => void): Fact[] {
+  const { meta, byId } = isCup(league) ? cupLayout(league, year) : seasonLayout(league, year);
   // Explicitly reviewed non-table events such as the MLS All-Star game
   // and Japan's transitional competition. Unknown additions still fail.
-  const excluded = new Set(meta.excludedEspnIds);
-  return dropReplacedPostponements(events).filter(e => !excluded.has(Number(e.id))).map(event => {
+  const excluded = new Set("excludedEspnIds" in meta ? meta.excludedEspnIds : []);
+  return dropReplacedPostponements(events).filter(event => {
+    if (excluded.has(Number(event.id))) return false;
+    // A new knockout draw must be reviewed. Continue updating known games
+    // while it waits. Missing or changed registered games still fail closed.
+    if (report && (isCup(league) || league.continental) && !byId.has(espnFixtureId(event.id))) {
+      report("Review new draw event " + event.id);
+      return false;
+    }
+    return true;
+  }).map(event => {
     const id = espnFixtureId(event.id);
     const game = byId.get(id);
     const sides = event.competitions[0]?.competitors ?? [];
     const home = sides.find(c => c.homeAway === "home");
     const away = sides.find(c => c.homeAway === "away");
     if (!/^\d+$/.test(event.id) || !game || event.season?.year !== year || !home || !away || sides.length !== 2 ||
-      resolveClubId("espn", home.team.id) !== game.homeId || resolveClubId("espn", away.team.id) !== game.awayId)
+      (game.homeId && resolveClubId("espn", home.team.id) !== game.homeId) ||
+      (game.awayId && resolveClubId("espn", away.team.id) !== game.awayId))
       throw new Error(league.code + ": review ESPN event " + event.id + " and its participants");
     const type = event.status.type;
     const base = { id, utcDate: event.date };
+    // An open slot can supply a round date. It cannot create a real tie or
+    // receive a result until the new participants are registered.
+    if ((!game.homeId && !/^TBD\b/i.test(home.team.displayName)) ||
+        (!game.awayId && !/^TBD\b/i.test(away.team.displayName))) {
+      const message = "Review newly named participants for " + id;
+      if (!report) throw new Error(message);
+      report(message);
+      return { ...base, status: "scheduled" };
+    }
     if (type.name === "STATUS_POSTPONED") return { ...base, status: "postponed" };
-    const stands = league.espn?.resultsStand?.includes(event.id);
+    const stands = !isCup(league) && league.espn?.resultsStand?.includes(event.id);
     if (!stands && (type.name === "STATUS_SUSPENDED" || type.name === "STATUS_ABANDONED")) return { ...base, status: "suspended" };
     if (type.name === "STATUS_CANCELED") throw new Error("Review cancelled event " + id);
     if (stands || (type.completed && type.state === "post")) {
@@ -73,18 +93,19 @@ export function footballDataFacts(league: LeagueConfig, year: number, matches: A
 
 export const espnImporter: Importer = {
   name: "ESPN",
-  async fetch(league, year) {
+  async fetch(league, year, report) {
     if (!league.espn) throw new Error("No ESPN competition");
     const { slug, seasons } = league.espn;
-    return espnFacts(league, year, await fetchEspnSeason(slug, year, seasons, { timeoutMs: 15000 }));
+    return espnFacts(league, year, await fetchEspnSeason(slug, year, seasons, { timeoutMs: 15000 }), report);
   },
 };
 
 export function footballDataImporter(apiKey: string): Importer {
   return {
     name: "football-data.org",
-    supports: league => !league.espnOnly,
+    supports: league => !isCup(league) && !league.espnOnly,
     async fetch(league, year) {
+      if (isCup(league) || league.espnOnly) throw new Error("Unsupported backup competition");
       const { matches } = await fetchMatches(league.code, apiKey, { signal: AbortSignal.timeout(20000) }, { maxRetries: 0 });
       return footballDataFacts(league, year, matches);
     },

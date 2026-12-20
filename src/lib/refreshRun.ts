@@ -6,14 +6,15 @@ import type { BerthHolder, BerthSources } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
 import { cacheOnly } from "./cacheOnly.ts";
-import { cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
+import { currentSeasonYear as cupYear, cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
 import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
 import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
 import { useStoredSeason } from "./seasonStore.ts";
 import { currentSeasonYear, freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
-import { isStoredKey, unpackSeason } from "./seasonFiles.ts";
+import { parseStoredCup } from "./storedCup.ts";
+import { isCup, isStoredKey, unpackSeason } from "./seasonFiles.ts";
 import { parseStoredSeason } from "./storedSeason.ts";
 import { fetchSeasonBundle, sha256, parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
 import { matchSettledTag, settledFactsChanged } from "./settledMatch.ts";
@@ -207,6 +208,12 @@ async function refreshContinental({ only, full }: { only?: string; full?: boolea
   const competitions = (deps.continental ?? CONTINENTAL).filter((l) => !only || l.code === only);
   const results: ContinentalRefreshResult[] = [];
   const check = async (league: LeagueConfig) => {
+    if (useStoredSeason(league.code, currentSeasonYear(league, new Date(now)))) {
+      // Warm the shared publication for cache-only club pages without polling a scoreboard.
+      const kept = await deps.continentalKept?.(league);
+      results.push({ league: league.code, reason: kept?.filled ? "filled" : "unchanged", why: "own-data" });
+      return;
+    }
     const { data: cached, filled } = await keptOf(league);
     if (filled) {
       results.push({ league: league.code, reason: "filled", why: "cold", via: "season" });
@@ -278,6 +285,12 @@ async function refreshCups({ only, full }: { only?: string; full?: boolean }, de
   const results: CupRefreshResult[] = [];
   const draws = new Map<string, CupDraw>();
   const check = async (cup: CupConfig) => {
+    if (useStoredSeason(cup.code, cupYear(cup, new Date(now)))) {
+      // Warm the shared publication for cache-only club pages without polling a scoreboard.
+      const kept = await deps.cupKept?.(cup);
+      results.push({ cup: cup.code, reason: kept?.filled ? "filled" : "unchanged", why: "own-data" });
+      return;
+    }
     const { draw: cached, filled } = await keptOf(cup);
     if (filled) {
       results.push({ cup: cup.code, reason: "filled", why: "cold", via: "season" });
@@ -384,7 +397,7 @@ export async function announceSeason(param: string, deps: {
   if (!match) return { state: "invalid" };
   const [, code, start, digest, scope] = match;
   const year = Number(start);
-  const league = getLeagueByCode(code!);
+  const league = getLeagueByCode(code!) ?? CUPS.find(c => c.code === code);
   const env = deps.env ?? process.env;
   if (!league || !isStoredKey(code + ":" + start)) return { state: "invalid" };
   if (env.FOOTSIMU_SEASON_URL?.trim() !== "data" || !useStoredSeason(league.code, year, env)) return { state: "disabled" };
@@ -392,16 +405,20 @@ export async function announceSeason(param: string, deps: {
     const text = await fetchSeasonBundle(league.code, year, deps.fetcher);
     if (sha256(text) !== digest) return { state: "pending" };
     const pair = unpackSeason(text);
-    parseStoredSeason(league, year, pair.season, pair.overrides);
+    if (isCup(league)) parseStoredCup(league, year, pair.season, pair.overrides);
+    else parseStoredSeason(league, year, pair.season, pair.overrides);
   } catch (error) {
     console.warn(league.code + ": season verification failed", error);
     return { state: "unavailable" };
   }
-  deps.expire(dataTag(league.code));
-  deps.expire(outlookTag(league.code));
-  if (scope === "correction") {
-    deps.expire(archiveTag(league.code));
-    deps.expire(matchSettledTag(league.code));
+  if (isCup(league)) deps.expire(cupTag(league));
+  else {
+    deps.expire(dataTag(league.code));
+    deps.expire(outlookTag(league.code));
+    if (scope === "correction") {
+      deps.expire(archiveTag(league.code));
+      deps.expire(matchSettledTag(league.code));
+    }
   }
   return { state: "published", code, year, digest };
 }

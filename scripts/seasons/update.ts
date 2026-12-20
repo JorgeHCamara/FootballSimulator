@@ -1,8 +1,9 @@
 import { SETTLED_MATCH_DAYS } from "../../src/lib/costChoices.ts";
 import { isDeepStrictEqual } from "node:util";
-import type { LeagueConfig } from "../../src/config/leagues.ts";
+import { parseStoredCup } from "../../src/lib/storedCup.ts";
+import type { CupDraw } from "../../src/lib/cupData.ts";
 import { parseStoredSeason, type StoredSeason } from "../../src/lib/storedSeason.ts";
-import { unpackSeason } from "../../src/lib/seasonFiles.ts";
+import { cupLayouts, leagueLayouts, isCup, type Competition, unpackSeason } from "../../src/lib/seasonFiles.ts";
 import type { Fact, Importer } from "./importers.ts";
 
 type Document = { fixtures: (Fact & { venue?: string })[] };
@@ -37,9 +38,10 @@ function format(pair: Pair) {
     rows.join(",\n") + '\n]},"overrides":' + JSON.stringify(pair.overrides) + '}\n';
 }
 
-function publicationScope(previous: StoredSeason | undefined, next: StoredSeason, now: number): "correction" | "update" | undefined {
+function publicationScope(previous: StoredSeason | CupDraw | undefined, next: StoredSeason | CupDraw, now: number): "correction" | "update" | undefined {
   if (!previous) return "correction";
   if (isDeepStrictEqual(previous, next)) return;
+  if ("real" in previous || "real" in next) return "update";
   if (!isDeepStrictEqual(previous.data.deductions, next.data.deductions) ||
       !isDeepStrictEqual(previous.data.groups, next.data.groups)) return "correction";
   const games = ({ data }: StoredSeason) => (data.tournaments ?? [data]).flatMap(t => [...t.fixtures, ...(t.postseason ?? [])]);
@@ -56,27 +58,44 @@ function publicationScope(previous: StoredSeason | undefined, next: StoredSeason
 }
 
 export async function updateSeason(
-  league: LeagueConfig, year: number, seed: Pair, previousText: string | undefined,
+  league: Competition, year: number, seed: Pair, previousText: string | undefined,
   importers: Importer[], now: number, report: (message: string) => void,
 ) {
-  const parse = (pair: Pair) => parseStoredSeason(league, year, pair.season, pair.overrides);
+  const parse = (pair: Pair) => isCup(league)
+    ? parseStoredCup(league, year, pair.season, pair.overrides)
+    : parseStoredSeason(league, year, pair.season, pair.overrides);
   // Always start from the data branch after bootstrap. The reviewed overrides
   // are versioned with the application and never written by a provider.
   const prior = previousText === undefined ? undefined : unpackSeason(previousText);
-  const previous = prior && parse(prior);
-  const base = { season: prior?.season ?? seed.season, overrides: seed.overrides };
-  parse(base);
+  const key = league.code + ":" + year;
+  const additions = (cupLayouts[key] ?? leagueLayouts[key])?.reviewedAdditions;
+  let source = prior?.season ?? seed.season;
+  // A later draw can extend an existing publication only by explicitly
+  // approved IDs. Never overwrite owned results or repair arbitrary omissions.
+  if (prior && additions?.length) {
+    const saved = prior.season as Document;
+    const ids = new Set(saved.fixtures.map(f => f.id));
+    const extra = (seed.season as Document).fixtures.filter(f => additions.includes(f.id) && !ids.has(f.id));
+    if (extra.length) source = { ...saved, fixtures: [...saved.fixtures, ...extra] };
+  }
+  const previous = prior && source === prior.season ? parse(prior) : undefined;
+  const base = { season: source, overrides: seed.overrides };
+  const checked = parse(base);
   const season = base.season as Document;
   const finish = (pair: Pair, failed: boolean) => {
     const next = parse(pair);
     const changed = !prior || !isDeepStrictEqual(pair, prior);
     return { text: changed ? format(pair) : previousText!, changed, failed, scope: publicationScope(previous, next, now) };
   };
-  if (season.fixtures.every(f => f.score)) return finish(base, false);
+  // A completed league phase is not the end of a cup. Keep looking for
+  // previously unseen draws between rounds until a final has been recorded.
+  const complete = "real" in checked ? checked.real.some(t => t.round === "final")
+    : !("continental" in league && league.continental) || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
+  if (complete && season.fixtures.every(f => f.score)) return finish(base, false);
   for (const importer of importers) {
     if (importer.supports && !importer.supports(league)) continue;
     try {
-      const facts = await importer.fetch(league, year);
+      const facts = await importer.fetch(league, year, report);
       // Validate the full incoming set before protecting historical scores.
       parse({ season: { ...season, fixtures: facts }, overrides: { version: 1, code: league.code, year, deductions: {}, fixtures: [] } });
       return finish({ ...base, season: merge(season, facts, report) }, false);

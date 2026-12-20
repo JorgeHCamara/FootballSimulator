@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { SEASON_BRANCH_URL, unpackSeason, isStoredKey, selectedSeasons } from "./seasonFiles.ts";
+import { cupLayouts, isCup, type Competition, SEASON_BRANCH_URL, unpackSeason, isStoredKey, selectedSeasons } from "./seasonFiles.ts";
 import { unstable_cache } from "next/cache.js";
+import type { CupConfig } from "../config/cups.ts";
+import type { CupDraw } from "./cupData.ts";
+import { parseStoredCup } from "./storedCup.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import { cacheScope, configFingerprint, keyedByParts } from "./dataCacheKey.ts";
 import { fetchSeasonBundle, fetchSeasonFiles, publishedKeepSeconds, publishedSource } from "./publishedData.ts";
@@ -8,7 +11,7 @@ import { countRead, memoPerRequest } from "./requestScope.ts";
 import { parseStoredSeason, type StoredSeason } from "./storedSeason.ts";
 
 // The local review path reads the checkout. Published deployments use the
-// remote source and should not carry 34 backup seasons in every function.
+// remote source and should not carry backup seasons in every function.
 async function localFiles(code: string, year: number) {
   const root = process.cwd() + "/src/data/";
   const [season, overrides] = await Promise.all([
@@ -24,10 +27,23 @@ export function useStoredSeason(code: string, year: number, env: Record<string, 
     selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? "").includes(key);
 }
 
-const localCache = new Map<string, Promise<StoredSeason>>();
+const seasons = new Map<string, Promise<StoredSeason>>();
+const draws = new Map<string, Promise<CupDraw>>();
 
 export function readStoredSeason(league: LeagueConfig, year: number): Promise<StoredSeason> {
-  const { code } = league;
+  return readPublication(league, year, seasons, (raw, overrides) => parseStoredSeason(league, year, raw, overrides));
+}
+
+export function readStoredCup(cup: CupConfig, year: number): Promise<CupDraw> {
+  return readPublication(cup, year, draws, (raw, overrides) => parseStoredCup(cup, year, raw, overrides));
+}
+
+function readPublication<T>(
+  competition: Competition, year: number, localCache: Map<string, Promise<T>>,
+  parse: (raw: unknown, overrides: unknown) => T,
+): Promise<T> {
+  const { code } = competition;
+  const cup = isCup(competition);
   const key = code + ":" + year;
   if (!isStoredKey(key)) throw new Error("No stored season for " + key);
   // Use the same source policy as snapshots, with a separate optional root
@@ -38,7 +54,7 @@ export function readStoredSeason(league: LeagueConfig, year: number): Promise<St
   const source = branch ? { base: SEASON_BRANCH_URL } : root ? publishedSource({ FOOTSIMU_DATA_URL: root }) : publishedSource();
   if (root && !source && root.toLowerCase() !== "off") throw new Error("Invalid FOOTSIMU_SEASON_URL");
   if (!source) {
-    if (!localCache.has(key)) localCache.set(key, localFiles(code, year).then(({ season, overrides }) => parseStoredSeason(league, year, season, overrides)));
+    if (!localCache.has(key)) localCache.set(key, localFiles(code, year).then(({ season, overrides }) => parse(season, overrides)));
     return localCache.get(key)!;
   }
   return memoPerRequest("stored:" + source.base + ":" + key, async () => {
@@ -46,13 +62,13 @@ export function readStoredSeason(league: LeagueConfig, year: number): Promise<St
       const { season, overrides } = branch
         ? unpackSeason(await fetchSeasonBundle(code, year))
         : await fetchSeasonFiles(source, code, year);
-      return parseStoredSeason(league, year, season, overrides);
+      return parse(season, overrides);
     };
-    const parts = ["stored-season", branch ? "bundle-v1" : "v1", cacheScope(), source.base, key, configFingerprint(league, code)];
+    const parts = ["stored-season", branch ? "bundle-v1" : "v1", cacheScope(), source.base, key, configFingerprint(cup ? [competition, cupLayouts[key]] : competition, code)];
     try {
-      countRead("league-data");
+      countRead(cup ? "cup-draw" : "league-data");
       return await unstable_cache(keyedByParts(load), parts, {
-        tags: ["league:" + code], revalidate: publishedKeepSeconds(),
+        tags: [(cup ? "cup:" : "league:") + code], revalidate: publishedKeepSeconds(),
       })();
     } catch (error) {
       if (error instanceof Error && error.message.includes("incrementalCache missing")) return load();

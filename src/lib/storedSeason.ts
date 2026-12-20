@@ -84,43 +84,15 @@ function groupsOf(league: Pick<LeagueConfig, "groups" | "groupsOptional">, value
   return groups;
 }
 
-export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
-  const { code } = league;
-  const { meta, tables, byId } = seasonLayout(league, year);
-  const current = tables[0]!;
-  const roster = rosterTeams(code, year);
-  const clubs = new Map(roster.map(t => [t.id, t]));
-  const teams = (meta.teamIds ?? current.teamIds)?.map(id => {
-    const team = clubs.get(id);
-    check(team, "unregistered club " + id);
-    return team;
-  }) ?? roster;
-  check(teams.length === league.teams && new Set(teams.map(t => t.id)).size === clubs.size, "inconsistent roster");
+export function reviewedFacts(code: string, year: number, raw: unknown, overrides: unknown, byId: ReadonlyMap<number, Slot>, split: boolean) {
   const base = document(raw, code, year, "season");
   const patches = document(overrides, code, year, "overrides");
   for (const file of [base, patches]) {
     for (const id of file.games.keys()) check(byId.has(id), "unregistered fixture " + id);
   }
-  check(base.games.size === byId.size, "incomplete schedule " + current.seasonKey);
+  check(base.games.size === byId.size, "incomplete schedule " + code);
 
-  const deductions: Record<number, number> = {};
-  for (const file of [base, patches]) {
-    for (const [id, points] of Object.entries(file.deductions)) {
-      check(String(Number(id)) === id && clubs.has(Number(id)) && typeof points === "number" &&
-        Number.isSafeInteger(points) && points >= 0, "deduction for " + id);
-      if (points === 0) delete deductions[Number(id)];
-      else deductions[Number(id)] = points;
-    }
-  }
-  const ids = new Set(clubs.keys());
-  let groups = groupsOf(league, base.groups, ids);
-  if (patches.groups !== undefined) groups = groupsOf(league, patches.groups, ids);
-
-  const venues: Record<number, string> = {};
-  const states: StoredSeason["states"] = {};
-  const split = seasonsOf(league) === "split";
-  const games = (slots: Slot[], playoff = false): Fixture[] => slots.map(({ id, matchday, homeId, awayId }) => {
-    check(clubs.has(homeId) && clubs.has(awayId) && homeId !== awayId, "participants " + id);
+  function gameFor(id: number, playoff: boolean) {
     const original = base.games.get(id)!;
     let game = readGame(original, year, split, playoff);
     const patch = patches.games.get(id);
@@ -132,6 +104,46 @@ export function parseStoredSeason(league: LeagueConfig, year: number, raw: unkno
       if ((!merged.score && !("penalties" in patch)) || patch.penalties === null) delete merged.penalties;
       game = readGame(merged, year, split, playoff);
     }
+    return game;
+  }
+  return { base, patches, gameFor };
+}
+
+export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
+  const { code } = league;
+  const { meta, tables, byId } = seasonLayout(league, year);
+  const current = tables[0]!;
+  const roster = rosterTeams(code, year);
+  const clubs = new Map(roster.map(t => [t.id, t]));
+  const teams = (meta.teamIds ?? current.teamIds)?.map(id => {
+    const team = clubs.get(id);
+    check(team, "unregistered club " + id);
+    return team;
+  }) ?? roster;
+  check(teams.length === clubs.size && new Set(teams.map(t => t.id)).size === clubs.size, "inconsistent roster");
+  // Sudamericana knockout entrants from Libertadores have no group place.
+  const tableIds = new Set(current.games.flatMap(g => [g.homeId, g.awayId]));
+  const ids = league.continental ? tableIds : new Set(clubs.keys());
+  check(ids.size === league.teams && teams.every(t => ids.has(t.id) ||
+    current.playoffs.some(g => g.homeId === t.id || g.awayId === t.id)), "inconsistent table roster");
+  const { base, patches, gameFor } = reviewedFacts(code, year, raw, overrides, byId, seasonsOf(league) === "split");
+  const deductions: Record<number, number> = {};
+  for (const file of [base, patches]) {
+    for (const [id, points] of Object.entries(file.deductions)) {
+      check(String(Number(id)) === id && ids.has(Number(id)) && typeof points === "number" &&
+        Number.isSafeInteger(points) && points >= 0, "deduction for " + id);
+      if (points === 0) delete deductions[Number(id)];
+      else deductions[Number(id)] = points;
+    }
+  }
+  let groups = groupsOf(league, base.groups, ids);
+  if (patches.groups !== undefined) groups = groupsOf(league, patches.groups, ids);
+
+  const venues: Record<number, string> = {};
+  const states: StoredSeason["states"] = {};
+  const games = (slots: Slot[], playoff = false): Fixture[] => slots.map(({ id, matchday, homeId, awayId }) => {
+    check(clubs.has(homeId) && clubs.has(awayId) && homeId !== awayId, "participants " + id);
+    const game = gameFor(id, playoff);
     if (game.venue) venues[id] = game.venue;
     if (game.status === "live") states[id] = "live";
     if (game.status === "postponed" || game.status === "suspended") states[id] = "off";

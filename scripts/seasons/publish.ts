@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { CUPS } from "../../src/config/cups.ts";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
 import { selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
 import { dataBranch } from "./dataBranch.ts";
@@ -18,7 +19,8 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
   const failures: string[] = [];
   for (const key of new Set(keys)) {
     const [code, start] = key.split(":");
-    const league = getLeagueByCode(code!)!;
+    const league = getLeagueByCode(code!) ?? CUPS.find(cup => cup.code === code);
+    if (!league) throw new Error("Unknown competition " + code);
     const year = Number(start);
     try {
       const directory = cwd + "/src/data/";
@@ -62,7 +64,7 @@ export async function notify(notice: Notice, site: string, token: string, fetche
 
 async function main() {
   const push = process.argv.includes("--publish");
-  const keys = selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "domestic:2026"));
+  const keys = selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026"));
   const importers = [espnImporter];
   if (process.env.FOOTBALL_DATA_API_KEY) importers.push(footballDataImporter(process.env.FOOTBALL_DATA_API_KEY));
   const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push);

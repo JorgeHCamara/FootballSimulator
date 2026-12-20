@@ -6,7 +6,7 @@ import { publishedSchedule, schedulesFor } from "./fixtureRegistry.ts";
 import { getLeagueBase, getPastSeasonData } from "./leagueData.ts";
 import { leagueMatches } from "./matches.ts";
 import { refreshLeagues } from "./refreshRun.ts";
-import { storedKeys } from "./seasonFiles.ts";
+import { domesticKeys } from "./seasonFiles.ts";
 import { readStoredSeason, useStoredSeason } from "./seasonStore.ts";
 
 test("all reviewed domestic tables and playoffs load offline with their registered matchdays and IDs", async t => {
@@ -16,7 +16,7 @@ test("all reviewed domestic tables and playoffs load offline with their register
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-20T12:00Z") });
   const network = t.mock.method(globalThis, "fetch", async () => { throw new Error("unexpected network"); });
   const leagues = LEAGUES.filter(l => !l.continental && !l.firstParty);
-  assert.deepEqual(new Set(storedKeys), new Set(leagues.map(l => l.code + ":2026")));
+  assert.deepEqual(new Set(domesticKeys), new Set(leagues.map(l => l.code + ":2026")));
   for (const league of LEAGUES) {
     assert.equal(useStoredSeason(league.code, 2026), leagues.includes(league));
     assert.equal(useStoredSeason(league.code, 2027), false);
