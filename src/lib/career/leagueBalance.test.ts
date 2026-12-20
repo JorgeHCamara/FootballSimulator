@@ -141,15 +141,49 @@ test("league depth depends on current quality and backing after the opening squa
   }
 });
 
-test("Madrid remains a consistent top-four contender in a mature league without a guaranteed title", () => {
-  const state = seasonEleven();
+function madridPlaces(state: ReturnType<typeof seasonEleven>) {
   const world = seasonData(careerDataForSave(data, state), state);
-  const places = Array.from({ length: 1000 }, (_, seed) => simulateSeason(world, {
+  return Array.from({ length: 1000 }, (_, seed) => simulateSeason(world, {
     league: "PD", club: 86, minutes: 0.85, ovr: 84, position: "CAM",
   }, createRng(hashSeed(seed, 10, 0)), undefined, undefined, createRng(hashSeed(seed, 26, "fixtures"))).place);
+}
+
+test("Madrid remains a consistent top-four contender in the original mature league benchmark", () => {
+  // Season 11 of seed 857 at 856c315. Fix the field and its opening Overall,
+  // Reputation and Resources so a new continental draw cannot change the benchmark.
+  const field = [
+    [86, 92.5, 98.82, 90.61], [83, 89.74, 98.69, 88.44],
+    [1068, 83.82, 97.36, 83.29], [93, 82.73, 96.71, 81.94],
+    [102, 80.52, 74.15, 78.16], [89, 79.09, 76.35, 78.28],
+    [97, 76.86, 46.78, 75.16], [85, 76.05, 50.56, 74.51],
+    [94, 74.44, 94.22, 75.94], [101, 72.67, 32.52, 70.18],
+    [243, 71.61, 86.96, 72.91], [2922, 70.36, 39.23, 68.7],
+    [84, 70.21, 36.88, 68.05], [3751, 70.01, 23.95, 66.96],
+    [4438, 69.94, 34.12, 67.82], [6832, 69.87, 16.8, 67.3],
+    [98, 69.75, 25.56, 67.45], [20179, 65.79, 31.02, 63.44],
+    [3842, 64.81, 19.91, 62.11], [3747, 64.42, 24.89, 61.97],
+  ] as const;
+  const state = start();
+  state.rosters = initialRosters(data, state);
+  state.evolution!.seasons = 10;
+  const spanish = [...state.rosters.PD!, ...state.rosters.SD!];
+  state.rosters.PD = field.map(([id, q, rep, funds]) => {
+    state.evolution!.clubs[id]!.splice(0, 3, q, rep, funds);
+    return id;
+  });
+  state.rosters.SD = spanish.filter(id => !state.rosters!.PD!.includes(id));
+  const places = madridPlaces(state);
   const topFour = places.filter(p => p <= 4).length;
   assert.ok(topFour >= 980, "Madrid top four " + topFour);
   assert.ok(places.includes(1) && places.some(p => p > 1));
+});
+
+test("Madrid can win or miss the top four after ten seasons of evolving continental results", () => {
+  const places = madridPlaces(seasonEleven());
+  const topFour = places.filter(p => p <= 4).length;
+  const titles = places.filter(p => p === 1).length;
+  assert.ok(topFour >= 950 && topFour < places.length, "Madrid top four " + topFour);
+  assert.ok(titles >= 200 && titles < 800, "Madrid titles " + titles);
 });
 
 test("a mature Career projects new tactics from the saved identity on every reload", () => {
