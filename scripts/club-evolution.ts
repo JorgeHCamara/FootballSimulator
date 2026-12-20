@@ -1,5 +1,5 @@
 /** Offline balance audit. No managed side, no synthetic league outcomes. */
-import { balanceSeeds, checkTitleBalance, checkTitles, concentration } from "./title-balance.ts";
+import { balanceSeeds, checkTitleBalance, checkTitles, eventMode, concentration } from "./title-balance.ts";
 import { buildCareerData, careerDataVersion } from "../src/lib/career/buildData.ts";
 import { parseCareerData } from "../src/lib/career/data.ts";
 import { newCareer, type SeasonRecord } from "../src/lib/career/game.ts";
@@ -47,7 +47,7 @@ for (const seed of seeds) {
         cups.get(name)!.push(winner);
       }
       advanceDivisions(world,state,record);
-      developClubs(world,state,record,recent,expected,runs);
+      developClubs(world,state,record,recent,expected,runs,eventMode);
       recent.push(record);
       if (recent.length > 12) recent.shift(); // Same window as topFlightHistory.
       elapsed += performance.now()-start;
@@ -106,6 +106,7 @@ for (const seed of seeds) {
       row.alwaysBottomHalf = 100*(data.club.size-escaped.size)/data.club.size;
       row.ms=elapsed/year;
     }
+    row.starts=state.evolution!.events?.starts.filter(e=>e[1]<=year).length ?? 0;
     row.bytes=JSON.stringify(state.evolution).length;
     if (!results.has(year)) results.set(year,[]);
     results.get(year)!.push(row);

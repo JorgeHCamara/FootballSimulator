@@ -102,12 +102,12 @@ test("a saved Real Sociedad II promotion is repaired without replaying the seaso
   assert.deepEqual(reconcile(data, restored).rosters, restored.rosters);
 });
 
-function seasonEleven() {
+function seasonEleven(packet = data) {
   let state = start();
   state.decision!.options = [{ kind: "club", club: 4471 }]; // Karlsruher
   while (state.age < 26) {
     const stay = state.decision!.options.findIndex(o => o.kind === "stay" || o.kind === "decline");
-    state = choose(data, state, Math.max(0, stay));
+    state = choose(packet, state, Math.max(0, stay));
   }
   return state;
 }
@@ -179,11 +179,23 @@ test("Madrid remains a consistent top-four contender in the original mature leag
 });
 
 test("Madrid can win or miss the top four after ten seasons of evolving continental results", () => {
-  const places = madridPlaces(seasonEleven());
+  const state = seasonEleven({ ...data, clubEventMode: "off" });
+  assert.equal(state.evolution!.events, undefined);
+  const places = madridPlaces(state);
   const topFour = places.filter(p => p <= 4).length;
   const titles = places.filter(p => p === 1).length;
   assert.ok(topFour >= 950 && topFour < places.length, "Madrid top four " + topFour);
   assert.ok(titles >= 200 && titles < 800, "Madrid titles " + titles);
+});
+
+test("a golden generation in Spain changes the league around Madrid, with no special protection", () => {
+  const state = seasonEleven();
+  assert.ok(state.evolution!.events!.starts.some(([id, year, kind]) => id === 97 && year === 5 && kind === "generation"));
+  assert.ok(!state.evolution!.events!.starts.some(([id]) => id === 86));
+  assert.ok(state.rosters!.PD!.slice(0, 4).includes(86));
+  assert.ok(state.evolution!.clubs[86]![0] < state.evolution!.clubs[83]![0]);
+  assert.ok(madridPlaces(state).filter(p => p <= 4).length >= 900);
+  assert.deepEqual(seasonEleven(), state);
 });
 
 test("a mature Career projects new tactics from the saved identity on every reload", () => {

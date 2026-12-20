@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
-import { ProgressReview, WorldProgress } from "./WorldProgress.tsx";
+import { ProgressReview, WorldClubNews, WorldProgress } from "./WorldProgress.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 import { encodeWorldResult, resultHeadline, worldCardPath } from "../lib/worldCard.ts";
 import { summarizeSeason } from "../lib/worldSummary.ts";
@@ -1022,6 +1022,7 @@ function Review({ warning, open, record, world, locale, onKeep, onStart }: { war
       <div className="flex">
         <CountryPicker world={world} value={shown} onChange={setShown} testId="world-review-country" />
       </div>
+      <WorldClubNews world={world} index={world.history.length - 1} country={shown} />
       <ProgressReview world={world} divisions={divisions} />
       <div>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("review.champions")}</h3>

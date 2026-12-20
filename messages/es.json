@@ -1,4 +1,35 @@
 {
+  "ClubNews": {
+    "title": "Noticias de los clubes en esta simulación",
+    "more": "Más noticias ({count})",
+    "year": "Temporada {year} de {total}",
+    "starts": "Empieza la próxima temporada y dura {count} temporadas.",
+    "promoted": "El club logró el ascenso.",
+    "relegated": "El club jugará en una categoría inferior.",
+    "podium": "El club terminó entre los tres primeros.",
+    "last": "Se acerca la última temporada.",
+    "ongoing": "Continúa la próxima temporada.",
+    "breakthrough": "¡Sorpresa continental! El club superó los pronósticos y ganó el título.",
+    "revival": "Despierta un gigante",
+    "takeover": "Nuevos propietarios",
+    "investment": "Gran inversión",
+    "generation": "Generación dorada",
+    "project": "Proyecto deportivo a largo plazo",
+    "recruitment": "Fichajes destacados",
+    "crisis": "Crisis financiera",
+    "instability": "Inestabilidad en la directiva",
+    "withdrawal": "Retirada de inversores",
+    "effect": {
+      "takeover": "Los nuevos fondos podrían reforzar la plantilla poco a poco.",
+      "investment": "El apoyo económico podría facilitar los fichajes.",
+      "generation": "Las jóvenes promesas podrían reforzar el primer equipo.",
+      "project": "El club busca formar una plantilla más competitiva.",
+      "recruitment": "El club ha encontrado refuerzos para el primer equipo.",
+      "crisis": "Los recortes podrían provocar la salida de jugadores.",
+      "instability": "La incertidumbre podría afectar a la plantilla.",
+      "withdrawal": "La falta de fondos podría dificultar la continuidad de la plantilla."
+    }
+  },
   "Metadata": {
     "leagueTitleCalcShort": "Calculadora {of} {season}",
     "leagueTitleCalc": "Simulador y calculadora {of} {season}",
