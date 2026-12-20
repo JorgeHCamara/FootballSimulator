@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { authorized } from "../../../../lib/leagueRefresh.ts";
 import { perfLog, since } from "../../../../lib/perfLog.ts";
-import { announcePublications, expireArchives, refreshLeagues, runtimeKeepers } from "../../../../lib/refreshRun.ts";
+import { announceSeason, announcePublications, expireArchives, refreshLeagues, runtimeKeepers } from "../../../../lib/refreshRun.ts";
 
 /** Every domestic league's ESPN data, a few leagues at a time. */
 export const maxDuration = 60;
@@ -73,6 +73,7 @@ export async function GET(request: NextRequest) {
   if (archive) return Response.json({ archive: expireArchives(archive, expire) }, noStore);
 
   const publish = params.get("publish");
+  if (publish?.startsWith("season:")) return Response.json(await announceSeason(publish, { expire }), noStore);
   if (publish) return Response.json(await announcePublications(publish, { expire }), noStore);
 
   const only = params.get("league")?.toUpperCase();

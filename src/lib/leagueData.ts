@@ -568,6 +568,9 @@ const SOURCE_KEEP_MS = 300_000;
 export function sourceData(league: LeagueConfig, year?: number): Promise<LeagueData | undefined> {
   // Never for a card's cache-only read (src/lib/cacheOnly.ts): this is a download, and its answer is shared for minutes.
   refuseWork("season from source");
+  // Stored seasons already have a tagged entry. A separate five-minute copy
+  // could refill an expired match or archive record with pre-correction data.
+  if (useStoredSeason(league.code, year ?? currentSeasonYear(league))) return uncachedLeagueData(league, year);
   const id = `${league.code}:${year ?? "current"}`;
   let promise = sources.get(id);
   if (!promise) {

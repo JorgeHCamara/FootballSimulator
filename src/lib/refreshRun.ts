@@ -1,6 +1,6 @@
 import { berthConfig } from "../config/berths.ts";
 import { CUPS, type CupConfig } from "../config/cups.ts";
-import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
+import { getLeagueByCode, LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { berthsKey, berthTag, currentBerths, storedBerths } from "./berthData.ts";
 import type { BerthHolder, BerthSources } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
@@ -13,7 +13,9 @@ import { useStoredSeason } from "./seasonStore.ts";
 import { currentSeasonYear, freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
-import { parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
+import { isPilot, unpackSeason } from "./seasonFiles.ts";
+import { parseStoredSeason } from "./storedSeason.ts";
+import { fetchSeasonBundle, sha256, parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
 import { matchSettledTag, settledFactsChanged } from "./settledMatch.ts";
 import { dataTag, outlookTag } from "./sharedOutlook.ts";
 
@@ -371,4 +373,35 @@ export function expireArchives(param: string, expire: Expire): string[] {
   const codes = LEAGUES.filter((l) => hasClubPages(l) && (wanted.includes("ALL") || wanted.includes(l.code))).map((l) => l.code);
   for (const code of codes) expire(archiveTag(code));
   return codes;
+}
+
+/** Authenticated by the existing route. Never expire pages until the exact
+ * publication is visible through the same GitHub URL the pages will read. */
+export async function announceSeason(param: string, deps: {
+  expire: Expire; fetcher?: typeof fetch; env?: Record<string, string | undefined>;
+}) {
+  const match = /^season:([A-Z0-9]{2,6}):(\d{4}):([a-f0-9]{64}):(update|correction)$/.exec(param);
+  if (!match) return { state: "invalid" };
+  const [, code, start, digest, scope] = match;
+  const year = Number(start);
+  const league = getLeagueByCode(code!);
+  const env = deps.env ?? process.env;
+  if (!league || !isPilot(code + ":" + start)) return { state: "invalid" };
+  if (env.FOOTSIMU_SEASON_URL?.trim() !== "data" || !useStoredSeason(league.code, year, env)) return { state: "disabled" };
+  try {
+    const text = await fetchSeasonBundle(league.code, year, deps.fetcher);
+    if (sha256(text) !== digest) return { state: "pending" };
+    const pair = unpackSeason(text);
+    parseStoredSeason(league, year, pair.season, pair.overrides);
+  } catch (error) {
+    console.warn(league.code + ": season verification failed", error);
+    return { state: "unavailable" };
+  }
+  deps.expire(dataTag(league.code));
+  deps.expire(outlookTag(league.code));
+  if (scope === "correction") {
+    deps.expire(archiveTag(league.code));
+    deps.expire(matchSettledTag(league.code));
+  }
+  return { state: "published", code, year, digest };
 }

@@ -1,3 +1,4 @@
+import { SEASON_BRANCH_URL, seasonPath } from "./seasonFiles.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { createHash } from "node:crypto";
@@ -96,6 +97,12 @@ export async function fetchSeasonFiles(source: PublishedSource, code: string, ye
   ]);
   if (!season || !overrides) throw new Error(code + ": missing season or overrides");
   return { season: JSON.parse(season) as unknown, overrides: JSON.parse(overrides) as unknown };
+}
+
+export async function fetchSeasonBundle(code: string, year: number, fetcher: typeof fetch = fetch) {
+  const text = await fetchText({ base: SEASON_BRANCH_URL }, SEASON_BRANCH_URL + "/" + seasonPath(code, year), fetcher);
+  if (!text) throw new Error(code + ": missing data branch publication");
+  return text;
 }
 
 async function fetchText(source: PublishedSource, url: string, fetcher: typeof fetch) {
