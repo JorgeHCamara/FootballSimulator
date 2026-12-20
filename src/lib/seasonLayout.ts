@@ -1,3 +1,4 @@
+import type { Score } from "../engine/types.ts";
 import { cupForSeason, type CupConfig } from "../config/cups.ts";
 // Server and importer only. The schedule owns table matchdays. This index adds
 // reviewed playoffs and stage membership needed to read a season.
@@ -53,5 +54,19 @@ export function cupLayout(cup: CupConfig, year: number) {
     if (games.length > round.ties * (round.legs ?? 1)) throw new Error("Too many games in " + round.key);
     return { round, games };
   });
+  for (const [id, source] of Object.entries(meta.homeWinnerOf ?? {})) {
+    const index = rounds.findIndex(r => r.games.some(g => g.id === Number(id)));
+    const previous = rounds[index - 1];
+    const feeder = previous?.games.find(g => g.id === source);
+    if (!feeder?.homeId || !feeder.awayId || (previous?.round.legs ?? 1) !== 1 || byId.get(Number(id))?.homeId !== 0)
+      throw new Error("Invalid cup winner link for " + id);
+  }
   return { meta, byId, rounds };
+}
+
+/** Zero keeps the slot open until a result (and any required shootout) is final. */
+export function singleLegWinner(game: Slot, score?: Score | null, penalties?: Score) {
+  const decider = score && score.home === score.away ? penalties : score;
+  if (!decider || decider.home === decider.away) return 0;
+  return decider.home > decider.away ? game.homeId : game.awayId;
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { espnFacts, type Fact } from "../../scripts/seasons/importers.ts";
 import { updateSeason } from "../../scripts/seasons/update.ts";
+import { buildCup } from "../engine/cup.ts";
 import { CUPS } from "../config/cups.ts";
 import { getLeagueByCode, LEAGUES } from "../config/leagues.ts";
 import { cachedCupDraw, freshCupDraw, getCupData, getCupDraw } from "./cupData.ts";
@@ -58,8 +59,79 @@ test("all reviewed draws, feeders, continental tables and knockout games work of
     const run = await refreshLeagues({ only: league.code, full: true }, { expire: assert.fail });
     assert.equal(run.continental.results[0]?.why, "own-data");
   }
-  assert.deepEqual([ties, legs, slots - legs, tables, playoffs], [759, 801, 8, 588, 74]);
+  // A qualifier can finish between publications without adding a slot.
+  const pending = seed("CDF").season.fixtures.find(f => f.id === 401937580)!.score ? 0 : 1;
+  assert.deepEqual([ties, legs, slots - legs, tables, playoffs], [775 - pending, 817 - pending, 8 + pending, 588, 74]);
   assert.equal(network.mock.callCount(), 0);
+});
+
+test("Coupe de France adds 16 reviewed games and waits for the right host of Auxerre", async () => {
+  const c = cup("CDF");
+  const pair = seed(c.code);
+  const { meta, byId } = cupLayout(c, 2026);
+  const ids = new Set(meta.reviewedAdditions);
+  assert.equal(ids.size, 16);
+  assert.equal(byId.get(401947454)?.awayId, 172);
+  assert.deepEqual(ids, new Set(meta.rounds.roundOf32!.map(row => row[0])));
+  const prior = structuredClone(pair);
+  prior.season.fixtures = prior.season.fixtures.filter(f => !ids.has(f.id));
+  const publish = (previous: string) => updateSeason(c, 2026, pair, previous,
+    [{ name: "test", fetch: async () => pair.season.fixtures }], now, assert.fail);
+  const added = await publish(JSON.stringify(prior));
+  assert.equal(added.scope, "correction");
+  assert.deepEqual(JSON.parse(added.text), pair);
+  assert.equal((await publish(added.text)).changed, false);
+
+  const draw = (patch: Partial<Fact>) => parseStoredCup(c, 2026, pair.season, {
+    ...pair.overrides, fixtures: [{ id: 401937580, ...patch }],
+  }).real.filter(t => t.round === "roundOf32");
+  const pending = draw({ status: "live" });
+  assert.equal(pending.length, 15);
+  assert.ok(pending.some(t => t.homeId === 3171 && t.awayId === 2697)); // Clermont v Le Mans
+  assert.ok(pending.some(t => t.homeId === 7718 && t.awayId === 160)); // Concarneau v PSG
+  assert.ok(!pending.some(t => t.awayId === 172));
+  for (const [host, patch] of [
+    [175, { score: { home: 2, away: 0 } }],
+    [134129, { score: { home: 1, away: 1 }, penalties: { home: 3, away: 4 } }],
+  ] as const) {
+    const ties = draw({ status: "finished", ...patch });
+    assert.equal(ties.length, 16);
+    assert.equal(new Set(ties.flatMap(t => [t.homeId, t.awayId])).size, 32);
+    assert.deepEqual(new Set(ties.map(t => t.legs[0]!.id)), ids);
+    assert.equal(ties.find(t => t.awayId === 172)?.homeId, host);
+    const round = buildCup(c, ties, {}, { entrants: {}, drawSalt: 1, roundDates: meta.roundDates })
+      .find(r => r.config.key === "roundOf32")!;
+    assert.equal(round.drawn, "real");
+  }
+});
+
+test("a named cup host must match the reviewed qualifier even when events arrive out of order", () => {
+  const c = cup("CDF");
+  const event = (id: number, home: number, away: number, played = false): EspnEvent => ({
+    id: String(id), season: { year: 2026 }, date: "2027-01-09T20:00Z",
+    status: { type: { name: played ? "STATUS_FINAL" : "STATUS_SCHEDULED", state: played ? "post" : "pre", completed: played } },
+    competitions: [{ competitors: [
+      { homeAway: "home", team: { id: String(home), displayName: home ? "Host" : "TBD Home" }, score: "6" },
+      { homeAway: "away", team: { id: String(away), displayName: "Guest" }, score: "1" },
+    ] }],
+  });
+  const qualifier = event(401937571, 3171, 11884, true);
+  assert.equal(espnFacts(c, 2026, [event(401947460, 3171, 2697), qualifier]).length, 2);
+  assert.throws(() => espnFacts(c, 2026, [event(401947460, 11884, 2697), qualifier]), /host/);
+  assert.throws(() => espnFacts(c, 2026, [event(401947460, 0, 2697, true), qualifier]), /host/);
+});
+
+test("a conflicting qualifier cannot give Clermont a result played by Red Star", async () => {
+  const pair = seed("CDF");
+  const feed = structuredClone(pair.season.fixtures);
+  Object.assign(feed.find(f => f.id === 401937571)!, { score: { home: 0, away: 1 } });
+  Object.assign(feed.find(f => f.id === 401947460)!, { status: "finished", score: { home: 3, away: 1 } });
+  const notes: string[] = [];
+  const result = await updateSeason(cup("CDF"), 2026, pair, JSON.stringify(pair),
+    [{ name: "test", fetch: async () => feed }], now, note => notes.push(note));
+  assert.equal(result.failed, true);
+  assert.equal(result.changed, false);
+  assert.ok(notes.some(note => note.includes("Conflicting host for 401947460")));
 });
 
 test("knockout-only Sudamericana entrants do not occupy group places or accept deductions", () => {

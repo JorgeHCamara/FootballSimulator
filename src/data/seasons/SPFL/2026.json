@@ -89,7 +89,7 @@
     {"id":401878301,"utcDate":"2026-12-26T15:00Z","status":"scheduled","venue":"The Scot Foam Stadium at Dens Park"},
     {"id":401878302,"utcDate":"2026-12-26T15:00Z","status":"scheduled","venue":"Celtic Park"},
     {"id":401878303,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":2,"away":2},"venue":"The SMISA Stadium"},
-    {"id":401878304,"utcDate":"2026-12-20T14:30Z","status":"scheduled","venue":"Ibrox Stadium"},
+    {"id":401878304,"utcDate":"2026-12-20T14:30Z","status":"finished","venue":"Ibrox Stadium","score":{"home":4,"away":1}},
     {"id":401878305,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":2,"away":0},"venue":"Fir Park"},
     {"id":401878306,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":2,"away":2},"venue":"Easter Road"},
     {"id":401878307,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":1,"away":0},"venue":"Tannadice Park"},

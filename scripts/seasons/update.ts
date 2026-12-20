@@ -82,8 +82,20 @@ export async function updateSeason(
   const base = { season: source, overrides: seed.overrides };
   const checked = parse(base);
   const season = base.season as Document;
-  const finish = (pair: Pair, failed: boolean) => {
+  const finish = (pair: Pair, failed: boolean, incoming?: CupDraw) => {
     const next = parse(pair);
+    const links = cupLayouts[key]?.homeWinnerOf;
+    if (links && incoming && "real" in next) {
+      // A protected result or an editorial correction can change the qualifier.
+      // Never attach the provider's next-round score to a different host.
+      for (const tie of incoming.real) {
+        for (const leg of tie.legs) {
+          if (!links[leg.id] || !leg.result) continue;
+          const saved = next.real.find(t => t.legs.some(g => g.id === leg.id));
+          if (saved?.homeId !== tie.homeId) throw new Error("Conflicting host for " + leg.id);
+        }
+      }
+    }
     const changed = !prior || !isDeepStrictEqual(pair, prior);
     return { text: changed ? format(pair) : previousText!, changed, failed, scope: publicationScope(previous, next, now) };
   };
@@ -97,8 +109,8 @@ export async function updateSeason(
     try {
       const facts = await importer.fetch(league, year, report);
       // Validate the full incoming set before protecting historical scores.
-      parse({ season: { ...season, fixtures: facts }, overrides: { version: 1, code: league.code, year, deductions: {}, fixtures: [] } });
-      return finish({ ...base, season: merge(season, facts, report) }, false);
+      const incoming = parse({ season: { ...season, fixtures: facts }, overrides: { version: 1, code: league.code, year, deductions: {}, fixtures: [] } });
+      return finish({ ...base, season: merge(season, facts, report) }, false, "real" in incoming ? incoming : undefined);
     } catch (error) {
       report(importer.name + ": " + String(error));
     }
