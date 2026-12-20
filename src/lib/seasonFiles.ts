@@ -19,7 +19,13 @@ type LeagueLayout = DrawChanges & {
   playoffs?: Record<string, number[][]>;
   tournamentGroups?: Record<string, { id: string; teamIds: number[] }[]>;
 };
-type CupLayout = DrawChanges & { teamIds: number[]; roundDates: Record<string, string>; rounds: Record<string, number[][]> };
+type CupLayout = DrawChanges & {
+  teamIds: number[];
+  roundDates: Record<string, string>;
+  rounds: Record<string, number[][]>;
+  /** Reviewed draw links from a fixture to the single-leg game deciding its host. */
+  homeWinnerOf?: Record<number, number>;
+};
 export const cupLayouts: Record<string, CupLayout> = cups;
 export const leagueLayouts: Record<string, LeagueLayout> = { ...layouts, ...continental };
 export const domesticKeys = Object.keys(layouts);

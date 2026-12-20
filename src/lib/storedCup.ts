@@ -2,7 +2,7 @@ import type { CupConfig } from "../config/cups.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import type { CupDraw } from "./cupData.ts";
 import { rosterTeams } from "./clubRegistry.ts";
-import { cupLayout } from "./seasonLayout.ts";
+import { cupLayout, singleLegWinner } from "./seasonLayout.ts";
 import { reviewedFacts } from "./storedSeason.ts";
 
 /** Restore the real draw only. The regular cup loader adds the league models,
@@ -27,7 +27,14 @@ export function parseStoredCup(cup: CupConfig, year: number, raw: unknown, overr
   for (const { round, games } of rounds) {
     const ties = new Map<string, RealCupTie>();
     let first = Infinity;
-    for (const { id, homeId, awayId, matchday } of games) {
+    for (const slot of games) {
+      const { id, awayId, matchday } = slot;
+      let homeId = slot.homeId;
+      const source = meta.homeWinnerOf?.[id];
+      if (source) {
+        const feeder = gameFor(source, true);
+        homeId = singleLegWinner(byId.get(source)!, feeder.result, feeder.penalties);
+      }
       const { utcDate, result, penalties, venue } = gameFor(id, true);
       first = Math.min(first, Date.parse(utcDate));
       const clubs = [homeId, awayId].filter(side => side !== 0);
