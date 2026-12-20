@@ -235,7 +235,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-start").click();
       await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
-      // Start just before the season. This draw finishes eighth and wins the cup.
+      // Start just before the season. This draw finishes sixth and wins the cup.
       await page.evaluate(() => {
         const key = "footsimu-career";
         const save = JSON.parse(localStorage.getItem(key));
@@ -252,7 +252,7 @@ async function playThrough(page, lang) {
       await titles.waitFor();
       assert.equal(await titles.locator("li").count(), 1);
       assert.match(await titles.innerText(), /cup winners[\s\S]*DFB-Pokal[\s\S]*Stuttgart\s*1 – 0\s*Bayern/i);
-      assert.match(await page.getByTestId("club-record").innerText(), /#8\/18/);
+      assert.match(await page.getByTestId("club-record").innerText(), /#6\/18/);
       assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
       const results = page.getByTestId("competition-results");
@@ -291,6 +291,14 @@ async function playThrough(page, lang) {
             })),
           }] })),
         });
+        const year = save.blocks[2].seasons[0];
+        year.leagueStats = { apps: 12, goals: 2, assists: 7, cleanSheets: 0 };
+        year.cups[1].games = [
+          { round: 4, opponent: 81, gf: 1, ga: 1, won: false, leg: 1, appeared: false },
+          { round: 4, opponent: 81, gf: 2, ga: 2, won: false, leg: 2, appeared: true,
+            aggregate: { gf: 3, ga: 3, advanced: true } },
+          { round: 2, opponent: 132, gf: 2, ga: 1, won: true },
+        ];
         localStorage.setItem(key, JSON.stringify(save));
       });
       await page.reload();
@@ -314,6 +322,15 @@ async function playThrough(page, lang) {
       const detail = page.getByTestId("season-detail").getByTestId("season-titles");
       await detail.waitFor();
       assert.deepEqual(await detail.locator("strong").allTextContents(), cups);
+      const tie = page.getByTestId("season-detail").getByTestId("competition-results").locator("details").last();
+      await tie.locator("summary").click();
+      const games = tie.locator("[data-cup-game]");
+      assert.equal(await games.count(), 3);
+      assert.match(await games.first().innerText(), /First leg · Did not play/);
+      assert.match(await games.nth(1).innerText(), /Second leg/);
+      assert.doesNotMatch((await games.allInnerTexts()).join(" "), /pens/);
+      assert.match(await tie.getByTestId("cup-aggregate").innerText(), /Aggregate 3 – 3 \(pens\)\s*Advanced/);
+      assert.ok(await tie.evaluate(el => el.scrollWidth <= el.clientWidth));
       await page.close();
     });
 
@@ -752,6 +769,11 @@ async function playThrough(page, lang) {
       for (const code of ["EL2", "EL1", "ELC", "PL", "BSA"]) {
         await picker.selectOption(code);
         const league = first.leagues[code];
+        if (code === "BSA") {
+          const table = page.getByTestId("career-table");
+          assert.equal(await table.locator("td[data-zone=c0]").count(), 7);
+          assert.equal(await table.locator("td[data-zone=c2]").count(), 6);
+        }
         assert.equal(await page.getByTestId("career-table-own").count(), 0);
         assert.equal(await page.locator("[data-standings] tbody tr").count(), league.table.length);
         assert.equal(await scores.count(), league.table.length / 2);
@@ -853,6 +875,12 @@ async function playThrough(page, lang) {
         state.blocks.flatMap(b => b.seasons).forEach((season, i) => {
           season.title = i < 3;
           if (season.title) season.league = "BL1";
+          // Save migration restores a missing medal from the archived winner.
+          // Make the table agree with the three scripted wins, even after a real title.
+          const row = season.table.findIndex(([id]) => id === season.club);
+          const target = season.title ? 0 : Math.max(1, row);
+          [season.table[row][0], season.table[target][0]] = [season.table[target][0], season.club];
+          season.place = target + 1;
           season.awards = i === 2 ? [{ kind: "ballon" }, { kind: "scorer", competition: "BL1", goals: 24 }] : [];
         });
         localStorage.setItem("footsimu-career", JSON.stringify(state));
