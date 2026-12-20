@@ -178,7 +178,7 @@
     {"id":401878907,"utcDate":"2026-12-20T18:15Z","status":"scheduled","venue":"Het Kuipje"},
     {"id":401878908,"utcDate":"2026-12-20T17:30Z","status":"scheduled","venue":"Stade Joseph Marien"},
     {"id":401878909,"utcDate":"2026-12-20T15:00Z","status":"scheduled","venue":"Daio Wasabi Stayen Stadium"},
-    {"id":401878910,"utcDate":"2026-12-20T12:30Z","status":"live","venue":"Stade Maurice Dufrasne"},
+    {"id":401878910,"utcDate":"2026-12-20T12:30Z","status":"finished","venue":"Stade Maurice Dufrasne","score":{"home":0,"away":2}},
     {"id":401878911,"utcDate":"2026-12-19T19:45Z","status":"finished","score":{"home":3,"away":3},"venue":"Soeverein Stadion"},
     {"id":401878912,"utcDate":"2026-12-19T19:45Z","status":"finished","score":{"home":2,"away":3},"venue":"Stade du Pays de Charleroi"},
     {"id":401878913,"utcDate":"2026-12-19T17:15Z","status":"finished","score":{"home":3,"away":3},"venue":"Jan Breydel Stadium"},

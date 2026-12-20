@@ -270,7 +270,7 @@
     {"id":401879197,"utcDate":"2026-12-26T15:00Z","status":"scheduled","venue":"Hill Dickinson Stadium"},
     {"id":401879198,"utcDate":"2026-12-20T14:00Z","status":"scheduled","venue":"The City Ground"},
     {"id":401879199,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":2,"away":1},"venue":"Etihad Stadium"},
-    {"id":401879200,"utcDate":"2026-12-19T17:30Z","status":"live","venue":"Anfield"},
+    {"id":401879200,"utcDate":"2026-12-19T17:30Z","status":"finished","venue":"Anfield","score":{"home":2,"away":1}},
     {"id":401879201,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":3,"away":0},"venue":"Elland Road"},
     {"id":401879202,"utcDate":"2026-12-21T20:00Z","status":"scheduled","venue":"Stamford Bridge"},
     {"id":401879203,"utcDate":"2026-12-19T12:30Z","status":"finished","score":{"home":1,"away":4},"venue":"Gtech Community Stadium"},

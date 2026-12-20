@@ -131,7 +131,7 @@
     {"id":401888211,"utcDate":"2027-01-17T13:00Z","status":"scheduled","venue":"Kirbiyik Holding Stadyumu"},
     {"id":401888212,"utcDate":"2027-01-18T17:00Z","status":"scheduled","venue":"Esenyurt Necmi Kadioglu Stadi"},
     {"id":401888213,"utcDate":"2027-01-15T17:00Z","status":"scheduled","venue":"Gaziantep Stadium"},
-    {"id":401888214,"utcDate":"2026-12-20T13:00Z","status":"live","venue":"Samsun 19 Mayis Stadium"},
+    {"id":401888214,"utcDate":"2026-12-20T13:00Z","status":"finished","venue":"Samsun 19 Mayis Stadium","score":{"home":1,"away":1}},
     {"id":401888215,"utcDate":"2026-12-20T16:00Z","status":"scheduled","venue":"Vodafone Park"},
     {"id":401888216,"utcDate":"2026-12-19T16:00Z","status":"finished","score":{"home":1,"away":1},"venue":"RAMS Park"},
     {"id":401888217,"utcDate":"2026-12-19T10:30Z","status":"finished","score":{"home":1,"away":0},"venue":"Medas Konya Büyüksehir Stadyumu"},

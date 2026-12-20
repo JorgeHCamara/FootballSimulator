@@ -83,7 +83,7 @@
     {"id":401882284,"utcDate":"2027-01-02T17:30Z","status":"scheduled","venue":"Estadio José Zorrilla"},
     {"id":401882285,"utcDate":"2026-12-19T17:30Z","status":"finished","score":{"home":2,"away":2},"venue":"Instalaciones de Zubieta"},
     {"id":401882286,"utcDate":"2026-12-20T20:00Z","status":"scheduled","venue":"Nou Estadi Castalia"},
-    {"id":401882287,"utcDate":"2026-12-20T13:00Z","status":"live","venue":"Carlos Belmonte"},
+    {"id":401882287,"utcDate":"2026-12-20T13:00Z","status":"finished","venue":"Carlos Belmonte","score":{"home":1,"away":1}},
     {"id":401882288,"utcDate":"2026-12-12T17:30Z","status":"finished","score":{"home":2,"away":1},"venue":"Estadio Carlos Tartiere"},
     {"id":401882289,"utcDate":"2026-12-14T19:30Z","status":"finished","score":{"home":1,"away":2},"venue":"Estadio Municipal Nuevo Pepico Amat"},
     {"id":401882290,"utcDate":"2026-12-06T17:30Z","status":"finished","score":{"home":0,"away":0},"venue":"Estadio El Molinón-Enrique Castro \"Quini\""},

@@ -1,23 +1,17 @@
-import { readStoredCup, useStoredSeason } from "./seasonStore.ts";
-import { registeredTeams } from "./clubRegistry.ts";
-// The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
-import { unstable_cache } from "next/cache.js";
+import { readStoredCup, reviewedYear } from "./seasonStore.ts";
 import { domesticModelOptions } from "./priors.ts";
 import { cupForSeason, fixedClubs, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 import { LEAGUES, type CompetitionCode } from "../config/leagues.ts";
-import { applyTeamOverrides } from "../config/teamOverrides.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import { buildCupStrengths, type FeederModel } from "../engine/cupModel.ts";
 import { buildLeagueModel, type TeamStrength } from "../engine/ratings.ts";
 import { realResults } from "../engine/results.ts";
 import type { Fixture, Team, TeamId } from "../engine/types.ts";
-import { ESPN_TIMEOUT_MS, EspnError, espnFixtures, espnOpenGames, espnTeams, espnVenues, fetchEspnYear, type EspnOpenGame, type EspnCalendarEntry, type EspnEvent, type EspnInit } from "./espn.ts";
-import { getLeagueData, noDataCache } from "./leagueData.ts";
-import { espnDataKey, keyedByParts } from "./dataCacheKey.ts";
-import { cacheOnly, isCacheOnly, isNotCached } from "./cacheOnly.ts";
+import type { EspnOpenGame, EspnCalendarEntry, EspnEvent } from "./espnFacts.ts";
+import { getLeagueData } from "./leagueData.ts";
+import { cacheOnly, isCacheOnly } from "./cacheOnly.ts";
 import { sampleCup } from "./sampleLeague.ts";
-import { cupKeepSeconds } from "./costChoices.ts";
-import { countRead, readsSoFar, withRequestScope } from "./requestScope.ts";
+import { readsSoFar, withRequestScope } from "./requestScope.ts";
 
 export interface CupData {
   provider?: "first-party";
@@ -94,20 +88,7 @@ export function getCupData(cup: CupConfig): Promise<CupData> {
 
 async function loadCupData(cup: CupConfig): Promise<CupData> {
   if (process.env.FOOTSIMU_SAMPLE_DATA === "1") return sampleCup(cup);
-  // Never replace a failed stored publication with a provider or sample draw.
-  if (useStoredSeason(cup.code, currentSeasonYear(cup))) return assembleCup(cup);
-  try {
-    return await assembleCup(cup);
-  } catch (error) {
-    // A cache-only read that found nothing: no fallback either (src/lib/cacheOnly.ts).
-    if (isNotCached(error)) throw error;
-    const reason = error instanceof EspnError ? `HTTP ${error.status}` : String(error);
-    if (process.env.NODE_ENV === "production" && (!isBuildPhase() || process.env.VERCEL)) {
-      throw new Error(`No real data for ${cup.code}: ESPN failed (${reason})`);
-    }
-    console.error(`Falling back to sample data for ${cup.code} (${reason})`);
-    return sampleCup(cup);
-  }
+  return assembleCup(cup);
 }
 
 /** The clubs of each feeder league, their divisions and their ratings. */
@@ -139,12 +120,12 @@ async function loadFeeders(cup: CupConfig) {
   return { strengths: Object.fromEntries(buildCupStrengths(feeders)), teams, divisions, members };
 }
 
-/** A cup's own data as ESPN gives it (its draw so far, round dates and clubs), before the feeder leagues are added. */
+/** A cup's registered data (its draw so far, round dates and clubs), before the feeder leagues are added. */
 export interface CupDraw {
   year: number;
   real: RealCupTie[];
   roundDates: Partial<Record<CupRoundKey, string>>;
-  /** The clubs in ESPN's draw, as read (overrides and saved crests applied). */
+  /** The registered clubs in the draw. */
   teams: Team[];
   /** Each game's ground, by fixture id, when the feed names it (a club page's fixtures, #269). Absent from a draw kept before it. */
   venues?: Record<number, string>;
@@ -155,49 +136,17 @@ export interface CupDraw {
   open?: Partial<Record<CupRoundKey, EspnOpenGame[]>>;
 }
 
-/**
- * A cup's draw, kept in the data cache as read (a day at a time with the
- * refresh job on, an hour without: cupKeepSeconds, and the job expires its
- * `cup:{code}` tag when the draw or a result changes, refreshCups), not as ESPN sends it: a cup's season scoreboard is up to 1.5 MB
- * and growing, and Next's data cache keeps no fetch over 2 MB (see keptEspn
- * in leagueData.ts). Inside the cached function ESPN's requests skip the data
- * cache. A load that fails isn't kept. Keyed by how it's read, not by
- * deployment (see src/lib/dataCacheKey.ts), so a deployment reuses it.
- *
- * Only the cup's own draw: the feeder leagues (the clubs' ratings, divisions
- * and later entrants) are added outside it, from their own kept data. Read
- * inside this function, each would have been downloaded again (a cached
- * function skips the data cache within it), every hour, for every cup.
- */
-async function keptCupDraw(cup: CupConfig): Promise<CupDraw> {
-  const year = currentSeasonYear(cup);
-  if (useStoredSeason(cup.code, year)) return readStoredCup(cup, year);
-  const load = () => loadEspnCupDraw(cup);
-  try {
-    // Keyed by its parts alone (keyedByParts, #210): unstable_cache's key otherwise includes the callback's compiled
-    // source, which differs between the route bundles, so a league page never found the entry the cup's page kept.
-    countRead("cup-draw");
-    return await unstable_cache(keyedByParts(load), espnDataKey("cup-draw", cup.code, `current-${currentSeasonYear(cup)}`, cup), {
-      tags: [`cup:${cup.code}`],
-      revalidate: cupKeepSeconds(),
-    })();
-  } catch (error) {
-    if (noDataCache(error)) return load();
-    throw error;
-  }
+/** Feeder leagues remain separate cache entries from the draw. */
+function keptCupDraw(cup: CupConfig): Promise<CupDraw> {
+  return readStoredCup(cup, reviewedYear(cup.code, currentSeasonYear(cup)));
 }
 
-/**
- * What the refresh job compares (refreshCups): the draw as the data cache keeps it now, read cache-only (undefined when
- * it isn't cached: nothing to compare, the next page that needs it loads it) and ESPN's draw now, past every cache.
- */
 export const cachedCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> => cacheOnly(() => keptCupDraw(cup)).catch(() => undefined);
 /**
  * The refresh job's read of a cup's kept draw (#285), as the cup's own page reads it: kept (one download) when it isn't,
  * refreshed in the background when past its keep time, returned as it is otherwise (nothing fetched). `filled`: this
  * read downloaded and kept it. Without it, a draw nobody had read on this deployment stayed out of the data cache for
- * every club page and the berths (all cache-only) until the cup's own page was rebuilt (a day). Undefined when ESPN
- * can't be read.
+ * every club page and the berths (all cache-only) until the cup's own page was rebuilt (a day). Undefined if the publication is unavailable.
  */
 export const keepCupDraw = (cup: CupConfig): Promise<{ draw?: CupDraw; filled: boolean }> =>
   withRequestScope(async () => {
@@ -208,8 +157,7 @@ export const keepCupDraw = (cup: CupConfig): Promise<{ draw?: CupDraw; filled: b
     return { ...(draw ? { draw } : {}), filled: readsSoFar().writes > 0 };
   });
 export const freshCupDraw = (cup: CupConfig): Promise<CupDraw | undefined> =>
-  (useStoredSeason(cup.code, currentSeasonYear(cup)) ? keptCupDraw(cup) :
-    loadEspnCupDraw(cup, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true })).catch((error: unknown) => {
+  keptCupDraw(cup).catch((error: unknown) => {
     console.warn(`${cup.code}: no draw to compare:`, error);
     return undefined;
   });
@@ -250,7 +198,7 @@ async function assembleCup(cup: CupConfig): Promise<CupData> {
     season: cupSeasonLabel(cup, year),
     seasonKey: `${cup.code}:${year}`,
     source: "live",
-    ...(useStoredSeason(cup.code, year) ? { provider: "first-party" as const } : {}),
+    provider: "first-party",
   };
 }
 
@@ -271,69 +219,4 @@ export async function getCupDraw(
   }
   const { year, real, teams, venues, open } = await keptCupDraw(cup);
   return { season: cupSeasonLabel(cup, year), year, teams, real, ...(venues ? { venues } : {}), ...(open ? { open } : {}) };
-}
-
-/** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
-export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: { revalidate: cupKeepSeconds(), tags: [`cup:${cup.code}`] } }): Promise<CupDraw> {
-  const current = currentSeasonYear(cup);
-  for (const year of [current, current - 1]) {
-    if (useStoredSeason(cup.code, year)) return readStoredCup(cup, year);
-    const years = cup.espn.seasons === "split" ? [year, year + 1] : [year];
-    const boards = await Promise.all(years.map((y) => fetchEspnYear(cup.espn.slug, y, init)));
-    const events = new Map<string, EspnEvent>();
-    for (const e of boards.flatMap((b) => b.events ?? [])) if (e.season?.year === year) events.set(e.id, e);
-    const all = [...events.values()];
-    // The season's own board carries the round calendar.
-    const calendar = boards.find((b) => b.leagues?.[0]?.season?.year === year)?.leagues?.[0]?.calendar?.[0]?.entries ?? [];
-    // That season's own rounds (CupConfig.formats: the Copa do Brasil's change with its number of clubs).
-    const { rounds } = cupForSeason(cup, year);
-    const byRound = rounds.map((round) => all.filter((e) => eventRound(e, rounds, calendar)?.key === round.key));
-    // A new season counts once a round is (at least half) drawn: the first,
-    // or a later one when a season skips its opening round (the EFL Cup's
-    // preliminary round is only held when the numbers need it).
-    if (!rounds.some((round, r) => byRound[r]!.length >= round.ties / 2)) continue;
-
-    const real: RealCupTie[] = rounds.flatMap((round, r) =>
-      groupLegs(espnFixtures(byRound[r]!)).map((legs) => ({ round: round.key, homeId: legs[0]!.homeId, awayId: legs[0]!.awayId, legs })),
-    );
-    const roundDates: Partial<Record<CupRoundKey, string>> = {};
-    rounds.forEach((round, r) => {
-      // Scheduled games (even with clubs still "TBD") carry the real kick-off;
-      // otherwise near the end of the round's calendar window (a window opens
-      // as soon as the previous round ends, so its start is too early).
-      const kickoffs = byRound[r]!.map((e) => e.date).filter((d) => !Number.isNaN(Date.parse(d))).sort();
-      if (kickoffs[0]) {
-        roundDates[round.key] = new Date(kickoffs[0]).toISOString();
-        return;
-      }
-      const entry = calendar.find((c) => calendarSlug(c.label) === round.espnSlug);
-      if (entry) {
-        const start = Date.parse(entry.startDate);
-        const end = Date.parse(entry.endDate);
-        const date = new Date(Number.isNaN(end) ? start + 5 * 86_400_000 : Math.max(start, end - 2 * 86_400_000));
-        date.setUTCHours(19, 0, 0, 0); // an evening kick-off, not the window's boundary time
-        roundDates[round.key] = date.toISOString();
-      }
-    });
-    // Fixed ties: a club already named for a game whose opponent is still "TBD" is in the cup too.
-    const knownSides = rounds.some((round) => round.fixedTies);
-    // Grounds of the games still to play only: a played game's isn't shown anywhere.
-    const venues = espnVenues(all.filter((e) => real.some((t) => t.legs.some((f) => f.id === Number(e.id) && !f.result))));
-    const open: Partial<Record<CupRoundKey, EspnOpenGame[]>> = {};
-    rounds.forEach((round, r) => {
-      const games = round.fixedTies ? espnOpenGames(byRound[r]!) : [];
-      if (!games.length) return;
-      open[round.key] = games;
-      Object.assign(venues, espnVenues(byRound[r]!.filter((e) => games.some((g) => g.id === Number(e.id)))));
-    });
-    return {
-      year,
-      real,
-      roundDates,
-      teams: registeredTeams(cup.code, applyTeamOverrides(espnTeams(all, { knownSides }))),
-      ...(Object.keys(venues).length ? { venues } : {}),
-      ...(Object.keys(open).length ? { open } : {}),
-    };
-  }
-  throw new Error(`No ${cup.code} first round on ESPN for ${current} or ${current - 1}`);
 }

@@ -1,16 +1,20 @@
 # Stored seasons
 
-The 2026 store covers 34 domestic leagues, five continental competitions and nine cups. The Brazilian Série C and Colombian Primera B already have dedicated first-party loaders and keep those formats. The first two snapshots (Premier League and Brasileirão Série A) were captured on 19 December 2026 and the other 46 on 20 December. The files contain results and venues, without the raw provider responses.
+The 2026 store covers 34 domestic leagues, five continental competitions and nine cups. The Brazilian Série C and Colombian Primera B already have dedicated first-party loaders and keep those formats. The first two snapshots (Premier League and Brasileirão Série A) were captured on 19 December 2026 and the other 46 on 20 December. Ten games in progress at capture were updated to confirmed final scores on 20 December. The files contain results and venues, without the raw provider responses.
 
 ## Reviewing stored competitions
 
-The store is off by default. Run this from a local checkout to use the seed files.
+The app always uses stored competitions. Run this from a local checkout to review the seed files without any configured publication source.
 
 ```sh
 FOOTSIMU_STORED_SEASONS=all:2026 FOOTSIMU_SEASON_URL=off npm run build
 ```
 
-Use the same settings when starting the server. The local reader uses the checkout directly so the deployment does not carry the seed files. Use `FOOTSIMU_SEASON_URL=data` for the published store after bootstrap. For a subset, supply a comma-separated list such as `PL:2026,BSA:2026`. The year is the starting year, including 2026/27 split seasons. The selection follows that season into archives. Unselected competitions and years can still use external feeds. Sample mode takes precedence.
+Use the same settings when starting the server. The local reader uses the checkout directly so the deployment does not carry the seed files. Use `FOOTSIMU_SEASON_URL=data` for the published store after bootstrap. For a subset, supply a comma-separated list such as `PL:2026,BSA:2026`. The year is the starting year, including 2026/27 split seasons. The selection determines which seasons read from the scheduled data branch. Unselected competitions read the reviewed seed files. With no selection there are no scheduled updates. Explicit sample mode stays available for testing.
+
+The app uses the last reviewed year across a calendar rollover until the next schedule and roster have been registered. It never requests an unreviewed season from a sports provider. The previous domestic seasons available at cutover are frozen in 33 files under `src/data/seasons/<CODE>/2025.json`. These records preserve the old league data, names and fixture IDs including departed clubs. The previous loader had no 2025 J1 records. The app verifies each historical file against `src/data/registry/archives.json` and keys the cache by its SHA-256. To correct a frozen archive, review the complete replacement and its new digest together. Active seasons use the overrides below.
+
+The match page reads the score and status from one season publication. It can lag a game by the import interval, Actions queue time and publication delay. A publication with an invalid digest or incomplete facts cannot replace a cached season. The refresh endpoint checks berths and warms cup and continental caches. It never asks for an external scoreboard.
 
 Use `domestic:2026` for just the 34 leagues, `cups:2026` for the cups or `continental:2026` for the continental competitions. Both the server and publisher expand cup and continental selections to include the domestic leagues used for ratings and later entrants. Selecting Sudamericana also includes Libertadores for its knockout entrants. An individual selection such as `FAC:2026` includes the four English leagues.
 
@@ -53,11 +57,11 @@ For example, an editor could use the following **hypothetical** correction to aw
 - The loader rejects an unknown ID, missing or repeated fixture, invalid date, partial score, unknown field, invalid group or mismatched file identity. It validates the base and then applies the editorial corrections.
 - A completed knockout game can also have a separate `penalties` object with distinct nonnegative `home` and `away` scores. A second leg can go to penalties even if the match score is unequal. Use `"penalties": null` in an override to remove the shootout. Reopening a match clears its result and shootout.
 
-Run `FOOTSIMU_SEASON_URL=off node --test src/lib/storedSeason.test.ts src/lib/domesticSeasons.test.ts src/lib/storedCompetitions.test.ts scripts/seasons/publish.test.ts scripts/vercelIgnore.test.ts` before publishing corrections. Check the proposed file diff for unrelated changes.
+Run `FOOTSIMU_SEASON_URL=off node --test src/lib/runtimeSeasons.test.ts src/lib/storedSeason.test.ts src/lib/domesticSeasons.test.ts src/lib/storedCompetitions.test.ts scripts/seasons/publish.test.ts scripts/vercelIgnore.test.ts` before publishing corrections. Check the proposed file diff for unrelated changes.
 
 ## Cache and publication
 
-A build reading the local checkout validates each season once per server process. To test published data, set `FOOTSIMU_SEASON_URL` to a public repository root containing both documents. Use a commit-pinned URL for a consistent pair. An explicit root receives no credentials. With the variable unset, the source follows the existing published-data settings, including the default main branch on Vercel.
+A build reading the local checkout validates each season once per server process. To test published data, set `FOOTSIMU_SEASON_URL` to a public repository root containing both documents. Use a commit-pinned URL for a consistent pair. An explicit root receives no credentials. With the variable unset, the source follows the existing published-data settings, including the default main branch in production. Previews with no explicit root use the deployment’s Git SHA or the `uat` branch for a prebuilt preview without Git metadata. Leave `off` for local use because Vercel functions do not carry the seed files.
 
 With this separate-file source the server reads both files on a cache miss and caches the validated result under the league or cup tag. Repeated calls share it within a request. A missing document or invalid pair fails regeneration, allowing Next.js to retain the last successful page. No sports provider replaces a failed stored-season read. Stored seasons skip the live scoreboard check even under a forced refresh.
 
@@ -77,6 +81,6 @@ Commits limited to the published season, override, snapshot and xG directories s
 1. Once this workflow is on `main`, set the GitHub repository variable `FOOTSIMU_STORED_SEASONS` to `all:2026` or a reviewed subset. This enables scheduled writes immediately. To validate before enabling writes, use the local dry run first. Manual dispatch defaults to dry run. Leave `FOOTSIMU_SEASON_NOTIFY` unset during bootstrap.
 2. Check the first successful publication on the public `data` branch, including the deployment guard and the selected season files. Confirm there was no Vercel deployment for it. Keep the branch separate from application branches.
 3. Set the same selection and `FOOTSIMU_SEASON_URL=data` for the application build and runtime. Rebuild and verify the stored pages. Set the Actions variable `FOOTSIMU_SEASON_NOTIFY=true` with the existing shared `REVALIDATE_TOKEN` secret and the HTTPS `SITE_URL` (defaults to `https://footsimu.com`). The token goes only to the site. Without notifications the normal cache lifetime applies.
-4. To pause imports, clear the GitHub selection. This leaves existing publications readable. To revert the site to the previous loader, clear the application's selection and redeploy. Do not delete the data branch.
+4. To pause imports, clear the GitHub selection. This leaves existing publications readable. The odds and frozen snapshot workflows use the same repository selection. Pause those workflows too if a prolonged pause would make them operate on stale seeds. To deliberately return to the committed seed files, clear the application’s selection and redeploy. This can move the displayed scores backwards. Keep the data branch intact.
 
 For an effective change, the job waits for the public file's SHA-256 before announcing it. The authenticated site checks both the digest and the parsed season before expiring that league's data and outlook tags. League corrections also expire the archive and settled match tags. A cup publication expires only its own draw tag. The refresh job warms those draws and continental data for cache-only readers. A stale or invalid response expires nothing. If retries fail after a push, review the logged unconfirmed notices. For a still-current notice, repeat the authorized GET to `/api/revalidate/leagues?publish=season:<CODE>:<year>:<sha>:<scope>` with the bearer token. A no-change run does not repeat announcements.

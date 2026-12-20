@@ -99,6 +99,13 @@ export async function fetchSeasonFiles(source: PublishedSource, code: string, ye
   return { season: JSON.parse(season) as unknown, overrides: JSON.parse(overrides) as unknown };
 }
 
+export async function fetchSeasonArchive(source: PublishedSource, code: string, year: number) {
+  if (!isDataCode(code) || !Number.isInteger(year)) throw new Error("Invalid archive path");
+  const text = await fetchText(source, source.base + "/src/data/seasons/" + code + "/" + year + ".json", fetch);
+  if (!text) throw new Error(code + ": missing season archive");
+  return text;
+}
+
 export async function fetchSeasonBundle(code: string, year: number, fetcher: typeof fetch = fetch) {
   const text = await fetchText({ base: SEASON_BRANCH_URL }, SEASON_BRANCH_URL + "/" + seasonPath(code, year), fetcher);
   if (!text) throw new Error(code + ": missing data branch publication");

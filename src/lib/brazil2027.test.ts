@@ -5,8 +5,8 @@ import { getLeagueByCode } from "../config/leagues.ts";
 import { runMonteCarlo } from "../engine/montecarlo.ts";
 import { publishedSchedule } from "./fixtureRegistry.ts";
 import type { EspnEvent } from "./espn.ts";
-import { loadEspnCupDraw } from "./cupData.ts";
-import { earlyRollover, seasonOver, uncachedLeagueData } from "./leagueData.ts";
+import { loadEspnCupDraw, reviewLeagueSeason } from "../../scripts/seasons/review.ts";
+import { earlyRollover, seasonOver } from "./leagueData.ts";
 import { scenarioSimulation } from "./scenario.ts";
 import { UNSCHEDULED_ID_BASE, unscheduledGames } from "./unscheduled.ts";
 
@@ -76,7 +76,7 @@ const season2026 = (lastPlayed = true) => [...publishedSchedule("BSA:espn:2026")
 describe("the Brasileirão 2027 from its first rounds (issue #177)", () => {
   it("rounds 1–4 published, 2026 over: 2027 with 0 played and every game of its season simulated", async () => {
     boards = { "bra.1": { 2026: season2026(), 2027: roundRobin(2027, "2027-01-27T22:00:00Z", 4, () => false, 700_000) } };
-    const data = (await uncachedLeagueData(bsa))!;
+    const data = (await reviewLeagueSeason(bsa))!;
     assert.equal(data.season, "2027");
     assert.equal(data.fixtures.length, 40);
     assert.equal(data.fixtures.filter((f) => f.result).length, 0, "preseason: 0 played");
@@ -96,14 +96,14 @@ describe("the Brasileirão 2027 from its first rounds (issue #177)", () => {
 
   it("2026 not over yet (its last round to play): 2026 stays", async () => {
     boards = { "bra.1": { 2026: season2026(false), 2027: roundRobin(2027, "2027-01-27T22:00:00Z", 4, () => false, 700_000) } };
-    const data = (await uncachedLeagueData(bsa))!;
+    const data = (await reviewLeagueSeason(bsa))!;
     assert.equal(data.season, "2026");
     assert.equal(data.unscheduled, undefined);
   });
 
   it("nothing of 2027 published: 2026's final state, no error", async () => {
     boards = { "bra.1": { 2026: season2026() } };
-    const data = (await uncachedLeagueData(bsa))!;
+    const data = (await reviewLeagueSeason(bsa))!;
     assert.equal(data.season, "2026");
     assert.equal(data.fixtures.length, 380);
     assert.equal(seasonOver(bsa, data), true);

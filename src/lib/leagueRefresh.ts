@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { LeagueConfig } from "../config/leagues.ts";
 import type { Fixture } from "../engine/types.ts";
 import { dataVersion } from "./clubOutlook.ts";
-import { espnFixtures, REPLACEABLE_STATUSES, type EspnEvent } from "./espn.ts";
+import { espnFixtures, REPLACEABLE_STATUSES, type EspnEvent } from "./espnFacts.ts";
 import { standingResults, type LeagueData } from "./leagueData.ts";
 import { periodicRuns } from "./costChoices.ts";
 

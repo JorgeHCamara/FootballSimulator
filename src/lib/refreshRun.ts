@@ -6,11 +6,11 @@ import type { BerthHolder, BerthSources } from "./berthHolders.ts";
 import { archiveTag } from "./archiveTag.ts";
 import { hasClubPages } from "./clubs.ts";
 import { cacheOnly } from "./cacheOnly.ts";
-import { currentSeasonYear as cupYear, cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
+import { cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
 import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
-import { ESPN_TIMEOUT_MS, fetchEspnDays, type EspnEvent } from "./espn.ts";
+import type { EspnEvent } from "./espnFacts.ts";
 import { useStoredSeason } from "./seasonStore.ts";
-import { currentSeasonYear, freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
+import { freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
 import { parseStoredCup } from "./storedCup.ts";
@@ -31,9 +31,11 @@ import { dataTag, outlookTag } from "./sharedOutlook.ts";
 /** Expires a tag at once (`revalidateTag(tag, { expire: 0 })` in the route). */
 export type Expire = (tag: string) => void;
 
-/** Leagues checked at once (each: the cached copy and one fresh ESPN load). */
+/** Maximum concurrent competition reads. */
 const AT_ONCE = 6;
 
+// The deployed route supplies only expire and runtimeKeepers. Comparison
+// callbacks are for replaying supplied data and have no network defaults.
 export interface RefreshDeps {
   expire: Expire;
   /** The cached copy the pages are built from (getLeagueData). */
@@ -103,10 +105,8 @@ export interface RefreshResult {
 }
 
 /**
- * Every domestic league's check (`only`: one league's), a few at a time: only
- * the leagues that need it are compared with ESPN (refreshPlan), a league with
- * a game near through the small feed first (scoreboardVerdict), and a league
- * whose data changed has its data and outlook tags expired at once.
+ * Publications refresh active competitions by tag. Routine checks warm
+ * shared cache entries and compare qualification holders independently.
  */
 export async function refreshLeagues({ only, full }: { only?: string; full?: boolean }, deps: RefreshDeps) {
   // Both sides without the league's stored xG: it's the same entry on both, so it never decides the comparison
@@ -115,14 +115,14 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
   // publication (announcePublications), as before.
   const cachedOf = deps.cached ?? ((league: LeagueConfig) => getLeagueBase(league).catch(() => undefined));
   const freshOf = deps.fresh ?? ((league: LeagueConfig) => freshLeagueData(league, { xg: false }));
-  const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
+  const scoreboard = deps.scoreboard;
   const leagues = LEAGUES.filter((l) => hasClubPages(l) && (!only || l.code === only));
   const now = deps.now ?? Date.now();
   const results: RefreshResult[] = [];
   const check = async (league: LeagueConfig) => {
     // Publications invalidate the stored season. Even a forced check must
     // not download a scoreboard or compare it to editorial corrections.
-    if (useStoredSeason(league.code, currentSeasonYear(league, new Date(now)))) {
+    if (!deps.fresh && !deps.scoreboard && !deps.cached) {
       results.push({ league: league.code, reason: "unchanged", why: "own-data" });
       return;
     }
@@ -134,7 +134,7 @@ export async function refreshLeagues({ only, full }: { only?: string; full?: boo
     }
     // A game near, nothing else due: the small feed first. Only "the same games, times and results" ends the
     // check here; a difference, or a feed that can't be read, goes on to the season's download on this same run.
-    if (plan.scoreboardFirst && cached && league.espn) {
+    if (scoreboard && plan.scoreboardFirst && cached && league.espn) {
       const span = activeSpan(now);
       const events = await scoreboard(league.espn.slug, span.from, span.to).catch((error: unknown) => {
         console.warn(`${league.code}: no ESPN scoreboard, checking the season:`, error);
@@ -204,11 +204,11 @@ async function refreshContinental({ only, full }: { only?: string; full?: boolea
       return { ...(data ? { data } : {}), filled: false };
     });
   const freshOf = deps.fresh ?? ((league: LeagueConfig) => freshLeagueData(league, { xg: false }));
-  const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
+  const scoreboard = deps.scoreboard;
   const competitions = (deps.continental ?? CONTINENTAL).filter((l) => !only || l.code === only);
   const results: ContinentalRefreshResult[] = [];
   const check = async (league: LeagueConfig) => {
-    if (useStoredSeason(league.code, currentSeasonYear(league, new Date(now)))) {
+    if (!deps.fresh && !deps.scoreboard && !deps.cached) {
       // Warm the shared publication for cache-only club pages without polling a scoreboard.
       const kept = await deps.continentalKept?.(league);
       results.push({ league: league.code, reason: kept?.filled ? "filled" : "unchanged", why: "own-data" });
@@ -228,7 +228,7 @@ async function refreshContinental({ only, full }: { only?: string; full?: boolea
       results.push({ league: league.code, reason: "skipped", why: plan.why });
       return;
     }
-    if (plan.scoreboardFirst && league.espn) {
+    if (scoreboard && plan.scoreboardFirst && league.espn) {
       const span = activeSpan(now);
       const events = await scoreboard(league.espn.slug, span.from, span.to).catch((error: unknown) => {
         console.warn(`${league.code}: no ESPN scoreboard, checking the season:`, error);
@@ -280,12 +280,12 @@ async function refreshCups({ only, full }: { only?: string; full?: boolean }, de
       return { ...(draw ? { draw } : {}), filled: false };
     });
   const freshOf = deps.cupFresh ?? freshCupDraw;
-  const scoreboard = deps.scoreboard ?? ((slug: string, from: number, to: number) => fetchEspnDays(slug, from, to, { cache: "no-store", timeoutMs: ESPN_TIMEOUT_MS, perf: true }));
+  const scoreboard = deps.scoreboard;
   const cups = (deps.cups ?? CUPS).filter((c) => !only || c.code === only);
   const results: CupRefreshResult[] = [];
   const draws = new Map<string, CupDraw>();
   const check = async (cup: CupConfig) => {
-    if (useStoredSeason(cup.code, cupYear(cup, new Date(now)))) {
+    if (!deps.cupFresh && !deps.scoreboard && !deps.cupCached) {
       // Warm the shared publication for cache-only club pages without polling a scoreboard.
       const kept = await deps.cupKept?.(cup);
       results.push({ cup: cup.code, reason: kept?.filled ? "filled" : "unchanged", why: "own-data" });
@@ -301,7 +301,7 @@ async function refreshCups({ only, full }: { only?: string; full?: boolean }, de
       results.push({ cup: cup.code, reason: "skipped", why: plan.why });
       return;
     }
-    if (plan.scoreboardFirst) {
+    if (scoreboard && plan.scoreboardFirst) {
       const span = activeSpan(now);
       const events = await scoreboard(cup.espn.slug, span.from, span.to).catch((error: unknown) => {
         console.warn(`${cup.code}: no ESPN scoreboard, checking the season:`, error);

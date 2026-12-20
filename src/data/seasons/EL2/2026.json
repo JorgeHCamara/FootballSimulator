@@ -96,7 +96,7 @@
     {"id":401881212,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":1,"away":1},"venue":"Blundell Park"},
     {"id":401881213,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":1,"away":0},"venue":"Priestfield Stadium"},
     {"id":401881214,"utcDate":"2026-12-17T20:00Z","status":"finished","score":{"home":1,"away":1},"venue":"Mornflake Stadium"},
-    {"id":401881215,"utcDate":"2026-12-20T13:00Z","status":"live","venue":"JobServe Community Stadium"},
+    {"id":401881215,"utcDate":"2026-12-20T13:00Z","status":"finished","venue":"JobServe Community Stadium","score":{"home":0,"away":1}},
     {"id":401881216,"utcDate":"2026-12-19T15:00Z","status":"finished","score":{"home":3,"away":1},"venue":"Wham Stadium"},
     {"id":401881217,"utcDate":"2026-12-12T12:30Z","status":"finished","score":{"home":3,"away":1},"venue":"Prenton Park"},
     {"id":401881218,"utcDate":"2026-12-12T15:00Z","status":"finished","score":{"home":2,"away":3},"venue":"The Croud Meadow"},

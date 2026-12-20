@@ -58,10 +58,9 @@ describe("a cup's draw is kept a day with the job's token, an hour without (choi
     assert.equal(cupKeepSeconds({ REVALIDATE_TOKEN: "x" }, false), 3600);
   });
 
-  it("the cup's draw, its ESPN requests and My World's start all carry the same tag the job expires", () => {
-    const source = readFileSync(new URL("./cupData.ts", import.meta.url), "utf8");
-    assert.equal([...source.matchAll(/tags: \[`cup:\$\{cup\.code\}`\]/g)].length, 2);
-    assert.match(readFileSync(new URL("./myWorldStart.ts", import.meta.url), "utf8"), /tags: \[`cup:\$\{cup\.code\}`\]/);
+  it("My World reads the same tagged draw as the cup page", () => {
+    assert.match(readFileSync(new URL("./cupData.ts", import.meta.url), "utf8"), /return readStoredCup\(cup,/);
+    assert.match(readFileSync(new URL("./myWorldStart.ts", import.meta.url), "utf8"), /await getCupData\(cupConfig\(code\)\)/);
     assert.equal(cupTag(FAC), "cup:FAC");
   });
 });

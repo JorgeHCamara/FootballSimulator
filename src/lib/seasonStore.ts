@@ -1,12 +1,14 @@
+import archives from "../data/registry/archives.json" with { type: "json" };
+import type { LeagueData } from "./leagueData.ts";
 import { readFile } from "node:fs/promises";
-import { cupLayouts, isCup, type Competition, SEASON_BRANCH_URL, unpackSeason, isStoredKey, selectedSeasons } from "./seasonFiles.ts";
+import { cupLayouts, isCup, storedKeys, type Competition, SEASON_BRANCH_URL, unpackSeason, isStoredKey, selectedSeasons } from "./seasonFiles.ts";
 import { unstable_cache } from "next/cache.js";
 import type { CupConfig } from "../config/cups.ts";
 import type { CupDraw } from "./cupData.ts";
 import { parseStoredCup } from "./storedCup.ts";
 import type { LeagueConfig } from "../config/leagues.ts";
 import { cacheScope, configFingerprint, keyedByParts } from "./dataCacheKey.ts";
-import { fetchSeasonBundle, fetchSeasonFiles, publishedKeepSeconds, publishedSource } from "./publishedData.ts";
+import { DEFAULT_DATA_URL, fetchSeasonArchive, sha256, fetchSeasonBundle, fetchSeasonFiles, publishedKeepSeconds, publishedSource } from "./publishedData.ts";
 import { countRead, memoPerRequest } from "./requestScope.ts";
 import { parseStoredSeason, type StoredSeason } from "./storedSeason.ts";
 
@@ -21,10 +23,68 @@ async function localFiles(code: string, year: number) {
   return { season: JSON.parse(season) as unknown, overrides: JSON.parse(overrides) as unknown };
 }
 
+/** The selection controls which publications come from the data branch.
+ * Unselected competitions still use the reviewed repository, never a sports API. */
 export function useStoredSeason(code: string, year: number, env: Record<string, string | undefined> = process.env) {
   const key = code + ":" + year;
   return env.FOOTSIMU_SAMPLE_DATA !== "1" && isStoredKey(key) &&
     selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? "").includes(key);
+}
+
+/** A calendar rollover alone cannot activate an unreviewed year. */
+export function reviewedYear(code: string, current: number) {
+  if (isStoredKey(code + ":" + current)) return current;
+  const years = storedKeys.filter(key => key.startsWith(code + ":")).map(key => Number(key.split(":")[1]));
+  if (!years.length) throw new Error("No reviewed season for " + code);
+  const started = years.filter(year => year <= current);
+  return started.length ? Math.max(...started) : Math.min(...years);
+}
+
+// A preview must be able to run before its seed files reach main. Prebuilt
+// UAT previews may not have a Vercel Git SHA.
+function repositorySource(root: string | undefined) {
+  if (root && root !== "data") {
+    const source = publishedSource({ FOOTSIMU_DATA_URL: root });
+    if (!source && root.toLowerCase() !== "off") throw new Error("Invalid FOOTSIMU_SEASON_URL");
+    return source;
+  }
+  if (process.env.VERCEL_ENV === "preview" && !process.env.FOOTSIMU_DATA_URL) {
+    const sha = process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+    const ref = /^[a-f0-9]{40}$/.test(sha) ? sha : "uat";
+    return { base: DEFAULT_DATA_URL.replace(/main$/, ref) };
+  }
+  return publishedSource();
+}
+
+const archiveHashes: Record<string, string> = archives;
+
+/** Previous seasons are immutable. Their reviewed hash is part of the cache
+ * key, so a changed file can never be used with the wrong deployment. */
+export async function readArchivedSeason(league: LeagueConfig, year: number): Promise<LeagueData | undefined> {
+  const key = league.code + ":" + year;
+  if (isStoredKey(key)) return (await readStoredSeason(league, year)).data;
+  const hash = archiveHashes[key];
+  if (!hash) return;
+  const source = repositorySource(process.env.FOOTSIMU_SEASON_URL?.trim());
+  const load = async () => {
+    const text = source
+      ? await fetchSeasonArchive(source, league.code, year)
+      : await readFile(/* turbopackIgnore: true */ process.cwd() + "/src/data/seasons/" + league.code + "/" + year + ".json", "utf8");
+    if (sha256(text) !== hash) throw new Error("Incorrect archived season " + key);
+    return JSON.parse(text) as LeagueData;
+  };
+  return memoPerRequest("archive-season:" + key, async () => {
+    if (!source) return load();
+    try {
+      countRead("league-data");
+      return await unstable_cache(keyedByParts(load), ["season-archive", cacheScope(), key, hash], {
+        revalidate: false,
+      })();
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("incrementalCache missing")) return load();
+      throw error;
+    }
+  });
 }
 
 const seasons = new Map<string, Promise<StoredSeason>>();
@@ -50,9 +110,8 @@ function readPublication<T>(
   // for the data branch. A local build needs no network or Runtime Cache.
   // A separate public data branch must never receive another source's token.
   const root = process.env.FOOTSIMU_SEASON_URL?.trim();
-  const branch = root === "data";
-  const source = branch ? { base: SEASON_BRANCH_URL } : root ? publishedSource({ FOOTSIMU_DATA_URL: root }) : publishedSource();
-  if (root && !source && root.toLowerCase() !== "off") throw new Error("Invalid FOOTSIMU_SEASON_URL");
+  const branch = root === "data" && useStoredSeason(code, year);
+  const source = branch ? { base: SEASON_BRANCH_URL } : repositorySource(root);
   if (!source) {
     if (!localCache.has(key)) localCache.set(key, localFiles(code, year).then(({ season, overrides }) => parse(season, overrides)));
     return localCache.get(key)!;
