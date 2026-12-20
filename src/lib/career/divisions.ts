@@ -201,6 +201,7 @@ export function leagueFixtures({ table, results }: LeagueArchive): LeagueFixture
 /** Resolve all boundaries from the same season. Incoming clubs cannot move twice. */
 export function advanceDivisions(data: CareerData, state: CareerState, played: SeasonRecord) {
   const next: Rosters = {};
+  played.continentalFormat = 2;
   played.leagues = {};
   for (const league of data.leagues) {
     let table: TableRow[];

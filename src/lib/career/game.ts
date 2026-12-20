@@ -55,6 +55,8 @@ export interface Decision {
 }
 
 export interface SeasonRecord {
+  /** Absence marks tables completed under the original continental allocation. */
+  continentalFormat?: 2;
   continentalWinners?: Record<string, number>;
   tournament?: TournamentRecord;
   international?: import("./progress.ts").PlayerLine;

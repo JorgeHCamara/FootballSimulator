@@ -2,7 +2,7 @@ import {
   contention, developClub, expectations, MIN_LEVEL, momentum, poorSeasons, seasonStyle,
   starting, STEP, strength, topFlightHistory, type Attributes, type SeasonEvidence,
 } from "../../engine/clubEvolution.ts";
-import { continentalPlaces } from "../../engine/continentalSlots.ts";
+import { continentalPlaces } from "./continental.ts";
 import type { CareerData } from "./data.ts";
 import type { CareerState, SeasonRecord } from "./game.ts";
 import { FULL_SHARE, ROTATION, type Position } from "./constants.ts";
