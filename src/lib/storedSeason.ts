@@ -2,7 +2,8 @@
 import { seasonsOf, type LeagueConfig } from "../config/leagues.ts";
 import type { Fixture, Score } from "../engine/types.ts";
 import { rosterTeams } from "./clubRegistry.ts";
-import { seasonLayout, type Slot } from "./seasonLayout.ts";
+import { validateUefaDraw } from "./uefaDraw.ts";
+import { seasonLayout, type DrawRegistration, type Slot } from "./seasonLayout.ts";
 import type { LeagueData, Tournament } from "./leagueData.ts";
 
 export interface StoredSeason {
@@ -20,6 +21,12 @@ function object(value: unknown, label: string, fields?: string[]): Row {
   check(value && typeof value === "object" && !Array.isArray(value), label);
   if (fields) for (const key of Object.keys(value)) check(fields.includes(key), label + " unknown field " + key);
   return value as Row;
+}
+
+export function splitDraw(raw: unknown, allowed = true) {
+  const row = object(raw, "season");
+  if ("draw" in row) check(allowed && Array.isArray(row.draw), "unexpected draw");
+  return row as Row & { draw?: DrawRegistration[] };
 }
 
 function document(value: unknown, code: string, year: number, label: string) {
@@ -111,7 +118,8 @@ export function reviewedFacts(code: string, year: number, raw: unknown, override
 
 export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
   const { code } = league;
-  const { meta, tables, byId } = seasonLayout(league, year);
+  const { draw = [], ...facts } = splitDraw(raw, !!league.continental);
+  const { meta, tables, byId } = seasonLayout(league, year, draw);
   const current = tables[0]!;
   const roster = rosterTeams(code, year);
   const clubs = new Map(roster.map(t => [t.id, t]));
@@ -126,7 +134,7 @@ export function parseStoredSeason(league: LeagueConfig, year: number, raw: unkno
   const ids = league.continental ? tableIds : new Set(clubs.keys());
   check(ids.size === league.teams && teams.every(t => ids.has(t.id) ||
     current.playoffs.some(g => g.homeId === t.id || g.awayId === t.id)), "inconsistent table roster");
-  const { base, patches, gameFor } = reviewedFacts(code, year, raw, overrides, byId, seasonsOf(league) === "split");
+  const { base, patches, gameFor } = reviewedFacts(code, year, facts, overrides, byId, seasonsOf(league) === "split");
   const deductions: Record<number, number> = {};
   for (const file of [base, patches]) {
     for (const [id, points] of Object.entries(file.deductions)) {
@@ -169,5 +177,6 @@ export function parseStoredSeason(league: LeagueConfig, year: number, raw: unkno
     ...(groups ? { groups } : {}),
     ...(Object.keys(deductions).length ? { deductions } : {}),
   };
+  if (draw.length) validateUefaDraw(league, data, draw);
   return { data, states };
 }

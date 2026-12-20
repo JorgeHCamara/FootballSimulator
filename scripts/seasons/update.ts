@@ -1,12 +1,14 @@
+import { seasonsOf } from "../../src/config/leagues.ts";
 import { SETTLED_MATCH_DAYS } from "../../src/lib/costChoices.ts";
 import { isDeepStrictEqual } from "node:util";
 import { parseStoredCup } from "../../src/lib/storedCup.ts";
 import type { CupDraw } from "../../src/lib/cupData.ts";
-import { parseStoredSeason, type StoredSeason } from "../../src/lib/storedSeason.ts";
+import { parseStoredSeason, reviewedFacts, type StoredSeason } from "../../src/lib/storedSeason.ts";
 import { cupLayouts, leagueLayouts, isCup, type Competition, unpackSeason } from "../../src/lib/seasonFiles.ts";
-import type { Fact, Importer } from "./importers.ts";
+import { cupLayout, drawRounds, seasonLayout, singleLegWinner, type DrawRegistration } from "../../src/lib/seasonLayout.ts";
+import type { DrawImport, Fact, Importer } from "./importers.ts";
 
-type Document = { fixtures: (Fact & { venue?: string })[] };
+type Document = { draw?: DrawRegistration[]; fixtures: (Fact & { venue?: string })[] };
 type Pair = { season: unknown; overrides: unknown };
 
 function merge(base: Document, facts: Fact[], report: (message: string) => void) {
@@ -29,6 +31,35 @@ function merge(base: Document, facts: Fact[], report: (message: string) => void)
       ...(fact.penalties ? { penalties: fact.penalties } : {}) };
   });
   return { ...base, fixtures };
+}
+
+// Validate in round order against the merged results and editorial corrections.
+// A dubious draw cannot hold up score updates or change existing fixtures.
+function registerDraw(competition: Competition, year: number, season: Document, overrides: unknown,
+  candidates: DrawImport["candidates"], report: (message: string) => void) {
+  for (const round of drawRounds(competition, year)) {
+    const games = candidates.filter(g => g.round === round.key);
+    if (!games.length) continue;
+    games.sort((a, b) => Date.parse(a.fact.utcDate) - Date.parse(b.fact.utcDate) || a.id - b.id);
+    const fixtures = new Map(season.fixtures.map(game => [game.id, game]));
+    const draw = [...(season.draw ?? [])];
+    const hosts = new Set<number>();
+    for (const { fact, ...game } of games) {
+      const matchday = round.legs === 2 && hosts.has(game.awayId) ? 2 : 1;
+      hosts.add(game.homeId);
+      draw.push({ ...game, matchday });
+      fixtures.set(game.id, { ...fixtures.get(game.id), ...fact });
+    }
+    const next = { ...season, draw, fixtures: [...fixtures.values()] };
+    try {
+      if (isCup(competition)) parseStoredCup(competition, year, next, overrides);
+      else parseStoredSeason(competition, year, next, overrides);
+      season = next;
+    } catch (error) {
+      report("Review " + round.key + " events " + games.map(g => g.id).join(", ") + ": " + String(error));
+    }
+  }
+  return season;
 }
 
 function format(pair: Pair) {
@@ -70,8 +101,8 @@ export async function updateSeason(
   const key = league.code + ":" + year;
   const additions = (cupLayouts[key] ?? leagueLayouts[key])?.reviewedAdditions;
   let source = prior?.season ?? seed.season;
-  // A later draw can extend an existing publication only by explicitly
-  // approved IDs. Never overwrite owned results or repair arbitrary omissions.
+  // Only explicitly approved additions may be copied from a newer checkout.
+  // Provider proposals follow the separate qualification checks below.
   if (prior && additions?.length) {
     const saved = prior.season as Document;
     const ids = new Set(saved.fixtures.map(f => f.id));
@@ -82,18 +113,19 @@ export async function updateSeason(
   const base = { season: source, overrides: seed.overrides };
   const checked = parse(base);
   const season = base.season as Document;
-  const finish = (pair: Pair, failed: boolean, incoming?: CupDraw) => {
+  const finish = (pair: Pair, failed: boolean, incoming?: Fact[]) => {
     const next = parse(pair);
     const links = cupLayouts[key]?.homeWinnerOf;
-    if (links && incoming && "real" in next) {
+    if (links && incoming && "real" in next && isCup(league)) {
       // A protected result or an editorial correction can change the qualifier.
       // Never attach the provider's next-round score to a different host.
-      for (const tie of incoming.real) {
-        for (const leg of tie.legs) {
-          if (!links[leg.id] || !leg.result) continue;
-          const saved = next.real.find(t => t.legs.some(g => g.id === leg.id));
-          if (saved?.homeId !== tie.homeId) throw new Error("Conflicting host for " + leg.id);
-        }
+      const { byId } = cupLayout(league, year);
+      for (const [id, source] of Object.entries(links)) {
+        if (!incoming.find(g => g.id === Number(id))?.score) continue;
+        const feeder = incoming.find(g => g.id === source)!;
+        const host = singleLegWinner(byId.get(source)!, feeder.score, feeder.penalties);
+        const saved = next.real.find(t => t.legs.some(g => g.id === Number(id)));
+        if (!host || saved?.homeId !== host) throw new Error("Conflicting host for " + id);
       }
     }
     const changed = !prior || !isDeepStrictEqual(pair, prior);
@@ -102,15 +134,30 @@ export async function updateSeason(
   // A completed league phase is not the end of a cup. Keep looking for
   // previously unseen draws between rounds until a final has been recorded.
   const complete = "real" in checked ? checked.real.some(t => t.round === "final")
-    : !("continental" in league && league.continental) || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
+    : !("continental" in league && league.continental) || season.draw?.some(g => g.round === "final") || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
   if (complete && season.fixtures.every(f => f.score)) return finish(base, false);
   for (const importer of importers) {
     if (importer.supports && !importer.supports(league)) continue;
     try {
-      const facts = await importer.fetch(league, year, report);
-      // Validate the full incoming set before protecting historical scores.
-      const incoming = parse({ season: { ...season, fixtures: facts }, overrides: { version: 1, code: league.code, year, deductions: {}, fixtures: [] } });
-      return finish({ ...base, season: merge(season, facts, report) }, false, "real" in incoming ? incoming : undefined);
+      const draw: DrawImport | undefined = drawRounds(league, year).length ? { registered: season.draw ?? [], candidates: [] } : undefined;
+      const facts = await importer.fetch(league, year, report, draw);
+      // Validate raw facts first. Qualification depends on owned scores and
+      // editorial corrections, so validate the bracket only after merging.
+      const empty = { version: 1, code: league.code, year, deductions: {}, fixtures: [] };
+      if (season.draw?.length) {
+        const { draw: registered, ...header } = season;
+        const { byId } = isCup(league) ? cupLayout(league, year, registered) : seasonLayout(league, year, registered);
+        const split = isCup(league) ? league.espn.seasons === "split" : seasonsOf(league) === "split";
+        const { gameFor } = reviewedFacts(league.code, year, { ...header, fixtures: facts }, empty, byId, split);
+        const legs = new Set(registered.map(g => g.id));
+        for (const id of byId.keys()) gameFor(id, isCup(league) || legs.has(id));
+      } else {
+        parse({ season: { ...season, fixtures: facts }, overrides: empty });
+      }
+      const merged = merge(season, facts, report);
+      const updated = draw?.candidates.length
+        ? registerDraw(league, year, merged, base.overrides, draw.candidates, report) : merged;
+      return finish({ ...base, season: updated }, false, facts);
     } catch (error) {
       report(importer.name + ": " + String(error));
     }

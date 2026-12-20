@@ -117,11 +117,17 @@ test("a local Git origin receives only changed league files, with no main commit
   const run = (facts: Fact[], push = true) => publishSeasons(cwd, keys, [provider(facts)], push, now);
   assert.equal((await run(fixtures, false)).commit, undefined);
   assert.equal(git("ls-remote", "origin"), "");
-  const first = await run(fixtures);
+  const broken = await publishSeasons(cwd, keys, [provider([])], true, now, true);
+  assert.equal(broken.commit, undefined);
+  assert.deepEqual(broken.failures, ["PL:2026"]);
+  assert.equal(git("ls-remote", "origin"), "");
+  const first = await publishSeasons(cwd, keys, [provider(fixtures)], true, now, true);
+  const repeat = await publishSeasons(cwd, keys, [{ name: "offline", fetch: async () => assert.fail("Unexpected provider read") }], true, now, true);
+  assert.deepEqual(repeat, { commit: undefined, notices: [], failures: [] });
   assert.equal(first.notices.length, 2);
   assert.equal(git("ls-tree", "-r", "--name-only", first.commit!), [seasonPath("BSA", 2026), seasonPath("PL", 2026), "vercel.json"].join("\n"));
   const guard = JSON.parse(git("show", first.commit + ":vercel.json"));
-  assert.equal(guard.git.deploymentEnabled.data, false);
+  assert.equal(guard.git.deploymentEnabled["season-data"], false);
   assert.ok(Object.values(guard.git.deploymentEnabled).every(value => value === false));
   assert.deepEqual(await run(fixtures), { commit: undefined, notices: [], failures: [] });
   const second = await run(fixtures.map(f => f.id === upcoming.id ? finished : f));
@@ -129,7 +135,7 @@ test("a local Git origin receives only changed league files, with no main commit
   assert.equal(git("diff", "--name-only", first.commit!, second.commit!), seasonPath("PL", 2026));
   assert.equal(git("write-tree"), index);
   assert.equal(git("branch", "--show-current"), "main");
-  assert.equal(git("ls-remote", "--heads", "origin"), second.commit + "\trefs/heads/data");
+  assert.equal(git("ls-remote", "--heads", "origin"), second.commit + "\trefs/heads/season-data");
 });
 
 test("changes to a previous tournament's shootout expire settled pages and respect overrides", async () => {

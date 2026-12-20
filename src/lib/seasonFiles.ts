@@ -8,7 +8,8 @@ import layouts from "../data/registry/domestic2026.json" with { type: "json" };
 
 // Shared by the Actions importer and the server. A single published blob
 // prevents a CDN from mixing a new import with yesterday's corrections.
-export const SEASON_BRANCH_URL = "https://raw.githubusercontent.com/JorgeHCamara/FootballSimulator/data";
+export const SEASON_BRANCH = "season-data";
+export const SEASON_BRANCH_URL = "https://raw.githubusercontent.com/JorgeHCamara/FootballSimulator/" + SEASON_BRANCH;
 type DrawChanges = { reviewedAdditions?: number[] };
 type LeagueLayout = DrawChanges & {
   games?: (string | number)[][];

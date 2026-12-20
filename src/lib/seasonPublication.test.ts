@@ -10,7 +10,7 @@ import { sha256 } from "./publishedData.ts";
 import { announceSeason } from "./refreshRun.ts";
 import { withRequestScope } from "./requestScope.ts";
 import { SEASON_BRANCH_URL, seasonPath } from "./seasonFiles.ts";
-import { readStoredSeason } from "./seasonStore.ts";
+import { readStoredSeason, usesSeasonBranch } from "./seasonStore.ts";
 import { matchSettledTag } from "./settledMatch.ts";
 import { dataTag, outlookTag } from "./sharedOutlook.ts";
 
@@ -19,6 +19,20 @@ const text = JSON.stringify({ season, overrides: { ...overrides, deductions: { 3
 const url = SEASON_BRANCH_URL + "/" + seasonPath("PL", 2026);
 const notice = { code: "PL", year: 2026, sha: sha256(text), scope: "update" } as const;
 const param = "season:PL:2026:" + notice.sha + ":update";
+
+test("hosted previews, production and Actions read publications by default, with explicit rollback", () => {
+  for (const env of [{ VERCEL_ENV: "production" }, { VERCEL_ENV: "preview" }, { FOOTSIMU_SEASON_URL: "data" }]) {
+    assert.ok(usesSeasonBranch("PL", 2026, env));
+    assert.ok(usesSeasonBranch("CDF", 2026, env));
+    assert.ok(usesSeasonBranch("UCL", 2026, env));
+    assert.ok(!usesSeasonBranch("PL", 2027, env));
+    assert.ok(!usesSeasonBranch("PL", 2026, { ...env, FOOTSIMU_SAMPLE_DATA: "1" }));
+    assert.ok(!usesSeasonBranch("PL", 2026, { ...env, FOOTSIMU_STORED_SEASONS: "CDF:2026" }));
+    assert.ok(!usesSeasonBranch("PL", 2026, { ...env, FOOTSIMU_SEASON_URL: "off" }));
+  }
+  assert.ok(!usesSeasonBranch("PL", 2026, { VERCEL_ENV: "production", FOOTSIMU_DATA_URL: "https://example.org" }));
+  assert.ok(!usesSeasonBranch("PL", 2026, {}));
+});
 
 test("a stored season and corrections share one public read, refused on a cache-only miss", async t => {
   const original = process.env;

@@ -2,11 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { seasonPath } from "../../src/lib/seasonFiles.ts";
+import { seasonPath, SEASON_BRANCH } from "../../src/lib/seasonFiles.ts";
 
-const ref = "refs/heads/data";
+const ref = "refs/heads/" + SEASON_BRANCH;
 // This parentless branch does not inherit main's preview protections.
-const guard = JSON.stringify({ git: { deploymentEnabled: { data: false, "*": false, "**": false } } }) + "\n";
+const guard = JSON.stringify({ git: { deploymentEnabled: { [SEASON_BRANCH]: false, "*": false, "**": false } } }) + "\n";
 
 // Use a temporary index. Neither the application's checkout nor its index is
 // staged, even for the very first (parentless) publication.
@@ -26,6 +26,7 @@ export function dataBranch(cwd: string) {
     throw new Error("Missing or changed data branch deployment guard");
   const files = new Map<string, string>();
   return {
+    exists: Boolean(head),
     read(code: string, year: number) {
       const path = seasonPath(code, year);
       return paths.includes(path) ? git(["show", head + ":" + path]) : undefined;

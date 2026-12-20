@@ -12,6 +12,16 @@ import { DEFAULT_DATA_URL, fetchSeasonArchive, sha256, fetchSeasonBundle, fetchS
 import { countRead, memoPerRequest } from "./requestScope.ts";
 import { parseStoredSeason, type StoredSeason } from "./storedSeason.ts";
 
+// Explicit roots (including offline checkouts) take precedence over hosting defaults.
+function seasonRoot(env: Record<string, string | undefined>) {
+  const hosted = env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview";
+  return env.FOOTSIMU_SEASON_URL?.trim() || (hosted && !env.FOOTSIMU_DATA_URL?.trim() ? "data" : undefined);
+}
+
+export function usesSeasonBranch(code: string, year: number, env: Record<string, string | undefined> = process.env) {
+  return seasonRoot(env) === "data" && useStoredSeason(code, year, env);
+}
+
 // The local review path reads the checkout. Published deployments use the
 // remote source and should not carry backup seasons in every function.
 async function localFiles(code: string, year: number) {
@@ -28,7 +38,7 @@ async function localFiles(code: string, year: number) {
 export function useStoredSeason(code: string, year: number, env: Record<string, string | undefined> = process.env) {
   const key = code + ":" + year;
   return env.FOOTSIMU_SAMPLE_DATA !== "1" && isStoredKey(key) &&
-    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? "").includes(key);
+    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? (seasonRoot(env) === "data" ? "all:2026" : "")).includes(key);
 }
 
 /** A calendar rollover alone cannot activate an unreviewed year. */
@@ -109,8 +119,8 @@ function readPublication<T>(
   // Use the same source policy as snapshots, with a separate optional root
   // for the data branch. A local build needs no network or Runtime Cache.
   // A separate public data branch must never receive another source's token.
-  const root = process.env.FOOTSIMU_SEASON_URL?.trim();
-  const branch = root === "data" && useStoredSeason(code, year);
+  const root = seasonRoot(process.env);
+  const branch = usesSeasonBranch(code, year);
   const source = branch ? { base: SEASON_BRANCH_URL } : repositorySource(root);
   if (!source) {
     if (!localCache.has(key)) localCache.set(key, localFiles(code, year).then(({ season, overrides }) => parse(season, overrides)));

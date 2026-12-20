@@ -220,7 +220,7 @@
     {"id":401882760,"utcDate":"2026-12-19T17:30Z","status":"finished","score":{"home":1,"away":3},"venue":"El Sadar"},
     {"id":401882761,"utcDate":"2026-12-20T17:30Z","status":"finished","venue":"Estadio Coliseum","score":{"home":1,"away":0}},
     {"id":401882762,"utcDate":"2026-12-19T20:00Z","status":"finished","score":{"home":3,"away":0},"venue":"Spotify Camp Nou"},
-    {"id":401882763,"utcDate":"2026-12-20T20:00Z","status":"live","venue":"Riazor"},
+    {"id":401882763,"utcDate":"2026-12-20T20:00Z","status":"finished","venue":"Riazor","score":{"home":0,"away":3}},
     {"id":401882764,"utcDate":"2026-12-20T15:15Z","status":"finished","venue":"Balaidos","score":{"home":0,"away":2}},
     {"id":401882765,"utcDate":"2026-12-21T20:00Z","status":"scheduled","venue":"San Mamés"},
     {"id":401882766,"utcDate":"2026-12-20T17:30Z","status":"finished","venue":"Mendizorrotza","score":{"home":2,"away":0}},

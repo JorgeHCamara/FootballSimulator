@@ -1,15 +1,42 @@
-import type { CupConfig } from "../config/cups.ts";
-import type { RealCupTie } from "../engine/cup.ts";
+import { cupForSeason, type CupConfig } from "../config/cups.ts";
+import { bracketBase, bracketLines, bracketPairs, type RealCupTie } from "../engine/cup.ts";
 import type { CupDraw } from "./cupData.ts";
 import { rosterTeams } from "./clubRegistry.ts";
-import { cupLayout, singleLegWinner } from "./seasonLayout.ts";
-import { reviewedFacts } from "./storedSeason.ts";
+import { cupLayout, singleLegWinner, qualifier, type DrawRegistration } from "./seasonLayout.ts";
+import { reviewedFacts, splitDraw } from "./storedSeason.ts";
+
+function validateDraw(cup: CupConfig, year: number, real: RealCupTie[], draw: DrawRegistration[]) {
+  const config = cupForSeason(cup, year);
+  for (const key of new Set(draw.map(game => game.round))) {
+    const index = config.rounds.findIndex(r => r.key === key);
+    const round = config.rounds[index]!;
+    const previous = config.rounds[index - 1]!;
+    const winners = new Map(real.filter(t => t.round === previous.key).map(t =>
+      [qualifier(t.legs, previous.legs ?? 1), Date.parse(t.legs.at(-1)!.utcDate)]));
+    const base = bracketBase(config);
+    const lines = round.bracket ? bracketLines(config, real.filter(t => t.round === config.rounds[base]!.key)
+      .sort((a, b) => a.legs[0]!.id - b.legs[0]!.id)) : undefined;
+    const used = new Set<number>();
+    for (const tie of real.filter(t => t.round === key)) {
+      const sides = [tie.homeId, tie.awayId];
+      const [first, second] = tie.legs;
+      if (!first || first.matchday !== 1 || tie.legs.length !== (round.legs ?? 1) ||
+          (second && (second.matchday !== 2 || second.homeId !== first.awayId ||
+          Date.parse(second.utcDate) <= Date.parse(first.utcDate))) ||
+          sides.some(id => used.has(id) || (winners.get(id) ?? Infinity) >= Date.parse(first.utcDate)) ||
+          (lines && !bracketPairs(sides, lines, index - base).pairs.length))
+        throw new Error("Unconfirmed or conflicting draw in " + key);
+      for (const id of sides) used.add(id);
+    }
+  }
+}
 
 /** Restore the real draw only. The regular cup loader adds the league models,
  * entrants and divisions afterwards, outside the draw's cache entry. */
 export function parseStoredCup(cup: CupConfig, year: number, raw: unknown, overrides: unknown): CupDraw {
-  const { meta, byId, rounds } = cupLayout(cup, year);
-  const { base, patches, gameFor } = reviewedFacts(cup.code, year, raw, overrides, byId, cup.espn.seasons === "split");
+  const { draw = [], ...facts } = splitDraw(raw);
+  const { meta, byId, rounds } = cupLayout(cup, year, draw);
+  const { base, patches, gameFor } = reviewedFacts(cup.code, year, facts, overrides, byId, cup.espn.seasons === "split");
   if ([base, patches].some(file => file.groups !== undefined || Object.keys(file.deductions).length))
     throw new Error("Cup draws have no table or points deductions");
   const roster = new Map(rosterTeams(cup.code, year).map(t => [t.id, t]));
@@ -27,6 +54,8 @@ export function parseStoredCup(cup: CupConfig, year: number, raw: unknown, overr
   for (const { round, games } of rounds) {
     const ties = new Map<string, RealCupTie>();
     let first = Infinity;
+    // In placeholder rounds the second leg can have a lower provider ID.
+    if (draw.some(g => g.round === round.key)) games.sort((a, b) => a.matchday - b.matchday);
     for (const slot of games) {
       const { id, awayId, matchday } = slot;
       let homeId = slot.homeId;
@@ -63,6 +92,7 @@ export function parseStoredCup(cup: CupConfig, year: number, raw: unknown, overr
     }
     if (Number.isFinite(first)) roundDates[round.key] = new Date(first).toISOString();
   }
+  if (draw.length) validateDraw(cup, year, real, draw);
   return { year, teams, real, roundDates,
     ...(Object.keys(venues).length ? { venues } : {}),
     ...(Object.keys(open).length ? { open } : {}) };
