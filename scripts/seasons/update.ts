@@ -18,13 +18,14 @@ function merge(base: Document, facts: Fact[], report: (message: string) => void)
     // A stale or conflicting response cannot erase a result already owned by
     // FootSimu. Editors resolve a genuine correction via the overrides file.
     if (old.score) {
-      if (!isDeepStrictEqual(old.score, fact.score)) report("Review conflicting result for " + old.id + " (kept stored score)");
+      if (!isDeepStrictEqual(old.score, fact.score) || !isDeepStrictEqual(old.penalties, fact.penalties)) report("Review conflicting result for " + old.id + " (kept stored score)");
       return old;
     }
     if (old.status === "live" && fact.status === "scheduled" && Date.parse(fact.utcDate) === Date.parse(old.utcDate))
       return old;
     const utcDate = Date.parse(fact.utcDate) === Date.parse(old.utcDate) ? old.utcDate : fact.utcDate;
-    return { ...old, utcDate, status: fact.status, ...(fact.score ? { score: fact.score } : {}) };
+    return { ...old, utcDate, status: fact.status, ...(fact.score ? { score: fact.score } : {}),
+      ...(fact.penalties ? { penalties: fact.penalties } : {}) };
   });
   return { ...base, fixtures };
 }
@@ -41,8 +42,9 @@ function publicationScope(previous: StoredSeason | undefined, next: StoredSeason
   if (isDeepStrictEqual(previous, next)) return;
   if (!isDeepStrictEqual(previous.data.deductions, next.data.deductions) ||
       !isDeepStrictEqual(previous.data.groups, next.data.groups)) return "correction";
-  const byId = new Map(previous.data.fixtures.map(f => [f.id, f]));
-  for (const f of next.data.fixtures) {
+  const games = ({ data }: StoredSeason) => (data.tournaments ?? [data]).flatMap(t => [...t.fixtures, ...(t.postseason ?? [])]);
+  const byId = new Map(games(previous).map(f => [f.id, f]));
+  for (const f of games(next)) {
     const old = byId.get(f.id);
     if (!old) return "correction";
     if (!isDeepStrictEqual(old, f) || previous.data.venues?.[f.id] !== next.data.venues?.[f.id]) {
@@ -72,6 +74,7 @@ export async function updateSeason(
   };
   if (season.fixtures.every(f => f.score)) return finish(base, false);
   for (const importer of importers) {
+    if (importer.supports && !importer.supports(league)) continue;
     try {
       const facts = await importer.fetch(league, year);
       // Validate the full incoming set before protecting historical scores.

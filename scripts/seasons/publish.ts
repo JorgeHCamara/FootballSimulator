@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
-import { isPilot, pilotKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
+import { selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
 import { dataBranch } from "./dataBranch.ts";
 import { espnImporter, footballDataImporter, type Importer } from "./importers.ts";
 import { updateSeason } from "./update.ts";
@@ -12,7 +12,7 @@ const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 type Notice = { code: string; year: number; sha: string; scope: "update" | "correction" };
 
 export async function publishSeasons(cwd: string, keys: string[], importers: Importer[], push: boolean, now = Date.now()) {
-  if (!keys.length || !keys.every(isPilot)) throw new Error("Choose reviewed seasons: " + pilotKeys.join(","));
+  if (!keys.length || !keys.every(isStoredKey)) throw new Error("Choose reviewed seasons: " + storedKeys.join(","));
   const branch = dataBranch(cwd);
   const notices: Notice[] = [];
   const failures: string[] = [];
@@ -62,7 +62,7 @@ export async function notify(notice: Notice, site: string, token: string, fetche
 
 async function main() {
   const push = process.argv.includes("--publish");
-  const keys = (process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : pilotKeys.join(","))).split(",").map(k => k.trim());
+  const keys = selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "domestic:2026"));
   const importers = [espnImporter];
   if (process.env.FOOTBALL_DATA_API_KEY) importers.push(footballDataImporter(process.env.FOOTBALL_DATA_API_KEY));
   const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push);

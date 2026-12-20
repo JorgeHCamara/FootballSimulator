@@ -12,6 +12,7 @@ import { clubById } from "../../src/lib/clubRegistry.ts";
 import type { ApiMatch } from "../../src/lib/footballData.ts";
 import type { EspnEvent } from "../../src/lib/espn.ts";
 import { seasonPath } from "../../src/lib/seasonFiles.ts";
+import { seasonLayout } from "../../src/lib/seasonLayout.ts";
 import { espnFacts, footballDataFacts, type Fact } from "./importers.ts";
 import { updateSeason } from "./update.ts";
 import { publishSeasons } from "./publish.ts";
@@ -129,4 +130,51 @@ test("a local Git origin receives only changed league files, with no main commit
   assert.equal(git("write-tree"), index);
   assert.equal(git("branch", "--show-current"), "main");
   assert.equal(git("ls-remote", "--heads", "origin"), second.commit + "\trefs/heads/data");
+});
+
+test("changes to a previous tournament's shootout expire settled pages and respect overrides", async () => {
+  const mx = getLeagueByCode("MX")!;
+  const season = (await import("../../src/data/seasons/MX/2026.json", { with: { type: "json" } })).default;
+  const patch = { ...overrides, code: "MX" };
+  const pair = { season, overrides: patch };
+  const raw = JSON.stringify(pair);
+  const final = season.fixtures.find(f => f.penalties)!;
+  const games = season.fixtures.map(({ venue, ...f }) => ({ ...f, status: f.status as Fact["status"] }));
+  const apply = (change: object) => updateSeason(mx, 2026, {
+    season, overrides: { ...patch, fixtures: [{ id: final.id, ...change }] },
+  }, raw, [provider(games)], now, assert.fail);
+  const fixed = await apply({ penalties: { home: 5, away: 4 } });
+  assert.equal(fixed.scope, "correction");
+  assert.equal((await apply({ status: "postponed" })).scope, "correction");
+  await assert.rejects(apply({ penalties: { home: 2, away: 2 } }), /invalid penalties/);
+  const reports: string[] = [];
+  const conflict = games.map(f => f.id === final.id ? { ...f, penalties: { home: 5, away: 4 } } : f);
+  const kept = await updateSeason(mx, 2026, pair, raw, [provider(conflict)], now, s => reports.push(s));
+  assert.equal(kept.changed, false);
+  assert.match(reports[0]!, /kept stored score/);
+});
+
+test("domestic feeds skip reviewed exhibitions, keep upheld results and validate both shootout scores", () => {
+  const make = (code: string, id: number): EspnEvent => {
+    const slot = seasonLayout(getLeagueByCode(code)!, 2026).byId.get(id)!;
+    return { id: String(id), date: "2026-11-10T00:00Z", season: { year: 2026 },
+      status: { type: { name: "STATUS_FINAL_PEN", state: "post", completed: true } },
+      competitions: [{ competitors: [
+        { team: { id: String(slot.homeId), displayName: "Home" }, homeAway: "home", score: "1", shootoutScore: 2 },
+        { team: { id: String(slot.awayId), displayName: "Away" }, homeAway: "away", score: "1", shootoutScore: 4 },
+      ] }] };
+  };
+  const mls = getLeagueByCode("MLS")!;
+  const game = make("MLS", 401933555);
+  const exhibition = { ...game, id: "401864004" };
+  assert.deepEqual(espnFacts(mls, 2026, [game, exhibition]).map(g => g.penalties), [{ home: 2, away: 4 }]);
+  assert.throws(() => espnFacts(mls, 2026, [{ ...game, id: "9999999" }]), /review ESPN event/);
+  delete game.competitions[0]!.competitors[0]!.shootoutScore;
+  assert.throws(() => espnFacts(mls, 2026, [game]), /Missing penalties/);
+
+  const pn = getLeagueByCode("PN")!;
+  const abandoned = make("PN", 401844023);
+  abandoned.status.type = { name: "STATUS_ABANDONED", state: "post", completed: false };
+  for (const side of abandoned.competitions[0]!.competitors) delete side.shootoutScore;
+  assert.equal(espnFacts(pn, 2026, [abandoned])[0]?.status, "finished");
 });

@@ -2,8 +2,8 @@
 import { seasonsOf, type LeagueConfig } from "../config/leagues.ts";
 import type { Fixture, Score } from "../engine/types.ts";
 import { rosterTeams } from "./clubRegistry.ts";
-import { publishedSchedule, seasonKeyFor } from "./fixtureRegistry.ts";
-import type { LeagueData } from "./leagueData.ts";
+import { seasonLayout, type Slot } from "./seasonLayout.ts";
+import type { LeagueData, Tournament } from "./leagueData.ts";
 
 export interface StoredSeason {
   data: LeagueData;
@@ -28,7 +28,7 @@ function document(value: unknown, code: string, year: number, label: string) {
   check(Array.isArray(row.fixtures), label + " fixtures");
   const games = new Map<number, Row>();
   for (const item of row.fixtures) {
-    const game = object(item, label + " fixture", ["id", "utcDate", "status", "score", "venue"]);
+    const game = object(item, label + " fixture", ["id", "utcDate", "status", "score", "penalties", "venue"]);
     const id = game.id;
     check(typeof id === "number" && Number.isSafeInteger(id) && id > 0 && !games.has(id), label + " duplicate or invalid ID " + id);
     check(Object.keys(game).length > 1, label + " empty fixture " + id);
@@ -41,7 +41,7 @@ function goals(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 99;
 }
 
-function readGame(row: Row, year: number, split: boolean) {
+function readGame(row: Row, year: number, split: boolean, playoff: boolean) {
   const { id, utcDate, status, venue } = row;
   check(typeof utcDate === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$/.test(utcDate)
     && Number.isFinite(Date.parse(utcDate)) && new Date(utcDate).toISOString().startsWith(utcDate.slice(0, -1)), "UTC kickoff " + id);
@@ -56,10 +56,17 @@ function readGame(row: Row, year: number, split: boolean) {
     check(goals(score.home) && goals(score.away), "invalid score " + id);
     result = { home: score.home, away: score.away };
   } else check(row.score === undefined, "unfinished fixture with a score " + id);
-  return { utcDate, status, venue, result };
+  let penalties: Score | undefined;
+  if (row.penalties !== undefined) {
+    const shootout = object(row.penalties, "penalties " + id, ["home", "away"]);
+    check(playoff && result && goals(shootout.home) && goals(shootout.away) &&
+      shootout.home !== shootout.away, "invalid penalties " + id);
+    penalties = { home: shootout.home, away: shootout.away };
+  }
+  return { utcDate, status, venue, result, penalties };
 }
 
-function groupsOf(league: LeagueConfig, value: unknown, clubs: Set<number>): LeagueData["groups"] {
+function groupsOf(league: Pick<LeagueConfig, "groups" | "groupsOptional">, value: unknown, clubs: Set<number>): LeagueData["groups"] {
   if (value === undefined && (!league.groups || league.groupsOptional)) return;
   check(league.groups && Array.isArray(value) && value.length === league.groups.length, "group count");
   const assigned = new Set<number>();
@@ -79,23 +86,22 @@ function groupsOf(league: LeagueConfig, value: unknown, clubs: Set<number>): Lea
 
 export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
   const { code } = league;
-  const seasonKey = seasonKeyFor(code, year, league.espnOnly);
-  const schedule = publishedSchedule(seasonKey);
-  check(schedule, "unregistered schedule " + seasonKey);
+  const { meta, tables, byId } = seasonLayout(league, year);
+  const current = tables[0]!;
   const roster = rosterTeams(code, year);
   const clubs = new Map(roster.map(t => [t.id, t]));
-  const teams = schedule.teamIds?.map(id => {
+  const teams = (meta.teamIds ?? current.teamIds)?.map(id => {
     const team = clubs.get(id);
     check(team, "unregistered club " + id);
     return team;
   }) ?? roster;
-  check(teams.length === league.teams && teams.length === clubs.size, "inconsistent roster");
+  check(teams.length === league.teams && new Set(teams.map(t => t.id)).size === clubs.size, "inconsistent roster");
   const base = document(raw, code, year, "season");
   const patches = document(overrides, code, year, "overrides");
   for (const file of [base, patches]) {
-    for (const id of file.games.keys()) check(schedule.byId.has(id), "unregistered fixture " + id);
+    for (const id of file.games.keys()) check(byId.has(id), "unregistered fixture " + id);
   }
-  check(base.games.size === schedule.byId.size, "incomplete schedule " + seasonKey);
+  check(base.games.size === byId.size, "incomplete schedule " + current.seasonKey);
 
   const deductions: Record<number, number> = {};
   for (const file of [base, patches]) {
@@ -110,31 +116,44 @@ export function parseStoredSeason(league: LeagueConfig, year: number, raw: unkno
   let groups = groupsOf(league, base.groups, ids);
   if (patches.groups !== undefined) groups = groupsOf(league, patches.groups, ids);
 
-  const fixtures: Fixture[] = [];
   const venues: Record<number, string> = {};
   const states: StoredSeason["states"] = {};
   const split = seasonsOf(league) === "split";
-  for (const { id, matchday, homeId, awayId } of schedule.byId.values()) {
+  const games = (slots: Slot[], playoff = false): Fixture[] => slots.map(({ id, matchday, homeId, awayId }) => {
     check(clubs.has(homeId) && clubs.has(awayId) && homeId !== awayId, "participants " + id);
     const original = base.games.get(id)!;
-    let game = readGame(original, year, split);
+    let game = readGame(original, year, split, playoff);
     const patch = patches.games.get(id);
     if (patch) {
       const merged = { ...original, ...patch };
       // Reopening a game invalidates the imported final score on every read.
       if (patch.status && patch.status !== "finished" && patch.status !== "awarded" && !("score" in patch))
         delete merged.score;
-      game = readGame(merged, year, split);
+      if ((!merged.score && !("penalties" in patch)) || patch.penalties === null) delete merged.penalties;
+      game = readGame(merged, year, split, playoff);
     }
     if (game.venue) venues[id] = game.venue;
     if (game.status === "live") states[id] = "live";
     if (game.status === "postponed" || game.status === "suspended") states[id] = "off";
-    fixtures.push({ id, matchday, homeId, awayId, utcDate: game.utcDate, result: game.result });
-  }
-  fixtures.sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate) || a.id - b.id);
+    return { id, matchday, homeId, awayId, utcDate: game.utcDate, result: game.result,
+      ...(game.penalties ? { penalties: game.penalties } : {}) };
+  }).sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate) || a.id - b.id);
+
+  const tournaments: Tournament[] = tables.map(({ stage, games: slots, playoffs, seasonKey, season }) => {
+    const id = stage?.table ?? "";
+    const ownGroups = groupsOf({ groups: stage?.groups }, meta.tournamentGroups?.[id], ids);
+    return {
+      id, name: stage?.name ?? id, seasonKey, season, fixtures: games(slots),
+      ...(playoffs.length ? { postseason: games(playoffs, true) } : {}),
+      ...(ownGroups ? { groups: ownGroups } : {}),
+    };
+  });
+  const { fixtures, postseason, seasonKey, season } = tournaments[0]!;
   const data: LeagueData = {
-    teams, fixtures, venues, seasonKey, seasonYear: year, source: "live", provider: "first-party",
-    season: split ? year + "/" + String(year + 1).slice(2) : String(year),
+    teams, fixtures, venues, seasonKey, seasonYear: year, source: "live", provider: "first-party", season,
+    ...(postseason ? { postseason } : {}),
+    ...(tournaments.length > 1 ? { tournaments } : {}),
+    ...(meta.firstPhaseIds ? { firstPhaseIds: [...meta.firstPhaseIds] } : {}),
     ...(groups ? { groups } : {}),
     ...(Object.keys(deductions).length ? { deductions } : {}),
   };

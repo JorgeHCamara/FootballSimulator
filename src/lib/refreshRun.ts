@@ -13,7 +13,7 @@ import { useStoredSeason } from "./seasonStore.ts";
 import { currentSeasonYear, freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
-import { isPilot, unpackSeason } from "./seasonFiles.ts";
+import { isStoredKey, unpackSeason } from "./seasonFiles.ts";
 import { parseStoredSeason } from "./storedSeason.ts";
 import { fetchSeasonBundle, sha256, parsePublications, publicationState, publishedSource, publishedTag, type PublicationState, type PublishedSource } from "./publishedData.ts";
 import { matchSettledTag, settledFactsChanged } from "./settledMatch.ts";
@@ -386,7 +386,7 @@ export async function announceSeason(param: string, deps: {
   const year = Number(start);
   const league = getLeagueByCode(code!);
   const env = deps.env ?? process.env;
-  if (!league || !isPilot(code + ":" + start)) return { state: "invalid" };
+  if (!league || !isStoredKey(code + ":" + start)) return { state: "invalid" };
   if (env.FOOTSIMU_SEASON_URL?.trim() !== "data" || !useStoredSeason(league.code, year, env)) return { state: "disabled" };
   try {
     const text = await fetchSeasonBundle(league.code, year, deps.fetcher);
