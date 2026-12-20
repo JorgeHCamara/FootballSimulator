@@ -1,5 +1,5 @@
 // Refreshes the snapshot drift check's frozen fixtures (src/data/drift/<CODE>.json,
-// src/lib/driftFixtures.ts) from ESPN's live data:
+// src/lib/driftFixtures.ts) from the configured season store:
 //
 //   npm run snapshots:freeze                 every league with a snapshot file
 //   npm run snapshots:freeze -- PL ELC       only these
@@ -7,7 +7,7 @@
 //
 // For each league: its data now, and its current season's latest stored snapshot's round, moment, seed,
 // iterations and model, then the snapshot today's engine makes of that input (which can differ from the
-// stored one: ESPN's data has moved since, or the code has). Writes a league's file only when its input or
+// stored one: the results have changed since, or the code has). Writes a league's file only when its input or
 // expected snapshot changed (not for a new frozenAt alone). A league whose data can't be loaded, with no
 // snapshot of its current season, or whose latest snapshot is of a model the engine can't retake keeps its
 // fixture as it is. Run monthly by .github/workflows/snapshot-fixtures.yml, which opens one pull request with

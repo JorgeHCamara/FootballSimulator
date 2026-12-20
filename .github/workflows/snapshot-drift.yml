@@ -2,18 +2,18 @@ name: Snapshot drift
 
 # Checks that today's code still makes exactly the same odds snapshots from the
 # same input (scripts/check-snapshots.ts): each league's frozen fixture in
-# src/data/drift (its data as read from ESPN, a round, its moment, the run's
+# src/data/drift (its data at capture, a round, its moment, the run's
 # seed, and the snapshot the engine made of it, src/lib/driftFixtures.ts) is
 # replayed and every club's chances, expected and projected places compared.
-# No network: ESPN correcting a result or moving a game can't turn it red, only
+# Imports cannot change the frozen inputs. A failure points to
 # a change to what the chances are made of (the engine, the outlook, the league
 # config, the starting ratings) can. Runs when a change touches those (or the
 # fixtures). A drift fails the run: bump SIM_VERSION when the model changed on
 # purpose, then refresh the fixtures with `npm run snapshots:freeze`.
 #
-# The fixtures are refreshed from live data monthly, in one pull request
+# The fixtures are refreshed from stored results monthly, in one pull request
 # (.github/workflows/snapshot-fixtures.yml). Comparing the stored snapshots with
-# ESPN's live data is still there by hand: `npm run snapshots:check:live`.
+# the configured season store, run `npm run snapshots:check:live`.
 on:
   push:
     paths:
