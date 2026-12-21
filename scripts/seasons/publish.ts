@@ -4,7 +4,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { CUPS } from "../../src/config/cups.ts";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
-import { selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
+import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
+import { parseStoredCup } from "../../src/lib/storedCup.ts";
+import { parseStoredSeason } from "../../src/lib/storedSeason.ts";
 import { dataBranch } from "./dataBranch.ts";
 import { espnImporter, footballDataImporter, type Importer } from "./importers.ts";
 import { updateSeason } from "./update.ts";
@@ -12,7 +14,7 @@ import { updateSeason } from "./update.ts";
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 type Notice = { code: string; year: number; sha: string; scope: "update" | "correction" };
 
-export async function publishSeasons(cwd: string, keys: string[], importers: Importer[], push: boolean, now = Date.now()) {
+export async function publishSeasons(cwd: string, keys: string[], importers: Importer[], push: boolean, now = Date.now(), bootstrap = false) {
   if (!keys.length || !keys.every(isStoredKey)) throw new Error("Choose reviewed seasons: " + storedKeys.join(","));
   const branch = dataBranch(cwd);
   const notices: Notice[] = [];
@@ -23,12 +25,21 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
     if (!league) throw new Error("Unknown competition " + code);
     const year = Number(start);
     try {
+      const previous = branch.read(league.code, year);
+      // UAT may initialise the store, never update an existing publication.
+      if (bootstrap && branch.exists) {
+        if (!previous) throw new Error("Missing published season " + key);
+        const { season, overrides } = unpackSeason(previous);
+        if (isCup(league)) parseStoredCup(league, year, season, overrides);
+        else parseStoredSeason(league, year, season, overrides);
+        continue;
+      }
       const directory = cwd + "/src/data/";
       const seed = {
         season: JSON.parse(await readFile(directory + "seasons/" + key.replace(":", "/") + ".json", "utf8")),
         overrides: JSON.parse(await readFile(directory + "overrides/" + code + ".json", "utf8")),
       };
-      const result = await updateSeason(league, year, seed, branch.read(league.code, year), importers,
+      const result = await updateSeason(league, year, seed, previous, importers,
         now, message => console.warn(key + " " + message));
       if (result.failed) failures.push(key);
       console.log(key, result.changed ? "validated changes" : "unchanged");
@@ -40,8 +51,10 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
       console.error(key + " publication blocked:", error);
     }
   }
-  const commit = push ? branch.push() : undefined;
-  if (commit) console.log("Published to data", commit);
+  // Never expose an incomplete first publication. Once initialised, an
+  // outage in one competition should not hold up the other competitions.
+  const commit = push && (branch.exists || !failures.length) ? branch.push() : undefined;
+  if (commit) console.log("Published to season-data", commit);
   return { commit, notices, failures };
 }
 
@@ -63,16 +76,17 @@ export async function notify(notice: Notice, site: string, token: string, fetche
 }
 
 async function main() {
-  const push = process.argv.includes("--publish");
-  const keys = selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026"));
+  const bootstrap = process.argv.includes("--bootstrap");
+  const push = bootstrap || process.argv.includes("--publish");
+  const keys = bootstrap ? storedKeys : selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026"));
   const importers = [espnImporter];
   if (process.env.FOOTBALL_DATA_API_KEY) importers.push(footballDataImporter(process.env.FOOTBALL_DATA_API_KEY));
-  const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push);
+  const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push, Date.now(), bootstrap);
   if (failures.length) {
     console.error("Check failed sources for " + failures.join(", "));
     process.exitCode = 1;
   }
-  if (!commit || !notices.length) return;
+  if (bootstrap || !commit || !notices.length) return;
   const token = process.env.REVALIDATE_TOKEN;
   if (!token) {
     console.warn("No revalidation token. Stored pages will follow their cache lifetime.");

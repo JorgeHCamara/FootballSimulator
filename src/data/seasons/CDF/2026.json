@@ -161,7 +161,7 @@
     {"id":401937577,"utcDate":"2026-12-19T20:00Z","status":"finished","score":{"home":0,"away":6}},
     {"id":401937578,"utcDate":"2026-12-20T16:30Z","status":"finished","venue":"Stade Robert Bobin","score":{"home":1,"away":2}},
     {"id":401937579,"utcDate":"2026-12-18T19:45Z","status":"finished","score":{"home":1,"away":5}},
-    {"id":401937580,"utcDate":"2026-12-20T20:00Z","status":"live","venue":"Stade Bollaert-Delelis"},
+    {"id":401937580,"utcDate":"2026-12-20T20:00Z","status":"finished","venue":"Stade Bollaert-Delelis","score":{"home":2,"away":0}},
     {"id":401937581,"utcDate":"2026-12-18T19:45Z","status":"finished","score":{"home":0,"away":8}},
     {"id":401937582,"utcDate":"2026-12-19T17:00Z","status":"finished","score":{"home":1,"away":2}},
     {"id":401937583,"utcDate":"2026-12-20T16:30Z","status":"finished","venue":"Stade Gaston Bonnet","score":{"home":1,"away":3}},

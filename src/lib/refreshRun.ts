@@ -9,7 +9,7 @@ import { cacheOnly } from "./cacheOnly.ts";
 import { cachedCupDraw, cupSeasonLabel, freshCupDraw, keepCupDraw, type CupDraw } from "./cupData.ts";
 import { cupChange, cupPlan, cupSource, cupTag, type CupCheckWhy } from "./cupRefresh.ts";
 import type { EspnEvent } from "./espnFacts.ts";
-import { useStoredSeason } from "./seasonStore.ts";
+import { usesSeasonBranch } from "./seasonStore.ts";
 import { freshLeagueData, getLeagueBase, type LeagueData } from "./leagueData.ts";
 import { activeSpan, continentalPlan, refreshPlan, refreshReason, scoreboardVerdict, type CheckWhy, type RefreshReason } from "./leagueRefresh.ts";
 import { readsSoFar, withRequestScope } from "./requestScope.ts";
@@ -400,7 +400,7 @@ export async function announceSeason(param: string, deps: {
   const league = getLeagueByCode(code!) ?? CUPS.find(c => c.code === code);
   const env = deps.env ?? process.env;
   if (!league || !isStoredKey(code + ":" + start)) return { state: "invalid" };
-  if (env.FOOTSIMU_SEASON_URL?.trim() !== "data" || !useStoredSeason(league.code, year, env)) return { state: "disabled" };
+  if (!usesSeasonBranch(league.code, year, env)) return { state: "disabled" };
   try {
     const text = await fetchSeasonBundle(league.code, year, deps.fetcher);
     if (sha256(text) !== digest) return { state: "pending" };

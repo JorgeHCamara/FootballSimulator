@@ -39,7 +39,7 @@
     {"id":401874774,"utcDate":"2026-10-18T13:00Z","status":"finished","score":{"home":1,"away":3},"venue":"Stadio Artemio Franchi"},
     {"id":401874775,"utcDate":"2026-12-11T19:45Z","status":"finished","score":{"home":2,"away":3},"venue":"Stadio Friuli"},
     {"id":401874776,"utcDate":"2026-10-11T13:00Z","status":"finished","score":{"home":1,"away":2},"venue":"Via Del Mare"},
-    {"id":401874777,"utcDate":"2026-12-20T19:45Z","status":"live","venue":"New Balance Arena"},
+    {"id":401874777,"utcDate":"2026-12-20T19:45Z","status":"finished","venue":"New Balance Arena","score":{"home":2,"away":2}},
     {"id":401874778,"utcDate":"2027-01-06T19:45Z","status":"scheduled","venue":"Olimpico"},
     {"id":401874779,"utcDate":"2026-10-25T19:45Z","status":"finished","score":{"home":0,"away":2},"venue":"Stadio Friuli"},
     {"id":401874780,"utcDate":"2026-10-27T19:45Z","status":"finished","score":{"home":4,"away":2},"venue":"Olimpico"},
