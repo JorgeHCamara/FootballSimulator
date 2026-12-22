@@ -1,0 +1,98 @@
+name: Temporary UAT season import
+
+# GitHub only schedules workflows on the default branch. Remove this bridge
+# when promoting UAT. The permanent workflow's presence also disables it.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate all competitions without publishing or refreshing caches
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Share the lock with UAT bootstrap and the future production importer.
+concurrency:
+  group: stored-season-publication
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && vars.FOOTSIMU_UAT_IMPORT_PAUSED != 'true' && vars.FOOTSIMU_SEASON_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verify the UAT alias and stop after promotion
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: node .github/scripts/uat-season-import.mjs plan
+
+  import:
+    needs: plan
+    if: needs.plan.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      notices: ${{ steps.publish.outputs.notices }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: uat
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Only this job runs the deployed UAT code. It gets no Vercel or
+      # application revalidation credentials. The publisher uses a Git index.
+      - name: Import into season-data
+        id: publish
+        working-directory: uat
+        env:
+          UAT_SHA: ${{ needs.plan.outputs.sha }}
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          PUBLISH: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: node ../.github/scripts/uat-season-import.mjs import
+
+  refresh:
+    needs: [plan, import]
+    # A failed source can coexist with valid updates in other leagues.
+    if: ${{ !cancelled() && needs.import.outputs.notices != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verify published files and invalidate changed Preview tags
+        env:
+          UAT_SHA: ${{ needs.plan.outputs.sha }}
+          NOTICES: ${{ needs.import.outputs.notices }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: node .github/scripts/uat-season-import.mjs refresh
