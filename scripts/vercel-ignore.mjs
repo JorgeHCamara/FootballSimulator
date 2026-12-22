@@ -8,7 +8,7 @@
 // free: it starts Vercel's page cache afresh, and every page of the site is
 // then rebuilt on its next visit.
 //
-// main is skipped only when it is certain that nothing but those files changed
+// main is skipped only when just data or the UAT import tooling changed
 // since the last deployment of main that succeeded (VERCEL_GIT_PREVIOUS_SHA,
 // not just the last commit: a code change whose own build was cancelled or
 // failed is still built with the next commit). Anything else on main builds:
@@ -57,9 +57,17 @@ export function decide({ ref, previous, changed }) {
   if (!previous) return { build: true, why: "no earlier deployment to compare with" };
   if (!changed) return { build: true, why: "the changes since the last deployment couldn't be listed" };
   if (changed.length === 0) return { build: true, why: "nothing changed since the last deployment (a redeploy)" };
-  const other = changed.filter((file) => !PUBLISHED_FOLDERS.some((folder) => file.startsWith(folder)));
-  if (other.length) return { build: true, why: `${other.length} file(s) outside the published data changed, e.g. ${other[0]}` };
-  return { build: false, why: `only published data changed (${changed.length} file(s)): the running site reads it from the repository` };
+  // The temporary scheduler lives on main so GitHub will run it. None of
+  // these files is shipped with the site. Keep the exception path-specific.
+  const tooling = new Set([
+    ".github/workflows/uat-season-import.yml",
+    ".github/scripts/uat-season-import.mjs",
+    "scripts/uatSeasonImport.test.ts",
+    "scripts/vercel-ignore.mjs",
+  ]);
+  const other = changed.filter((file) => !tooling.has(file) && !PUBLISHED_FOLDERS.some((folder) => file.startsWith(folder)));
+  if (other.length) return { build: true, why: `${other.length} file(s) outside published data and UAT tooling changed, e.g. ${other[0]}` };
+  return { build: false, why: `only published data or UAT tooling changed (${changed.length} file(s))` };
 }
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
