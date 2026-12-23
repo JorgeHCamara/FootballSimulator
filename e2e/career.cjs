@@ -53,6 +53,18 @@ async function assertGuides(page, setup) {
   assert.equal(await page.locator("#career-drives, #career-rules, #faq-title").count(), 0);
 }
 
+async function internationalSave(country, seed, age) {
+  const { buildCareerData, careerDataVersion } = await import("../src/lib/career/buildData.ts");
+  const { parseCareerData } = await import("../src/lib/career/data.ts");
+  const { newCareer } = await import("../src/lib/career/game.ts");
+  const body = buildCareerData();
+  const data = parseCareerData(body, careerDataVersion(body));
+  const save = newCareer(data, { country, seed, position: "LW", name: "M. Laurent", number: 7, foot: "right", speed: "intense" });
+  delete save.youth;
+  return JSON.stringify({ ...save, age, club: 86, league: "PD", initialOvr: 95, until: 30, signed: 26,
+    decision: { kind: "continue", options: [{ kind: "stay" }] } });
+}
+
 async function playThrough(page, lang) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${BASE_URL}/${lang}/career`);
@@ -86,6 +98,10 @@ async function playThrough(page, lang) {
     if (await outcome.isVisible()) {
       assert.notEqual(await outcome.getAttribute("data-event-result"), "pending");
       await outcome.getByRole("button").click();
+    }
+    if (await page.getByTestId("tournament-skip").isVisible()) {
+      await page.getByTestId("tournament-skip").click();
+      await page.getByTestId("tournament-continue").click();
     }
     const recap = page.getByTestId("career-reveal");
     if (await recap.isVisible()) {
@@ -174,21 +190,18 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
-    await step("a World Cup call-up precedes the recap and respects reduced motion", async () => {
+    await step("a World Cup resumes mid-group and skipping gives the same result with reduced motion", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
       await page.goto(`${BASE_URL}/en/career`);
-      await page.getByTestId("career-start").click();
-      await page.getByTestId("youth-next").click();
-      await page.getByTestId("career-offer").first().waitFor();
-      const start = await page.evaluate(() => {
-        const save = JSON.parse(localStorage.getItem("footsimu-career"));
-        Object.assign(save.setup, { seed: 1, country: "France", position: "LW", name: "M. Laurent", number: 7 });
-        Object.assign(save, { age: 28, club: 86, league: "PD", initialOvr: 95, until: 30, signed: 26,
-          decision: { kind: "continue", options: [{ kind: "stay" }] } });
-        return JSON.stringify(save);
-      });
+      // France wins the 2038 final on penalties.
+      const start = await internationalSave("France", 40, 28);
       const call = page.getByTestId("career-call-up");
+      const tournament = page.getByTestId("career-tournament");
+      const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")));
+      let played;
       for (const reducedMotion of ["no-preference", "reduce"]) {
+        const mobile = reducedMotion === "no-preference";
+        await page.setViewportSize({ width: mobile ? 360 : 1280, height: 780 });
         await page.emulateMedia({ reducedMotion });
         await page.evaluate(save => localStorage.setItem("footsimu-career", save), start);
         await page.reload();
@@ -203,8 +216,57 @@ async function playThrough(page, lang) {
           assert.ok(await call.evaluate(el => el.scrollWidth <= el.clientWidth));
           await page.keyboard.press("Escape");
         }
-        await page.getByTestId("career-next").waitFor();
+        await tournament.waitFor();
         assert.equal(await call.count(), 0);
+        assert.equal(await tournament.getAttribute("data-played"), "0");
+        assert.equal(await tournament.locator("tbody tr").count(), 4);
+        assert.equal(await tournament.locator("[data-result]").count(), 0);
+        const standings = await tournament.getByRole("table").boundingBox();
+        const skip = await page.getByTestId("tournament-skip").boundingBox();
+        assert.ok(mobile ? standings.y >= skip.y + skip.height : standings.x >= skip.x + skip.width,
+          "Group table stacks below the controls on a phone and beside them on desktop");
+        assert.equal(await page.getByTestId("competition-results").count(), 0);
+        assert.equal(await page.getByTestId("career-decision").count(), 0);
+        if (reducedMotion === "no-preference") {
+          for (let i = 1; i <= 8; i++) {
+            await page.getByTestId("tournament-next").click();
+            assert.equal(await tournament.getAttribute("data-played"), String(i));
+            if (i === 1) {
+              const partial = await saved();
+              assert.equal(partial.pendingTournament.played, 1);
+              assert.equal(partial.decision, null);
+              assert.equal(partial.blocks.at(-1).seasons[0].tournament, undefined);
+              const firstRound = await tournament.innerText();
+              await page.reload();
+              assert.match(await page.locator("[data-saved-player]").innerText(), /World Cup 2038/);
+              await page.getByTestId("career-resume").click();
+              assert.equal(await tournament.innerText(), firstRound);
+            } else if (i === 3) {
+              const stage = tournament.getByRole("combobox");
+              assert.equal(await stage.inputValue(), "32");
+              assert.equal(await tournament.locator("ul li").count(), 16);
+              await stage.selectOption("0");
+              assert.equal(await tournament.locator("tr[data-own=true] td").last().innerText(), "5");
+            }
+          }
+        } else {
+          await page.getByTestId("tournament-skip").click();
+        }
+        await page.getByTestId("tournament-continue").waitFor();
+        assert.equal(await tournament.getAttribute("data-done"), "true");
+        assert.equal(await tournament.getAttribute("data-played"), "8");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await page.getByTestId("tournament-continue").click();
+        await page.getByTestId("career-next").waitFor();
+        const finished = await saved();
+        assert.ok(!finished.pendingTournament);
+        const { tournament: cup, international, awards } = finished.blocks.at(-1).seasons[0];
+        assert.equal(cup.won, true);
+        assert.equal(cup.games.at(-1).pens, true);
+        const result = { cup, international, awards, decision: finished.decision };
+        if (played) assert.deepEqual(result, played);
+        else played = result;
+        assert.equal(await page.getByTestId("career-tournament-history").locator("[data-cup-game]").count(), 8);
         assert.match(await page.getByTestId("competition-results").innerText(), /World Cup 2038/);
       }
 
@@ -228,6 +290,33 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("a Gold Cup resumes across languages and shows elimination before the season recap", async () => {
+      const page = await browser.newPage({ viewport: { width: 320, height: 740 }, reducedMotion: "reduce" });
+      await page.goto(`${BASE_URL}/pt/career`);
+      await page.evaluate(save => localStorage.setItem("footsimu-career", save), await internationalSave("Canada", 6, 29));
+      await page.reload();
+      await page.getByTestId("career-resume").click();
+      await page.getByTestId("career-option-stay").click();
+      const tournament = page.getByTestId("career-tournament");
+      const pt = require("../messages/pt.json").Career;
+      const es = require("../messages/es.json").Career;
+      assert.equal(await tournament.locator("h2").innerText(), `${pt.tournaments.gold} 2039`);
+      await tournament.getByRole("button", { name: pt.tournamentPlay.simulate }).click();
+      await page.goto(`${BASE_URL}/es/career`);
+      assert.ok((await page.locator("[data-saved-player]").innerText()).includes(`${es.tournaments.gold} 2039`));
+      await page.getByTestId("career-resume").click();
+      assert.equal(await tournament.getAttribute("data-played"), "1");
+      await tournament.getByRole("button", { name: es.tournamentPlay.skip }).click();
+      assert.equal(await tournament.getAttribute("data-played"), "4");
+      assert.ok((await tournament.innerText()).includes(es.tournamentPlay.lostPens));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.getByTestId("tournament-continue").click();
+      const history = page.getByTestId("career-tournament-history");
+      assert.ok((await history.innerText()).includes(`${es.tournaments.gold} 2039`));
+      assert.equal(await history.locator("[data-cup-game]").count(), 4);
+      await page.close();
+    });
+
     await step("Stuttgart’s DFB-Pokal is celebrated in the recap and in season history", async () => {
       const page = await browser.newPage({ viewport: { width: 360, height: 780 }, reducedMotion: "reduce" });
       await watchCrests(page);
@@ -235,7 +324,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-start").click();
       await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
-      // Start just before the season. This draw finishes eighth and wins the cup.
+      // Start just before the season. This draw wins the cup without winning the league.
       await page.evaluate(() => {
         const key = "footsimu-career";
         const save = JSON.parse(localStorage.getItem(key));
@@ -252,7 +341,12 @@ async function playThrough(page, lang) {
       await titles.waitFor();
       assert.equal(await titles.locator("li").count(), 1);
       assert.match(await titles.innerText(), /cup winners[\s\S]*DFB-Pokal[\s\S]*Stuttgart\s*1 – 0\s*Bayern/i);
-      assert.match(await page.getByTestId("club-record").innerText(), /#8\/18/);
+      const position = await page.evaluate(() => {
+        const year = JSON.parse(localStorage.getItem("footsimu-career")).blocks.at(-1).seasons.at(-1);
+        return year.table.findIndex(row => row[0] === year.club) + 1;
+      });
+      assert.ok(position > 1);
+      assert.ok((await page.getByTestId("club-record").innerText()).includes(`#${position}/18`));
       assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
       const results = page.getByTestId("competition-results");

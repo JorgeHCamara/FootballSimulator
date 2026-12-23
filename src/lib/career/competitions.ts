@@ -7,7 +7,7 @@ import { EARLY_CAREER_END, FULL_SHARE, PROFILE, PROFILES, ROTATION, STARTER, TIE
 import type { CareerData } from "./data.ts";
 import { clamp, developmentRate, hashSeed, marketValue, outputAboveRole, seasonForm, seasonOvr, sustainedOutput, trajectory, type SeasonInput } from "./engine.ts";
 import { internationalSeason } from "./national.ts";
-import { tournament } from "./tournaments.ts";
+import { tournament, tournamentStage, type TournamentRecord } from "./tournaments.ts";
 import type { CareerSetup, CareerState, SeasonRecord } from "./game.ts";
 import type { PlayerLine } from "./progress.ts";
 
@@ -228,7 +228,7 @@ const worldCupExitWeight: Record<number, number> = { 32: 0.1, 16: 0.25, 8: 0.4, 
 
 /** Estimate expectations before the season. Never carry a lower division's
  * title odds into the top flight or use this year's finish to predict it. */
-function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean, continentalExpectation?: number) {
+function worldBallot(data: CareerData, s: SeasonRecord, continentalExpectation?: number) {
   const club = data.club.get(s.club)!;
   const league = data.league.get(s.league)!;
   // A quarter of the title market or a 0.3 log-strength advantage marks
@@ -240,11 +240,21 @@ function clubAwardWeight(data: CareerData, s: SeasonRecord, continental: boolean
   const expectation = clamp((2 * opening + strength) / 3 + form / 0.3, 0, 1);
   // Use the opening field of qualifiers for a major continental win. Retain
   // the old estimate for standalone season records without a preseason field.
-  if (continental) return 0.95 * (1 - (continentalExpectation ?? expectation)) ** 2;
-  if (s.title) return 0.65 * (1 - expectation) ** 2;
   const reputation = 0.3 * club.heritage + 0.7 * expectation;
-  return 0.65 * reputation - 0.51;
+  return {
+    country: league.country, tier: league.tier, up: !!league.up,
+    continentalWeight: 0.95 * (1 - (continentalExpectation ?? expectation)) ** 2,
+    domesticWeight: s.title ? 0.65 * (1 - expectation) ** 2 : 0.65 * reputation - 0.51,
+  };
 }
+
+// Club strength and divisions can change while a tournament is pending.
+// Keep the opening expectations for the vote, without saving the whole field.
+type WorldBallot = ReturnType<typeof worldBallot>;
+export type PendingTournament = Pick<TournamentRecord, "cup" | "year"> & {
+  played: number;
+  ballot: WorldBallot;
+};
 
 /** A decisive knockout run can carry a scoring champion or treble winner.
  * Use the same form and output scales as the regular ballot. A weak league
@@ -264,7 +274,10 @@ function scoringCampaign(position: Position, s: SeasonRecord, cup: Cup, benchmar
 
 /** World voting uses the completed season. */
 export function worldAwardChances(data: CareerData, position: Position, s: SeasonRecord, continentalExpectation?: number) {
-  const league = data.league.get(s.league)!;
+  return ballotChances(worldBallot(data, s, continentalExpectation), position, s);
+}
+
+function ballotChances(league: WorldBallot, position: Position, s: SeasonRecord) {
   if (league.up || s.minutes < STARTER) return { ballon: 0, fifa: 0 };
   const form = seasonForm(position, s.minutes, s);
   const profile = PROFILES[PROFILE[position]];
@@ -324,7 +337,7 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
   // appearance. Both league and overall production must support it.
   const dominance = qualifies ? clamp((output - 1.1) / 0.6, 0, 1) * form : 0;
   const double = s.title && continentalChampion;
-  const clubWeight = double ? 0 : clubAwardWeight(data, s, continentalChampion, continentalExpectation);
+  const clubWeight = double ? 0 : continentalChampion ? league.continentalWeight : league.domesticWeight;
   const legendary = clamp((s.ovr - 89) / 10, 0, 1) * dominance ** 2;
   // Exceptional 90+ doubles can reach half of European visibility on club
   // results alone. A standout World Cup can close the remaining gap.
@@ -353,7 +366,11 @@ export function worldAwardChances(data: CareerData, position: Position, s: Seaso
 }
 
 export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecord, continentalExpectation?: number): Award[] {
-  const chances = worldAwardChances(data, setup.position, s, continentalExpectation);
+  return vote(worldBallot(data, s, continentalExpectation), setup, s);
+}
+
+function vote(ballot: WorldBallot, setup: CareerSetup, s: SeasonRecord): Award[] {
+  const chances = ballotChances(ballot, setup.position, s);
   const rng = createRng(hashSeed(setup.seed, s.age, "world-awards"));
   const awards: Award[] = [];
   if (rng() < chances.ballon) awards.push({ kind: "ballon" });
@@ -363,7 +380,7 @@ export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecor
 
 export function completeSeason(data: CareerData, state: CareerState, s: SeasonRecord,
   history: readonly SeasonRecord[] = [], input?: SeasonInput,
-  { runs, continentalExpectation }: { runs?: Runs; continentalExpectation?: number } = {}) {
+  { runs, continentalExpectation, interactive }: { runs?: Runs; continentalExpectation?: number; interactive?: boolean } = {}): PendingTournament | undefined {
   const previous = history.at(-1);
   const country = data.league.get(s.league)!.country;
   const clubs = data.leagues.filter(l => l.country === country).flatMap(l => l.clubs);
@@ -397,16 +414,24 @@ export function completeSeason(data: CareerData, state: CareerState, s: SeasonRe
   if (input) finishRating(data, state, s, input, previous);
 
   const international = internationalSeason(data, state.setup, s, history);
-  const finals = tournament(state.setup, s.age, s.ovr, !!international);
-  if (finals) s.tournament = finals;
-  if (international) {
-    if (finals) {
-      international.apps += finals.apps;
-      international.goals += finals.goals;
-      international.assists += finals.assists;
-      international.cleanSheets += finals.cleanSheets;
-    }
-    s.international = international;
+  if (international) s.international = international;
+  const ballot = worldBallot(data, s, continentalExpectation);
+  if (interactive && international) {
+    const stage = tournamentStage(state.setup, s.age, s.ovr, 0);
+    if (stage) return { played: 0, cup: stage.record.cup, year: stage.record.year, ballot };
   }
-  awards.push(...worldAwards(data, state.setup, s, continentalExpectation));
+  finishInternational(ballot, state.setup, s, tournament(state.setup, s.age, s.ovr, !!international));
+}
+
+export function finishInternational(ballot: WorldBallot, setup: CareerSetup, s: SeasonRecord, finals?: TournamentRecord) {
+  if (finals) {
+    s.tournament = finals;
+    if (s.international) {
+      s.international.apps += finals.apps;
+      s.international.goals += finals.goals;
+      s.international.assists += finals.assists;
+      s.international.cleanSheets += finals.cleanSheets;
+    }
+  }
+  s.awards!.push(...vote(ballot, setup, s));
 }
