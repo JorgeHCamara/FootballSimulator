@@ -88,7 +88,7 @@
     {"id":401932186,"utcDate":"2026-12-17T20:00Z","status":"finished","score":{"home":0,"away":4}},
     {"id":401932187,"utcDate":"2026-12-16T20:00Z","status":"finished","score":{"home":4,"away":2}},
     {"id":401945365,"utcDate":"2027-01-12T20:00Z","status":"scheduled","venue":"Hill Dickinson Stadium"},
-    {"id":401945376,"utcDate":"2027-02-02T20:00Z","status":"scheduled","venue":"Selhurst Park"},
-    {"id":401945377,"utcDate":"2027-02-02T20:00Z","status":"scheduled","venue":"Etihad Stadium"},
-    {"id":401945378,"utcDate":"2027-01-12T20:00Z","status":"scheduled","venue":"Anfield"}
+    {"id":401945376,"utcDate":"2027-02-03T20:00Z","status":"scheduled","venue":"Selhurst Park"},
+    {"id":401945377,"utcDate":"2027-02-04T20:00Z","status":"scheduled","venue":"Etihad Stadium"},
+    {"id":401945378,"utcDate":"2027-01-13T20:00Z","status":"scheduled","venue":"Anfield"}
 ]},"overrides":{"version":1,"code":"EFC","year":2026,"deductions":{},"fixtures":[]}}

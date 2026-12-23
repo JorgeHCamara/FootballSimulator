@@ -120,11 +120,11 @@
     {"id":401938087,"utcDate":"2026-12-15T20:00Z","status":"finished","score":{"home":1,"away":1},"penalties":{"home":4,"away":2}},
     {"id":401938088,"utcDate":"2026-12-16T18:00Z","status":"finished","score":{"home":3,"away":1}},
     {"id":401945482,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Camp Municipal de Futbol Nou Sardenya"},
-    {"id":401945483,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Estadio El Maulí"},
-    {"id":401945484,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"San Mamés"},
-    {"id":401945485,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Nou Estadi Castalia"},
-    {"id":401945486,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Estadio Heliodoro Rodríguez López"},
-    {"id":401945503,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Cerro del Espino"},
-    {"id":401945504,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Estadio El Molinón-Enrique Castro \"Quini\""},
-    {"id":401945505,"utcDate":"2027-01-06T20:00Z","status":"scheduled","venue":"Mestalla Stadium"}
+    {"id":401945483,"utcDate":"2027-01-06T15:30Z","status":"scheduled","venue":"Estadio El Maulí"},
+    {"id":401945484,"utcDate":"2027-01-06T17:45Z","status":"scheduled","venue":"San Mamés"},
+    {"id":401945485,"utcDate":"2027-01-07T18:00Z","status":"scheduled","venue":"Nou Estadi Castalia"},
+    {"id":401945486,"utcDate":"2027-01-07T19:00Z","status":"scheduled","venue":"Estadio Heliodoro Rodríguez López"},
+    {"id":401945503,"utcDate":"2027-01-05T20:00Z","status":"scheduled","venue":"Cerro del Espino"},
+    {"id":401945504,"utcDate":"2027-01-07T20:00Z","status":"scheduled","venue":"Estadio El Molinón-Enrique Castro \"Quini\""},
+    {"id":401945505,"utcDate":"2027-01-07T20:00Z","status":"scheduled","venue":"Mestalla Stadium"}
 ]},"overrides":{"version":1,"code":"CDR","year":2026,"deductions":{},"fixtures":[]}}

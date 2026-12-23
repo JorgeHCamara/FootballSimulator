@@ -132,7 +132,7 @@
     {"id":401888217,"utcDate":"2026-12-19T10:30Z","status":"finished","score":{"home":1,"away":0},"venue":"Medas Konya Büyüksehir Stadyumu"},
     {"id":401888218,"utcDate":"2026-12-19T13:00Z","status":"finished","score":{"home":1,"away":1},"venue":"Basaksehir Fatih Terim Stadium"},
     {"id":401888219,"utcDate":"2026-12-18T17:00Z","status":"finished","score":{"home":0,"away":0},"venue":"Recep Tayyip Erdogan Stadium"},
-    {"id":401888220,"utcDate":"2026-12-21T17:00Z","status":"live","venue":"Papara Park"},
+    {"id":401888220,"utcDate":"2026-12-21T17:00Z","status":"finished","venue":"Papara Park","score":{"home":0,"away":1}},
     {"id":401888221,"utcDate":"2026-12-12T10:30Z","status":"finished","score":{"home":0,"away":1},"venue":"Erzurum Kazim Karabekir"},
     {"id":401888222,"utcDate":"2026-12-13T10:30Z","status":"finished","score":{"home":2,"away":1},"venue":"Yildiz Entegre Kocaeli Stadyumu"},
     {"id":401888223,"utcDate":"2026-12-13T16:00Z","status":"finished","score":{"home":3,"away":1},"venue":"Şükrü Saracoğlu Stadium"},

@@ -442,7 +442,7 @@
     {"id":401883297,"utcDate":"2027-01-17T20:00Z","status":"scheduled","venue":"Ipurua"},
     {"id":401883298,"utcDate":"2027-01-10T20:00Z","status":"scheduled","venue":"Balaidos"},
     {"id":401883299,"utcDate":"2027-01-04T18:00Z","status":"scheduled","venue":"Estadio Municipal de Butarque"},
-    {"id":401883300,"utcDate":"2026-12-21T19:30Z","status":"scheduled","venue":"Balaidos"},
+    {"id":401883300,"utcDate":"2026-12-21T19:30Z","status":"finished","venue":"Balaidos","score":{"home":1,"away":3}},
     {"id":401883301,"utcDate":"2026-12-12T20:00Z","status":"finished","score":{"home":1,"away":1},"venue":"Estadio Gran Canaria"},
     {"id":401883302,"utcDate":"2026-12-06T13:00Z","status":"finished","score":{"home":0,"away":1},"venue":"Balaidos"},
     {"id":401883303,"utcDate":"2026-11-30T19:30Z","status":"finished","score":{"home":2,"away":2},"venue":"Estadio Carlos Tartiere"},

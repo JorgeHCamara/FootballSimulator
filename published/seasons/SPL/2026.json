@@ -285,7 +285,7 @@
     {"id":401900900,"utcDate":"2026-12-21T14:45Z","status":"finished","venue":"Prince Faisal bin Fahd Stadium","score":{"home":0,"away":4}},
     {"id":401900901,"utcDate":"2026-10-16T13:15Z","status":"finished","score":{"home":2,"away":1},"venue":"Prince Mohammed Bin Fahd Stadium"},
     {"id":401900902,"utcDate":"2026-10-15T14:50Z","status":"finished","score":{"home":2,"away":0},"venue":"Prince Mohammed Bin Fahd Stadium"},
-    {"id":401900903,"utcDate":"2026-12-21T17:00Z","status":"live","venue":"Prince Abdullah Al-Faisal Stadium"},
+    {"id":401900903,"utcDate":"2026-12-21T17:00Z","status":"finished","venue":"Prince Abdullah Al-Faisal Stadium","score":{"home":4,"away":4}},
     {"id":401900904,"utcDate":"2026-10-15T15:15Z","status":"finished","score":{"home":2,"away":3},"venue":"Al-Hazm Club Stadium"},
     {"id":401900905,"utcDate":"2026-11-20T17:30Z","status":"finished","score":{"home":3,"away":1},"venue":"King Abdullah Sports City"},
     {"id":401900906,"utcDate":"2026-10-11T18:00Z","status":"finished","score":{"home":3,"away":0},"venue":"Al-Shabab Club Stadium"},
