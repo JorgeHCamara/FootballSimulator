@@ -68,7 +68,7 @@
     {"id":401896714,"utcDate":"2026-12-06T17:30Z","status":"finished","score":{"home":2,"away":0},"venue":"Toumba Stadium"},
     {"id":401896715,"utcDate":"2026-12-07T17:00Z","status":"finished","score":{"home":2,"away":1},"venue":"Panetolikos Stadium"},
     {"id":401896716,"utcDate":"2026-12-06T15:30Z","status":"finished","score":{"home":2,"away":0},"venue":"Athens Olympic Stadium"},
-    {"id":401896717,"utcDate":"2026-12-23T18:00Z","status":"scheduled","venue":"Georgios Karaiskakis Stadium"},
+    {"id":401896717,"utcDate":"2026-12-23T18:00Z","status":"finished","venue":"Georgios Karaiskakis Stadium","score":{"home":1,"away":1}},
     {"id":401896718,"utcDate":"2026-12-06T14:00Z","status":"finished","score":{"home":1,"away":4},"venue":"Theodoros Kolokotronis Stadium"},
     {"id":401896719,"utcDate":"2026-11-29T15:00Z","status":"finished","score":{"home":0,"away":4},"venue":"Peristeri Stadium"},
     {"id":401896720,"utcDate":"2026-11-29T17:00Z","status":"finished","score":{"home":0,"away":2},"venue":"Kleánthis Vikelídis Stadium"},
