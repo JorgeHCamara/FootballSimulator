@@ -10,7 +10,11 @@ import layouts from "../data/registry/domestic2026.json" with { type: "json" };
 // prevents a CDN from mixing a new import with yesterday's corrections.
 export const SEASON_BRANCH = "season-data";
 export const SEASON_BRANCH_URL = "https://raw.githubusercontent.com/JorgeHCamara/FootballSimulator/" + SEASON_BRANCH;
-type DrawChanges = { reviewedAdditions?: number[] };
+type DrawChanges = {
+  reviewedAdditions?: number[];
+  /** Allow the reverse feed order only for this fixture and canonical club pair. */
+  espnReversals?: Record<number, number[]>;
+};
 type LeagueLayout = DrawChanges & {
   games?: (string | number)[][];
   finalId?: number;

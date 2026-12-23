@@ -48,7 +48,7 @@ function goals(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 99;
 }
 
-function readGame(row: Row, year: number, split: boolean, playoff: boolean) {
+export function readGame(row: Row, year: number, split: boolean, playoff: boolean) {
   const { id, utcDate, status, venue } = row;
   check(typeof utcDate === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{3})?)?Z$/.test(utcDate)
     && Number.isFinite(Date.parse(utcDate)) && new Date(utcDate).toISOString().startsWith(utcDate.slice(0, -1)), "UTC kickoff " + id);

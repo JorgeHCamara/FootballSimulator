@@ -38,10 +38,66 @@ function scenario(code: string) {
   const notes: string[] = [];
   const run = (extra: EspnEvent[], prior?: string) => updateSeason(cup, 2026, { season, overrides }, prior, [{
     name: "recorded ESPN",
-    fetch: async (c, y, report, context) => espnFacts(c, y, [...extra, ...games], report, context),
+    fetch: async (c, y, report, context, keep) => espnFacts(c, y, [...extra, ...games], report, context, keep),
   }], Date.now(), note => notes.push(note));
   return { cup, games, winners, notes, run, overrides };
 }
+
+test("Les Ulis retains the home slot at the Moustoir, including goals and shootouts in either feed order", () => {
+  const { cup } = scenario("CDF");
+  const id = 401947474;
+  const time = "2027-01-10T14:00Z";
+  const tie = (home: number, away: number, score?: Fact["score"], pens?: Fact["penalties"]) =>
+    event(id, home, away, "round-of-32", time, score, pens);
+  const read = (game: EspnEvent) => espnFacts(cup, 2026, [game])[0]!;
+  assert.deepEqual(read(tie(273, 134085)), { id, utcDate: time, status: "scheduled" });
+  assert.deepEqual(read(tie(273, 134085, { home: 3, away: 1 })).score, { home: 1, away: 3 });
+  assert.deepEqual(read(tie(134085, 273, { home: 3, away: 1 })).score, { home: 3, away: 1 });
+  assert.deepEqual(read(tie(273, 134085, { home: 1, away: 1 }, { home: 5, away: 4 })).penalties, { home: 4, away: 5 });
+  assert.throws(() => read(tie(273, 175)), /participants/);
+  assert.throws(() => read(event(401947455, 18066, 17621, "round-of-32", time)), /participants/);
+  const season = JSON.parse(readFileSync("src/data/seasons/CDF/2026.json", "utf8"));
+  const overrides = JSON.parse(readFileSync("src/data/overrides/CDF.json", "utf8"));
+  const draw = parseStoredCup(cup, 2026, season, overrides);
+  assert.equal(draw.venues?.[id], "Stade du Moustoir");
+  assert.equal(draw.real.find(t => t.legs[0]!.id === id)?.homeId, 134085);
+});
+
+test("a bad participant or kickoff keeps its published row while unrelated fixtures update", async () => {
+  const { games, run, notes } = scenario("CDF");
+  const target = games.findIndex(g => g.id === "401947474");
+  const original = games[target]!;
+  const time = "2027-01-10T14:00Z";
+  games[target] = event(401947474, 273, 134085, "round-of-32", time);
+  const prior = (await run([])).text;
+  games[target] = event(401947474, 273, 175, "round-of-32", time, { home: 9, away: 1 });
+  const other = games.find(g => g.id === "401947455")!;
+  delete other.competitions[0]!.competitors[0]!.score;
+  const valid = games.find(g => g.id === "401947473")!;
+  valid.status.type = { name: "STATUS_SCHEDULED", state: "pre", completed: false };
+  // Start with the last two matches still pending.
+  const saved = JSON.parse(prior);
+  const row = (text: string, id: string) => JSON.parse(text).season.fixtures.find((f: Fact) => String(f.id) === id);
+  for (const f of saved.season.fixtures) if ([other.id, valid.id].includes(String(f.id))) {
+    f.status = "scheduled";
+    delete f.score;
+  }
+  const before = JSON.stringify(saved);
+  valid.date = "2027-01-09T14:00Z";
+  await assert.rejects(run([]), /No validated feed/);
+  const result = await run([], before);
+  assert.ok(result.failed && result.changed);
+  assert.equal(result.scope, "update");
+  assert.deepEqual(row(result.text, original.id), row(before, original.id));
+  assert.deepEqual(row(result.text, other.id), row(before, other.id));
+  assert.equal(row(result.text, valid.id).utcDate, valid.date);
+  assert.ok(notes.some(n => n.includes("kept stored fixture 401947474")));
+  assert.equal((await run([], result.text)).changed, false);
+  games[target] = { ...original, date: "bad date" };
+  assert.equal((await run([], result.text)).text, result.text);
+  assert.ok(notes.some(n => n.includes("UTC kickoff 401947474")));
+  assert.equal((await run([valid], before)).text, before);
+});
 
 test("Coupe de France automatically registers the next eight ties once, then accepts results and preserves IDs", async () => {
   const { cup, winners, run, notes } = scenario("CDF");

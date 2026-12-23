@@ -3,5 +3,7 @@
   "code": "CDF",
   "year": 2026,
   "deductions": {},
-  "fixtures": []
+  "fixtures": [
+    {"id":401947474,"venue":"Stade du Moustoir"}
+  ]
 }
