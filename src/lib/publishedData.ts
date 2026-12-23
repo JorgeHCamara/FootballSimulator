@@ -1,3 +1,4 @@
+import { SEASON_BRANCH_URL, seasonPath } from "./seasonFiles.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { createHash } from "node:crypto";
@@ -84,9 +85,35 @@ const TIMEOUT_MS = 8000;
  */
 export async function fetchPublishedText(source: PublishedSource, kind: PublishedKind, code: string, fetcher: typeof fetch = fetch): Promise<string | null> {
   if (!isDataCode(code)) throw new Error(`not a league code: ${code}`);
-  // A card's cache-only read never goes to the source (src/lib/cacheOnly.ts).
+  return fetchText(source, publishedUrl(source, kind, code), fetcher);
+}
+
+/** The two documents are one cache entry. Never accept half a publication. */
+export async function fetchSeasonFiles(source: PublishedSource, code: string, year: number, fetcher: typeof fetch = fetch) {
+  if (!isDataCode(code) || !Number.isInteger(year) || year < 1900 || year > 9999) throw new Error("Invalid season path");
+  const [season, overrides] = await Promise.all([
+    fetchText(source, source.base + "/src/data/seasons/" + code + "/" + year + ".json", fetcher),
+    fetchText(source, source.base + "/src/data/overrides/" + code + ".json", fetcher),
+  ]);
+  if (!season || !overrides) throw new Error(code + ": missing season or overrides");
+  return { season: JSON.parse(season) as unknown, overrides: JSON.parse(overrides) as unknown };
+}
+
+export async function fetchSeasonArchive(source: PublishedSource, code: string, year: number) {
+  if (!isDataCode(code) || !Number.isInteger(year)) throw new Error("Invalid archive path");
+  const text = await fetchText(source, source.base + "/src/data/seasons/" + code + "/" + year + ".json", fetch);
+  if (!text) throw new Error(code + ": missing season archive");
+  return text;
+}
+
+export async function fetchSeasonBundle(code: string, year: number, fetcher: typeof fetch = fetch) {
+  const text = await fetchText({ base: SEASON_BRANCH_URL }, SEASON_BRANCH_URL + "/" + seasonPath(code, year), fetcher);
+  if (!text) throw new Error(code + ": missing data branch publication");
+  return text;
+}
+
+async function fetchText(source: PublishedSource, url: string, fetcher: typeof fetch) {
   refuseWork("published data");
-  const url = publishedUrl(source, kind, code);
   const res = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS), ...(source.token ? { headers: { Authorization: `token ${source.token}` } } : {}) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);

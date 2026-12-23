@@ -52,7 +52,31 @@ export type TournamentRecord = PlayerLine & {
   cup: Tournament; year: number; games: Game[]; winner: string; won: boolean;
 };
 
+/** A transient view rebuilt from the career seed. Only completed matches have
+ * scores. The season archive continues to store just the compact record. */
+export interface TournamentStage {
+  team: string;
+  group: string;
+  table: { code: string; played: number; pts: number; gd: number; goals: number }[];
+  fixtures: { opponent: string; round: number; gf?: number; ga?: number; pens?: boolean; player?: PlayerLine }[];
+  bracket: { round: number; home: string; away: string; x?: number; y?: number; winner?: string }[];
+  record: TournamentRecord;
+  done: boolean;
+}
+
 export function tournament(setup: CareerSetup, age: number, ovr: number, selected: boolean): TournamentRecord | undefined {
+  return simulate(setup, age, ovr, selected, Infinity)?.record;
+}
+
+/** At zero show the draw. Thereafter stop before the next national-team
+ * fixture. Once eliminated, the rest of the field can finish in one go. */
+export function tournamentStage(setup: CareerSetup, age: number, ovr: number, played: number): TournamentStage | undefined {
+  if (!Number.isSafeInteger(played) || played < 0) return;
+  const stage = simulate(setup, age, ovr, true, played);
+  return stage?.group ? stage : undefined;
+}
+
+function simulate(setup: CareerSetup, age: number, ovr: number, selected: boolean, played: number): TournamentStage | undefined {
   const event = calendar(setup.country, age);
   if (!event) return;
   const { team, cup, year } = event;
@@ -66,28 +90,41 @@ export function tournament(setup: CareerSetup, age: number, ovr: number, selecte
     cup === "copa" ? [...qualify("copa",10), ...qualify("gold",6)] :
     qualify(cup, cup === "gold" ? 16 : cup === "oceania" ? 8 : 24);
   const result: TournamentRecord = { cup, year, games: [], winner: "", won: false, apps: 0, goals: 0, assists: 0, cleanSheets: 0 };
-  if (!field.includes(team)) return result;
+  const stage: TournamentStage = { team: team.code, group: "", table: [], fixtures: [], bracket: [], record: result, done: false };
+  if (!field.includes(team)) return stage;
+  const interactive = Number.isFinite(played);
   const player = createRng(hashSeed(setup.seed, "international-player", year));
   const profile = PROFILES[PROFILE[setup.position]];
   const level = (t: Team) => t.strength + (selected && t === team ? clamp((ovr - t.strength + 5) / 5, 0, 4) : 0);
-  function match(a: Team, b: Team, round: number) {
+  function score(a: Team, b: Team) {
     const edge = clamp((level(a) - level(b)) / 35, -1, 1);
     const x = samplePoisson(1.23 * Math.exp(edge), rng);
     const y = samplePoisson(1.23 * Math.exp(-edge), rng);
+    return { x, y };
+  }
+  function match(a: Team, b: Team, round: number) {
+    const { x, y } = score(a, b);
     const winner = x === y ? (round ? (rng() < 0.5 ? a : b) : undefined) : x > y ? a : b;
     if (a === team || b === team) {
       const [gf, ga] = a === team ? [x,y] : [y,x];
-      result.games.push({ opponent: (a === team ? b : a).code, gf, ga, round,
-        ...(gf === ga && winner ? { pens: winner === team } : {}) });
+      const game = { opponent: (a === team ? b : a).code, gf, ga, round,
+        ...(gf === ga && winner ? { pens: winner === team } : {}) };
+      result.games.push(game);
+      const line = { apps: 0, goals: 0, assists: 0, cleanSheets: 0 };
       if (selected && player() < clamp(0.8 + (ovr - team.strength) / 45, 0.55, 0.98)) {
-        result.apps++;
-        if (!ga && profile.cleanSheets) result.cleanSheets++;
+        line.apps++;
+        if (!ga && profile.cleanSheets) line.cleanSheets++;
         for (let i = 0; i < gf; i++) {
           const roll = player();
-          if (roll < profile.goals) result.goals++;
-          else if (roll < profile.goals + profile.assists) result.assists++;
+          if (roll < profile.goals) line.goals++;
+          else if (roll < profile.goals + profile.assists) line.assists++;
         }
       }
+      result.apps += line.apps;
+      result.goals += line.goals;
+      result.assists += line.assists;
+      result.cleanSheets += line.cleanSheets;
+      if (interactive) stage.fixtures.push({ ...game, player: line });
     }
     return { x, y, winner };
   }
@@ -96,6 +133,15 @@ export function tournament(setup: CareerSetup, age: number, ovr: number, selecte
   const count = field.length / 4;
   const seeded = rank(field, 4);
   const pots = Array.from({length:4}, (_,i) => rank(seeded.slice(i*count,(i+1)*count), 1000));
+  const group = pots.find(pot => pot.includes(team))!.indexOf(team);
+  const members = pots.map(pot => pot[group]!);
+  const opponents = members.filter(t => t !== team);
+  stage.group = String.fromCharCode(65 + group);
+  if (!played) {
+    stage.table = members.map(({ code }) => ({ code, played: 0, pts: 0, gd: 0, goals: 0 }));
+    stage.fixtures = opponents.map(t => ({ opponent: t.code, round: 0 }));
+    return stage;
+  }
   const table = (t: Team) => ({ t, pts: 0, gd: 0, goals: 0, lot: rng() });
   type Row = ReturnType<typeof table>;
   const order = (a: Row,b: Row) => b.pts-a.pts || b.gd-a.gd || b.goals-a.goals || b.lot-a.lot;
@@ -104,6 +150,15 @@ export function tournament(setup: CareerSetup, age: number, ovr: number, selecte
   for (let i = 0; i < count; i++) {
     const rows = pots.map(p => table(p[i]!));
     for (const [j,a] of rows.entries()) for (const b of rows.slice(j+1)) {
+      if (played < 3) {
+        // Preserve the original pair-by-pair RNG order. Every matchday pairs
+        // our opponent with us and the remaining two teams with each other.
+        const opponent = a.t === team ? b.t : b.t === team ? a.t : opponents.find(t => t !== a.t && t !== b.t)!;
+        if (i !== group || opponents.indexOf(opponent) >= played) {
+          score(a.t, b.t); // advance the shared draws only, never the player or table
+          continue;
+        }
+      }
       const {x,y} = match(a.t,b.t,0);
       a.pts += x === y ? 1 : x > y ? 3 : 0;
       b.pts += x === y ? 1 : y > x ? 3 : 0;
@@ -111,6 +166,13 @@ export function tournament(setup: CareerSetup, age: number, ovr: number, selecte
       a.goals += x; b.goals += y;
     }
     rows.sort(order);
+    if (interactive && i === group) {
+      stage.table = rows.map(({ t, pts, gd, goals }) => ({ code: t.code, played: Math.min(played, 3), pts, gd, goals }));
+      if (played < 3) {
+        for (const t of opponents.slice(played)) stage.fixtures.push({ opponent: t.code, round: 0 });
+        return stage;
+      }
+    }
     bracket.push(rows[0]!.t,rows[1]!.t);
     thirds.push(rows[2]!);
   }
@@ -120,10 +182,24 @@ export function tournament(setup: CareerSetup, age: number, ovr: number, selecte
   for (let i=0; i<runners.length; i++) bracket[2*i+1] = runners[(i+1)%runners.length]!;
   while (bracket.length > 1) {
     const next: Team[] = [];
-    for (let i=0; i<bracket.length; i+=2) next.push(match(bracket[i]!, bracket[i+1]!, bracket.length).winner!);
+    const pending = result.games.length === played && bracket.includes(team);
+    const round = bracket.length;
+    for (let i = 0; i < round; i += 2) {
+      const a = bracket[i]!, b = bracket[i + 1]!;
+      if (pending) {
+        stage.bracket.push({ round, home: a.code, away: b.code });
+        if (a === team || b === team) stage.fixtures.push({ round, opponent: a === team ? b.code : a.code });
+        continue;
+      }
+      const { x, y, winner } = match(a, b, round);
+      next.push(winner!);
+      if (interactive) stage.bracket.push({ round, home: a.code, away: b.code, x, y, winner: winner!.code });
+    }
+    if (pending) return stage;
     bracket = next;
   }
   result.winner = bracket[0]!.code;
   result.won = selected && bracket[0] === team;
-  return result;
+  stage.done = true;
+  return stage;
 }

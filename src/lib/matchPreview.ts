@@ -1,3 +1,5 @@
+import { isStoredKey } from "./seasonFiles.ts";
+import { readStoredSeason } from "./seasonStore.ts";
 // The file itself (".js"): these modules also run outside Next (scripts, tests), whose Node needs the extension.
 import { unstable_cache } from "next/cache.js";
 import { cache } from "react";
@@ -7,9 +9,8 @@ import { expectedGoals, expectedGoalsNeutral, likelyScores, outcomeProbabilities
 import type { LeagueModel } from "../engine/ratings.ts";
 import type { Fixture, Score, TeamId } from "../engine/types.ts";
 import { dataAsOf, outlookSetup, type ClubChances, type ClubOutlook, type HeadlineKind, type LeagueOutlook, type ResultScenarios } from "./clubOutlook.ts";
-import { dataTag, sharedLeagueOutlook } from "./sharedOutlook.ts";
+import { sharedLeagueOutlook } from "./sharedOutlook.ts";
 import { hasClubPages } from "./clubs.ts";
-import { fetchEspnGameState, type EspnGameState } from "./espn.ts";
 import { getLeagueData, getPastSeasonData, noDataCache, type LeagueData } from "./leagueData.ts";
 import { findMatch, INDEX_NEXT_DAYS, slugDate, type MatchRef } from "./matches.ts";
 import { SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
@@ -47,93 +48,15 @@ export interface LoadedMatch {
 }
 
 const HOUR = 3_600_000;
-/** Match day: from this long before kick-off… */
+/** Match-day window around kick-off. */
 const MATCH_DAY_BEFORE = 6 * HOUR;
-/** …to this long after it, the game itself is checked every few minutes (see MATCH_DAY_REVALIDATE). */
 const MATCH_DAY_AFTER = 12 * HOUR;
-/** Close to kick-off and after it, the game's state is refreshed this often (seconds), and so is its page. */
-export const MATCH_DAY_REVALIDATE = 600;
-/** Until this long before kick-off… */
-const CLOSE_TO_KICKOFF = HOUR;
-/** …only a postponement can change it: checked hourly (seconds). */
-export const EARLY_MATCH_DAY_REVALIDATE = 3600;
-
-/**
- * How often a game's state is checked on match day (seconds), and so its page
- * rebuilt: hourly until an hour before kick-off, then every 10 minutes. Match
- * day still starts six hours before (isMatchDay): with the page's own six-hour
- * revalidate, a page built before then is rebuilt by kick-off.
- */
-export const matchDayRevalidate = (kickoff: string, now = Date.now()) => (Date.parse(kickoff) - now > CLOSE_TO_KICKOFF ? EARLY_MATCH_DAY_REVALIDATE : MATCH_DAY_REVALIDATE);
 
 /** Is it match day for a game (by its kick-off)? */
 export const isMatchDay = (kickoff: string, now = Date.now()) => {
   const time = Date.parse(kickoff);
   return now >= time - MATCH_DAY_BEFORE && now <= time + MATCH_DAY_AFTER;
 };
-
-/** A game can't be over sooner than this after kick-off (two halves and the break, less a margin). */
-const EARLIEST_FULL_TIME = 100 * 60_000;
-
-/** Can the game be over by now? Before that, its final score isn't looked for. */
-export const canBeOver = (kickoff: string, now = Date.now()) => now >= Date.parse(kickoff) + EARLIEST_FULL_TIME;
-
-/** How long a game's final score is kept before it's read again (seconds) without the refresh job: the page's own six hours. */
-export const SETTLED_KEEP_SECONDS = 21600;
-
-/**
- * …and with the job on (#219): the safety net, 24 hours with choice A. A final score is final, and the entry is tagged
- * with the league's data, so the job expires it with the page the moment the result reaches the league's data; six
- * hours under a 24-hour page only had the page rebuilt, and rewritten, four times a day to say the same score.
- */
-export const settledKeepSeconds = (net = safetyNetSeconds()) => Math.max(SETTLED_KEEP_SECONDS, net);
-
-/** A game's state is settled once it has its final, official score: nothing more comes from following it minute by minute. */
-export const isSettled = (state: EspnGameState | null | undefined): state is EspnGameState & { result: { home: number; away: number } } => Boolean(state?.result);
-
-/** The data cache key of a game's final score: the league, the game and its kick-off (a game played again another day starts afresh). */
-export const settledKey = (code: string, eventId: number, kickoff: string) => ["match-settled", code, String(eventId), kickoff];
-
-class NotSettled extends Error {}
-
-/**
- * A game's final score, once it has one, from the data cache; undefined
- * while it has none (or ESPN can't be read).
- *
- * A match page follows the shortest-lived thing it reads (Next takes the
- * lowest `revalidate` among a route's fetches as the route's own: node_modules/
- * next/dist/docs, guides/incremental-static-regeneration), and on match day
- * that is the game's state, fetched to last ten minutes. It kept being read
- * that way after full time, until the league's data had the result (the next
- * run of the refresh job, or hours without it) or twelve hours after
- * kick-off: a page rebuilt every ten minutes to say the same score.
- *
- * So once the game can be over (canBeOver), its state is first asked for
- * here: ESPN is read inside this entry, which is stored only when the score
- * is final (an entry that throws isn't kept) and then lasts
- * SETTLED_KEEP_SECONDS. A page that finds it reads nothing shorter-lived: it
- * is back to its own six hours. Tagged with the league's data: when the
- * result reaches the league's data, the refresh job expires this entry and
- * the page together, and the page is then built from the league's data alone.
- * A live game, or one not started, finds nothing here and reads its state the
- * ten-minute way, as before.
- */
-export async function settledGameState(code: string, slug: string, eventId: number, kickoff: string): Promise<EspnGameState | undefined> {
-  const load = async () => {
-    const state = await fetchEspnGameState(slug, eventId, kickoff, 0);
-    if (!isSettled(state)) throw new NotSettled();
-    return state;
-  };
-  try {
-    countRead("settled-game");
-    return await unstable_cache(keyedByParts(load), settledKey(code, eventId, kickoff), { tags: [dataTag(code)], revalidate: settledKeepSeconds() })();
-  } catch (error) {
-    // Outside a Next.js server (scripts, tests) there's no data cache: ESPN itself.
-    if (noDataCache(error)) return load().catch(() => undefined);
-    if (!(error instanceof NotSettled)) console.warn(`${code} ${eventId}: no final score yet:`, error);
-    return undefined;
-  }
-}
 
 /**
  * With choice A (src/lib/costChoices.ts: a 24-hour safety net), a game due
@@ -240,7 +163,7 @@ export function preMatchModel(league: LeagueConfig, data: LeagueData, fixture: F
 export type FoundMatch = Pick<LoadedMatch, "league" | "data" | "current" | "match" | "state" | "result">;
 
 /**
- * The game an address names, with its state (on match day, from ESPN):
+ * The game an address names, with its published state:
  * `moved` for a game since moved to another day (a redirect), undefined for
  * no such game (a 404). Shared within a request.
  */
@@ -286,25 +209,12 @@ async function locate(leagueSlug: string, slug: string): Promise<FoundMatch | { 
   // Choice A only: a game due within a day keeps its page on six hours (see matchDayClock).
   if (!fixture.result) await matchDayClock(league.code, fixture.utcDate);
 
-  // Match day: the game's own state, fresher than the league's data.
-  let result = fixture.result;
+  // Status and score belong to the same validated season publication.
+  const result = fixture.result;
   let state: MatchState = result ? "played" : "upcoming";
-  if (!result && data.provider === "espn" && league.espn && isMatchDay(fixture.utcDate)) {
-    const slug = league.espn.slug;
-    // Once it can be over: its final score, read once and kept (the page then lasts its six hours, not ten minutes).
-    const settled = canBeOver(fixture.utcDate) ? await settledGameState(league.code, slug, fixture.id, fixture.utcDate) : undefined;
-    // Not over yet (or not known to be): the state kept a few minutes, and so the page.
-    const live =
-      settled ??
-      (await fetchEspnGameState(slug, fixture.id, fixture.utcDate, matchDayRevalidate(fixture.utcDate)).catch((error: unknown) => {
-        console.warn(`${league.code} ${fixture.id}: no match-day state:`, error);
-        return null;
-      }));
-    if (live?.result) {
-      result = live.result;
-      state = "played";
-    } else if (live?.off) state = "off";
-    else if (live?.state === "in") state = "live";
+  if (!result && data.provider === "first-party" && data.seasonYear && isStoredKey(league.code + ":" + data.seasonYear)) {
+    const { states } = await readStoredSeason(league, data.seasonYear);
+    state = states[fixture.id] ?? state;
   }
   return { league, data, current, match, state, result };
 }

@@ -106,7 +106,9 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
               )}
               <span>
                 <strong>{saved.setup.name || t("namePlaceholder")}{preview && ` · ${preview.ovr} OVR`}</strong>
-                {preview?.club && `${preview.club} · `}{saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}
+                {preview?.club && `${preview.club} · `}{saved.pendingTournament
+                  ? `${t(`tournaments.${saved.pendingTournament.cup}`)} ${saved.pendingTournament.year}`
+                  : saved.retired ? t("end.title") : t("savedCareer", { age: saved.age })}
               </span>
             </div>
             {preview && (

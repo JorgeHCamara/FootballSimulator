@@ -19,7 +19,7 @@ export const cupGames = (draw: Pick<CupDraw, "real">): Fixture[] => draw.real.fl
 /** The cup's games as what the small feed is compared with (scoreboardVerdict). */
 export const cupSource = (draw: Pick<CupDraw, "real">): GameSource => ({ fixtures: cupGames(draw) });
 
-export type CupCheckWhy = "forced" | "cold" | "active" | "idle";
+export type CupCheckWhy = "own-data" | "forced" | "cold" | "active" | "idle";
 
 /**
  * Should the run check the cup now, and why: asked for by name or with full=1 ("forced"); a game near, under way or

@@ -1,5 +1,5 @@
 // Refreshes the snapshot drift check's frozen fixtures (src/data/drift/<CODE>.json,
-// src/lib/driftFixtures.ts) from ESPN's live data:
+// src/lib/driftFixtures.ts) from the configured season store:
 //
 //   npm run snapshots:freeze                 every league with a snapshot file
 //   npm run snapshots:freeze -- PL ELC       only these
@@ -7,12 +7,13 @@
 //
 // For each league: its data now, and its current season's latest stored snapshot's round, moment, seed,
 // iterations and model, then the snapshot today's engine makes of that input (which can differ from the
-// stored one: ESPN's data has moved since, or the code has). Writes a league's file only when its input or
+// stored one: the results have changed since, or the code has). Writes a league's file only when its input or
 // expected snapshot changed (not for a new frozenAt alone). A league whose data can't be loaded, with no
 // snapshot of its current season, or whose latest snapshot is of a model the engine can't retake keeps its
 // fixture as it is. Run monthly by .github/workflows/snapshot-fixtures.yml, which opens one pull request with
 // every change; by hand after a change meant to alter the snapshots (a SIM_VERSION bump).
 
+import { hasCanonicalIds } from "../src/lib/canonicalIds.ts";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,8 +52,8 @@ for (const code of codes) {
   const league = getLeagueByCode(code);
   const file = await read<LeagueSnapshots>(join(SNAPSHOTS, `${code}.json`));
   const data = league && (await getLeagueData(league).catch(() => undefined));
-  if (!league || !file || !data || data.source !== "live" || data.provider !== "espn") {
-    console.log(`${code}: kept (no ESPN data now)`);
+  if (!league || !file || !data || data.source !== "live" || !hasCanonicalIds(data)) {
+    console.log(`${code}: kept (no canonical season now)`);
     kept.push(code);
     continue;
   }

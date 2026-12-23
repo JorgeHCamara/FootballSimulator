@@ -117,9 +117,9 @@ export function reconcile(data: CareerData, saved: CareerState): CareerState {
   if (state.club !== null && state.league === null) state.league = data.club.get(state.club)!.league;
   if (state.rosters && state.club !== null) state.league = divisionOf(data, state, state.club);
   if (state.rosters && state.parent !== null) state.parentLeague = divisionOf(data, state, state.parent);
-  if (state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
+  if (!state.pendingTournament && state.setup.country && !data.countries.includes(academyCountry(state.setup.country))) state.setup.country = data.countries[0]!;
   const missingBid = state.decision?.options.some(o => o.kind === "club" && (!data.club.has(o.club) || inactiveReserve(data, state, o.club)));
-  if (!state.retired && (missingBid || inactiveReserve(data, state, state.club) || inactiveReserve(data, state, state.parent) ||
+  if (!state.pendingTournament && !state.retired && (missingBid || inactiveReserve(data, state, state.club) || inactiveReserve(data, state, state.parent) ||
       state.club !== saved.club || state.parent !== saved.parent || state.league !== saved.league || state.parentLeague !== saved.parentLeague || state.decision?.kind === "loan"))
     state.decision = structuralDecision(data, state);
   state.data = data.version;

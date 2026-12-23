@@ -1,4 +1,6 @@
 import "./asyncLocalStorageShim.ts";
+import { refuseWork } from "./cacheOnly.ts";
+import type { OtherReaders } from "./clubPage.ts";
 import assert from "node:assert/strict";
 import { describe, it, mock } from "node:test";
 import { getCupBySlug } from "../config/cups.ts";
@@ -6,7 +8,7 @@ import { getLeagueBySlug } from "../config/leagues.ts";
 import type { RealCupTie } from "../engine/cup.ts";
 import type { Fixture, Team } from "../engine/types.ts";
 import { awaitsFixedTie, byKickoff, continentalGames, cupGames, keptCopyBehind, otherCompetitions, sharesEspnIds } from "./clubCompetitions.ts";
-import { loadEspnCupDraw } from "./cupData.ts";
+import { loadEspnCupDraw } from "../../scripts/seasons/review.ts";
 import type { EspnEvent } from "./espn.ts";
 import { sampleLeague } from "./sampleLeague.ts";
 
@@ -139,9 +141,9 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
     const { readsEntry, readsSoFar, withRequestScope } = await import("./requestScope.ts");
     const bsa = getLeagueBySlug("brasileirao")!;
     const sample = { ...sampleLeague(bsa), season: "2026", seasonKey: "BSA:sample", source: "sample" as const };
-    const line = (data: Parameters<typeof clubOtherGames>[1]) =>
+    const line = (data: Parameters<typeof clubOtherGames>[1], readers?: OtherReaders) =>
       withRequestScope(async () => {
-        const games = await clubOtherGames(bsa, data, { id: PALMEIRAS }, NOW);
+        const games = await clubOtherGames(bsa, data, { id: PALMEIRAS }, NOW, readers);
         return { games, ...(readsEntry("club", readsSoFar()) as ReturnType<typeof readsEntry> & { other?: string }) };
       });
     // A league whose clubs aren't numbered as ESPN numbers them: nothing read, and the line says so (not "no games").
@@ -156,27 +158,30 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
       delete process.env.FOOTSIMU_SAMPLE_DATA;
     }
 
-    // Live ESPN data, nothing in the data cache (outside Next every read is a cache-only miss). ESPN answers with the
-    // Intercontinental Cup's board as it was on 10 December; any other board it's asked for is counted, and must not be.
     const { cups, continental } = otherCompetitions(bsa);
     const asked: string[] = [];
-    const realFetch = globalThis.fetch;
-    let espnDown = false;
-    globalThis.fetch = (async (url: string | URL) => {
-      const slug = /soccer\/([^/]+)\/(scoreboard|standings)/.exec(String(url))?.[1] ?? String(url);
-      asked.push(slug);
-      if (espnDown) return new Response("down", { status: 503 });
-      const events = slug === "fifa.intercontinental_cup" ? [ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL] : [];
-      return new Response(JSON.stringify({ events, leagues: [{ season: { year: 2026 }, calendar: [] }] }));
-    }) as typeof fetch;
+    let downNow = false;
+    const readers: OtherReaders = {
+      draw: async c => {
+        refuseWork("cold draw");
+        asked.push(c.code);
+        if (downNow) throw new Error("unavailable");
+        return { ...await keptDraw([ICC_FIRST, ICC_AAP, ICC_DERBY, ICC_CHALLENGER, ICC_FINAL]), season: "2026" };
+      },
+      league: async l => {
+        refuseWork("cold season");
+        asked.push(l.code);
+        return sample;
+      },
+    };
     mock.timers.enable({ apis: ["Date"], now: NOW });
     try {
       const live = { ...sample, source: "live" as const, provider: "espn" as const };
       // The fixed-tie cup is read and kept once (its board alone), and so is each continental competition (#285: its
       // boards here are empty, so its data isn't ESPN's and names no club: "ids"); every other cup stays cache-only
       // (missed, nothing fetched), and the page comes back sooner for it.
-      const filled = await line(live);
-      assert.deepEqual([...new Set(asked)].sort(), ["conmebol.libertadores", "conmebol.sudamericana", "fifa.intercontinental_cup"]);
+      const filled = await line(live, readers);
+      assert.deepEqual([...new Set(asked)].sort(), ["ICC", "LIB", "SUD"]);
       const otherCups = cups.filter((c) => c.code !== "ICC").map((c) => c.code).sort();
       const rest = [...otherCups, ...continental.map((c) => c.code)].sort();
       assert.equal(filled.other, `fill=ICC(1);miss=${otherCups.join("+")};ids=${continental.map((c) => c.code).sort().join("+")}`);
@@ -188,14 +193,13 @@ describe("clubOtherGames: the club page's loader (#269)", () => {
       // ESPN down: the cup's fill fails, nothing else is fetched (the continental competitions were filled within the
       // hour: not again), and the page comes back sooner.
       asked.length = 0;
-      espnDown = true;
-      const down = await line(live);
-      assert.deepEqual([...new Set(asked)], ["fifa.intercontinental_cup"]);
+      downNow = true;
+      const down = await line(live, readers);
+      assert.deepEqual([...new Set(asked)], ["ICC"]);
       assert.deepEqual(down.games, []);
       assert.equal(down.other, `miss=${rest.join("+")};fail=ICC`);
       assert.match(down.top, /club-retry=1/);
     } finally {
-      globalThis.fetch = realFetch;
       mock.timers.reset();
     }
   });
@@ -340,7 +344,7 @@ describe("a kept draw behind the clock (#275)", () => {
     const live = { ...sampleLeague(bsa), season: "2026", seasonKey: "BSA:sample", source: "live" as const, provider: "espn" as const };
     const line = () =>
       withRequestScope(async () => {
-        const games = await clubOtherGames(bsa, live, { id: PALMEIRAS }, UAT);
+        const games = await clubOtherGames(bsa, live, { id: PALMEIRAS }, UAT, readers);
         return { games, ...(readsEntry("club", readsSoFar()) as ReturnType<typeof readsEntry> & { other?: string }) };
       });
     const { cups, continental } = otherCompetitions(bsa);
@@ -349,12 +353,16 @@ describe("a kept draw behind the clock (#275)", () => {
     const continentalCodes = continental.map((c) => c.code).sort().join("+");
     // ESPN's board: first as kept before the Derby (what uat's club pages read), then as it is now.
     let board = [ICC_FIRST, ICC_AAP, derbyToCome, tbd(ICC_CHALLENGER), ICC_FINAL];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (url: string | URL) => {
-      const slug = /soccer\/([^/]+)\/scoreboard/.exec(String(url))?.[1];
-      const events = slug === "fifa.intercontinental_cup" ? board : [];
-      return new Response(JSON.stringify({ events, leagues: [{ season: { year: 2026 }, calendar: [] }] }));
-    }) as typeof fetch;
+    const readers: OtherReaders = {
+      draw: async () => {
+        refuseWork("cold draw");
+        return { ...await keptDraw(board), season: "2026" };
+      },
+      league: async () => {
+        refuseWork("cold season");
+        return { ...live, source: "sample" };
+      },
+    };
     mock.timers.enable({ apis: ["Date"], now: UAT });
     try {
       // The draw from before the Derby: no game, and it's behind for Palmeiras, so it's marked and the page comes back.
@@ -372,7 +380,6 @@ describe("a kept draw behind the clock (#275)", () => {
       // Cleared: cache-only again (outside Next, a miss the fixed-tie cup fills).
       assert.equal((await line()).other, `fill=ICC(1);miss=${rest}`);
     } finally {
-      globalThis.fetch = realFetch;
       mock.timers.reset();
     }
   });

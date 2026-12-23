@@ -7,6 +7,7 @@
 //   npm run xg -- PL BSA       only these
 //   npm run xg -- --dry-run    fetch and print, write nothing
 
+import { espnFixtureId } from "../src/lib/providerIds.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +66,7 @@ for (const code of XG_LEAGUES.filter((c) => !only.length || only.includes(c))) {
       if (!e.status.type.completed || e.status.type.state !== "post") continue;
       const home = e.competitions[0]?.competitors.find((c) => c.homeAway === "home");
       if (!home || !/^\d+$/.test(home.team.id)) continue;
-      const stored = file.matches[e.id];
+      const stored = file.matches[espnFixtureId(e.id)];
       if (stored !== undefined && !(stored === null && Date.parse(e.date) > recent)) continue;
       todo.push({ id: e.id, home: home.team.id, date: e.date });
     }
@@ -77,7 +78,7 @@ for (const code of XG_LEAGUES.filter((c) => !only.length || only.includes(c))) {
       const game = todo[queue++]!;
       const stats = await homeStats(league.espn.slug, game.id, game.home);
       const xg = stats ? xgFromStats(stats) : null;
-      file.matches[game.id] = xg;
+      file.matches[espnFixtureId(game.id)] = xg;
       if (xg) found++;
       fetched++;
       await sleep(PAUSE_MS);

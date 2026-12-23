@@ -24,13 +24,8 @@ import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../.
 import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
- * Rebuilt when the league's results change (as the league page), else every
- * six hours at most; and on match day, while the game has no final score,
- * when its own state is fetched: hourly until an hour before kick-off and
- * every 10 minutes from then (matchDayRevalidate: match day starts six hours
- * before kick-off, so a page built before it is rebuilt in time). Once the
- * game has its final score the page is back to six hours (settledGameState
- * in src/lib/matchPreview.ts).
+ * Match status and final scores come from the same tagged season as the
+ * league table. Publishing a change expires both in all languages.
  * Its own literal is the longest it may go (Next only takes a literal here): what it
  * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
  * league's data and the outlook marker are kept that long, and a page follows the

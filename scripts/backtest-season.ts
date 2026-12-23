@@ -42,6 +42,7 @@ import type { Fixture, TeamId } from "../src/engine/types.ts";
 import { outlookFromRun, outlookSetup } from "../src/lib/clubOutlook.ts";
 import { SCENARIO_SEED } from "../src/lib/scenario.ts";
 import { hasClubPages } from "../src/lib/clubs.ts";
+import { reviewLeagueSeason } from "./seasons/review.ts";
 import { getPastSeasonData, type LeagueData } from "../src/lib/leagueData.ts";
 import type { PriorSeason } from "../src/lib/priors.ts";
 import { readXg } from "../src/lib/xgStore.ts";
@@ -154,7 +155,7 @@ async function backtestLeague(code: string, { year, configs, iterations }: Optio
   const started = Date.now();
   const league = getLeagueByCode(code);
   if (!league || !hasClubPages(league)) throw new Error(`${code}: not a domestic league with club pages`);
-  const data = await getPastSeasonData(league, year);
+  const data = await getPastSeasonData(league, year) ?? await reviewLeagueSeason(league, [year]);
   if (!data) throw new Error(`${code}: no ${year} season on ESPN`);
   const full = outlookSetup(league, data);
   if (!full) throw new Error(`${code}: no outlook for its format`);
