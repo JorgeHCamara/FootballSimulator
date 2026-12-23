@@ -49,12 +49,60 @@ export async function verifyPreview(sha, env) {
     throw new Error("Expected the ready UAT preview at the current uat commit");
 }
 
+// The workflow-wide publication lock serializes this check with the previous
+// import and Preview refresh. A successful workflow alone can be a dry run,
+// a paused bridge, or a duplicate that only ran the plan job.
+export async function recentPublication(sha, token, now = Date.now(), request = fetch) {
+  if (!token) throw new Error("Missing GitHub Actions read token");
+  const root = "https://api.github.com/repos/JorgeHCamara/FootballSimulator/actions/";
+  async function get(path) {
+    const response = await request(root + path, {
+      redirect: "error", signal: AbortSignal.timeout(10000),
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
+    });
+    if (!response.ok) throw new Error("Actions history returned " + response.status);
+    return response.json();
+  }
+  const hour = 3600000;
+  const query = new URLSearchParams({
+    branch: "main", status: "success", per_page: "20",
+    created: ">=" + new Date(now - 2 * hour).toISOString(),
+  });
+  const { workflow_runs: runs } = await get("workflows/uat-season-import.yml/runs?" + query);
+  const start = Math.floor(now / (hour / 2)) * (hour / 2);
+  let healthy = false;
+  for (const run of runs) {
+    if (run.head_branch !== "main" || run.conclusion !== "success" ||
+        !["workflow_dispatch", "schedule"].includes(run.event) || !Number.isSafeInteger(run.id)) continue;
+    const { jobs } = await get("runs/" + run.id + "/jobs");
+    const job = jobs.find(j => j.name === "Publish UAT " + sha && j.conclusion === "success");
+    if (!job) continue;
+    const when = Date.parse(job.started_at);
+    if (when >= start && when <= now) return true;
+    if (when >= now - hour && when <= now) healthy = true;
+  }
+  if (!healthy) console.warn("::warning::No successful import of this UAT revision found in the last hour.");
+  return false;
+}
+
 async function plan() {
   if (existsSync(".github/workflows/import-seasons.yml") || existsSync("scripts/seasons/publish.ts")) {
     console.log("Permanent importer on main. Skipping the temporary workflow.");
     return;
   }
   const sha = git("ls-remote", "--exit-code", "origin", "refs/heads/uat").split(/\s/)[0];
+  if (process.env.PUBLISH === "true") {
+    try {
+      if (await recentPublication(sha, process.env.GH_TOKEN)) {
+        console.log("Already published or checked this UAT revision in this UTC half hour. Skipping duplicate.");
+        return;
+      }
+    } catch (error) {
+      // Keep the backup usable during a history API outage. Publication still
+      // runs under the shared lock and can only commit actual differences.
+      console.warn("::warning::Unable to check previous UAT runs. Continuing with diff-only import.", error.message);
+    }
+  }
   await verifyPreview(sha, process.env);
   output("sha", sha);
 }

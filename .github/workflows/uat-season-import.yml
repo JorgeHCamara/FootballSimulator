@@ -3,6 +3,7 @@ name: Temporary UAT season import
 # GitHub only schedules workflows on the default branch. Remove this bridge
 # when promoting UAT. The permanent workflow's presence also disables it.
 on:
+  # Backup for the Cloudflare Worker at :02 and :32 UTC.
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
@@ -22,6 +23,9 @@ concurrency:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     if: github.ref == 'refs/heads/main' && vars.FOOTSIMU_UAT_IMPORT_PAUSED != 'true' && vars.FOOTSIMU_SEASON_PAUSED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,12 +41,16 @@ jobs:
       - name: Verify the UAT alias and stop after promotion
         id: check
         env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: node .github/scripts/uat-season-import.mjs plan
 
   import:
+    # Plan checks this job name and conclusion, including no-change imports.
+    name: ${{ (github.event_name == 'schedule' || inputs.dry_run == false) && 'Publish UAT' || 'Validate UAT' }} ${{ needs.plan.outputs.sha }}
     needs: plan
     if: needs.plan.outputs.sha != ''
     runs-on: ubuntu-latest

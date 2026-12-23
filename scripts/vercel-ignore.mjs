@@ -62,6 +62,10 @@ export function decide({ ref, previous, changed }) {
   const tooling = new Set([
     ".github/workflows/uat-season-import.yml",
     ".github/scripts/uat-season-import.mjs",
+    ".github/uat-scheduler/worker.mjs",
+    ".github/uat-scheduler/wrangler.json",
+    ".github/uat-scheduler/README.md",
+    "scripts/uatScheduler.test.ts",
     "scripts/uatSeasonImport.test.ts",
     "scripts/vercel-ignore.mjs",
   ]);
