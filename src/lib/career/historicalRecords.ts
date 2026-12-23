@@ -63,8 +63,14 @@ export function historicalRecords(state: CareerState, throughAge = Infinity) {
     const team = clubBook[club];
     // Season totals already include club cups. Loans belong to the club played for.
     if (team && year.apps) {
-      add({ kind: "club", id: club }, "goals", team.goals, year.goals, age);
-      add({ kind: "club", id: club }, "apps", team.apps, year.apps, age);
+      for (const stat of ["goals", "apps"] as const) {
+        const mark = team[stat];
+        if (!mark) continue;
+        const { leagueOnly } = mark;
+        if (leagueOnly && leagueOnly !== "all" && leagueOnly !== league) continue;
+        const line = leagueOnly ? year.leagueStats : year;
+        if (line?.apps) add({ kind: "club", id: club }, stat, mark, line[stat], age);
+      }
     }
     // Old saves without the competition split cannot establish a league record.
     if (year.leagueStats?.apps) add({ kind: "league", id: league }, "season", leagueBook[league], year.leagueStats.goals, age);

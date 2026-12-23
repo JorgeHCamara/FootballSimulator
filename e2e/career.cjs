@@ -368,6 +368,8 @@ async function playThrough(page, lang) {
         assert.ok((await records.locator("summary").innerText()).includes(
           lang === "en" ? "1 broken · 1 matched" : "1 superado · 1 igualado"));
         await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
+        await checkRecord(row("Karl Allgöwer"), "chasing", 14, 166);
+        await checkRecord(row("Hermann Ohlicher"), "chasing", 30, 460);
         assert.match(await row("Wayne Rooney").locator("a").getAttribute("href"), /^https:\/\//);
         assert.doesNotMatch(await records.innerText(), /Career\.|81470352/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

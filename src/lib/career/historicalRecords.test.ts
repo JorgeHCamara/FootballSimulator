@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { buildCareerData, careerDataVersion } from "./buildData.ts";
@@ -130,4 +131,52 @@ it("counts Ballon d'Or wins separately from FIFA and scorer awards", () => {
   assert.equal(historicalMoments(state, age - 1)[0]?.status, "equal");
   assert.equal(historicalMoments(state, age)[0]?.status, "broken");
   assert.equal(historicalMoments(state, age)[0]?.total, 9);
+});
+
+it("accounts for every playable club once across the five research batches", () => {
+  const ledger = readFileSync(new URL("../../../docs/career-club-research.csv", import.meta.url), "utf8");
+  const ids = new Set<number>();
+  const batches = new Set<string>();
+  const scope = (mark?: Benchmark) =>
+    !mark ? "unavailable" : mark.coverage ? "period" : mark.leagueOnly ? "league" : "club";
+  for (const row of ledger.trim().split(/\r?\n/).slice(1)) {
+    const [batch, division, id, name, goals, apps, profile] = row.split(",");
+    assert.ok(batch && division && id && name && goals && apps && profile, row);
+    assert.ok(!ids.has(+id), name);
+    ids.add(+id);
+    batches.add(batch);
+    assert.equal(data.club.get(+id)?.name, name);
+    assert.ok(data.leagues.some(l => l.code === division));
+    assert.equal(new URL(profile).protocol, "https:");
+    const book = clubBook[+id];
+    assert.deepEqual([scope(book?.goals), scope(book?.apps)], [goals, apps], name);
+    for (const mark of Object.values(book ?? {}) as Benchmark[]) {
+      if (mark.leagueOnly && mark.leagueOnly !== "all") assert.ok(data.leagues.some(l => l.code === mark.leagueOnly), name);
+    }
+  }
+  assert.deepEqual(batches, new Set(["1", "2", "3", "4", "5"]));
+  assert.deepEqual(ids, new Set(data.club.keys()));
+});
+
+it("excludes cups, missing splits and other divisions from Brighton's Premier League benchmark", () => {
+  const state = player();
+  year(state, { club: 331, league: "ELC", ...line(30, 18), leagueStats: line(30, 18) });
+  year(state, { club: 331, ...line(30, 10) });
+  const equal = year(state, { club: 331, ...line(36, 37), leagueStats: line(32, 33), cups: [cup("FA Cup", 4, 4)] });
+  assert.deepEqual(historicalMoments(state, equal).filter(r => r.scope.id === 331).map(r => r.status), ["equal"]);
+  year(state, { club: 331, ...line(2, 1), leagueStats: line(2, 1) });
+  const rows = historicalRecords(state).filter(r => r.scope.id === 331);
+  assert.equal(rows.find(r => r.stat === "goals")?.status, "broken");
+  assert.deepEqual(rows.map(r => r.total), [34, 34]);
+});
+
+it("combines league-only spells across divisions and leaves missing metrics out", () => {
+  const state = player();
+  for (const league of ["EL1", "ELC"]) year(state, { club: 350, league, ...line(40, 15), leagueStats: line(35, 12) });
+  year(state, { club: 3458, league: "BSA", goals: 10 });
+  year(state, { club: 4936, league: "BSA", goals: 20 });
+  const rows = historicalRecords(state);
+  assert.deepEqual(rows.filter(r => r.scope.id === 350).map(r => r.total).sort(), [24, 70]);
+  assert.deepEqual(rows.filter(r => r.scope.id === 3458).map(r => r.stat), ["goals"]);
+  assert.ok(!rows.some(r => r.scope.id === 4936));
 });

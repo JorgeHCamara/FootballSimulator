@@ -2210,6 +2210,9 @@
   },
   "Career": {
     "records": {
+      "leagueOnly": "Só jogos da liga",
+      "matchedMark": "Marca igualada",
+      "passedMark": "Marca superada",
       "title": "Recordes históricos",
       "compare": "Compare seus números",
       "summary": "{beaten, plural, =1 {# superado} other {# superados}} · {matched, plural, =1 {# igualado} other {# igualados}}",

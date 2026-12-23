@@ -7,15 +7,23 @@ import styles from "./HistoricalRecords.module.css";
 function useRecordLabel(view: CareerView) {
   const t = useTranslations("Career");
   const country = useTranslations("Countries");
-  return ({ scope, stat }: HistoricalRecord) => {
+  return ({ scope, stat, reference }: HistoricalRecord) => {
     const name = scope.kind === "club" ? view.data.club.get(scope.id)?.name
       : scope.kind === "league" ? view.data.league.get(scope.id)?.name
       : scope.kind === "country" ? country(scope.id)
       : scope.kind === "award" ? t("ballon")
       : scope.id === "world" ? t("tournaments.world") : scope.id;
     const metric = stat === "season" && scope.id === "world" ? "edition" : stat;
-    return [name, t(`records.${metric}`)].filter(Boolean).join(" · ");
+    const division = reference.leagueOnly;
+    const competition = division === "all" ? t("records.leagueOnly")
+      : division ? view.data.league.get(division)?.name : undefined;
+    return [name, competition, t(`records.${metric}`)].filter(Boolean).join(" · ");
   };
+}
+
+function statusKey({ reference, status }: HistoricalRecord) {
+  if (reference.coverage && status !== "chasing") return status === "equal" ? "matchedMark" : "passedMark";
+  return status;
 }
 
 /** Only the two crossing seasons get a recap. Later seasons can still
@@ -27,8 +35,10 @@ export function HistoricalMoments({ view, age }: { view: CareerView; age: number
     <div className={styles.moment} data-testid="historical-moment" data-status={row.status} key={recordKey(row.scope, row.stat)}>
       <Icon name="trophy" size={20} />
       <div>
-        <strong>{t(row.status)} · {label(row)}</strong>
-        <span>{row.reference.holder} · {row.reference.value}</span>
+        <strong>{t(statusKey(row))} · {label(row)}</strong>
+        <span>{row.reference.holder} · {row.reference.value}
+          {row.reference.coverage && " · " + t("period", { period: row.reference.coverage })}
+        </span>
       </div>
       <b>{row.total}</b>
     </div>
@@ -59,7 +69,7 @@ export function HistoricalRecords({ view }: { view: CareerView }) {
             <li data-testid="historical-row" key={recordKey(row.scope, row.stat)} data-status={status}>
               <div className={styles.heading}>
                 <strong>{label(row)}</strong>
-                <span>{status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${status}`)}</span>
+                <span>{status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}</span>
               </div>
               <div className={styles.comparison}>
                 <div>
