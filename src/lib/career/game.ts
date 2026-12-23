@@ -71,6 +71,8 @@ export interface SeasonRecord {
   goals: number;
   assists: number;
   cleanSheets: number;
+  /** Opening league rank by squad strength. Earlier seasons may predate this field. */
+  expectedPlace?: number;
   place: number;
   title: boolean;
   promoted: boolean;
@@ -900,6 +902,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     goals: out.goals,
     assists: out.assists,
     cleanSheets: out.cleanSheets,
+    expectedPlace: baseline.get(club.id)?.position,
     place: out.place,
     title: out.title,
     promoted: out.promoted,
