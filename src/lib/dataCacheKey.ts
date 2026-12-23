@@ -1,6 +1,11 @@
+import { schedulesFor } from "./fixtureRegistry.ts";
+import fixtureProviders from "../data/registry/fixtureProviders.json" with { type: "json" };
 import { createHash } from "node:crypto";
 import { CREST_FALLBACKS } from "../config/crests.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
+import { clubById, clubIdsForSeason, registeredSlug, registrySeason } from "./clubRegistry.ts";
+import { competitionIds } from "../data/registry/competitions.ts";
+import providers from "../data/registry/providerIds.json" with { type: "json" };
 import { countWrite } from "./requestScope.ts";
 
 /*
@@ -67,11 +72,26 @@ function stableJson(value: unknown): string {
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 
 /** The shared club tables every competition's data is read with. */
-const SHARED_TABLES = hash(stableJson({ overrides: TEAM_OVERRIDES, crests: CREST_FALLBACKS }));
+const SHARED_TABLES = hash(stableJson({ overrides: TEAM_OVERRIDES, crests: CREST_FALLBACKS, rekeys: providers.espnAliases, events: fixtureProviders.espnAliases }));
 
-/** A short fingerprint of what a competition's data is read with: its config and the shared club tables. */
-export function configFingerprint(config: unknown): string {
-  return hash(`${stableJson(config)}|${SHARED_TABLES}`);
+// Include only the fields used to construct Teams. An editorial change to
+// e.g. stadium capacity must not invalidate unrelated leagues or outlooks.
+const fingerprints = new Map<string, string>();
+function registryFingerprint(code: string): string {
+  const prior = fingerprints.get(code);
+  if (prior) return prior;
+  const key = code as keyof typeof competitionIds;
+  const rows = clubIdsForSeason(competitionIds[key], registrySeason).map(id => {
+    const club = clubById(id);
+    return [id, club?.name, club?.shortName, club?.tla, club?.crest, registeredSlug(key, id)];
+  });
+  const fingerprint = hash(JSON.stringify([rows, schedulesFor(code)]));
+  fingerprints.set(code, fingerprint);
+  return fingerprint;
+}
+
+export function configFingerprint(config: unknown, code?: string): string {
+  return hash(`${stableJson(config)}|${SHARED_TABLES}|${code ? registryFingerprint(code) : ""}`);
 }
 
 /**
@@ -88,7 +108,7 @@ export function espnDataKey(
   env: Record<string, string | undefined> = process.env,
   version: number = ESPN_PARSER_VERSION,
 ): string[] {
-  return [kind, `parser-${version}`, cacheScope(env), "espn", code, season, configFingerprint(config)];
+  return [kind, `parser-${version}`, cacheScope(env), "espn", code, season, configFingerprint(config, code)];
 }
 
 /**

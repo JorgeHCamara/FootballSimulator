@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { getLeagueByCode } from "../config/leagues.ts";
-import { settledKey as settledScoreKey } from "./matchPreview.ts";
 import { settledKey as settledRecordKey } from "./settledMatch.ts";
 
 /*
@@ -66,9 +65,16 @@ const cacheCalls = (file: string) => [...readFileSync(join(root, file), "utf8").
 
 describe("data-cache entries shared by the pages and the route handlers", () => {
   it("finds the modules both bundles use (the league's data, its run, the match day's state…)", () => {
-    for (const file of ["src/lib/leagueData.ts", "src/lib/sharedOutlook.ts", "src/lib/publishedData.ts", "src/lib/matchPreview.ts", "src/lib/oddsPage.ts"]) {
+    for (const file of ["src/lib/leagueData.ts", "src/lib/sharedOutlook.ts", "src/lib/publishedData.ts", "src/lib/seasonStore.ts", "src/lib/matchPreview.ts", "src/lib/oddsPage.ts"]) {
       assert.ok(shared.includes(file), `${file} is used by both the pages and a route handler`);
     }
+  });
+
+  it("keeps provider transports and offline importers outside all Next.js routes", () => {
+    const code = [...reachable(app)].filter(path => /\.tsx?$/.test(path));
+    const providers = code.filter(path => path.startsWith("scripts/seasons/") ||
+      /(?:site|sports\.core)\.api\.espn\.com|api\.football-data\.org/.test(readFileSync(join(root, path), "utf8")));
+    assert.deepEqual(providers, []);
   });
 
   it("keys every entry in them by its parts alone (keyedByParts), so both bundles read the same one", () => {
@@ -77,11 +83,9 @@ describe("data-cache entries shared by the pages and the route handlers", () => 
     assert.ok(shared.reduce((n, file) => n + cacheCalls(file).length, 0) >= 8, "the shared entries are found");
   });
 
-  it("a game's settled score and a settled match's record never share a key", () => {
-    const pl = getLeagueByCode("PL")!;
-    const score = settledScoreKey("PL", 401885443, "2026-11-08T15:00:00Z");
-    const record = settledRecordKey(pl, "arsenal-vs-chelsea-2026-11-08", { VERCEL_ENV: "production" });
-    assert.equal(score[0], record[0], "both start with what they are");
-    assert.notEqual(score[1], record[1], "then differ: the league code against the parser version");
+  it("settled records stay separate from current results and historical publications", () => {
+    const record = settledRecordKey(getLeagueByCode("PL")!, "arsenal-vs-chelsea-2026-11-08", { VERCEL_ENV: "production" });
+    assert.notEqual(record[0], "stored-season");
+    assert.notEqual(record[0], "season-archive");
   });
 });

@@ -14,7 +14,7 @@ name: Odds snapshots
 # rebuilds the pages that show them: a league's odds reports for new snapshots,
 # a league's pages for new xG where its ratings use it. Without that step (no
 # REVALIDATE_TOKEN secret, or the site unreachable) the site still reads them
-# within six hours. League tables and results come from the live data, not
+# within six hours. League tables and results come from the stored seasons, not
 # from here.
 on:
   schedule:
@@ -27,6 +27,11 @@ permissions:
 concurrency:
   group: odds-snapshots
   cancel-in-progress: false
+
+# Read the same published results as the app once imports are enabled.
+env:
+  FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026' }}
+  FOOTSIMU_SEASON_URL: data
 
 jobs:
   snapshot:

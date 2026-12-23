@@ -10,7 +10,7 @@ import { ARCHIVE_KEEP_SECONDS } from "./oddsArchive.ts";
 import { publishedKeepSeconds } from "./publishedData.ts";
 import { quizKeepSeconds } from "./quizPage.ts";
 import { SETTLED_MATCH_KEEP_SECONDS } from "./settledMatch.ts";
-import { matchDayClockEntry, settledKeepSeconds } from "./matchPreview.ts";
+import { matchDayClockEntry } from "./matchPreview.ts";
 
 /*
  * What each page's lifetime is made of (#219). Next gives a page the shortest `revalidate` of the entries it reads
@@ -65,7 +65,6 @@ describe("every page's export is what the entries it reads allow, with the refre
 
   it("match pages: a settled game's record is its 30 days; a final score is kept the net; the pre-match clock ends at match day (#219)", () => {
     assert.equal(exportOf("[locale]/[league]/match/[matchSlug]/page.tsx"), SETTLED_MATCH_KEEP_SECONDS);
-    assert.equal(settledKeepSeconds(net), net);
     const kickoff = "2026-11-15T15:00:00Z";
     const entry = matchDayClockEntry("PL", kickoff, Date.parse("2026-11-14T20:00:00Z"), net);
     assert.equal(entry?.seconds, 13 * 3600, "exactly until match day starts, not six hours at a time");
@@ -116,26 +115,21 @@ const CLOCKS: Record<string, string[]> = {
   "app/api/home-sim/[code]/route.ts": ["3600"],
   "app/data/my-world/start.json/route.ts": ["21600"],
   "app/sitemaps/sitemap.ts": ["86400"],
-  // The data entries. leagueData: the league's kept data (the net with the job on), and the football-data.org fallback's
-  // fetch, an hour, which only runs when ESPN failed: a page built from it should look again soon.
-  "lib/leagueData.ts": ["keepSeconds", "REVALIDATE_SECONDS", "leagueDataKeepSeconds()", "leagueDataKeepSeconds()"],
   "lib/publishedData.ts": ["keep"],
+  // Hash-pinned archives never expire. Active competitions share the publication safety net.
+  "lib/seasonStore.ts": ["false", "publishedKeepSeconds()"],
   // The home page's odds-card summaries (#238): kept as long as the shorter of the league's data and snapshots they summarise, and tagged with both.
   "lib/leagueSummary.ts": ["seconds"],
   "lib/oddsPage.ts": ["leagueDataKeepSeconds()"],
   "lib/oddsArchive.ts": ["ARCHIVE_KEEP_SECONDS"],
   "lib/settledMatch.ts": ["SETTLED_MATCH_KEEP_SECONDS"],
-  "lib/myWorldStart.ts": ["leagueDataKeepSeconds()"],
-  // The cup's draw: a day with the job on (it expires the cup's tag when the draw or a result changes, refreshCups, #241),
-  // an hour without (cupKeepSeconds); the Brasileirão's berths read it untracked (the test above).
-  "lib/cupData.ts": ["cupKeepSeconds()", "cupKeepSeconds()"],
   // A club page that missed another competition's game (its kept data not cached yet, a decided fixed tie not in the
   // kept draw): an hour instead of a day, the deliberate retry (#273, CLUB_RETRY_SECONDS).
   "lib/clubPage.ts": ["CLUB_RETRY_SECONDS"],
   // The berths: a day (complete) or ten minutes (pending, the deliberate retry).
   "lib/berthData.ts": ["seconds", "seconds"],
-  // Match pages: the final score at the net, the pre-match clock to match day, the index window's clock, a far game's own clock (#222).
-  "lib/matchPreview.ts": ["settledKeepSeconds()", "clock.seconds", "clock.seconds"],
+  // Match pages: the pre-match clock to match day, the index window's clock, a far game's own clock (#222).
+  "lib/matchPreview.ts": ["clock.seconds", "clock.seconds"],
   "lib/matchView.ts": ["Math.max(60"],
   // The quiz's day clock: the UTC day's end, no longer than the net.
   "lib/quizPage.ts": ["quizKeepSeconds(now)"],
@@ -150,7 +144,6 @@ const CLOCKS: Record<string, string[]> = {
   "lib/nextRoundRoute.ts": ['86400"'],
   "app/api/hero/[locale]/[slug]/route.ts": ['3600"'], // Stale window for the homepage league switcher.
   // Signatures, not clocks.
-  "lib/espn.ts": ["number): Promise<EspnGameState | null> {"],
   "lib/sharedOutlook.ts": ["number | false = false): Promise<T> {"],
 };
 

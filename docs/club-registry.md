@@ -36,11 +36,21 @@ Career recruitment overrides are stored in `careerQuality`. Clubs without one co
 
 For a new season, add a membership file keyed by the start year, register it in `src/lib/clubRegistry.ts`, update the build season and review the priors and editorial ratings. Keep the existing year in the map. Check the projected changes to club pages and saves before releasing. Search uses the same slug function as the league pages.
 
+## Published club addresses
+
+`clubUrls.json` freezes the 702 domestic slugs from UAT commit `1e61b27`, keyed by canonical club ID. This includes clubs temporarily excluded from indexing. Keep the slug when a club changes its display name. `aliases` contains search names taken from unambiguous existing overrides. Search indexes those independently of the display name. The older overrides remain available for unregistered teams, sample data and provider compatibility.
+
+* When registering a new domestic club, choose an unused slug and check its league's published URLs. Use `byLeague` for a reviewed competition-specific exception when two clubs with identical slugs meet in the same division. Existing published paths take priority over newly encountered names.
+* On a division change, retain the club ID and slug. Record the previous path in `formerPaths` when switching the public roster, for example `["/championship/team/example"]`. Next generates permanent redirects in EN, PT and ES at build time. Only enter verified old club paths. Active destinations and duplicate redirects are rejected. Search aliases never create redirects.
+* Check the sorted list of league code, canonical ID and path against the previous release before updating the regression digest in `clubUrls.test.ts`. A new season needs deliberate review. Fixture dates and matchday assignments still come from the existing season loaders.
+
 ## Provider boundaries
 
-The legacy ESPN namespace is the default for existing external club numbers. Put rekeys in `src/lib/providerIds.ts` so teams, match participants, groups, deductions, historical imports and pending cup ties agree. Event IDs and season keys remain in their original namespaces for saved predictions. A newly encountered team can still play before its profile is curated.
+`resolveClubId(provider, rawId)` in `src/lib/providerIds.ts` is the strict lookup for imports. Unknown IDs return `undefined` and need review. The live adapters still pass through unknown entrants until their profiles are curated. Never turn an unverified ID or a name match into a permanent mapping.
 
-The optional football-data.org fallback retains its own saved IDs. Its metadata can be matched by an unambiguous league and season name. Do not join unrelated IDs by number. Another feed needs a verified crosswalk for its clubs and an adapter for its fixture, season and result schema.
+* `providerIds.json` lists legacy ESPN numbers from the 2026 competition memberships excluding Série C as a source. The same number is the canonical ID for these entries. Put additional verified external numbers in `espnAliases` keyed by new ESPN number. Retain the old mappings. This covers teams, participants, groups, deductions and pending cup ties.
+* `serieC.json` remains the single CBF crosswalk. Keep legacy IDs at the league and save boundaries.
+* The initial 25 football-data.org mappings come from the [v4 competition examples](https://docs.football-data.org/general/v4/competition.html), [match examples](https://docs.football-data.org/general/v4/match.html) and [team example](https://docs.football-data.org/general/v4/team.html). These verified numbers take precedence over labels. See [fixture identities](fixture-identities.md) for the checks required before the backup feed can supply a league season.
 
 ## Checks
 

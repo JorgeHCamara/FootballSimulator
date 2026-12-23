@@ -1,8 +1,9 @@
+import { espnFixtureId } from "./providerIds.ts";
 import { timingSafeEqual } from "node:crypto";
 import type { LeagueConfig } from "../config/leagues.ts";
 import type { Fixture } from "../engine/types.ts";
 import { dataVersion } from "./clubOutlook.ts";
-import { espnFixtures, REPLACEABLE_STATUSES, type EspnEvent } from "./espn.ts";
+import { espnFixtures, REPLACEABLE_STATUSES, type EspnEvent } from "./espnFacts.ts";
 import { standingResults, type LeagueData } from "./leagueData.ts";
 import { periodicRuns } from "./costChoices.ts";
 
@@ -175,7 +176,7 @@ export function scoreboardVerdict(cached: GameSource, events: readonly EspnEvent
   const { from, to } = activeSpan(now);
   const listed = new Set<number>();
   for (const event of standingResults([...events], resultsStand)) {
-    const id = Number(event.id);
+    const id = espnFixtureId(event.id);
     const known = games.get(id);
     const called = REPLACEABLE_STATUSES.has(event.status.type.name);
     const [fresh] = espnFixtures([event]);
@@ -203,14 +204,13 @@ export function scoreboardVerdict(cached: GameSource, events: readonly EspnEvent
 
 /**
  * What the league's pages show from its data, as one string: the games and
- * groups (dataVersion), and the play-off games, points deductions and the
+ * groups and deductions (dataVersion), and the play-off games and the
  * order of clubs level on everything, which dataVersion leaves out.
  */
 export function refreshVersion(data: LeagueData): string {
   const games = (fixtures: readonly Fixture[] | undefined) => (fixtures ?? []).map((f) => `${f.id}@${f.utcDate}=${f.result ? `${f.result.home}-${f.result.away}` : ""}`).join(";");
   const postseason = [games(data.postseason), ...(data.tournaments ?? []).map((t) => games(t.postseason))].join("|");
-  const deductions = Object.entries(data.deductions ?? {}).sort(([a], [b]) => Number(a) - Number(b)).map(([id, points]) => `${id}:${points}`).join(",");
-  return [dataVersion(data), postseason, deductions, (data.fallbackOrder ?? []).join(",")].join("/");
+  return [dataVersion(data), postseason, (data.fallbackOrder ?? []).join(",")].join("/");
 }
 
 /**

@@ -324,6 +324,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
         }
       : undefined;
 
+  const ownSource = "provider" in data && data.provider === "first-party"
+    ? config.code === "BSC" || config.code === "COLB" ? t(`firstPartySource.${config.code}`) : t("storedSeasonSource")
+    : undefined;
   const sourceLine =
     data.source === "live" &&
     (seasonDone ? (
@@ -331,10 +334,10 @@ export default async function LeaguePage({ params }: { params: Params }) {
       <p className="text-xs text-zinc-500" data-testid="season-over">
         {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
         {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
-        {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+        {ownSource && <> · {ownSource}</>}
       </p>
     ) : (
-      <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
+      <p className="text-xs text-zinc-500">{ownSource ?? t("liveSource")}</p>
     ));
   const pills = (latestOdds || chanceLinks.length > 0) && (
     // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps (beside the title on a desktop).

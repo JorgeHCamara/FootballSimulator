@@ -4,12 +4,13 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseCareerData, versionOfUrl, type CareerData } from "../../lib/career/data.ts";
 import type { MatchResult } from "../../lib/career/engine.ts";
-import { choose, expectedOvr, newCareer, seasons, seasonTitles, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
+import { advanceTournament, choose, currentTournament, finishTournament, expectedOvr, newCareer, seasons, seasonTitles, summary, type CareerSetup, type CareerState } from "../../lib/career/game.ts";
 import { SaveWarning } from "../SaveWarning.tsx";
 import { saveCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { careerDataForSave } from "../../lib/career/evolution.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
+import { InternationalTournament } from "./InternationalTournament.tsx";
 import { BTN, YouthRecap, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
@@ -127,7 +128,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
     const before = seasons(state).length;
     const highlights: MatchResult[][] = [];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const next = choose(data, state, index, reduced ? undefined : highlights);
+    const next = choose(data, state, index, reduced ? undefined : highlights, "interactive");
     const played = seasons(next).slice(before);
     let line = "";
     if (next.lastEvent && played.length === 0) line = t(`events.${next.lastEvent.kind}.${next.lastEvent.accepted ? (next.lastEvent.outcome ?? "accepted") : "declined"}`);
@@ -140,7 +141,7 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       line = t("live.block", { ages, club, apps: sum("apps"), goals: sum("goals"), assists: sum("assists"), place: played.at(-1)!.place, titles: titles.length, titleNames: titles.join(", ") });
     }
     if (next.retired) line = `${line} ${t("live.retired")}`.trim();
-    setRevealing(played.length ? highlights : null);
+    setRevealing(played.length && !(reduced && next.pendingTournament) ? highlights : null);
     setOutcome(!!next.lastEvent?.outcome);
     show(next, line, data);
   }
@@ -148,6 +149,16 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const view = { data, state, sprite, locale, flagOf: (country: string) => countries.find((c) => c.country === country)?.flag ?? "" };
   const warning = pending && <SaveWarning mode="career" message={t("notSaved")} retry={t("retrySave")} onRetry={() => persist(pending)} />;
   if (revealing) return <>{warning}<SeasonReveal highlights={revealing} view={view} onFinish={finish} /></>;
+  const stage = currentTournament(state);
+  if (stage) return <>{warning}
+    <InternationalTournament setup={state.setup} stage={stage} sprite={sprite}
+      onNext={() => show(advanceTournament(state), "", data)}
+      onSkip={() => show(advanceTournament(state, "skip"), "", data)}
+      onContinue={() => {
+        setRevealing([]);
+        show(finishTournament(data, state), "", data);
+      }} />
+  </>;
   if (state.youth && state.decision?.kind === "academy") return (
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game">
       {warning}

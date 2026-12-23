@@ -154,6 +154,10 @@ async function run(browser) {
     }
     assert.equal(await id("career-unsaved").count(), 0);
     if (await id("event-reveal").isVisible()) await id("event-reveal").getByRole("button").click();
+    if (await id("tournament-skip").isVisible()) {
+      await id("tournament-skip").click();
+      await id("tournament-continue").click();
+    }
     if (await id("career-reveal").isVisible()) {
       await id("career-reveal").press("Escape");
       await id("career-reveal").waitFor({ state: "detached" });

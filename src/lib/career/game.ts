@@ -4,8 +4,8 @@ import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeas
 import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
-import type { TournamentRecord } from "./tournaments.ts";
-import { completeSeason, qualifiers, type Cup, type Award } from "./competitions.ts";
+import { tournamentStage, tournament, type TournamentRecord } from "./tournaments.ts";
+import { completeSeason, finishInternational, type PendingTournament, qualifiers, type Cup, type Award } from "./competitions.ts";
 import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, inactiveReserve, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
@@ -145,6 +145,7 @@ export interface CareerState {
   loaned: boolean;
   blocks: BlockRecord[];
   decision: Decision | null;
+  pendingTournament?: PendingTournament;
   /** Decisions taken (offers' and events' seeds). */
   step: number;
   effects: Effects;
@@ -867,7 +868,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
 }
 
 /** Plays one season at his club. */
-function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[]): SeasonRecord {
+function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[], interactive = false): SeasonRecord {
   const rng = createRng(hashSeed(state.setup.seed, "league", state.league!, state.age));
   const { position } = state.setup;
   const club = data.club.get(state.club!)!;
@@ -913,10 +914,11 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     fixtures,
     performance: out.performance,
   };
-  completeSeason(world, state, record, history, input, {
-    runs, continentalExpectation: baseline.get(club.id)?.continental,
+  const pending = completeSeason(world, state, record, history, input, {
+    interactive, runs, continentalExpectation: baseline.get(club.id)?.continental,
   });
-  state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
+  if (pending) state.pendingTournament = pending;
+  else state.dynamicPotential = nextPotential(state, record, previous, world.league.get(record.league)!.tier);
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
   advanceDivisions(world, state, record);
@@ -926,11 +928,11 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
 }
 
 /** One season per block. Existing multi-season blocks stay intact. */
-function playBlock(data: CareerData, state: CareerState, loyalty?: LoyaltyChoice, highlights?: MatchResult[][]) {
+function playBlock(data: CareerData, state: CareerState, loyalty?: LoyaltyChoice, highlights?: MatchResult[][], interactive = false) {
   const block: BlockRecord = { club: state.club!, league: state.league!, q: Math.round(data.club.get(state.club!)!.q * 10) / 10, loan: state.parent !== null, seasons: [] };
   state.blocks.push(block);
   const games: MatchResult[] = [];
-  const year = playSeason(data, state, block, 0, highlights ? games : undefined);
+  const year = playSeason(data, state, block, 0, highlights ? games : undefined, interactive);
   if (loyalty) year.loyalty = loyalty;
   block.seasons.push(year);
   highlights?.push(games);
@@ -965,7 +967,9 @@ function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
 }
 
 /** Takes option `index` of the current decision: the new state (the given one is left as it was). */
-export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][]): CareerState {
+export function choose(data: CareerData, current: CareerState, index: number, highlights?: MatchResult[][],
+  tournamentMode: "instant" | "interactive" = "instant"): CareerState {
+  if (current.pendingTournament) return current;
   // Completed blocks are immutable. Share their archives instead of copying every league on each decision.
   const state: CareerState = structuredClone({ ...current, blocks: [], evolution: undefined });
   state.blocks = current.blocks.slice();
@@ -1039,8 +1043,45 @@ export function choose(data: CareerData, current: CareerState, index: number, hi
     state.effects.captain = true;
     state.effects.boost += K.CAPTAIN_CLUB;
   }
-  playBlock(data, state, loyaltyChoice(current, option, offer), highlights);
-  if (state.age > K.LAST_AGE) {
+  playBlock(data, state, loyaltyChoice(current, option, offer), highlights, tournamentMode === "interactive");
+  return finishBlock(data, state);
+}
+
+/** Rebuild the visible draw from the seed and cursor. No future results in the save. */
+export function currentTournament(state: CareerState) {
+  const pending = state.pendingTournament;
+  if (!pending) return;
+  const year = lastSeason(state);
+  if (year) return tournamentStage(state.setup, year.age, year.ovr, pending.played);
+}
+
+export function advanceTournament(state: CareerState, action: "next" | "skip" = "next"): CareerState {
+  const pending = state.pendingTournament;
+  const stage = currentTournament(state);
+  if (!pending || !stage || stage.done) return state;
+  const year = lastSeason(state)!;
+  const played = action === "skip" ? tournament(state.setup, year.age, year.ovr, true)!.games.length : pending.played + 1;
+  return { ...state, pendingTournament: { ...pending, played } };
+}
+
+/** Commit the final record exactly once, before potential, retirement or transfer decisions. */
+export function finishTournament(data: CareerData, current: CareerState): CareerState {
+  const pending = current.pendingTournament;
+  const stage = currentTournament(current);
+  if (!pending || !stage?.done) return current;
+  const blocks = current.blocks.slice();
+  blocks[blocks.length - 1] = structuredClone(blocks.at(-1)!);
+  const state = { ...current, blocks };
+  delete state.pendingTournament;
+  const year = lastSeason(state)!;
+  finishInternational(pending.ballot, state.setup, year, stage.record);
+  state.dynamicPotential = nextPotential(state, year, seasons(state).at(-2), pending.ballot.tier);
+  return finishBlock(data, state);
+}
+
+function finishBlock(data: CareerData, state: CareerState) {
+  if (state.pendingTournament) state.decision = null;
+  else if (state.age > K.LAST_AGE) {
     state.retired = true;
     state.decision = null;
   } else state.decision = nextDecision(careerDataForSave(data, state), state);

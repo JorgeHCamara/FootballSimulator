@@ -1,3 +1,4 @@
+import { clubRedirects } from "./src/lib/clubRedirects.ts";
 import { existsSync, readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
@@ -57,6 +58,7 @@ const nextConfig: NextConfig = {
         destination: `/:locale/:league/${page}/opengraph-image`,
         permanent: true,
       })),
+      ...clubRedirects(),
       LEGACY_CHANCE_REDIRECT,
     ];
   },
