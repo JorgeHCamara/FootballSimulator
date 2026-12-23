@@ -207,7 +207,7 @@ describe("home hub: biggest movers", () => {
 describe("home hub: latest odds across the world", () => {
   it("every league with reports, the home page's leagues first", () => {
     const leagues = reportLeagues();
-    assert.equal(leagues.length, 34, "the 34 leagues with snapshots");
+    assert.equal(leagues.length, 38, "the 38 leagues eligible for snapshots");
     assert.deepEqual(
       leagues.slice(0, HOME_LEAGUES.length).map((l) => l.code),
       [...HOME_LEAGUES],
@@ -235,7 +235,7 @@ describe("home hub: every competition", () => {
       regions.map((r) => [r.region, r.competitions.length]),
       [
         ["Europe", 20],
-        ["South America", 12],
+        ["South America", 16],
         ["North America", 2],
         ["Asia", 2],
         ["cups", 14],

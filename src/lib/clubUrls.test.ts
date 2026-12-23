@@ -19,7 +19,7 @@ const club = (id: number, name: string) => ({ id, name, shortName: name, tla: "A
 
 test("2026 domestic paths and search destinations match the pre-migration UAT baseline", () => {
   const paths: [string, number, string][] = [];
-  for (const league of LEAGUES.filter(l => !l.continental)) {
+  for (const league of LEAGUES.filter(l => !l.continental && !l.estadual)) {
     const teams = rosterTeams(league.code, 2026);
     const pages = leagueClubPages(league, { source: "live", teams, provider: league.firstParty ? "first-party" : "espn" });
     assert.deepEqual(pages, leagueClubs(league, false));

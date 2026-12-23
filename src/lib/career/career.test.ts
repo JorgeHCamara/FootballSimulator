@@ -50,7 +50,7 @@ const ambitious = (s: CareerState) => {
 };
 
 describe("FootSimu Career's data file", () => {
-  const domestic = LEAGUES.filter((l) => !l.continental);
+  const domestic = LEAGUES.filter((l) => !l.continental && !l.estadual);
 
   it("has all 36 leagues and every club of their committed copies, once", () => {
     assert.equal(data.leagues.length, 36);
@@ -805,7 +805,7 @@ describe("FootSimu Career discovery", () => {
   const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]));
 
   it("is reachable through menus and the home page", () => {
-    const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
+    const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].map(f => f.replaceAll("\\", "/")).filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
     assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar"].map((name) => `src/components/${name}.tsx`));

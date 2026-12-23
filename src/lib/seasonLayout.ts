@@ -13,6 +13,13 @@ export type DrawRegistration = Slot & { round: CupRoundKey | "knockoutPlayoff" }
 
 export function drawRounds(competition: Competition, year: number) {
   if (isCup(competition)) return cupForSeason(competition, year).rounds;
+  if (competition.estadual) {
+    const stages = competition.espn!.stages!;
+    if (!("table" in stages)) throw new Error("Expected one state championship");
+    return competition.playoff!.rounds.map(({ key, legs }, i) => ({
+      key: key as DrawRegistration["round"], espnSlug: stages.knockout[i]!, legs,
+    }));
+  }
   if (!["UCL", "UEL", "UECL"].includes(competition.code)) return [];
   const slugs: Record<string, string> = {
     knockoutPlayoff: "knockout-round-playoffs", roundOf16: "round-of-16",

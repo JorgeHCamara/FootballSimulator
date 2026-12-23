@@ -2,6 +2,8 @@
 import { seasonsOf, type LeagueConfig } from "../config/leagues.ts";
 import type { Fixture, Score } from "../engine/types.ts";
 import { rosterTeams } from "./clubRegistry.ts";
+import { buildBracket } from "../engine/playoffs.ts";
+import { computeStandings } from "../engine/standings.ts";
 import { validateUefaDraw } from "./uefaDraw.ts";
 import { seasonLayout, type DrawRegistration, type Slot } from "./seasonLayout.ts";
 import type { LeagueData, Tournament } from "./leagueData.ts";
@@ -118,7 +120,7 @@ export function reviewedFacts(code: string, year: number, raw: unknown, override
 
 export function parseStoredSeason(league: LeagueConfig, year: number, raw: unknown, overrides: unknown): StoredSeason {
   const { code } = league;
-  const { draw = [], ...facts } = splitDraw(raw, !!league.continental);
+  const { draw = [], ...facts } = splitDraw(raw, !!league.continental || !!league.estadual);
   const { meta, tables, byId } = seasonLayout(league, year, draw);
   const current = tables[0]!;
   const roster = rosterTeams(code, year);
@@ -177,6 +179,40 @@ export function parseStoredSeason(league: LeagueConfig, year: number, raw: unkno
     ...(groups ? { groups } : {}),
     ...(Object.keys(deductions).length ? { deductions } : {}),
   };
-  if (draw.length) validateUefaDraw(league, data, draw);
+  if (draw.length) {
+    if (league.estadual) validateStateDraw(league, data, draw);
+    else validateUefaDraw(league, data, draw);
+  }
   return { data, states };
+}
+
+// A parallel trophy or relegation tie must never become a title fixture.
+// Use exactly the same seeding and progression logic as the simulator.
+function validateStateDraw(league: LeagueConfig, data: LeagueData, draw: DrawRegistration[]) {
+  check(data.fixtures.every(f => f.result), "unfinished state table");
+  const config = league.playoff!;
+  const results = Object.fromEntries(data.fixtures.map(f => [f.id, f.result!]));
+  const rows = computeStandings(data.teams, data.fixtures, results,
+    { tiebreakers: league.tiebreakers, deductions: data.deductions });
+  const groups = data.groups?.map(group => rows.filter(row => group.teamIds.includes(row.teamId))
+    .map((row, i) => ({ ...row, position: i + 1 })));
+  const afterDate = data.fixtures.at(-1)!.utcDate;
+  const rounds = buildBracket(rows, config, {}, {
+    groups, real: data.postseason, seasonComplete: true, afterDate, afterMatchday: league.gamesPerTeam!,
+  });
+  const seen = new Set<string>();
+  for (const game of draw) {
+    const index = config.rounds.findIndex(r => r.key === game.round);
+    const tie = rounds[index]?.find(t => t.legs.some(leg =>
+      leg.homeId === game.homeId && leg.awayId === game.awayId));
+    const leg = tie?.legs[game.matchday - 1];
+    const key = [index, tie?.index, game.matchday].join("/");
+    check(!seen.has(key) && leg && leg.homeId === game.homeId && leg.awayId === game.awayId &&
+      Date.parse(leg.utcDate) > Date.parse(afterDate), "invalid state draw " + game.id);
+    seen.add(key);
+  }
+  for (const [i, ties] of rounds.entries()) for (const tie of ties) {
+    const count = tie.legs.filter((_, j) => seen.has([i, tie.index, j + 1].join("/"))).length;
+    check(!count || count === tie.config.legs, "incomplete state tie");
+  }
 }

@@ -353,7 +353,7 @@ describe("ESPN feed mapping", () => {
         assert.equal(league.espn, undefined, league.code);
         continue;
       }
-      assert.match(league.espn!.slug, league.continental ? /^(uefa|conmebol)\.[a-z.]+$/ : /^[a-z]{3}\.\d$/, league.code);
+      assert.match(league.espn!.slug, league.estadual ? /^bra\.camp\.[a-z]+$/ : league.continental ? /^(uefa|conmebol)\.[a-z.]+$/ : /^[a-z]{3}\.\d$/, league.code);
     }
   });
 

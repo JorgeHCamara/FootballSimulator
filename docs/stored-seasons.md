@@ -1,5 +1,24 @@
 # Stored seasons
 
+## Brazilian state championships, 2027
+
+The four title competitions use ESPN only at import time. Select `estaduais:2027` for these four or `all:2026,estaduais:2027` for the complete store. A deployment with an explicit 2026-only selection will keep serving the reviewed 2027 seeds. Preview bootstrap can add these four missing publications alongside an existing store. It verifies existing publications without replacing them. The temporary bridge on main accepts only 2026 cache notices, so UAT state updates take effect on normal cache expiry.
+
+| Code | Route | ESPN competition | First stage | Rules |
+| --- | --- | --- | --- | --- |
+| BRSP | /paulista | bra.camp.paulista | 16 clubs, 64 games | [FPF](https://futebolpaulista.com.br/Repositorio/Noticia/33619/9551_0.pdf) |
+| BRRJ | /carioca | bra.camp.carioca | 2 groups of 6, 36 games | [FERJ](https://ferj360.com.br/carioca/uploads/regulamento_152.pdf) |
+| BRRS | /gaucho | bra.camp.gaucho | 2 groups of 6, 36 games | [FGF](https://www.fgf.com.br/public/uploads/noticias/fgf-9ea24c72ea7aea1ee281631c32d883c3.pdf) |
+| BRMG | /mineiro | bra.camp.mineiro | 2 groups of 6, 36 games | [FMF](https://fmf.com.br/VerNoticia.aspx?e=79900F416E2717C59C5C0B9E1C965852) |
+
+The first-stage schedule and group membership were registered on December 23, 2026 from ESPN scoreboards and standings. Matchdays stay fixed when kickoff times move. The 2027 roster uses canonical club IDs, including Ferroviária (ESPN 18126 maps to 17326). Starting ratings use the 2026 results through buildLeaguePriors. New clubs without registered crests use the initials fallback.
+
+Only the championship bracket is imported. Other trophies and separate relegation tournaments are outside this simulator. Check new stage tags against the ESPN feed before accepting a new draw. The importer validates participants against the completed table and preceding ties. Confirm the number of Paulista final legs before the draw (article 14 allows either format). The simulator uses two provisionally. Disciplinary tiebreaks are unavailable. State memberships do not create national divisions in Career or My World.
+
+To test locally, run `node --test src/lib/estaduais.test.ts`. Set `FOOTSIMU_SEASON_URL=off` for a local seed review. A dry run with `FOOTSIMU_STORED_SEASONS=estaduais:2027` and `node scripts/seasons/publish.ts` compares the published records and ESPN without pushing.
+
+## 2026 coverage
+
 The 2026 store covers 34 domestic leagues, five continental competitions and nine cups. The Brazilian Série C and Colombian Primera B already have dedicated first-party loaders and keep those formats. The first two snapshots (Premier League and Brasileirão Série A) were captured on 19 December 2026 and the other 46 on 20 December. After the initial ten final scores were confirmed, a second refresh on 20 December recorded 41 more results and five games in progress across 13 competitions. A third refresh confirmed the five remaining results, including Lens 2–0 Reipertswiller. The files contain results and venues, without the raw provider responses.
 
 ## Reviewing stored competitions

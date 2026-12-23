@@ -4,6 +4,7 @@ import { CUPS } from "../config/cups.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { competitionIds } from "../data/registry/competitions.ts";
 import all from "../data/registry/clubs.json" with { type: "json" };
+import states from "../data/registry/2027.json" with { type: "json" };
 import memberships from "../data/registry/2026.json" with { type: "json" };
 import { WORLD_CLUBS } from "../data/worldClubs.ts";
 import { buildCareerData, careerDataVersion } from "./career/buildData.ts";
@@ -16,15 +17,15 @@ import { clubIdMapper } from "./providerIds.ts";
 
 test("all competitions, clubs and season memberships have stable numeric keys", () => {
   const ids = [...LEAGUES, ...CUPS].map(c => competitionIds[c.code]);
-  assert.equal(ids.length, 50);
+  assert.equal(ids.length, 54);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(all.map(c => c.id)).size, all.length);
-  assert.deepEqual(memberships.map(m => m.competitionId).sort(), ids.sort());
+  assert.deepEqual([...memberships, ...states].map(m => m.competitionId).sort(), ids.sort());
   for (const c of all) {
     assert.ok(Number.isSafeInteger(c.id) && c.id > 0 && c.name && c.shortName && c.tla);
   }
   for (const id of ids) {
-    const clubs = clubIdsForSeason(id, 2026);
+    const clubs = clubIdsForSeason(id, states.some(s => s.competitionId === id) ? 2027 : 2026);
     assert.ok(clubs.length > 0);
     assert.equal(new Set(clubs).size, clubs.length);
     for (const cid of clubs) assert.ok(clubById(cid));

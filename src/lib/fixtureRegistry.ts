@@ -1,10 +1,11 @@
 // Server and maintenance scripts only. Never ship the schedule to the browser.
+import states from "../data/registry/fixtures2027.json" with { type: "json" };
 import continental from "../data/registry/continental2026.json" with { type: "json" };
 import schedules from "../data/registry/fixtures2026.json" with { type: "json" };
 import type { Fixture } from "../engine/types.ts";
 
 type Schedule = { teamIds?: number[]; games: (string | number)[][] };
-const seasons: Record<string, Schedule> = { ...schedules, ...continental };
+const seasons: Record<string, Schedule> = { ...schedules, ...continental, ...states };
 
 export interface PublishedGame {
   id: number;

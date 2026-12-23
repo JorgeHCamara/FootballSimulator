@@ -3,7 +3,7 @@ import fixtureProviders from "../data/registry/fixtureProviders.json" with { typ
 import { createHash } from "node:crypto";
 import { CREST_FALLBACKS } from "../config/crests.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
-import { clubById, clubIdsForSeason, registeredSlug, registrySeason } from "./clubRegistry.ts";
+import { clubById, clubIdsForSeason, registeredSlug, rosterYear } from "./clubRegistry.ts";
 import { competitionIds } from "../data/registry/competitions.ts";
 import providers from "../data/registry/providerIds.json" with { type: "json" };
 import { countWrite } from "./requestScope.ts";
@@ -81,7 +81,7 @@ function registryFingerprint(code: string): string {
   const prior = fingerprints.get(code);
   if (prior) return prior;
   const key = code as keyof typeof competitionIds;
-  const rows = clubIdsForSeason(competitionIds[key], registrySeason).map(id => {
+  const rows = clubIdsForSeason(competitionIds[key], rosterYear(key)).map(id => {
     const club = clubById(id);
     return [id, club?.name, club?.shortName, club?.tla, club?.crest, registeredSlug(key, id)];
   });

@@ -3,6 +3,7 @@ import { CUPS } from "../config/cups.ts";
 import { LEAGUES } from "../config/leagues.ts";
 export { isCup, type CompetitionConfig as Competition } from "../config/competitions.ts";
 import cups from "../data/registry/cups2026.json" with { type: "json" };
+import states from "../data/registry/fixtures2027.json" with { type: "json" };
 import continental from "../data/registry/continental2026.json" with { type: "json" };
 import layouts from "../data/registry/domestic2026.json" with { type: "json" };
 
@@ -32,11 +33,13 @@ type CupLayout = DrawChanges & {
   homeWinnerOf?: Record<number, number>;
 };
 export const cupLayouts: Record<string, CupLayout> = cups;
-export const leagueLayouts: Record<string, LeagueLayout> = { ...layouts, ...continental };
+export const leagueLayouts: Record<string, LeagueLayout> = { ...layouts, ...continental, ...states };
 export const domesticKeys = Object.keys(layouts);
 const continentalKeys = Object.keys(continental);
 const cupKeys = Object.keys(cups);
-export const storedKeys = [...domesticKeys, ...continentalKeys, ...cupKeys];
+const keys2026 = [...domesticKeys, ...continentalKeys, ...cupKeys];
+export const stateKeys = Object.keys(states);
+export const storedKeys = [...keys2026, ...stateKeys];
 export const isStoredKey = (key: string) => Object.hasOwn(leagueLayouts, key) || Object.hasOwn(cupLayouts, key);
 
 export function selectedSeasons(selection: string) {
@@ -45,7 +48,10 @@ export function selectedSeasons(selection: string) {
       case "domestic:2026": return domesticKeys;
       case "continental:2026": return continentalKeys;
       case "cups:2026": return cupKeys;
-      case "all:2026": return storedKeys;
+      case "all:2026": return keys2026;
+      case "estaduais:2027":
+      case "domestic:2027":
+      case "all:2027": return stateKeys;
       default: return [item.trim()];
     }
   }));

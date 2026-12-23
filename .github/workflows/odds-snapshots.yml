@@ -30,7 +30,7 @@ concurrency:
 
 # Read the same published results as the app once imports are enabled.
 env:
-  FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026' }}
+  FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026,estaduais:2027' }}
   FOOTSIMU_SEASON_URL: data
 
 jobs:

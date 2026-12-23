@@ -38,7 +38,7 @@ async function localFiles(code: string, year: number) {
 export function useStoredSeason(code: string, year: number, env: Record<string, string | undefined> = process.env) {
   const key = code + ":" + year;
   return env.FOOTSIMU_SAMPLE_DATA !== "1" && isStoredKey(key) &&
-    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? (seasonRoot(env) === "data" ? "all:2026" : "")).includes(key);
+    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? (seasonRoot(env) === "data" ? "all:2026,estaduais:2027" : "")).includes(key);
 }
 
 /** A calendar rollover alone cannot activate an unreviewed year. */

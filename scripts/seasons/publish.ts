@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { CUPS } from "../../src/config/cups.ts";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
-import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
+import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, stateKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
 import { parseStoredCup } from "../../src/lib/storedCup.ts";
 import { parseStoredSeason } from "../../src/lib/storedSeason.ts";
 import { dataBranch } from "./dataBranch.ts";
@@ -27,7 +27,8 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
     try {
       const previous = branch.read(league.code, year);
       // UAT may initialise the store, never update an existing publication.
-      if (bootstrap && branch.exists) {
+      // Existing deployments may initialise only the newly reviewed 2027 states.
+      if (bootstrap && branch.exists && (previous || !stateKeys.includes(key))) {
         if (!previous) throw new Error("Missing published season " + key);
         const { season, overrides } = unpackSeason(previous);
         if (isCup(league)) parseStoredCup(league, year, season, overrides);
@@ -45,7 +46,10 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
       console.log(key, result.changed ? "validated changes" : "unchanged");
       if (!result.changed) continue;
       branch.stage(league.code, year, result.text);
-      if (result.scope) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
+      // The temporary main-branch bridge accepts only 2026 cache notices.
+      // Preview still reads published state updates on normal cache expiry.
+      const legacyBridge = process.env.UAT_SHA && year !== 2026;
+      if (result.scope && !legacyBridge) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
     } catch (error) {
       failures.push(key);
       console.error(key + " publication blocked:", error);
@@ -78,7 +82,7 @@ export async function notify(notice: Notice, site: string, token: string, fetche
 async function main() {
   const bootstrap = process.argv.includes("--bootstrap");
   const push = bootstrap || process.argv.includes("--publish");
-  const keys = bootstrap ? storedKeys : selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026"));
+  const keys = bootstrap ? storedKeys : selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026,estaduais:2027"));
   const importers = [espnImporter];
   if (process.env.FOOTBALL_DATA_API_KEY) importers.push(footballDataImporter(process.env.FOOTBALL_DATA_API_KEY));
   const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push, Date.now(), bootstrap);
