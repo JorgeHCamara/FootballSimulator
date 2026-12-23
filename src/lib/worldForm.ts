@@ -1,4 +1,4 @@
-import { worldDepth } from "./worldEvolution.ts";
+import { worldDepths } from "./worldEvolution.ts";
 import { EVOLVING_NOISE } from "../engine/clubEvolution.ts";
 import { sampleNormal } from "../engine/match.ts";
 import { ratingNoiseSd } from "../engine/montecarlo.ts";
@@ -92,9 +92,10 @@ export function divisionForm(world: World, d: DivisionSeason, index: number, fix
   const form = currentForm(fixtures, results);
   const tier = world.divisions.filter((x, j) => j < index && divisionCountry(x.code) === divisionCountry(d.code)).length;
   const strengths = new Map<TeamId, TeamStrength>();
+  const depths = worldDepths(world, d, competition);
   for (const id of d.clubs) {
     const [attack, defence] = world.ratings[id] ?? [1, 1];
-    const depth = worldDepth(world, d, id, competition);
+    const depth = depths?.get(id);
     const sd = ratingNoiseSd(depth?.noise ?? EVOLVING_NOISE, SEASON_RATING_NOISE.k, played.get(id) ?? 0);
     const heritage = (world.clubs[id]?.heritage ?? 0) / 100;
     const level = 0.5 * Math.log(attack / defence);

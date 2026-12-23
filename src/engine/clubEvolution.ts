@@ -212,10 +212,12 @@ export function seasonStyle(identity: number, seed: number, club: number, season
 /** Evolving clubs already carry performance between seasons. */
 export const EVOLVING_NOISE = 0.06;
 
+const squadTurnover = (completed: number) => limit((completed - 2) / 4, 0, 1);
+
 /** The opening ratings already include the original squad. As it turns
  * over, depth depends on the quality and backing the club has retained. */
 export function leagueDepth(overall: number, reputation: number, resources: number, seasons: number, league?: string) {
-  const turnover = limit((seasons - 2) / 4, 0, 1);
+  const turnover = squadTurnover(seasons);
   const backing = limit((reputation - 85) / 12, 0, 1);
   const depth = turnover * backing * limit((Math.min(overall, resources) - 80) / 6, 0, 1);
   if (league === "BSA") {
@@ -236,6 +238,51 @@ export function leagueDepth(overall: number, reputation: number, resources: numb
   // The best starting elevens gain less from rotation. Above 89, keep
   // more than half of the strength gain per OVR even at maximum depth.
   return { edge: depth * limit(0.18 - (overall - 89) * 0.01, 0, 0.18), noise };
+}
+
+/** Domestic top-flight matches and projections only. Scale the combined
+ * advantage once, before temporary form. Cups keep their existing depth. */
+export function topFlightForm(overall: number, reputation: number, resources: number, completed: number, league: string, tier: number) {
+  const depth = leagueDepth(overall, reputation, resources, completed, league);
+  // Brazil already narrows the gap. Germany retains more of its rotation benefit.
+  if (league === "BSA") return depth;
+  const weight = squadTurnover(completed) * (league === "BL1" ? 0.5 : 1);
+  const excess = Math.max(0, (overall - standard(tier) - 9) * STEP + depth.edge);
+  return {
+    edge: depth.edge - weight * 0.35 * excess,
+    // Preserve the relative stability of deep squads as seasonal variation rises.
+    noise: depth.noise * (1 + weight * (0.085 / EVOLVING_NOISE - 1)),
+  };
+}
+
+/** Compare the strongest two squads in this season's actual field, before
+ * temporary form. Only an isolated leader can have a gap above six points. */
+export function topFlightForms(ids: readonly number[], attributes: (id: number) => readonly [...Attributes, ...unknown[]] | undefined,
+  completed: number, league: string, tier: number) {
+  const forms = new Map<number, ReturnType<typeof topFlightForm>>();
+  let leader: number | undefined;
+  let best = -Infinity, second = -Infinity;
+  for (const id of ids) {
+    const squad = attributes(id);
+    if (!squad) continue;
+    const [overall, reputation, resources] = squad;
+    const form = topFlightForm(overall, reputation, resources, completed, league, tier);
+    forms.set(id, form);
+    const effective = overall + form.edge / STEP;
+    if (effective > best) {
+      second = best;
+      best = effective;
+      leader = id;
+    } else {
+      second = Math.max(second, effective);
+    }
+  }
+  // A partial legacy roster cannot reliably identify the closest rival.
+  if (league !== "BSA" && leader !== undefined && forms.size === ids.length && ids.length > 1) {
+    const excess = Math.max(0, best - second - 6);
+    forms.get(leader)!.edge -= 0.25 * squadTurnover(completed) * excess * STEP;
+  }
+  return forms;
 }
 
 /** Squad depth absorbs part of an isolated setback. Losses are never
