@@ -2210,6 +2210,85 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "records": {
+      "leagueOnly": "Só jogos da liga",
+      "matchedMark": "Marca igualada",
+      "passedMark": "Marca superada",
+      "title": "Recordes históricos",
+      "compare": "Compare seus números",
+      "summary": "{beaten, plural, =1 {# superado} other {# superados}} · {matched, plural, =1 {# igualado} other {# igualados}}",
+      "about": "Seleção de recordes do futebol masculino até 2025. Toque no nome do jogador para ver a fonte. Os totais dos clubes podem incluir amistosos. Nos campeonatos, só contam gols da liga. Na Copa do Mundo, as eliminatórias ficam de fora.",
+      "apps": "Jogos",
+      "goals": "Gols",
+      "season": "Gols em uma temporada",
+      "edition": "Gols em uma edição",
+      "wins": "Conquistas",
+      "you": "Você",
+      "toMatch": "{count} para igualar",
+      "broken": "Recorde superado",
+      "equal": "Recorde igualado",
+      "source": "Fonte dos números de {player}",
+      "reached": "Aos {age} anos",
+      "period": "Período {period}"
+    },
+    "legacy": {
+      "title": "Legado na carreira",
+      "breakdown": "Como você pontuou",
+      "tier": {
+        "greatest": "O maior de todos os tempos",
+        "legend": "Lenda do futebol",
+        "worldClass": "Carreira de nível mundial",
+        "exceptional": "Carreira excepcional",
+        "distinguished": "Carreira de destaque",
+        "successful": "Carreira de sucesso",
+        "professional": "Profissional consolidado",
+        "modest": "Carreira modesta",
+        "unfulfilled": "Potencial não alcançado"
+      },
+      "badge": {
+        "saviour": "Herói da permanência",
+        "promotion": "Herói do acesso",
+        "hero": "Herói nacional",
+        "superstar": "Craque mundial",
+        "winner": "Multicampeão",
+        "wonderkid": "Prodígio",
+        "late": "Revelação tardia",
+        "comeback": "Rei da superação",
+        "wall": "A muralha",
+        "globetrotter": "Cidadão do mundo",
+        "servant": "Fiel ao clube"
+      },
+      "factor": {
+        "performance": "Desempenho individual",
+        "ability": "Auge e regularidade",
+        "club": "Conquistas nos clubes",
+        "international": "Carreira na seleção",
+        "awards": "Prêmios individuais",
+        "expectations": "Superação das expectativas",
+        "loyalty": "Lealdade e apoio da torcida",
+        "longevity": "Longevidade"
+      },
+      "detail": {
+        "performance": "Desempenho na posição, minutos jogados e força da liga",
+        "ability": "OVR máximo e suas seis melhores temporadas com participação regular",
+        "club": "Títulos, acessos e campanhas no top 3 com a sua participação",
+        "international": "Jogos pela seleção e participação em grandes torneios",
+        "awards": "Prêmios mundiais e artilharias",
+        "expectations": "Permanência, títulos e campanhas acima da previsão inicial",
+        "loyalty": "Tempo no clube e identificação com a torcida",
+        "longevity": "Temporadas com presença regular no time principal"
+      },
+      "card": {
+        "open": "Cartão da carreira",
+        "download": "Baixar PNG",
+        "share": "Compartilhar",
+        "preparing": "Criando seu cartão…",
+        "error": "Não foi possível criar o cartão. Tente novamente.",
+        "shareError": "Não foi possível compartilhar. Você ainda pode baixar o PNG.",
+        "legacy": "Legado",
+        "scope": "Carreira em clubes"
+      }
+    },
     "fans": {
       "stands": "Nas arquibancadas",
       "status": {
