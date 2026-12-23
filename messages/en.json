@@ -2210,6 +2210,9 @@
   },
   "Career": {
     "records": {
+      "leagueOnly": "League games only",
+      "matchedMark": "Benchmark matched",
+      "passedMark": "Benchmark passed",
       "title": "Historical records",
       "compare": "Compare your stats",
       "summary": "{beaten} broken · {matched} matched",

@@ -1,3 +1,5 @@
+import { additionalClubRecords } from "./additionalClubRecords.ts";
+
 // Men's football at the end of 2025, before Career's first simulated season.
 // Keep the holder and the source alongside each mark. These are reference
 // values, never the results of a live lookup or a calculated squad rating.
@@ -7,11 +9,13 @@ export interface Benchmark {
   source: string;
   season?: string;
   coverage?: string;
+  /** Club marks limited to a specific league code or league games across all divisions. */
+  leagueOnly?: string;
 }
 
 const mark = (holder: string, value: number, source: string): Benchmark => ({ holder, value, source });
 
-interface TeamBook {
+export interface TeamBook {
   goals?: Benchmark;
   apps?: Benchmark;
 }
@@ -39,6 +43,7 @@ const cruzeiro = "https://pt.wikipedia.org/wiki/Cruzeiro_Esporte_Clube";
 // FootSimu IDs identify the actual club across divisions, loans and returns.
 // Historical totals use each source's match coverage (some include friendlies).
 export const clubBook: Readonly<Record<number, TeamBook>> = {
+  ...additionalClubRecords,
   83: { goals: mark("Lionel Messi", 672, barcelona), apps: mark("Lionel Messi", 778, barcelona) },
   86: {
     // Use the 450 competition tally. Madrid credits an additional deflected free kick.
