@@ -459,6 +459,8 @@ async function playThrough(page, lang) {
         await records.locator("summary").click();
         await checkRecord(row("Wayne Rooney"), "broken", 268, 253);
         await checkRecord(row("Jonathan David"), "equal", 37);
+        assert.ok((await records.locator("summary").innerText()).includes(
+          lang === "en" ? "1 broken · 1 matched" : "1 superado · 1 igualado"));
         await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
         assert.match(await row("Wayne Rooney").locator("a").getAttribute("href"), /^https:\/\//);
         assert.doesNotMatch(await records.innerText(), /Career\.|81470352/);

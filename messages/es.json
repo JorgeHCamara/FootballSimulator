@@ -2214,7 +2214,7 @@
     "records": {
       "title": "Récords históricos",
       "compare": "Compara tus cifras",
-      "summary": "{beaten} superados · {matched} igualados",
+      "summary": "{beaten, plural, =1 {# superado} other {# superados}} · {matched, plural, =1 {# igualado} other {# igualados}}",
       "about": "Selección de récords del fútbol masculino hasta 2025. Pulsa en el nombre del jugador para ver la fuente. Los totales de clubes pueden incluir amistosos. En ligas solo cuentan los goles de liga y en el Mundial se excluyen las eliminatorias de clasificación.",
       "apps": "Partidos",
       "goals": "Goles",
