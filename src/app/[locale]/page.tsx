@@ -15,7 +15,6 @@ import { HOME_NEXT_UP_SCOPE } from "../../i18n/clientMessages.ts";
 import { featuredLeague } from "../../lib/homeHero.ts";
 import { heroLeagues, heroTab, loadLeague, loadOddsCards, reportLeagues } from "../../lib/homeHub.ts";
 import { homeNextUpView } from "../../lib/nextUpView.ts";
-import { loadReport } from "../../lib/oddsPage.ts";
 import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
 import { untracked } from "../../lib/untrackedRead.ts";
@@ -25,7 +24,7 @@ import { reportReads } from "../../lib/reportReads.ts";
  * The "Matchday Hub" (src/lib/homeHub.ts). The hero's card reads three
  * leagues' data and outlooks (the Premier League, LaLiga and the Brasileirão),
  * "Next up" and "Biggest movers" the featured one's next round and latest
- * report (src/lib/nextUpView.ts; another competition picked there comes from
+ * report, or in its off-season the next one's (src/lib/nextUpView.ts; another competition picked there comes from
  * /api/next-round in the browser), and "Latest odds" eight leagues' latest
  * reports, the same cached entries
  * their own pages read, but untracked (src/lib/untrackedRead.ts): the page
@@ -51,18 +50,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const meta = await getTranslations("Metadata");
   const faq = (await getTranslations("Faq")).raw("home") as FaqItem[];
 
-  // The hero's leagues (each once per render, shared with "Next up"), the featured league's latest report and the odds cards.
+  // The hero's leagues (each once per render, shared with "Next up") and the odds cards.
   const featured = featuredLeague(lang);
   // Untracked: the page keeps its hourly clock, not the leagues' tags (see above).
-  const [loads, report, oddsCards] = await untracked(() =>
-    Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadReport(featured.slug).catch(() => undefined), loadOddsCards()]),
+  const [loads, oddsCards] = await untracked(() =>
+    Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadOddsCards()]),
   );
   const tabs = loads.map((load) => heroTab(load));
-  // "Next up" and "Biggest movers": the featured league's next round and latest report (read above), or, in its
-  // off-season, the next hero league's round. Another competition picked there is read in the browser from
-  // /api/next-round (cache only, kept by the CDN), never here.
-  let nextUp = null;
-  for (const load of loads) if (!nextUp) nextUp = (await untracked(() => homeNextUpView(load, report, lang))) ?? null;
+  // "Next up" and "Biggest movers": the featured league's next round and latest report or, in its off-season, the
+  // next hero league's own. Another competition picked there is read in the browser from /api/next-round (cache
+  // only, kept by the CDN), never here.
+  const nextUp = (await untracked(() => homeNextUpView(loads, lang))) ?? null;
 
   return (
     <div className="space-y-7 md:space-y-10">
