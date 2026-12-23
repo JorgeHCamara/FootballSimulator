@@ -136,11 +136,23 @@ export async function updateSeason(
   const complete = "real" in checked ? checked.real.some(t => t.round === "final")
     : !("continental" in league && league.continental) || season.draw?.some(g => g.round === "final") || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
   if (complete && season.fixtures.every(f => f.score)) return finish(base, false);
+  // Isolate bad individual rows only after a validated publication. First
+  // imports and newly registered fixtures still require a complete feed.
+  const saved = new Map((prior?.season as Document | undefined)?.fixtures.map(f => [f.id, f]));
+  let partial: ReturnType<typeof finish> | undefined;
   for (const importer of importers) {
     if (importer.supports && !importer.supports(league)) continue;
     try {
       const draw: DrawImport | undefined = drawRounds(league, year).length ? { registered: season.draw ?? [], candidates: [] } : undefined;
-      const facts = await importer.fetch(league, year, report, draw);
+      const held = new Set<number>();
+      const facts = await importer.fetch(league, year, report, draw, prior ? (id, reason) => {
+        const previous = saved.get(id);
+        if (!previous) throw reason;
+        held.add(id);
+        report(importer.name + " kept stored fixture " + id + " for review (" + String(reason) + ")");
+        return previous;
+      } : undefined);
+      if (held.size && held.size === facts.length) throw new Error("No valid incoming fixtures");
       // Validate raw facts first. Qualification depends on owned scores and
       // editorial corrections, so validate the bracket only after merging.
       const empty = { version: 1, code: league.code, year, deductions: {}, fixtures: [] };
@@ -157,11 +169,15 @@ export async function updateSeason(
       const merged = merge(season, facts, report);
       const updated = draw?.candidates.length
         ? registerDraw(league, year, merged, base.overrides, draw.candidates, report) : merged;
-      return finish({ ...base, season: updated }, false, facts);
+      const result = finish({ ...base, season: updated }, held.size > 0, facts);
+      if (!held.size) return result;
+      // Prefer a complete backup feed when available.
+      partial ??= result;
     } catch (error) {
       report(importer.name + ": " + String(error));
     }
   }
+  if (partial) return partial;
   // An outage must not prevent independently reviewed corrections. Never
   // bootstrap an ongoing competition from an old snapshot during an outage.
   if (!prior) throw new Error("No validated feed for initial publication");
