@@ -17,6 +17,7 @@ import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
+import { HistoricalMoments, HistoricalRecords } from "./HistoricalRecords.tsx";
 import { CareerCard } from "./CareerCard.tsx";
 import { careerLegacy, legacyWeights } from "../../lib/career/legacy.ts";
 import { Icon } from "../Icon.tsx";
@@ -598,6 +599,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
               </div>
               <ClubRecord season={season} />
               <CompetitionResults year={season} view={view} />
+              <HistoricalMoments view={view} age={season.age} />
               <div data-moment="">
                 {direction && <strong>
                   <Icon name={season.promoted ? "trending-up" : "trending-down"} size={18} />
@@ -676,6 +678,7 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
             </div>
             <SeasonTitles year={selected} data={data} />
             <CompetitionResults year={selected} view={view} />
+            <HistoricalMoments view={view} age={selected.age} />
             <SeasonTable season={selected} data={data} />
           </div>
         </div>
@@ -718,6 +721,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
+      <HistoricalMoments view={view} age={year.age} />
       <ManagerFeedback data={data} season={year} />
       <FanReport view={view} season={year} archive />
       <div data-competition="">
@@ -1043,6 +1047,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
     <section data-history="" aria-label={t("timeline.title")}>
       <h2>{state.setup.name || t("namePlaceholder")} · {t("totals")}</h2>
       <PlayerStats view={view} />
+      <HistoricalRecords view={view} />
       <div data-chart="">
         <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
         <div data-plot="">
@@ -1089,6 +1094,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
         <CompetitionResults year={year} view={view} />
+        <HistoricalMoments view={view} age={year.age} />
         <ManagerFeedback data={data} season={year} />
         <FanReport view={view} season={year} archive />
       </div>
@@ -1236,6 +1242,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
       </div>
       <NationalTeam view={view} />
       <LegacyPanel view={view} fans={legacy} />
+      <HistoricalRecords view={view} />
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);

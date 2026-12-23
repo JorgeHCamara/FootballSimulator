@@ -318,6 +318,83 @@ async function playThrough(page, lang) {
       await page.close();
     });
 
+    await step("historical records across a loan, retirement and season history in EN/PT/ES", async () => {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      await watchCrests(page);
+      const id = name => page.getByTestId(name);
+      const saved = () => page.evaluate(() => localStorage.getItem("footsimu-career"));
+      await page.goto(`${BASE_URL}/en/career`);
+      await id("career-start").click();
+      await id("youth-next").click();
+      await id("career-offer").first().waitFor();
+      await page.evaluate(() => {
+        const key = "footsimu-career";
+        const state = JSON.parse(localStorage.getItem(key));
+        Object.assign(state.setup, { seed: 81470352, name: "Mercier", number: 9, country: "Canada", position: "ST" });
+        // The 14 goals on loan at Stuttgart belong to Stuttgart. United reach 253, then 268.
+        const blocks = [6, 14, 17, 18, 23, 22, 25, 27, 20, 22, 23, 24, 26, 15].map((goals, i) => {
+          const loan = i === 1, club = loan ? 134 : 360, league = loan ? "BL1" : "PL";
+          const apps = loan ? 30 : 34, played = loan ? 34 : 38;
+          const leagueStats = { apps, goals, assists: 5, cleanSheets: 0 };
+          return { club, league, loan, q: 82, seasons: [{
+            club, league, loan, age: 22 + i, ovr: 84, minutes: 0.85, ...leagueStats, leagueStats,
+            international: { apps: 6, goals: i < 2 ? i : 3, assists: 1, cleanSheets: 0 },
+            place: 2, title: false, promoted: false, relegated: false, captain: false, value: 24000000,
+            table: [[loan ? 132 : 359, played, 25, 5, played - 30, 78, 32], [club, played, 22, 7, played - 29, 68, 39]],
+          }] };
+        });
+        Object.assign(state, { age: 36, club: 360, league: "PL", loaned: true, blocks, retired: true, decision: null });
+        localStorage.setItem(key, JSON.stringify(state));
+      });
+
+      async function checkRecord(row, status, ...values) {
+        await row.waitFor();
+        assert.equal(await row.getAttribute("data-status"), status);
+        const text = await row.innerText();
+        for (const value of values) assert.match(text, new RegExp(`\\b${value}\\b`));
+      }
+      const records = id("historical-records");
+      const row = name => records.getByTestId("historical-row").filter({ hasText: name });
+      const rooney = container => container.getByTestId("historical-moment").filter({ hasText: "Wayne Rooney" });
+      for (const [lang, width] of [["en", 1280], ["pt", 320], ["es", 390]]) {
+        await page.setViewportSize({ width, height: 780 });
+        await page.goto(`${BASE_URL}/${lang}/career`);
+        await id("career-resume").click();
+        await id("career-end").waitFor();
+        const before = await saved();
+        await records.locator("summary").click();
+        await checkRecord(row("Wayne Rooney"), "broken", 268, 253);
+        await checkRecord(row("Jonathan David"), "equal", 37);
+        await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
+        assert.match(await row("Wayne Rooney").locator("a").getAttribute("href"), /^https:\/\//);
+        assert.doesNotMatch(await records.innerText(), /Career\.|81470352/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await assertPrivate(page);
+
+        await id("view-history").click();
+        await records.locator("summary").click();
+        await checkRecord(row("Wayne Rooney"), "broken", 268, 253);
+        const block = rooney(id("career-block"));
+        await checkRecord(block, "broken", 268, 253);
+        await id("career-prev").click();
+        await checkRecord(block, "equal", 253);
+        await id("career-prev").click();
+        assert.equal(await block.count(), 0);
+        await assertPrivate(page);
+
+        await id("view-seasons").click();
+        const selected = rooney(page.locator("[data-seasons]"));
+        await checkRecord(selected, "broken", 268, 253);
+        await id("career-result").nth(1).click();
+        await checkRecord(selected, "equal", 253);
+        await page.locator("[data-selected] button").click();
+        await checkRecord(rooney(id("season-detail")), "equal", 253);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        assert.equal(await saved(), before);
+      }
+      await page.close();
+    });
+
     await step("a Leverkusen renewal names former club Schalke on Dortmund’s rival badge", async () => {
       const page = await browser.newPage({ viewport: { width: 1152, height: 800 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/en/career`);

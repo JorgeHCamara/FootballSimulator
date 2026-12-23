@@ -2208,6 +2208,24 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "records": {
+      "title": "Historical records",
+      "compare": "Compare your stats",
+      "summary": "{beaten} broken · {matched} matched",
+      "about": "Selected men’s records through 2025. Follow a player’s name to see the source. Club totals can include friendlies. League records use league goals only, and World Cup records cover the finals.",
+      "apps": "Appearances",
+      "goals": "Goals",
+      "season": "Goals in a season",
+      "edition": "Goals in one World Cup",
+      "wins": "Wins",
+      "you": "You",
+      "toMatch": "{count} to match",
+      "broken": "Record broken",
+      "equal": "Record matched",
+      "source": "Source for {player}",
+      "reached": "First achieved at age {age}",
+      "period": "Coverage {period}"
+    },
     "legacy": {
       "title": "Career legacy",
       "breakdown": "How you earned your score",
