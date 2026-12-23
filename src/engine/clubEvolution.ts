@@ -280,7 +280,7 @@ export function topFlightForms(ids: readonly number[], attributes: (id: number) 
   // A partial legacy roster cannot reliably identify the closest rival.
   if (league !== "BSA" && leader !== undefined && forms.size === ids.length && ids.length > 1) {
     const excess = Math.max(0, best - second - 6);
-    forms.get(leader)!.edge -= 0.25 * squadTurnover(completed) * excess * STEP;
+    forms.get(leader)!.edge -= 0.4 * squadTurnover(completed) * excess * STEP;
   }
   return forms;
 }

@@ -6,6 +6,7 @@ const panels = {
   final: [3950021, 4001],
   events: [6710003, 4787],
   phase4: [183400021, 9199],
+  leader: [512700019, 9323],
 } as const;
 const panel = process.env.CHECK_TITLES ?? "";
 export const eventMode = process.env.CLUB_EVENTS === "off" ? "off" : "full";

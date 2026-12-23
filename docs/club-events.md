@@ -61,7 +61,7 @@ Across a separate 40 pairs per mode through 100 offline seasons, mean Overall, R
 
 Chromium 156 with the sample build used 3,526,433 of 5,242,880 UTF-16 units (67.26%) for a completed all-country world and a retired Career. The two event journals accounted for 5,457 units. Storage limits vary by browser.
 
-## Phase 4 release validation
+## Phase 4 release validation at 25% isolated-leader reduction
 
 Run the commands above with `CHECK_TITLES=phase4` to select the release seeds. The two modes each used 100 matched pairs of 50-season runs, starting at 183400021 and increasing by 9199. These seeds had no overlap with the previous audits. The first season produces Career qualifiers, leaving 49 editions of each continental cup. My World used a captured six-country pack with 15 divisions. Both modes used Career packet `581366c526`.
 
@@ -84,3 +84,16 @@ My World saw a 1.00 percentage point rise in long streaks. Bayern held nine, Dor
 | My World | 65.27 → 65.30 | 42.38 → 42.42 | 64.26 → 64.30 |
 
 The sample build stored a completed six-country world and a retired Career in 3,536,167 of 5,242,880 UTF-16 units (67.45%) in Chromium. Event journals used 5,237 units. The browser checks exercised quota failures and retries in both modes.
+
+## Isolated-leader follow-up
+
+Use `CHECK_TITLES=leader` and `CLUB_EVENTS=full` with both replay commands above. The comparison used 100 fresh seeds per mode (512700019 + 9323 × i for i from 0 to 99), with no overlap among 2,070 archived seeds. Both sides used the same data, events and 50-season window. My World ran all six countries together. The baseline used the engine from f9c8549 with the same seed list.
+
+Each arrow compares 25% → 40% reduction of the effective domestic lead above six points after full squad turnover. Each league history counts once at each threshold. Both Argentine championships count in My World.
+
+| Mode | Histories | Leader share | Different winners | 20+ consecutive | 25+ consecutive | Longest run |
+|---|---:|---:|---:|---:|---:|---:|
+| Career | 2,400 | 41.05% → 41.04% | 7.55 → 7.56 | 22 → 16 | 5 → 2 | 33 → 29 |
+| My World | 600 | 42.79% → 42.41% | 8.45 → 8.45 | 4 → 2 | 2 → 0 | 34 → 21 |
+
+Bayern's My World title share fell from 61.02% to 58.38%, with four → two runs of at least 20 titles. In Career, Paraguay recorded five → four such histories, but its mean leading share rose from 43.26% to 46.64%. Continue monitoring Paraguay. Long streaks are rare and these estimates vary across seeds. Approximate paired 95% intervals for the change in the 20-title rate span −0.77 to +0.27 percentage points in Career and −1.14 to +0.48 in My World, grouping leagues by seed.
