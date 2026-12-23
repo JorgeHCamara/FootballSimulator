@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { callUp } from "../../lib/career/callUp.ts";
 import { nations } from "../../lib/career/national.ts";
@@ -17,6 +17,7 @@ import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
+import { useNationalName } from "./InternationalTournament.tsx";
 import { Icon } from "../Icon.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
@@ -338,13 +339,6 @@ function trophyKind(data: CareerData, key: string) {
   return data.league.has(key) && key !== "BL1" && key !== "PL" ? "league" : key;
 }
 
-function useNationalName() {
-  const locale = useLocale();
-  const tc = useTranslations("Countries");
-  const regions = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);
-  return (code: string) => code === "EN" ? tc("England") : code === "SC" ? tc("Scotland") : regions.of(code);
-}
-
 function SeasonTitles({ year, data }: { year: SeasonRecord; data: CareerData }) {
   const t = useTranslations("Career");
   const country = useNationalName();
@@ -417,7 +411,7 @@ function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerVi
       {year.international && <div data-callup="">
         {line(tc(view.state.setup.country), year.international, finals?.games.length ? t("tournaments.total") : t("calledUp"), false)}
       </div>}
-      {finals && <details data-callup="" data-testid="career-tournament">
+      {finals && <details data-callup="" data-testid="career-tournament-history">
         <summary>{line(t(`tournaments.${finals.cup}`) + " " + finals.year, finals, outcome, finals.won)}</summary>
         <small>{tc(view.state.setup.country)}</small>
         {finals.games.map((g,i) => <div key={i} data-cup-game="">
@@ -541,7 +535,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
   const years = seasons(state);
   const [phase, setPhase] = useState<"matches" | "call" | "recap">("matches");
   const games = phase === "matches" ? highlights[0] : undefined;
-  const selection = callUp(years);
+  const selection = callUp(years, state.pendingTournament);
   const selected = !!selection;
   const announcing = phase === "call" && selection;
   const season = years.at(-1)!;
@@ -553,7 +547,10 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
   const destination = direction && neighbourLeague(data, season.league, direction);
   const panel = useRef<HTMLElement>(null);
   const showResult = useCallback(() => setPhase(selected ? "call" : "recap"), [selected]);
-  const showRecap = useCallback(() => setPhase("recap"), []);
+  const showRecap = useCallback(() => {
+    if (state.pendingTournament) onFinish();
+    else setPhase("recap");
+  }, [state.pendingTournament, onFinish]);
   useEffect(() => {
     panel.current?.focus({ preventScroll: true });
     panel.current?.scrollIntoView({ block: celebrating ? "start" : "center" });
@@ -562,7 +559,12 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
   return (
     <section ref={panel} tabIndex={-1} aria-label={t(announcing ? "nationalTeam" : "seasonStats")} data-testid="career-reveal"
       data-outcome={games || announcing ? "normal" : direction ?? (season.place === 1 ? "title" : "normal")}
-      onKeyDown={event => { if (event.key === "Escape") (announcing ? showRecap : onFinish)(); }}>
+      onKeyDown={event => {
+        if (event.key !== "Escape") return;
+        if (announcing) showRecap();
+        else if (games && state.pendingTournament) showResult();
+        else onFinish();
+      }}>
       {!announcing && <div data-season-head="">
         <strong>{t("seasonNumber", { number: season.age - K.START_AGE + 1 })} · {t("age", { age: season.age })}</strong>
       </div>}
