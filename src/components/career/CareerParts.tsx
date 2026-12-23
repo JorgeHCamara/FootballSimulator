@@ -18,6 +18,9 @@ import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
 import { useNationalName } from "./InternationalTournament.tsx";
+import { HistoricalMoments, HistoricalRecords } from "./HistoricalRecords.tsx";
+import { CareerCard } from "./CareerCard.tsx";
+import { careerLegacy, legacyWeights } from "../../lib/career/legacy.ts";
 import { Icon } from "../Icon.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
@@ -611,6 +614,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
               </div>
               <ClubRecord season={season} />
               <CompetitionResults year={season} view={view} />
+              <HistoricalMoments view={view} age={season.age} />
               <div data-moment="">
                 {direction && <strong>
                   <Icon name={season.promoted ? "trending-up" : "trending-down"} size={18} />
@@ -689,6 +693,7 @@ export function SeasonHistory({ view, onSeason }: { view: CareerView; onSeason: 
             </div>
             <SeasonTitles year={selected} data={data} />
             <CompetitionResults year={selected} view={view} />
+            <HistoricalMoments view={view} age={selected.age} />
             <SeasonTable season={selected} data={data} />
           </div>
         </div>
@@ -731,6 +736,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
       <PlayerStats view={view} season={year} />
       <ClubRecord season={year} />
       <CompetitionResults year={year} view={view} />
+      <HistoricalMoments view={view} age={year.age} />
       <ManagerFeedback data={data} season={year} />
       <FanReport view={view} season={year} archive />
       <div data-competition="">
@@ -1057,6 +1063,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
     <section data-history="" aria-label={t("timeline.title")}>
       <h2>{state.setup.name || t("namePlaceholder")} · {t("totals")}</h2>
       <PlayerStats view={view} />
+      <HistoricalRecords view={view} />
       <div data-chart="">
         <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
         <div data-plot="">
@@ -1103,6 +1110,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
         <PlayerStats view={view} season={year} />
         <ClubRecord season={year} />
         <CompetitionResults year={year} view={view} />
+        <HistoricalMoments view={view} age={year.age} />
         <ManagerFeedback data={data} season={year} />
         <FanReport view={view} season={year} archive />
       </div>
@@ -1178,6 +1186,50 @@ function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; d
   );
 }
 
+function LegacyPanel({ view, fans }: { view: CareerView; fans: ReturnType<typeof clubLegacy> }) {
+  const t = useTranslations("Career");
+  const { state, data } = view;
+  const { score, tier, badges, points, legendClub, loyalClub } = careerLegacy(data, state, fans);
+  const classification = t(`legacy.tier.${tier}`);
+  const names = badges.map(key => {
+    const label = t(fans.distinctions.some(d => d === key) ? `fans.distinction.${key}` : `legacy.badge.${key}`);
+    const id = key === "legend" ? legendClub : key === "servant" && loyalClub !== legendClub ? loyalClub : undefined;
+    return id !== undefined && data.club.has(id) ? `${label} · ${clubName(data, id)}` : label;
+  });
+  const last = seasons(state).at(-1)!;
+  const finalClub = fans.clubs.get(last.club)!;
+  return (
+    <div data-legacy="" data-testid="career-legacy">
+      <div data-legacy-head="">
+        <div data-score-ring="">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="45" />
+            <circle cx="50" cy="50" r="45" pathLength="100" strokeDasharray={`${score} 100`} />
+          </svg>
+          <strong data-testid="legacy-score">{score}</strong><small>/100</small>
+        </div>
+        <div>
+          <small>{t("legacy.title")}</small>
+          <h3>{classification}</h3>
+          {names.length > 0 && <ul data-testid="legacy-badges">{names.map(name => <li key={name}>{name}</li>)}</ul>}
+        </div>
+        <CareerCard view={view} score={score} tier={classification} badges={names} />
+      </div>
+      {finalClub.affinity >= 45 && finalClub.apps >= 35 &&
+        <p>{t(finalClub.status === "legend" ? "fans.tribute" : "fans.farewell", { club: clubName(data, last.club) })}</p>}
+      <details data-testid="legacy-breakdown">
+        <summary>{t("legacy.breakdown")}</summary>
+        <dl>{(Object.keys(points) as (keyof typeof points)[]).map(key =>
+          <div key={key}>
+            <dt>{t(`legacy.factor.${key}`)}<small>{t(`legacy.detail.${key}`)}</small></dt>
+            <dd>{points[key]}/{legacyWeights[key]}</dd>
+          </div>
+        )}</dl>
+      </details>
+    </div>
+  );
+}
+
 /** Club cards combine separate spells at the same club, in order of first appearance. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
@@ -1189,7 +1241,6 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
   const [page, setPage] = useState(0);
   const pages = Math.ceil(career.clubs.length / 3);
   const legacy = clubLegacy(state);
-  const finalClub = legacy.clubs.get(last.club)!;
   return (
     <section data-testid="career-end" aria-labelledby="career-end-title">
       <div data-final-head="">
@@ -1206,14 +1257,8 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
         <TrophyCabinet career={career} data={data} />
       </div>
       <NationalTeam view={view} />
-      <div data-legacy="">
-        <h3>{t("fans.legacy")}</h3>
-        {finalClub.affinity >= 45 && finalClub.apps >= 35 &&
-          <p>{t(finalClub.status === "legend" ? "fans.tribute" : "fans.farewell", { club: clubName(data, last.club) })}</p>}
-        {legacy.distinctions.length > 0 && <ul>{legacy.distinctions.map(key =>
-          <li key={key}>{t(`fans.distinction.${key}`)}</li>
-        )}</ul>}
-      </div>
+      <LegacyPanel view={view} fans={legacy} />
+      <HistoricalRecords view={view} />
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
           const cleanSheets = years.reduce((n, s) => n + (s.club === c.club ? s.cleanSheets : 0), 0);

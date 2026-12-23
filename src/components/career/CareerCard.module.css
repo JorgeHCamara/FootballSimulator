@@ -1,0 +1,26 @@
+.open, .actions a, .dialog button {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 14px; min-height: 42px; gap: 8px; border-radius: 12px;
+  font-size: 14px; font-weight: 750; line-height: 1.2; cursor: pointer;
+  color: var(--mint); background: #163b3e;
+}
+.open:hover, .actions a:hover, .dialog button:hover { filter: brightness(1.15); }
+.dialog {
+  margin: auto; width: min(94vw, 505px, max(320px, 80dvh - 98px)); max-height: 96dvh;
+  padding: 12px; border: 1px solid #ffffff2b; border-radius: 22px;
+  color: white; background: #101e2a; box-shadow: 0 20px 72px #0007;
+}
+.dialog::backdrop { background: #020c16cb; backdrop-filter: blur(5px); }
+.dialog img { width: 100%; height: auto; border-radius: 12px; }
+.dialog p { padding: 12px 5px; font-size: 14px; }
+.dialog [role=alert] { color: #ffb4a8; }
+.heading, .actions { display: flex; align-items: center; gap: 8px; }
+.heading { justify-content: space-between; margin-bottom: 10px; padding-left: 6px; }
+.heading button { width: 42px; padding: 0; background: #ffffff0e; color: white; }
+.actions { margin-top: 12px; flex-wrap: wrap; }
+.actions > * { flex: 1 0 auto; }
+.actions a { background: var(--mint); color: #092732; }
+.actions button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 400px) {
+  .actions button, .actions a { padding-inline: 6px; gap: 5px; font-size: 13px; }
+}

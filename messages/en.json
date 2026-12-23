@@ -2209,6 +2209,85 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "records": {
+      "leagueOnly": "League games only",
+      "matchedMark": "Benchmark matched",
+      "passedMark": "Benchmark passed",
+      "title": "Historical records",
+      "compare": "Compare your stats",
+      "summary": "{beaten} broken · {matched} matched",
+      "about": "Selected men’s records through 2025. Follow a player’s name to see the source. Club totals can include friendlies. League records use league goals only, and World Cup records cover the finals.",
+      "apps": "Appearances",
+      "goals": "Goals",
+      "season": "Goals in a season",
+      "edition": "Goals in one World Cup",
+      "wins": "Wins",
+      "you": "You",
+      "toMatch": "{count} to match",
+      "broken": "Record broken",
+      "equal": "Record matched",
+      "source": "Source for {player}",
+      "reached": "First achieved at age {age}",
+      "period": "Coverage {period}"
+    },
+    "legacy": {
+      "title": "Career legacy",
+      "breakdown": "How you earned your score",
+      "tier": {
+        "greatest": "Greatest of all time",
+        "legend": "Football legend",
+        "worldClass": "World-class career",
+        "exceptional": "Exceptional career",
+        "distinguished": "Distinguished career",
+        "successful": "Successful career",
+        "professional": "Established professional",
+        "modest": "Modest career",
+        "unfulfilled": "Unfulfilled potential"
+      },
+      "badge": {
+        "saviour": "The saviour",
+        "promotion": "Promotion hero",
+        "hero": "National hero",
+        "superstar": "Global superstar",
+        "winner": "Serial winner",
+        "wonderkid": "Wonderkid",
+        "late": "Late bloomer",
+        "comeback": "Comeback king",
+        "wall": "The wall",
+        "globetrotter": "Globetrotter",
+        "servant": "Loyal servant"
+      },
+      "factor": {
+        "performance": "Individual performance",
+        "ability": "Peak and consistency",
+        "club": "Club achievements",
+        "international": "International career",
+        "awards": "Individual awards",
+        "expectations": "Beating expectations",
+        "loyalty": "Loyalty and fan support",
+        "longevity": "Longevity"
+      },
+      "detail": {
+        "performance": "Form in your position, minutes played and league strength",
+        "ability": "Peak OVR and your six best seasons as a regular",
+        "club": "Titles, promotions and top-three finishes you helped earn",
+        "international": "Caps and your contribution in major tournaments",
+        "awards": "World awards and top scorer honours",
+        "expectations": "Survival, silverware and finishes above the preseason forecast",
+        "loyalty": "Years of service and your bond with supporters",
+        "longevity": "Seasons with regular first-team football"
+      },
+      "card": {
+        "open": "Career card",
+        "download": "Download PNG",
+        "share": "Share",
+        "preparing": "Creating your card…",
+        "error": "Couldn’t create the card. Please try again.",
+        "shareError": "Couldn’t share. You can still download the PNG.",
+        "legacy": "Legacy",
+        "scope": "Club career"
+      }
+    },
     "fans": {
       "stands": "From the stands",
       "status": {

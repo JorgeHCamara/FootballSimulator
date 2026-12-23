@@ -943,10 +943,34 @@
   border-radius: 8px; background: #123d39; color: #a9f8d2;
   font-size: 12px; font-weight: 650; line-height: 1.35;
 }
-.page [data-legacy] h3 { font-weight: 800; font-size: 20px; }
-.page [data-legacy] p { margin-top: 4px; font-size: 14px; }
+.page [data-legacy] {
+  background: linear-gradient(115deg, #1b3e3a, #122934 56%, #122633);
+  border: 1px solid #86d4bd33; border-radius: 16px; padding: clamp(12px, 2cqw, 20px);
+}
+.page [data-legacy-head] { display: grid; gap: 16px; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; }
+.page [data-legacy-head] small { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8cf1ce; }
+.page [data-legacy] h3 { font: 800 clamp(22px, 3cqw, 30px)/1.1 var(--font-inter-tight), sans-serif; letter-spacing: -.025em; }
+.page [data-score-ring] { position: relative; width: 88px; aspect-ratio: 1; display: grid; place-content: center; text-align: center; }
+.page [data-score-ring] svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: #ffffff20; stroke-width: 5; }
+.page [data-score-ring] circle + circle { stroke: var(--mint); stroke-linecap: round; }
+.page [data-score-ring] strong { font: 850 32px/1 var(--font-inter-tight), sans-serif; color: var(--mint); }
+.page [data-score-ring] small { letter-spacing: 0; color: #b4cec9; }
+.page [data-legacy] p { margin-top: 12px; font-size: 14px; }
 .page [data-legacy] ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.page [data-legacy] li { color: var(--gold); background: #ffbf4017; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 700; }
+.page [data-legacy] li { color: var(--gold); background: #ffbf4017; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; }
+.page [data-legacy] details { margin-top: 14px; padding-top: 10px; border-top: 1px solid #ffffff1c; }
+.page [data-legacy] summary { font-size: 13px; font-weight: 700; cursor: pointer; }
+.page [data-legacy] dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 28px; margin-top: 16px; }
+.page [data-legacy] dl > div { display: flex; gap: 8px; justify-content: space-between; font-size: 13px; font-weight: 700; }
+.page [data-legacy] dd { color: var(--mint); font-variant-numeric: tabular-nums; }
+.page [data-legacy] dt small { display: block; color: #bdd1dc; font-size: 12px; font-weight: 450; }
+@container career (max-width: 640px) {
+  .page [data-legacy-head] { grid-template-columns: auto minmax(0,1fr); gap: 10px; }
+  .page [data-score-ring] { width: 66px; }
+  .page [data-score-ring] strong { font-size: 24px; }
+  .page [data-legacy-head] > button { grid-column: 1/-1; }
+  .page [data-legacy] dl { grid-template-columns: 1fr; }
+}
 .page [data-club-grid] [data-standing] { grid-column: 1/-1; font-size: 14px; text-align: center; margin-top: 6px; }
 
 /* Youth recap, between player creation and the first three offers. */
