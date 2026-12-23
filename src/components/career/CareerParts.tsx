@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { callUp } from "../../lib/career/callUp.ts";
 import { nations } from "../../lib/career/national.ts";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as K from "../../lib/career/constants.ts";
 import { clubLegacy, loyaltyOffer, moveContext, reception } from "../../lib/career/supporters.ts";
 import { academyCountry } from "../../lib/career/origins.ts";
@@ -399,12 +399,25 @@ function CompetitionResults({ year, view }: { year: SeasonRecord; view: CareerVi
         const outcome = won ? t("cupWinners") : round === 2 ? t("runnerUp") : round ? t("lastRound", { count: round }) : "";
         return <details key={c.name}>
           <summary>{line(c.name, c, outcome, won)}</summary>
-          {c.games.map(g => <div key={g.round} data-cup-game="">
-            <b data-win={g.won}>{t(g.won ? "table.w" : "table.l")}</b>
-            <CrestBadge data={data} id={g.opponent} size={16} />
-            {clubName(data, g.opponent)}
-            <strong>{g.gf} – {g.ga} {g.gf === g.ga && t("pens")}</strong>
-          </div>)}
+          {c.games.map(g => {
+            const result = g.leg && g.gf === g.ga ? "table.d" : g.won ? "table.w" : "table.l";
+            const total = g.aggregate;
+            return <Fragment key={g.round + "/" + (g.leg ?? 0)}>
+              <div data-cup-game="">
+                <b data-win={g.won}>{t(result)}</b>
+                <CrestBadge data={data} id={g.opponent} size={16} />
+                <span>{clubName(data, g.opponent)}
+                  {g.leg && <small>{t(g.leg === 1 ? "firstLeg" : "secondLeg")}{g.appeared === false && <> · {t("didNotPlay")}</>}</small>}
+                </span>
+                <strong>{g.gf} – {g.ga} {!g.leg && g.gf === g.ga && t("pens")}</strong>
+              </div>
+              {total && <small data-testid="cup-aggregate">
+                {t("aggregate")} {total.gf} – {total.ga}
+                {total.gf === total.ga && <> ({t("pens")})</>}
+                <b data-win={total.advanced}>{t(total.advanced ? "advanced" : "eliminated")}</b>
+              </small>}
+            </Fragment>;
+          })}
           <small>{t("cupWinners")} · {clubName(data, c.winner)}</small>
         </details>;
       })}
@@ -739,7 +752,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
               </select>
             </label>
           )}
-          <SeasonTable data={data} season={{ league: code, table, age: year.age, club: year.club }} />
+          <SeasonTable data={data} season={{ league: code, table, age: year.age, club: year.club, continentalFormat: year.continentalFormat }} />
         </div>
         <section data-fixtures="">
           <h3>{t("fixtures")}</h3>
@@ -902,6 +915,7 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
           {title}
         </h2>
         <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{intro}</p>
+        {decision.kind === "academy" && <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{t("continentalRules")}</p>}
       </div>
       {clubs.length > 0 && (
         <ul data-offers="">
@@ -933,10 +947,10 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
 }
 
 /** A season's final table: Pos, Club, P, W, D, L, GF, GA, GD, Pts (phones: Pos, Club, Pts, GD, P). */
-function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRecord, "league" | "age" | "table" | "club"> }) {
+function SeasonTable({ data, season }: { data: CareerData; season: Pick<SeasonRecord, "league" | "age" | "table" | "club" | "continentalFormat"> }) {
   const t = useTranslations("Career");
   const league = data.league.get(season.league);
-  const continental = continentalZones(season.league);
+  const continental = continentalZones(season.league, !season.continentalFormat);
   const promoted = promotionPlaces(data, season.table.map(row => row[0]), league?.up ?? 0);
   const zoneOf = (i: number) => {
     if (promoted.includes(season.table[i]![0])) return "up";

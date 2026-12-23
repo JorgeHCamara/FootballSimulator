@@ -1,5 +1,5 @@
 import type { Runs } from "./evolution.ts";
-import { slots } from "../../engine/continentalSlots.ts";
+import { qualificationSlots } from "./continental.ts";
 import { continentOf } from "../../config/continents.ts";
 import { sampleDixonColes } from "../../engine/match.ts";
 import { createRng, type Rng } from "../../engine/rng.ts";
@@ -25,8 +25,8 @@ const europe = ["Champions League", "Europa League", "Conference League"];
 const america = ["Libertadores", "Sudamericana"];
 // Exclusive places in the previous top-flight table, in competition order.
 /** A top flight's continental places as table zones (1-based, inclusive), in competition order, toned as on league pages (Sudamericana green): none elsewhere. */
-export function continentalZones(code: string) {
-  const sizes = slots[code];
+export function continentalZones(code: string, legacy = false) {
+  const sizes = qualificationSlots(legacy)[code];
   if (!sizes) return [];
   const names = sizes.length === 3 ? europe : america;
   let start = 0;
@@ -50,7 +50,7 @@ export function leagueFinish(code: string, place: number, teams: number, down: n
 export function qualifiers(previous?: SeasonRecord) {
   const fields = new Map<string, number[]>();
   if (!previous) return fields;
-  for (const [code, sizes] of Object.entries(slots)) {
+  for (const [code, sizes] of Object.entries(qualificationSlots(!previous.continentalFormat))) {
     const table = previous.league === code ? previous.table : previous.leagues?.[code]?.table;
     if (!table) continue;
     let start = 0;
@@ -64,10 +64,23 @@ export function qualifiers(previous?: SeasonRecord) {
   return fields;
 }
 
+interface CupGame {
+  opponent: number;
+  gf: number;
+  ga: number;
+  /** Single games include the shootout. For a leg this is the match result only. */
+  won: boolean;
+  round: number;
+  leg?: 1 | 2;
+  appeared?: boolean;
+  /** Recorded once, on the return leg, from the player's club's perspective. */
+  aggregate?: { gf: number; ga: number; advanced: boolean };
+}
+
 export interface Cup extends PlayerLine {
   name: string;
   winner: number;
-  games: { opponent: number; gf: number; ga: number; won: boolean; round: number }[];
+  games: CupGame[];
   topScorer: boolean;
 }
 export type Award = { kind: "scorer"; competition: string; goals: number } | { kind: "ballon" | "fifa" };
@@ -86,9 +99,20 @@ function leads(goals: number, club: number, scores: Map<number, number>, rng: Rn
   return true;
 }
 
+/** Only the Libertadores match calculation compresses large strength gaps.
+ * Keep recent form, club development and preseason comparisons on their own scales. */
+export function cupGap(name: string, difference: number) {
+  if (name !== "Libertadores" || Math.abs(difference) <= 8) return difference;
+  return Math.sign(difference) * (8 + (Math.abs(difference) - 8) / 2);
+}
+
+function cupScore(gap: number, rng: Rng) {
+  return sampleDixonColes({ home: 1.4 * Math.exp(gap), away: 1.25 * Math.exp(-gap) }, 0, rng);
+}
+
 export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[], runs?: Runs): Cup {
   const rng = createRng(hashSeed(state.setup.seed, s.age, name));
-  const stats = runs ? createRng(hashSeed(state.setup.seed, s.age, name, "appearances")) : rng;
+  const stats = runs || name === "Champions League" ? createRng(hashSeed(state.setup.seed, s.age, name, "appearances")) : rng;
   const profile = PROFILES[PROFILE[state.setup.position]];
   const cup: Cup = { name, winner: 0, games: [], apps: 0, goals: 0, assists: 0, cleanSheets: 0, topScorer: false };
   const scores = new Map<number, number>();
@@ -105,24 +129,47 @@ export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, 
       const a = field[i]!, b = field[i + 1]!;
       const recentGap = (data.recentForm?.get(a) ?? 0) - (data.recentForm?.get(b) ?? 0);
       const quality = (id: number) => data.evolution?.clubs[id]?.[0] ?? data.club.get(id)!.q;
-      const gap = clamp((quality(a) - quality(b)) / 32 + recentGap, -1, 1);
-      const { home, away } = sampleDixonColes({ home: 1.4 * Math.exp(gap), away: 1.25 * Math.exp(-gap) }, 0, rng);
-      const winner = home === away ? (rng() < 0.5 ? a : b) : home > away ? a : b;
+      const gap = clamp(cupGap(name, quality(a) - quality(b)) / 32 + recentGap, -1, 1);
+      const first = cupScore(gap, rng);
+      const second = name === "Champions League" && round >= 4 && round <= 16
+        ? cupScore(-gap, createRng(hashSeed(state.setup.seed, s.age, name, "return", round, a, b)))
+        : undefined;
+      // Reverse the venues. Only a tied aggregate goes to penalties, with no away-goals rule.
+      const totalA = first.home + (second?.away ?? 0);
+      const totalB = first.away + (second?.home ?? 0);
+      const winner = totalA === totalB ? (rng() < 0.5 ? a : b) : totalA > totalB ? a : b;
       next.push(winner);
       runs?.set(winner === a ? b : a, { name, round });
-      scores.set(a, (scores.get(a) ?? 0) + home);
-      scores.set(b, (scores.get(b) ?? 0) + away);
+      scores.set(a, (scores.get(a) ?? 0) + totalA);
+      scores.set(b, (scores.get(b) ?? 0) + totalB);
       if (a !== s.club && b !== s.club) continue;
-      const [opponent, gf, ga] = a === s.club ? [b, home, away] : [a, away, home];
-      cup.games.push({ opponent, gf, ga, won: winner === s.club, round });
-      if (stats() >= s.minutes / FULL_SHARE) continue;
-      cup.apps++;
-      if (profile.cleanSheets && !ga) cup.cleanSheets++;
-      for (let g = 0; g < gf; g++) {
-        const draw = stats();
-        if (draw < profile.goals) cup.goals++;
-        else if (draw < profile.goals + profile.assists) cup.assists++;
-      }
+      const ownFirst = a === s.club;
+      const opponent = ownFirst ? b : a;
+      const advanced = winner === s.club;
+      const game = (goalsA: number, goalsB: number, leg?: 1 | 2) => {
+        const gf = ownFirst ? goalsA : goalsB;
+        const ga = ownFirst ? goalsB : goalsA;
+        const appeared = stats() < s.minutes / FULL_SHARE;
+        const match: CupGame = { opponent, gf, ga, won: leg ? gf > ga : advanced, round };
+        if (leg) {
+          match.leg = leg;
+          match.appeared = appeared;
+          if (leg === 2) match.aggregate = {
+            gf: ownFirst ? totalA : totalB, ga: ownFirst ? totalB : totalA, advanced,
+          };
+        }
+        cup.games.push(match);
+        if (!appeared) return;
+        cup.apps++;
+        if (profile.cleanSheets && !ga) cup.cleanSheets++;
+        for (let g = 0; g < gf; g++) {
+          const draw = stats();
+          if (draw < profile.goals) cup.goals++;
+          else if (draw < profile.goals + profile.assists) cup.assists++;
+        }
+      };
+      game(first.home, first.away, second ? 1 : undefined);
+      if (second) game(second.away, second.home, 2);
     }
     field = next;
   }

@@ -826,7 +826,7 @@ describe("Career competitions", () => {
   });
 
   it("marks each top flight's continental places in its table, the same places the next season draws from", () => {
-    assert.deepEqual(continentalZones("BSA").map((z) => [z.name, z.from, z.to, z.tone]), [["Libertadores", 1, 5, 0], ["Sudamericana", 6, 11, 2]]);
+    assert.deepEqual(continentalZones("BSA").map((z) => [z.name, z.from, z.to, z.tone]), [["Libertadores", 1, 7, 0], ["Sudamericana", 8, 13, 2]]);
     assert.deepEqual(continentalZones("PL").map((z) => [z.name, z.from, z.to]), [["Champions League", 1, 4], ["Europa League", 5, 6], ["Conference League", 7, 7]]);
     assert.deepEqual(continentalZones("BSB"), []);
   });
@@ -882,7 +882,7 @@ describe("Career competitions", () => {
     assert.equal(fields.size, 5);
     const ids = [...fields.values()].flat();
     assert.equal(new Set(ids).size, ids.length);
-    for (const [code, places] of [["BL1", [0, 4, 6]], ["BSA", [0, 6]]] as const) {
+    for (const [code, places] of [["BL1", [0, 4, 6]], ["BSA", [0, 6, 7, 12]]] as const) {
       const table = year.leagues![code]!.table;
       for (const i of places) {
         const club = table[i]![0];
@@ -1046,7 +1046,7 @@ describe("Career competitions", () => {
   it("uses the preseason field in the actual end-of-season ballot", () => {
     const world = careerDataForSave(data, state);
     // These draws fall between the domestic and continental estimates.
-    for (const [name, seed, award] of [["Celtic", 7325, "ballon"], ["Botafogo", 2486, "fifa"]] as const) {
+    for (const [name, seed, award] of [["Celtic", 10927, "ballon"], ["Botafogo", 408, "fifa"]] as const) {
       const { id: club, league } = [...data.club.values()].find(c => c.name === name)!;
       const table = year.leagues![league]!.table;
       const previous = { ...year, league, table: [...table].sort((a,b) => Number(b[0] === club) - Number(a[0] === club)) };
