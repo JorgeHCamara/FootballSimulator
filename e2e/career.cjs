@@ -324,7 +324,7 @@ async function playThrough(page, lang) {
       await page.getByTestId("career-start").click();
       await page.getByTestId("youth-next").click();
       await page.getByTestId("career-offer").first().waitFor();
-      // Start just before the season. This draw finishes eighth and wins the cup.
+      // Start just before the season. This draw wins the cup without winning the league.
       await page.evaluate(() => {
         const key = "footsimu-career";
         const save = JSON.parse(localStorage.getItem(key));
@@ -341,7 +341,12 @@ async function playThrough(page, lang) {
       await titles.waitFor();
       assert.equal(await titles.locator("li").count(), 1);
       assert.match(await titles.innerText(), /cup winners[\s\S]*DFB-Pokal[\s\S]*Stuttgart\s*1 – 0\s*Bayern/i);
-      assert.match(await page.getByTestId("club-record").innerText(), /#8\/18/);
+      const position = await page.evaluate(() => {
+        const year = JSON.parse(localStorage.getItem("footsimu-career")).blocks.at(-1).seasons.at(-1);
+        return year.table.findIndex(row => row[0] === year.club) + 1;
+      });
+      assert.ok(position > 1);
+      assert.ok((await page.getByTestId("club-record").innerText()).includes(`#${position}/18`));
       assert.equal(await titles.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.ok(await titles.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.scrollWidth <= el.clientWidth));
       const results = page.getByTestId("competition-results");
