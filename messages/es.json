@@ -2211,6 +2211,24 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "records": {
+      "title": "Récords históricos",
+      "compare": "Compara tus cifras",
+      "summary": "{beaten} superados · {matched} igualados",
+      "about": "Selección de récords del fútbol masculino hasta 2025. Pulsa en el nombre del jugador para ver la fuente. Los totales de clubes pueden incluir amistosos. En ligas solo cuentan los goles de liga y en el Mundial se excluyen las eliminatorias de clasificación.",
+      "apps": "Partidos",
+      "goals": "Goles",
+      "season": "Goles en una temporada",
+      "edition": "Goles en una edición",
+      "wins": "Premios",
+      "you": "Tú",
+      "toMatch": "{count} para igualar",
+      "broken": "Récord superado",
+      "equal": "Récord igualado",
+      "source": "Fuente de las cifras de {player}",
+      "reached": "A los {age} años",
+      "period": "Periodo {period}"
+    },
     "legacy": {
       "title": "Legado de tu carrera",
       "breakdown": "Cómo sumaste puntos",
