@@ -2211,6 +2211,64 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "legacy": {
+      "title": "Legado de tu carrera",
+      "breakdown": "Cómo sumaste puntos",
+      "tier": {
+        "greatest": "El mejor de todos los tiempos",
+        "legend": "Leyenda del fútbol",
+        "worldClass": "Carrera de talla mundial",
+        "exceptional": "Carrera excepcional",
+        "distinguished": "Carrera destacada",
+        "successful": "Carrera de éxito",
+        "professional": "Profesional consolidado",
+        "modest": "Carrera modesta",
+        "unfulfilled": "Potencial sin alcanzar"
+      },
+      "badge": {
+        "saviour": "Héroe de la permanencia",
+        "promotion": "Héroe del ascenso",
+        "hero": "Héroe nacional",
+        "superstar": "Estrella mundial",
+        "winner": "Ganador nato",
+        "wonderkid": "Joven prodigio",
+        "late": "Talento tardío",
+        "comeback": "Rey de la remontada",
+        "wall": "El muro",
+        "globetrotter": "Trotamundos",
+        "servant": "Fiel al club"
+      },
+      "factor": {
+        "performance": "Rendimiento individual",
+        "ability": "Nivel máximo y regularidad",
+        "club": "Logros en clubes",
+        "international": "Carrera en la selección",
+        "awards": "Premios individuales",
+        "expectations": "Superar las expectativas",
+        "loyalty": "Lealtad y apoyo de la afición",
+        "longevity": "Longevidad"
+      },
+      "detail": {
+        "performance": "Rendimiento en tu posición, minutos y nivel de la liga",
+        "ability": "Media máxima y tus seis mejores temporadas con minutos habituales",
+        "club": "Títulos, ascensos y puestos entre los tres primeros en los que participaste",
+        "international": "Partidos internacionales y aportación en grandes torneos",
+        "awards": "Premios mundiales y títulos de máximo goleador",
+        "expectations": "Permanencia, títulos y resultados por encima del pronóstico inicial",
+        "loyalty": "Años en el club y vínculo con la afición",
+        "longevity": "Temporadas con participación habitual en el primer equipo"
+      },
+      "card": {
+        "open": "Tarjeta de carrera",
+        "download": "Descargar PNG",
+        "share": "Compartir",
+        "preparing": "Creando tu tarjeta…",
+        "error": "No se pudo crear la tarjeta. Inténtalo de nuevo.",
+        "shareError": "No se pudo compartir. Aún puedes descargar el PNG.",
+        "legacy": "Legado",
+        "scope": "Carrera en clubes"
+      }
+    },
     "fans": {
       "stands": "Desde la grada",
       "status": {
