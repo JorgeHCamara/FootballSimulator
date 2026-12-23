@@ -60,3 +60,27 @@ No club swept the entire 50-season panel in its league. In 32 of the 37 long Car
 Across a separate 40 pairs per mode through 100 offline seasons, mean Overall, Reputation and Resources each changed by less than 0.06 points at year 100. In 216 paired player careers, average peak OVR moved from 75.59 to 75.41 and average seasons with at least 70% minutes moved from 6.28 to 6.42.
 
 Chromium 156 with the sample build used 3,526,433 of 5,242,880 UTF-16 units (67.26%) for a completed all-country world and a retired Career. The two event journals accounted for 5,457 units. Storage limits vary by browser.
+
+## Phase 4 release validation
+
+Run the commands above with `CHECK_TITLES=phase4` to select the release seeds. The two modes each used 100 matched pairs of 50-season runs, starting at 183400021 and increasing by 9199. These seeds had no overlap with the previous audits. The first season produces Career qualifiers, leaving 49 editions of each continental cup. My World used a captured six-country pack with 15 divisions. Both modes used Career packet `581366c526`.
+
+Each arrow compares events disabled → enabled. Each league in a save counts once. Share is the leading club's fraction of championships. The 20-title column counts histories containing at least one such streak. Argentina in My World awards two championships per year. Event starts are per simulated year across the whole world, counting only starts within the 50-season window.
+
+| Mode | Leader share | Different winners | 20+ consecutive titles | Longest streak | Starts per year |
+|---|---:|---:|---:|---:|---:|
+| Career | 41.29% → 41.19% | 7.50 → 7.54 | 14 → 26 of 2,400 | 38 → 34 | 5.26 |
+| My World | 42.97% → 43.57% | 8.52 → 8.48 | 5 → 11 of 600 | 30 → 26 | 2.58 |
+
+Career saw a 0.50 percentage point rise in long streaks. With events on, 25 of 26 streak holders had received no direct event through the end of the streak. Independiente Medellín received a sporting project. Other clubs' events can still change qualification, relegation and opponents. Including the two earlier integration panels gives 57 → 60 across 7,200 league histories per setting. Monitor Paraguay, which contributed 10 → 16 of those histories. These comparisons do not establish that the event rates systematically favour champions.
+
+Distinct Champions League winners averaged 18.98 → 19.41, and Libertadores winners averaged 22.92 → 23.02. The tests replaying a paused international tournament check that the event journal and club development remain unchanged through the final recap.
+
+My World saw a 1.00 percentage point rise in long streaks. Bayern held nine, Dortmund and Inter one each. None received a direct event through the streak. Monitor Bayern in future panels. No club swept all 50 seasons in either mode.
+
+| Season 50 mean | Overall | Reputation | Resources |
+|---|---:|---:|---:|
+| Career | 67.70 → 67.75 | 52.53 → 52.53 | 66.37 → 66.40 |
+| My World | 65.27 → 65.30 | 42.38 → 42.42 | 64.26 → 64.30 |
+
+The sample build stored a completed six-country world and a retired Career in 3,536,167 of 5,242,880 UTF-16 units (67.45%) in Chromium. Event journals used 5,237 units. The browser checks exercised quota failures and retries in both modes.
