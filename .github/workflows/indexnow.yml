@@ -1,9 +1,10 @@
 name: IndexNow
 
-# Tells Bing (and Yandex, Seznam, Naver) which of footsimu.com's addresses are new, changed or gone, through IndexNow
-# (scripts/indexnow.ts, docs/INDEXNOW.md, issue #178). It reads the live sitemap and compares it with the last run's
-# list, kept in the Actions cache (never committed); the first run sends the whole sitemap once. Nothing runs on the
-# site itself: no route, no runtime cost.
+# Tells Bing (and Yandex, Seznam, Naver) which of footsimu.com's core and competition pages are new, changed or gone,
+# through IndexNow (scripts/indexnow.ts, docs/INDEXNOW.md, issue #178). It reads the live sitemap and compares it with
+# the last run's list, kept in the Actions cache (never committed); submissions are filtered to indexable canonical
+# pages. Refresh jobs also ping IndexNow as soon as production odds change (scripts/indexnow-ping.ts). Nothing runs
+# on the site itself: no route, no runtime cost.
 #
 # When: after a push to main that changes what the sitemap lists (its code, the index policy, the snapshots), once
 # the deployment has had time to go live; every day after the odds snapshots (06:41 UTC), whose commits to main

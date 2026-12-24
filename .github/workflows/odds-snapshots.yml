@@ -96,3 +96,11 @@ jobs:
             [ "$attempt" -lt 8 ] && sleep 60
           done
           echo "::warning::The site hasn't confirmed: $REMAINING. It reads them on its own within six hours."
+      # Core pages and the published leagues' own pages, production only. Never fails the snapshot job.
+      - name: Ping IndexNow for published league odds
+        if: steps.commit.outputs.published != ''
+        continue-on-error: true
+        env:
+          INDEXNOW_SITE: ${{ vars.SITE_URL || 'https://footsimu.com' }}
+          PUBLISHED: ${{ steps.commit.outputs.published }}
+        run: node scripts/indexnow-ping.ts --published "$PUBLISHED"
