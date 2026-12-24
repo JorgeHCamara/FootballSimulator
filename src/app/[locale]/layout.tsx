@@ -13,7 +13,7 @@ import { COMPETITIONS } from "../../config/competitions.ts";
 import { LAYOUT_SCOPE, pickMessages } from "../../i18n/clientMessages.ts";
 import { routing } from "../../i18n/routing.ts";
 import { fontVariables } from "../../lib/fonts.ts";
-import { ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../lib/site.ts";
+import { ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, twitterCard } from "../../lib/site.ts";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       description,
       url: `/${locale}`,
     },
-    twitter: { card: "summary_large_image", title: t("homeTitle"), description },
+    twitter: twitterCard({ title: t("homeTitle"), description }),
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
     verification: { google: GOOGLE_SITE_VERIFICATION },
     // AdSense's site ownership tag, once a publisher id is set.

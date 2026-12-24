@@ -9,7 +9,7 @@ import { LEAGUES } from "../../../config/leagues.ts";
 import { CAREER_SCOPE } from "../../../i18n/clientMessages.ts";
 import { ORIGINS } from "../../../lib/career/origins.ts";
 import { flagSpriteUrl } from "../../../lib/flagSprite.tsx";
-import { HREFLANG, SITE_URL, OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { HREFLANG, ORGANIZATION_SAME_AS, SITE_URL, OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 
 /**
  * FootSimu Career (issue #267): a football career from 16 to retirement, played in the browser. Static: the page
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: alternates(locale, "/career"),
     robots: { index: true, follow: true, "max-image-preview": "large" },
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/career`, locale: OG_LOCALE[locale], images: [{ url: image, width: 768, height: 1152, alt: t("title") }] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: twitterCard({ title, description, images: [image] }),
   };
 }
 
@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Params }) {
           url: `${SITE_URL}/${locale}/career`,
           image,
           inLanguage: HREFLANG[locale],
-          publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+          publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, sameAs: [...ORGANIZATION_SAME_AS] },
           applicationCategory: "GameApplication",
           operatingSystem: "Any",
           gamePlatform: "Web browser",

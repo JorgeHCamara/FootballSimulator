@@ -17,7 +17,7 @@ import { clubChanceText, outcomeKey, type ChanceTranslators } from "../../../../
 import { loadClub, type LoadedClub } from "../../../../../../../lib/clubPage.ts";
 import { chanceLinkRel, CLUB_CHANCE_PAGES_INDEXED } from "../../../../../../../lib/indexPolicy.ts";
 import { ordinal, placeRange } from "../../../../../../../lib/clubText.ts";
-import { OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd } from "../../../../../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, twitterCard } from "../../../../../../../lib/site.ts";
 import { reportReads } from "../../../../../../../lib/reportReads.ts";
 
 /**
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: alternates(locale, path),
     // The club's own card (its chances; nested pages don't inherit it).
     openGraph: { type: "website", siteName: SITE_NAME, title: text.h1, description: text.description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], images: [{ url: `/${locale}${loaded.team.page}/opengraph-image`, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title: text.h1, description: text.description, images: [`/${locale}${loaded.team.page}/opengraph-image`] },
+    twitter: twitterCard({ title: text.h1, description: text.description, images: [`/${locale}${loaded.team.page}/opengraph-image`] }),
     // Out of search results (src/lib/indexPolicy.ts), the page still there for visitors. Were club chance pages
     // indexed again, a settled one (0% or 100%, or the season over) would still stay out.
     ...(CLUB_CHANCE_PAGES_INDEXED && text.indexable ? {} : { robots: { index: false, follow: true } }),

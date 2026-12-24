@@ -143,11 +143,11 @@ async function playThrough(page, lang) {
         const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
           .flatMap(([, json]) => JSON.parse(json)["@graph"] ?? []);
         const game = graph.find((node) => node["@type"]?.includes("VideoGame"));
-        assert.equal(game.inLanguage, lang === "pt" ? "pt-BR" : lang);
+        assert.equal(game.inLanguage, lang);
         assert.equal(game.isAccessibleForFree, true);
         assert.equal(new URL(game.url).pathname, `/${lang}/career`);
         assert.ok(html.includes(`property="og:image" content="${game.image}"`));
-        for (const code of ["en", "pt-BR", "es", "x-default"]) {
+        for (const code of ["en", "pt", "es", "x-default"]) {
           const target = code === "x-default" ? "en" : code.slice(0, 2);
           assert.ok(html.toLowerCase().includes(`hreflang="${code.toLowerCase()}" href="${new URL(game.url).origin}/${target}/career"`));
         }

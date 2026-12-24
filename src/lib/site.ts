@@ -18,6 +18,19 @@ export const SITE_PAGES = ["about", "privacy", "contact"] as const;
 
 export const CONTACT_EMAIL = "contact@footsimu.com";
 
+/** Official X/Twitter profile, used in Organization JSON-LD and twitter:site. */
+export const SITE_X_URL = "https://x.com/FootSimu";
+export const TWITTER_SITE = "@FootSimu";
+export const ORGANIZATION_SAME_AS = [SITE_X_URL] as const;
+
+/**
+ * Twitter card fields. A page that sets `twitter` replaces the layout's whole object
+ * (Next.js metadata merges shallowly), so `site` is repeated on every card.
+ */
+export function twitterCard<T extends Record<string, unknown>>(fields: T) {
+  return { card: "summary_large_image" as const, site: TWITTER_SITE, ...fields };
+}
+
 /**
  * My World is linked from the menus, the home page and the sitemap (and
  * indexed). Off (false) unlists it, for while it is reworked: the page still
@@ -42,8 +55,8 @@ export function adsTxt(client: string): string {
   return `google.com, ${client.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n`;
 }
 
-/** hreflang codes: Portuguese content is written for Brazil. */
-export const HREFLANG: Record<string, string> = { en: "en", pt: "pt-BR", es: "es" };
+/** hreflang codes: Portuguese (`pt`) covers both Brazil and Portugal. */
+export const HREFLANG: Record<string, string> = { en: "en", pt: "pt", es: "es" };
 export const OG_LOCALE: Record<string, string> = { en: "en_GB", pt: "pt_BR", es: "es_ES" };
 
 /** Canonical + hreflang links for a path such as "" (home) or "/bundesliga". */

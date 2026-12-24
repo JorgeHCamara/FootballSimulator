@@ -6,7 +6,7 @@ import { OddsReportView } from "../../../../components/OddsReportView.tsx";
 import { SHARE_MENU_SCOPE } from "../../../../i18n/clientMessages.ts";
 import { reportMetadata } from "../../../../lib/oddsText.ts";
 import { loadReport } from "../../../../lib/oddsPage.ts";
-import { OG_LOCALE, SITE_NAME, alternates } from "../../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../../lib/site.ts";
 import { reportReads } from "../../../../lib/reportReads.ts";
 
 /**
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // Out of search while its season is settled (src/lib/indexPolicy.ts: seasonSettled), like the season's first report.
     ...(indexable && !loaded.seasonOver ? {} : { robots: { index: false, follow: true } }),
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], publishedTime: loaded.report.snapshot.date },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
