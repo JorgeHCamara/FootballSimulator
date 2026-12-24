@@ -741,6 +741,8 @@
 .page [data-id-card] { text-align: left; }
 .page :is([data-id-card],[data-rating]):is(:hover,:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
 .page [data-history] h2 { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+.page [data-history-share] { margin: 12px 0 4px; }
+.page [data-history-share] button { width: 100%; }
 .page [data-history] > [data-totals] { background: #ffffff10; border-radius: 14px; padding: 12px 0; margin: 16px 0; border: none; }
 .page [data-history] > [data-totals] dd { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 22px; font-weight: 850; color: var(--mint); }
 .page [data-competition] { display: grid; grid-auto-rows: 1fr; gap: 16px; margin-top: 16px; grid-template-columns: minmax(0,1fr); }

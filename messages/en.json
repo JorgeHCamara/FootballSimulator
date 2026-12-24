@@ -2208,6 +2208,24 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "legacy": {
+      "card": {
+        "open": "Share Career Card",
+        "download": "Download PNG",
+        "share": "Share",
+        "shareX": "Post on X",
+        "copy": "Copy share text",
+        "copied": "Copied",
+        "preparing": "Creating your card…",
+        "error": "Couldn’t create the card. Please try again.",
+        "shareError": "Couldn’t share. You can still download the PNG.",
+        "legacy": "Legacy",
+        "snapshot": "Career so far",
+        "scope": "Club career",
+        "shareText": "{name} finished a FootSimu career: {apps} apps, {goals} goals, {trophies} trophies, peak OVR {peak}. Play yours at {url} @FootSimu",
+        "shareTextLive": "{name} on FootSimu Career: {apps} apps, {goals} goals, {trophies} trophies, peak OVR {peak}. Play yours at {url} @FootSimu"
+      }
+    },
     "fans": {
       "stands": "From the stands",
       "status": {

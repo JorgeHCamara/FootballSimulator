@@ -17,6 +17,7 @@ import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
 import { Honour } from "./Honour.tsx";
+import { CareerCard } from "./CareerCard.tsx";
 import { Icon } from "../Icon.tsx";
 
 /* FootSimu Career's screens (issue #267): the player's strip, a decision, the timeline with its tables, the end card. */
@@ -1032,6 +1033,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
   const id = useId();
   const year = years[index]!;
   if (!year) return <section data-history=""><h2>{t("totals")}</h2><PlayerStats view={view} /><p>{t("noSeasons")}</p></section>;
+  const card = careerCardModel(view, t);
   const peak = Math.max(...years.map(s => s.ovr));
   const low = Math.min(...years.map(s => s.ovr)) - 3;
   const x = (i: number) => (i + 0.5) * 100 / years.length;
@@ -1041,6 +1043,9 @@ export function CareerHistory({ view }: { view: CareerView }) {
     <section data-history="" aria-label={t("timeline.title")}>
       <h2>{state.setup.name || t("namePlaceholder")} · {t("totals")}</h2>
       <PlayerStats view={view} />
+      <div data-history-share="">
+        <CareerCard view={view} score={card.score} tier={card.classification} badges={card.names} />
+      </div>
       <div data-chart="">
         <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
         <div data-plot="">
@@ -1162,6 +1167,11 @@ function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; d
   );
 }
 
+function careerCardModel(view: CareerView, t: ReturnType<typeof useTranslations<"Career">>, fans = clubLegacy(view.state)) {
+  const names = fans.distinctions.map(key => t(`fans.distinction.${key}`));
+  return { score: summary(view.state).peakOvr, classification: t("fans.legacy"), names };
+}
+
 /** Club cards combine separate spells at the same club, in order of first appearance. */
 export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgain: () => void }) {
   const t = useTranslations("Career");
@@ -1197,6 +1207,7 @@ export function EndSummary({ view, onPlayAgain }: { view: CareerView; onPlayAgai
         {legacy.distinctions.length > 0 && <ul>{legacy.distinctions.map(key =>
           <li key={key}>{t(`fans.distinction.${key}`)}</li>
         )}</ul>}
+        <CareerCard view={view} score={career.peakOvr} tier={t("fans.legacy")} badges={legacy.distinctions.map(key => t(`fans.distinction.${key}`))} />
       </div>
       <div data-club-grid="" aria-live="polite">
         {career.clubs.slice(page * 3, page * 3 + 3).map(c => {
