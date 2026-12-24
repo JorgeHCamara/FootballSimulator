@@ -261,7 +261,7 @@
     {"id":401880828,"utcDate":"2026-09-26T14:00Z","status":"finished","score":{"home":1,"away":0},"venue":"Edgeley Park"},
     {"id":401880829,"utcDate":"2026-11-24T19:45Z","status":"finished","score":{"home":0,"away":0},"venue":"Lamex Stadium"},
     {"id":401880830,"utcDate":"2026-09-26T14:00Z","status":"finished","score":{"home":0,"away":1},"venue":"Home Park"},
-    {"id":401880831,"utcDate":"2027-01-12T19:45Z","status":"scheduled","venue":"Meadow Lane"},
+    {"id":401880831,"utcDate":"2027-01-12T19:45Z","status":"postponed","venue":"Meadow Lane"},
     {"id":401880832,"utcDate":"2026-10-27T19:45Z","status":"finished","score":{"home":4,"away":1},"venue":"Stadium MK"},
     {"id":401880833,"utcDate":"2026-12-22T19:45Z","status":"finished","venue":"One Call Stadium","score":{"home":1,"away":1}},
     {"id":401880834,"utcDate":"2026-10-27T19:45Z","status":"finished","score":{"home":3,"away":0},"venue":"King Power Stadium"},
