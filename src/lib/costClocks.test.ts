@@ -1,15 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { espnGameState, fetchEspnDays, fetchEspnGameState, monthsBetween, type EspnEvent } from "./espn.ts";
-import { canBeOver, isSettled, MATCH_DAY_REVALIDATE, SETTLED_KEEP_SECONDS, settledGameState, settledKeepSeconds, settledKey } from "./matchPreview.ts";
+import { fetchEspnDays, monthsBetween, type EspnEvent } from "./espn.ts";
 import { LONG_SAFETY_NET_SECONDS, SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
 import { QUIZ_KEEP_SECONDS, QUIZ_ROLLOVER_SECONDS, quizDate, quizKeepSeconds } from "./quizPage.ts";
-
-/*
- * How long pages are kept once nothing more can change in them: a match page
- * after full time, the quiz within the UTC day. And the small ESPN feed both
- * the match page and the refresh job read.
- */
 
 const event = (id: number, date: string, name: string, state: string, completed: boolean, score?: [string, string]): EspnEvent => ({
   id: String(id),
@@ -34,52 +27,6 @@ function scoreboard(answer: (url: string) => { status: number; events?: EspnEven
   }) as typeof fetch;
   return seen;
 }
-
-describe("the match page once the game is over", () => {
-  const kickoff = "2026-11-08T14:00:00Z";
-  const at = (time: string) => Date.parse(time);
-
-  it("a final score is looked for only once the game can be over: a live game is read the ten-minute way alone", () => {
-    assert.equal(canBeOver(kickoff, at("2026-11-08T13:00:00Z")), false, "before kick-off");
-    assert.equal(canBeOver(kickoff, at("2026-11-08T15:30:00Z")), false, "the second half");
-    assert.equal(canBeOver(kickoff, at("2026-11-08T15:40:00Z")), true);
-    assert.equal(canBeOver(kickoff, at("2026-11-08T20:00:00Z")), true);
-  });
-
-  it("settled: a final, official score. Live, not started, or called off isn't", () => {
-    assert.equal(isSettled(espnGameState(event(1, kickoff, "STATUS_FULL_TIME", "post", true, ["2", "1"]))), true);
-    assert.equal(isSettled(espnGameState(event(1, kickoff, "STATUS_SECOND_HALF", "in", false, ["2", "1"]))), false, "a live score");
-    assert.equal(isSettled(espnGameState(event(1, kickoff, "STATUS_SCHEDULED", "pre", false))), false);
-    assert.equal(isSettled(espnGameState(event(1, kickoff, "STATUS_POSTPONED", "post", false))), false);
-    assert.equal(isSettled(null), false);
-  });
-
-  it("kept for the page's own six hours, far longer than the live state; one entry per game and kick-off", () => {
-    assert.equal(SETTLED_KEEP_SECONDS, 21600);
-    assert.ok(SETTLED_KEEP_SECONDS >= 36 * MATCH_DAY_REVALIDATE);
-    // With the refresh job on, the net (#219): a final score is tagged with the league's data, which the job expires.
-    assert.equal(settledKeepSeconds(LONG_SAFETY_NET_SECONDS), LONG_SAFETY_NET_SECONDS);
-    assert.equal(settledKeepSeconds(SAFETY_NET_SECONDS), SETTLED_KEEP_SECONDS);
-    assert.deepEqual(settledKey("PL", 401, kickoff), ["match-settled", "PL", "401", kickoff]);
-    assert.notDeepEqual(settledKey("PL", 401, "2026-12-01T20:00:00Z"), settledKey("PL", 401, kickoff), "played again another day");
-  });
-
-  it("the final score is read from ESPN itself (not a kept copy), and nothing is returned while there is none", async () => {
-    const full = scoreboard(() => ({ status: 200, events: [event(401, kickoff, "STATUS_FULL_TIME", "post", true, ["3", "0"])] }));
-    assert.deepEqual(await settledGameState("PL", "eng.1", 401, kickoff), { state: "post", result: { home: 3, away: 0 }, off: false });
-    assert.equal(full.inits[0]?.cache, "no-store");
-    scoreboard(() => ({ status: 200, events: [event(401, kickoff, "STATUS_SECOND_HALF", "in", false, ["3", "0"])] }));
-    assert.equal(await settledGameState("PL", "eng.1", 401, kickoff), undefined, "still being played: the caller reads the live state");
-    scoreboard(() => ({ status: 503 }));
-    assert.equal(await settledGameState("PL", "eng.1", 401, kickoff), undefined, "ESPN down: as before");
-  });
-
-  it("the live state keeps its short lifetime", async () => {
-    const seen = scoreboard(() => ({ status: 200, events: [event(401, kickoff, "STATUS_FIRST_HALF", "in", false, ["0", "0"])] }));
-    assert.deepEqual(await fetchEspnGameState("eng.1", 401, kickoff, MATCH_DAY_REVALIDATE), { state: "in", result: null, off: false });
-    assert.deepEqual((seen.inits[0] as { next?: { revalidate?: number } }).next, { revalidate: 600 });
-  });
-});
 
 describe("the small ESPN feed", () => {
   const from = Date.parse("2026-11-09T12:00:00Z");

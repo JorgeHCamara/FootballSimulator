@@ -1,4 +1,5 @@
 /** Offline balance audit. No managed side, no synthetic league outcomes. */
+import { balanceSeeds, checkTitleBalance, checkTitles, concentration } from "./title-balance.ts";
 import { buildCareerData, careerDataVersion } from "../src/lib/career/buildData.ts";
 import { parseCareerData } from "../src/lib/career/data.ts";
 import { newCareer, type SeasonRecord } from "../src/lib/career/game.ts";
@@ -6,22 +7,13 @@ import { advanceDivisions, initialRosters, seasonData } from "../src/lib/career/
 import { careerDataForSave, developClubs, seasonExpectations, type Runs } from "../src/lib/career/evolution.ts";
 import { qualifiers, knockout } from "../src/lib/career/competitions.ts";
 
+const histories: number[][] = [];
 const body = buildCareerData();
 const data = parseCareerData(body, careerDataVersion(body));
-const seeds = [7,42,107,211,517,811,1009,2017];
+const seeds = checkTitles ? balanceSeeds : [7,42,107,211,517,811,1009,2017];
 const average = (xs: number[]) => xs.reduce((s,x) => s+x,0)/Math.max(1,xs.length);
 const round = (x: number) => +x.toFixed(2);
 const top = data.leagues.filter(l => !l.up);
-function concentration(titles: number[]) {
-  const count = new Map<number,number>();
-  let run = 0, longest = 0;
-  titles.forEach((id,i) => {
-    count.set(id,(count.get(id) ?? 0)+1);
-    run = titles[i-1] === id ? run+1 : 1;
-    longest = Math.max(longest,run);
-  });
-  return { winners: count.size, share: 100*Math.max(...count.values())/titles.length, longest };
-}
 const results = new Map<number, Record<string,number>[]>();
 for (const seed of seeds) {
   const state = newCareer(data,{seed, name:"",country:"England",number:9,foot:"right",position:"ST",speed:"intense"});
@@ -40,7 +32,7 @@ for (const seed of seeds) {
   const competitive = new Set<number>();
   const escaped = new Set<number>();
   let elapsed = 0;
-  for (let year=0;year<=100;year++) {
+  for (let year=0;year<=(checkTitles ? 50 : 100);year++) {
     if (year) {
       const start = performance.now();
       const world = seasonData(careerDataForSave(data,state),state);
@@ -57,7 +49,7 @@ for (const seed of seeds) {
       advanceDivisions(world,state,record);
       developClubs(world,state,record,recent,expected,runs);
       recent.push(record);
-      if (recent.length>4) recent.shift();
+      if (recent.length > 12) recent.shift(); // Same window as topFlightHistory.
       elapsed += performance.now()-start;
       for (const archive of Object.values(record.leagues!)) {
         archive.table.forEach(([id],i) => {
@@ -82,6 +74,7 @@ for (const seed of seeds) {
       for (const d of drops) if (!d.back && d.year<year && here.has(d.id)) d.back=year;
       for (const id of giants) if (state.evolution!.clubs[id]![0] <= original[id]![0]-10) fallen.add(id);
     }
+    if (checkTitles && year === 50) histories.push(...titles.values());
     if (![0,10,30,50,100].includes(year)) continue;
     const row: Record<string,number> = {};
     const clubs = state.evolution!.clubs;
@@ -124,3 +117,4 @@ for (const [year,rows] of results) {
     return [key,round(key.endsWith("Run") || key.endsWith("100") ? Math.max(...values) : average(values))];
   }))));
 }
+if (checkTitles) checkTitleBalance("Career", histories);

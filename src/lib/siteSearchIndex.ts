@@ -4,7 +4,7 @@ import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
 import type { Team } from "../engine/types.ts";
 import { hasClubPages, slugify, withClubPages } from "./clubs.ts";
-import { registrySeason, rosterTeams } from "./clubRegistry.ts";
+import { clubAliases, registeredSlug, registryId, rosterYear, rosterTeams } from "./clubRegistry.ts";
 import { sampleTeams } from "./sampleTeams.ts";
 import { foldText } from "./competitionSearch.ts";
 
@@ -19,8 +19,9 @@ import { foldText } from "./competitionSearch.ts";
  */
 export function leagueClubs(league: LeagueConfig, sample: boolean): Team[] {
   if (!hasClubPages(league)) return [];
-  const teams = sample && !league.firstParty ? sampleTeams(league) : rosterTeams(league.code, registrySeason);
-  return withClubPages(league, teams.map(({ id, name, shortName, tla, crest }) => ({ id, name, shortName, tla, crest })));
+  if (sample && !league.firstParty) return withClubPages(league, sampleTeams(league));
+  return withClubPages(league, rosterTeams(league.code, rosterYear(league.code)),
+    team => registeredSlug(league.code, registryId(league.code, team.id)));
 }
 
 /** A name's folded words ("Atlético-MG" → atletico, mg). */
@@ -34,12 +35,16 @@ const GENERIC = new Set(["club", "clube", "deportivo", "futbol", "football", "ca
  * words), matched by the club's shown name: only words of four letters or more its own names don't have ("Paulista",
  * not "FC").
  */
-function aliasWords(team: Team, league: LeagueConfig): string {
+function aliasWords(team: Team, league: LeagueConfig, aliases: readonly string[]): string {
   const own = wordsOf(`${team.name} ${team.shortName} ${team.tla}`);
   const words = new Set<string>();
+  const names = new Set(aliases);
   for (const o of TEAM_OVERRIDES) {
     if (typeof o.match !== "string" || (o.league && o.league !== league.code) || o.name !== team.name) continue;
-    for (const w of wordsOf(o.match)) if (w.length >= 4 && !GENERIC.has(w) && !own.some((o) => o.includes(w))) words.add(w);
+    names.add(o.match);
+  }
+  for (const name of names) {
+    for (const w of wordsOf(name)) if (w.length >= 4 && !GENERIC.has(w) && !own.some((o) => o.includes(w))) words.add(w);
   }
   return [...words].join(" ");
 }
@@ -49,11 +54,11 @@ function aliasWords(team: Team, league: LeagueConfig): string {
  * finds what the name doesn't ("Wolves"; not "Coventry" for Coventry City, as matching is by part of a word), the slug
  * only when it isn't slugify(name)'s (a clash's "nacional-2154"), the crest as a numeric badge ID.
  */
-export function clubLine(team: Team, league: LeagueConfig): string {
+export function clubLine(team: Team, league: LeagueConfig, aliases: readonly string[] = []): string {
   const nameWords = wordsOf(team.name);
   const short = wordsOf(team.shortName).every((w) => nameWords.some((n) => n.includes(w))) ? "" : team.shortName;
   const badge = badgeId(team.crest);
-  const fields = [team.name, short, team.tla, team.slug === slugify(team.name) ? "" : team.slug!, String(badge ?? ""), aliasWords(team, league)];
+  const fields = [team.name, short, team.tla, team.slug === slugify(team.name) ? "" : team.slug!, String(badge ?? ""), aliasWords(team, league, aliases)];
   for (const field of fields) if (/[|\n#]/.test(field)) throw new Error(`${league.code}: "${field}" can't be in the search index`);
   return fields.join("|").replace(/\|+$/, "");
 }
@@ -66,12 +71,12 @@ export function buildSearchIndex({ sample = process.env.FOOTSIMU_SAMPLE_DATA ===
   const lines: string[] = [];
   const seen = new Set<string>();
   for (const league of LEAGUES) {
-    // Sample clubs are numbered within their league; real ones carry ESPN's id, the same in every league.
+    // Série C's local numbers overlap other leagues. Deduplicate by canonical identity.
     const teams = leagueClubs(league, sample).filter((team) => {
-      const key = sample ? `${league.code}:${team.id}` : String(team.id);
+      const key = sample ? `${league.code}:${team.id}` : String(registryId(league.code, team.id));
       return !seen.has(key) && seen.add(key);
     });
-    if (teams.length) lines.push(`#${league.slug}`, ...teams.map((team) => clubLine(team, league)));
+    if (teams.length) lines.push(`#${league.slug}`, ...teams.map((team) => clubLine(team, league, sample ? [] : clubAliases(registryId(league.code, team.id)))));
   }
   return lines.join("\n");
 }

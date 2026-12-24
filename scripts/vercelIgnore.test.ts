@@ -11,6 +11,13 @@ describe("the ignored build step", () => {
     assert.equal(decide({ ...main, changed: ["src/data/snapshots/PL.json", "src/data/xg/PL.json"] }).build, false);
   });
 
+  it("skips stored scores and corrections alone while still deploying registry and code changes", () => {
+    const changed = ["src/data/seasons/PL/2026.json", "src/data/overrides/PL.json"];
+    assert.equal(decide({ ...main, changed }).build, false);
+    assert.equal(decide({ ...main, changed: [...changed, "src/data/registry/fixtures2026.json"] }).build, true);
+    assert.equal(decide({ ...main, changed: [...changed, "src/lib/storedSeason.ts"] }).build, true);
+  });
+
   it("builds when anything else changed since the last deployment, however many data commits came after", () => {
     assert.equal(decide({ ...main, changed: ["src/data/snapshots/PL.json", "src/lib/espn.ts"] }).build, true);
     assert.equal(decide({ ...main, changed: ["src/data/priors/PL.json"] }).build, true);

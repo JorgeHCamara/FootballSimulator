@@ -20,17 +20,12 @@ import { loadMatchView, type MatchView } from "../../../../../lib/matchView.ts";
 import { h1Names, matchVerdict, verdictValues } from "../../../../../lib/matchVerdict.ts";
 import type { ClubCard } from "../../../../../lib/settledMatch.ts";
 import { matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
-import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
+import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, twitterCard } from "../../../../../lib/site.ts";
 import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
- * Rebuilt when the league's results change (as the league page), else every
- * six hours at most; and on match day, while the game has no final score,
- * when its own state is fetched: hourly until an hour before kick-off and
- * every 10 minutes from then (matchDayRevalidate: match day starts six hours
- * before kick-off, so a page built before it is rebuilt in time). Once the
- * game has its final score the page is back to six hours (settledGameState
- * in src/lib/matchPreview.ts).
+ * Match status and final scores come from the same tagged season as the
+ * league table. Publishing a change expires both in all languages.
  * Its own literal is the longest it may go (Next only takes a literal here): what it
  * reads sets the real clock, six hours (24 with choice A, src/lib/costChoices.ts: the
  * league's data and the outlook marker are kept that long, and a page follows the
@@ -102,7 +97,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ...(matchPageIndexed(loaded.match.fixture.utcDate) ? {} : { robots: { index: false, follow: true } }),
     // The card comes from the opengraph-image and twitter-image files next to this page.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

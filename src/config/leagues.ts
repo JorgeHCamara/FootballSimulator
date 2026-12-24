@@ -50,7 +50,8 @@ export interface Zone {
 }
 
 /** Competition codes (football-data.org codes, plus BSB and BSC for Brasileirão Séries B and C, COLB for Colombia's Primera B, and MLS). */
-export type CompetitionCode = "PL" | "ELC" | "EL1" | "EL2" | "PD" | "SD" | "BL1" | "BL2" | "SA" | "SB" | "FL1" | "FL2" | "DJL" | "PPL" | "DED" | "BSA" | "BSB" | "BSC" | "MLS" | "UCL" | "UEL" | "UECL" | "LIB" | "SUD" | "ARG" | "PN" | "CHI" | "COL" | "COLB" | "URU" | "PAR" | "MX" | "ECU" | "PER" | "SPL" | "J1" | "SPFL" | "TSL" | "BPL" | "GSL" | "ABL";
+export type StateCode = "BRSP" | "BRRJ" | "BRRS" | "BRMG";
+export type CompetitionCode = StateCode | "PL" | "ELC" | "EL1" | "EL2" | "PD" | "SD" | "BL1" | "BL2" | "SA" | "SB" | "FL1" | "FL2" | "DJL" | "PPL" | "DED" | "BSA" | "BSB" | "BSC" | "MLS" | "UCL" | "UEL" | "UECL" | "LIB" | "SUD" | "ARG" | "PN" | "CHI" | "COL" | "COLB" | "URU" | "PAR" | "MX" | "ECU" | "PER" | "SPL" | "J1" | "SPFL" | "TSL" | "BPL" | "GSL" | "ABL";
 
 /** A league on ESPN's public feed. */
 export interface EspnFeed {
@@ -130,6 +131,8 @@ export interface NextSeason {
 }
 
 export interface LeagueConfig {
+  /** Parallel state competition, independent of national league membership. */
+  estadual?: boolean;
   code: CompetitionCode;
   slug: string;
   name: string;
@@ -294,6 +297,44 @@ const UEFA_KNOCKOUT = (venue: string, title: string): PlayoffConfig => ({
 
 /** Leagues with a card on the home page; every league is still in the header menu and footer. */
 export const HOME_LEAGUES: readonly CompetitionCode[] = ["PL", "ELC", "PD", "BL1", "SA", "FL1", "PPL", "BSA", "MLS"];
+
+function estadual(code: StateCode, slug: string, name: string, table: string): LeagueConfig {
+  const grouped = code !== "BRSP";
+  const rio = code === "BRRJ";
+  const title = "Campeonato " + name;
+  return {
+    code, slug, name: title, country: "Brazil", flag: "br", estadual: true,
+    simulatorName: { en: title + " Simulator", pt: "Simulador do " + title, es: "Simulador del " + title },
+    aka: { en: title, pt: { BRSP: "Paulistão", BRRJ: "Cariocão", BRRS: "Gauchão", BRMG: "Mineiro" }[code], es: title },
+    teams: grouped ? 12 : 16, gamesPerTeam: grouped ? 6 : 8,
+    espnOnly: true,
+    espn: { slug: "bra.camp." + slug, seasons: "calendar", stages: { table, knockout: [
+      rio ? "taca-guanabara---quarterfinals" : "quarterfinals",
+      rio ? "taca-guanabara---semifinals" : code === "BRMG" ? "playoffs---semifinals" : "semifinals",
+      rio ? "taca-guanabara---final" : code === "BRMG" ? "playoffs---final" : "finals",
+    ] } },
+    tiebreakers: ["points", "wins", "goalDifference", "goalsFor"],
+    ...(grouped ? { groups: ["A", "B"].map(id => {
+      const label = { en: "Group " + id, pt: "Grupo " + id, es: "Grupo " + id };
+      return { id, name: label, shortName: label, espnName: (rio ? "Taça Guanabara - " : "") + label.en };
+    }) } : {}),
+    zones: grouped ? [{ kind: "titlePlayoffs", from: 1, to: 4 }] : [
+      { kind: "titlePlayoffs", from: 1, to: 8 }, { kind: "relegation", from: 15, to: 16 },
+    ],
+    playoff: {
+      title,
+      cumulativeSeeding: !rio,
+      ...(grouped ? { groupStage: { count: 2, rounds: rio ? 2 : 1 } } : {}),
+      rounds: [
+        { key: "quarterFinals", legs: code === "BRMG" ? 2 : 1, levelTie: "penalties", noExtraTime: true,
+          pairs: grouped ? [[1, 4], [2, 3]] : [[1, 8], [2, 7], [3, 6], [4, 5]] },
+        { key: "semiFinals", legs: grouped ? 2 : 1, levelTie: "penalties", noExtraTime: true },
+        // Paulista REC art. 14 allows one or two legs. Provisional until confirmed.
+        { key: "final", legs: rio ? 1 : 2, neutral: rio, levelTie: "penalties", noExtraTime: true },
+      ],
+    },
+  };
+}
 
 export const LEAGUES: readonly LeagueConfig[] = [
   {
@@ -1046,6 +1087,10 @@ export const LEAGUES: readonly LeagueConfig[] = [
       title: "Série C",
     },
   },
+  estadual("BRSP", "paulista", "Paulista", "1st-phase"),
+  estadual("BRRJ", "carioca", "Carioca", "taca-guanabara"),
+  estadual("BRRS", "gaucho", "Gaúcho", "first-round"),
+  estadual("BRMG", "mineiro", "Mineiro", "regular-season"),
   {
     code: "MLS",
     slug: "mls",

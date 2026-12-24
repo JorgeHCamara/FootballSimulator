@@ -1935,7 +1935,7 @@ async function step(name, fn) {
       assert.equal(await p.title(), "Premier League past winners: every champion since 1888 | FootSimu");
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/past-winners");
       assert.equal(await p.locator('link[rel="alternate"][hreflang="x-default"]').getAttribute("href"), "https://footsimu.com/en/premier-league/past-winners");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/past-winners");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/past-winners");
       // Every season, newest first, in its era; the war years as muted rows.
       const rows = p.getByTestId("past-winners-row");
       assert.equal(await rows.count(), 138);
@@ -2176,7 +2176,7 @@ async function step(name, fn) {
       await page.goto(`${BASE_URL}/pt/brasileirao`);
       assert.match(await page.title(), /^Simulador do Brasileirão .* \| FootSimu$/);
       assert.equal(await page.locator("h1").count(), 1);
-      assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
+      assert.equal(await page.locator("html").getAttribute("lang"), "pt");
       const types = (await page.locator('script[type="application/ld+json"]').allInnerTexts())
         .flatMap((text) => JSON.parse(text)["@graph"].map((node) => node["@type"]));
       for (const type of ["WebApplication", "BreadcrumbList", "FAQPage"]) assert.ok(types.includes(type), type);
@@ -2242,7 +2242,7 @@ async function step(name, fn) {
       assert.ok(description.includes(h1) && description.includes("Premier League"), description);
       assert.ok(description.length <= 160, description);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${href}`);
-      for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
+      for (const [lang, path] of [["en", "en"], ["pt", "pt"], ["es", "es"]]) {
         assert.equal(await p.locator(`link[rel="alternate"][hreflang="${lang}"]`).getAttribute("href"), `https://footsimu.com${href.replace(/^\/en/, `/${path}`)}`);
       }
       assert.match(await p.locator('meta[property="og:image"]').getAttribute("content"), /\/team\/[a-z0-9-]+\/opengraph-image/);
@@ -2377,7 +2377,7 @@ async function step(name, fn) {
       assert.match(await p.title(), /^.+ vs .+ prediction \(\d{1,2} [A-Z][a-z]{2} \d{4}\): odds and simulated scores \| FootSimu$/);
       assert.match(await p.locator('meta[name="description"]').getAttribute("content"), / win \d+%, draw \d+%, .+ win \d+%\. Expected goals \d\.\d–\d\.\d/);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${upcoming}`);
-      for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
+      for (const [lang, path] of [["en", "en"], ["pt", "pt"], ["es", "es"]]) {
         assert.equal(await p.locator(`link[rel="alternate"][hreflang="${lang}"]`).getAttribute("href"), `https://footsimu.com${upcoming.replace(/^\/en/, `/${path}`)}`);
       }
       assert.match(await p.locator('meta[property="og:image"]').getAttribute("content"), /\/match\/[a-z0-9-]+\/opengraph-image/);
@@ -2468,12 +2468,12 @@ async function step(name, fn) {
       const DAY = 86_400_000;
       const slugDay = (url) => Date.parse(`${url.slice(-10)}T12:00:00Z`);
       const indexing = async (url, indexable, label) => {
-        for (const [lang, path] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"]]) {
+        for (const [lang, path] of [["en", "en"], ["pt", "pt"], ["es", "es"]]) {
           const localized = url.replace(/^\/en/, `/${path}`);
           const res = await p.goto(`${BASE_URL}${localized}`);
           assert.equal(res.status(), 200, `${label} ${lang}`);
           assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), `https://footsimu.com${localized}`, `${label} ${lang} canonical`);
-          for (const [hl, hp] of [["en", "en"], ["pt-BR", "pt"], ["es", "es"], ["x-default", "en"]]) {
+          for (const [hl, hp] of [["en", "en"], ["pt", "pt"], ["es", "es"], ["x-default", "en"]]) {
             assert.equal(await p.locator(`link[rel="alternate"][hreflang="${hl}"]`).getAttribute("href"), `https://footsimu.com${url.replace(/^\/en/, `/${hp}`)}`, `${label} ${lang} hreflang ${hl}`);
           }
           const robots = await p.locator('meta[name="robots"]').getAttribute("content");
@@ -2654,7 +2654,7 @@ async function step(name, fn) {
       assert.match(await p.title(), new RegExp(`^Latest Premier League odds: what changed after Matchday ${round} \\| FootSimu$`));
       assert.match(await p.locator('meta[name="description"]').getAttribute("content"), /who rose and who fell after Matchday \d+\. .+ lead the title race at \d+%/);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/odds");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
       assert.match(await p.locator('meta[property="og:image"]').getAttribute("content"), /\/premier-league\/odds\/opengraph-image/);
       const ld = JSON.parse(await p.locator('script[type="application/ld+json"]').first().textContent());
       assert.equal(ld["@graph"][0]["@type"], "Article");
@@ -2717,7 +2717,7 @@ async function step(name, fn) {
       assert.ok(!firstMap.includes(`https://footsimu.com${archive[0]}<`), "the latest round's page isn't");
       await p.goto(`${BASE_URL}${archive[0]}`);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/premier-league/odds");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/premier-league/odds");
       assert.equal(await p.locator('meta[name="robots"][content*="noindex"]').count(), 0);
       // Every round before the latest (src/lib/indexPolicy.ts: ODDS_ARCHIVE_INDEXED_ROUNDS = 0): they load, noindex,
       // out of the sitemap, in every language; the sitemap lists no round report at all, only each league's /odds.
@@ -3205,8 +3205,8 @@ async function step(name, fn) {
       assert.equal(await quiz.getAttribute("data-date"), new Date().toISOString().slice(0, 10), "today's set (UTC)");
       // The title arrives with the client-side navigation's metadata, and the previous page's alternates go a moment
       // after it (Next swaps them one by one): wait for the head to hold the quiz page's alone.
-      await p.waitForFunction(() => /quiz/i.test(document.title) && document.querySelectorAll('link[rel="alternate"][hreflang="pt-BR"]').length === 1);
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/quiz");
+      await p.waitForFunction(() => /quiz/i.test(document.title) && document.querySelectorAll('link[rel="alternate"][hreflang="pt"]').length === 1);
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/quiz");
       const question = p.getByTestId("quiz-question");
       await question.waitFor();
       assert.match(await question.innerText(), /Question 1 of 6/);
@@ -3373,7 +3373,7 @@ async function step(name, fn) {
       assert.doesNotMatch(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
       assert.equal(await p.locator("h1").innerText(), "My World");
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/my-world");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/my-world");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/my-world");
       // Set up: the countries (one card each, every one picked is played: England, Spain), League Two, a club, create.
       const countryCards = p.getByTestId("world-country");
       assert.deepEqual(await countryCards.evaluateAll((els) => els.map((e) => [e.dataset.country, e.dataset.picked, e.disabled])), [["ENG", "false", false], ["ESP", "false", false], ["GER", "false", false], ["ITA", "false", false], ["BRA", "false", false], ["ARG", "false", false]]);
@@ -4604,7 +4604,7 @@ async function step(name, fn) {
       // Its other name in brackets (issue #182: kept where it isn't the same name twice and the description fits).
       assert.match(await p.locator('meta[name="description"]').getAttribute("content"), /^EFL Cup Simulator \(Carabao Cup\) \d{4}\/\d{2}: /);
       assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/efl-cup");
-      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt-BR"]').getAttribute("href"), "https://footsimu.com/pt/efl-cup");
+      assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/efl-cup");
       assert.equal(await p.locator('link[rel="alternate"][hreflang="es"]').getAttribute("href"), "https://footsimu.com/es/efl-cup");
       const bar = p.locator('[data-testid="round-bar"] button');
       assert.deepEqual(

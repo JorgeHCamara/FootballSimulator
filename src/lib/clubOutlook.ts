@@ -547,6 +547,7 @@ export function dataVersion(data: LeagueData): string {
   };
   for (const f of fixtures) add(`${f.id}@${f.utcDate}=${f.result ? `${f.result.home}-${f.result.away}` : ""};`);
   add(data.groups?.map((g) => g.teamIds.join(",")).join("|") ?? "");
+  for (const [id, points] of Object.entries(data.deductions ?? {})) add(`d${id}:${points};`);
   // Nothing added for a league without xG: its fingerprint is what it was before xG counted here.
   for (const [id, xg] of Object.entries(data.xg ?? {}).sort(([a], [b]) => Number(a) - Number(b))) add(`x${id}:${xg[0]},${xg[1]};`);
   // The season's berths (issue #195): nothing added without them.

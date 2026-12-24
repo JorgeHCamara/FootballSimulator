@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMPETITIONS } from "../config/competitions.ts";
 import { getLeagueByCode, HOME_LEAGUES } from "../config/leagues.ts";
+import { registryId } from "./clubRegistry.ts";
 import { clubPath, slugify, withClubPages } from "./clubs.ts";
 import { clubItems, competitionItems, crestUrl, defaultItems, pageItem, rank, searchSite, type SearchItem } from "./siteSearch.ts";
 import { buildSearchIndex, clubLine, leagueClubs, searchIndexName } from "./siteSearchIndex.ts";
@@ -72,21 +73,19 @@ test("before anything is typed: the home page's leagues", () => {
 test("the index: every club with a page once, each to the page withClubPages gives it", () => {
   const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && !getLeagueByCode(c.code)!.continental);
   const keys = new Set<string>();
-  let expected = 0;
-  const seen = new Set<number>();
+  const expected = new Set<number>();
+
   for (const c of leagues) {
     const league = getLeagueByCode(c.code)!;
     const teams = leagueClubs(league, false);
     assert.ok(teams.length > 0, `${league.code}: clubs in the index`);
     const pages = withClubPages(league, teams);
     for (const team of pages) {
-      if (seen.has(team.id)) continue;
-      seen.add(team.id);
-      expected++;
+      expected.add(registryId(league.code, team.id));
       keys.add(clubPath(league, team.slug!));
     }
   }
-  assert.equal(clubs.length, expected);
+  assert.equal(clubs.length, expected.size);
   assert.equal(new Set(clubs.map((c) => c.href)).size, clubs.length, "no club twice");
   for (const club of clubs) assert.ok(keys.has(club.href), `${club.name}: ${club.href} is a club page`);
   // A drift copy's own page paths are what the index links to.

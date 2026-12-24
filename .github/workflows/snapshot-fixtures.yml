@@ -1,7 +1,7 @@
 name: Snapshot fixtures
 
 # Refreshes the snapshot drift check's frozen fixtures (src/data/drift,
-# scripts/freeze-snapshots.ts) from ESPN's live data, monthly, and opens one
+# scripts/freeze-snapshots.ts) from the stored results, monthly, and opens one
 # pull request against uat with every league that changed (a new round, a
 # corrected result, a moved game, new xG). Its branch gets no Vercel preview
 # (scripts/vercel-ignore.mjs builds only uat and main), but each pull request
@@ -11,7 +11,7 @@ name: Snapshot fixtures
 # being opened. The drift
 # check (.github/workflows/snapshot-drift.yml) then keeps replaying the new
 # inputs. The pull request also lists which leagues' stored snapshots no longer
-# match ESPN's live data (`npm run snapshots:check:live`), for information: a
+# match the stored results (`npm run snapshots:check:live`), for information: a
 # league to retake is retaken by hand (`npm run snapshots -- <CODE> --rebuild`).
 #
 # Runs on the 1st of each month at 04:37 UTC (before the daily odds snapshots at
@@ -36,6 +36,11 @@ permissions:
 concurrency:
   group: snapshot-fixtures
   cancel-in-progress: false
+
+# Read the same published results as the app once imports are enabled.
+env:
+  FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026,estaduais:2027' }}
+  FOOTSIMU_SEASON_URL: data
 
 jobs:
   refresh:
@@ -65,7 +70,7 @@ jobs:
             exit 0
           fi
           CHANGED=$(git status --porcelain -- src/data/drift src/data/snapshots | sed -E 's#.*/([^/]+)\.json$#\1#' | sort -u | paste -sd, - | sed 's/,/, /g')
-          # For information: the stored snapshots that no longer match ESPN's live data.
+          # For information: the stored snapshots that no longer match the stored results.
           LIVE=$(npm run --silent snapshots:check:live 2>/dev/null | grep -E 'DRIFT|checked' || true)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -75,13 +80,13 @@ jobs:
           # The refresh branch starts again from uat each time: an open pull request from it follows.
           git push --force origin "$BRANCH"
           BODY=$(printf '%s\n' \
-            "The monthly refresh of the snapshot drift check's frozen fixtures (\`npm run snapshots:freeze\`, src/data/drift), from ESPN's live data." \
+            "The monthly refresh of the snapshot drift check's frozen fixtures (\`npm run snapshots:freeze\`, src/data/drift), from the stored results." \
             "" \
             "Changed: $CHANGED." \
             "" \
             "\`npm run snapshots:check\` replays them with no drift. Nothing else changes: no code, no stored snapshot." \
             "" \
-            "Stored snapshots against ESPN's live data now (\`npm run snapshots:check:live\`, for information only; retake a league by hand with \`npm run snapshots -- <CODE> --rebuild\` if its history should follow):" \
+            "Stored snapshots against the stored results now (\`npm run snapshots:check:live\`, for information only; retake a league by hand with \`npm run snapshots -- <CODE> --rebuild\` if its history should follow):" \
             "" \
             '```' \
             "${LIVE:-(not run)}" \

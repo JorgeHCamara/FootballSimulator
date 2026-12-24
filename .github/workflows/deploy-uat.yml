@@ -21,14 +21,33 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-  # uat's own address on Vercel (a project domain behind Vercel Authentication), never a production domain.
-  UAT_ALIAS: football-simulator-bay.vercel.app
-
 jobs:
+  bootstrap:
+    if: github.ref == 'refs/heads/uat'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: stored-season-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Initialise once or verify existing season publications
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: node scripts/seasons/publish.ts --bootstrap
+
   deploy:
+    needs: bootstrap
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # uat's own address on Vercel (a project domain behind Vercel Authentication), never a production domain.
+      UAT_ALIAS: football-simulator-bay.vercel.app
     # Only the uat branch itself (a manual run from another branch does nothing).
     if: github.ref == 'refs/heads/uat'
     runs-on: ubuntu-latest

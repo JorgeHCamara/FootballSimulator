@@ -1,0 +1,54 @@
+name: Import stored seasons
+
+on:
+  schedule:
+    - cron: "3,33 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "src/data/overrides/**"
+      - "src/data/seasons/**"
+      - "src/data/registry/**"
+      - "scripts/seasons/**"
+      - ".github/workflows/import-seasons.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate without pushing or notifying the site
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stored-season-publication
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main' && vars.FOOTSIMU_SEASON_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Only built-in Node modules and the reviewed source from main. Never
+      # execute code from the separate data branch or install dependencies.
+      - name: Validate and import league facts
+        env:
+          FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026,estaduais:2027' }}
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          REVALIDATE_TOKEN: ${{ vars.FOOTSIMU_SEASON_NOTIFY != 'false' && secrets.REVALIDATE_TOKEN || '' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://footsimu.com' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/seasons/publish.ts
+          else
+            node scripts/seasons/publish.ts --publish
+          fi

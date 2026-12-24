@@ -30,7 +30,7 @@ import { leagueEditorial } from "../../../data/leagueIntros.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
-import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
+import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, twitterCard, type FaqItem } from "../../../lib/site.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { hasClubPages } from "../../../lib/clubs.ts";
 import { pageClock } from "../../../lib/sharedOutlook.ts";
@@ -116,7 +116,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       description,
       url: `/${locale}/${loaded.config.slug}`,
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
@@ -324,6 +324,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
         }
       : undefined;
 
+  const ownSource = "provider" in data && data.provider === "first-party"
+    ? config.code === "BSC" || config.code === "COLB" ? t(`firstPartySource.${config.code}`) : t("storedSeasonSource")
+    : undefined;
   const sourceLine =
     data.source === "live" &&
     (seasonDone ? (
@@ -331,10 +334,10 @@ export default async function LeaguePage({ params }: { params: Params }) {
       <p className="text-xs text-zinc-500" data-testid="season-over">
         {t(loaded.kind === "cup" ? "cupSeasonOver" : "seasonOver", { season: pageSeason(data) })}
         {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
-        {"provider" in data && data.provider === "first-party" && <> · {t(`firstPartySource.${config.code}` as "liveSource")}</>}
+        {ownSource && <> · {ownSource}</>}
       </p>
     ) : (
-      <p className="text-xs text-zinc-500">{"provider" in data && data.provider === "first-party" ? t(`firstPartySource.${config.code}` as "liveSource") : t("liveSource")}</p>
+      <p className="text-xs text-zinc-500">{ownSource ?? t("liveSource")}</p>
     ));
   const pills = (latestOdds || chanceLinks.length > 0) && (
     // One row: on phones it scrolls sideways (one line in every language), from tablets up it wraps (beside the title on a desktop).

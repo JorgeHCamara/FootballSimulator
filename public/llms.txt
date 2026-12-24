@@ -1,0 +1,30 @@
+# FootSimu
+
+> FootSimu is a free football simulator for 50+ competitions. Predict or simulate remaining matches, follow title and relegation chances from a 10,000-season Monte Carlo engine, and play Career Mode in the browser.
+
+FootSimu (https://footsimu.com) covers leagues and cups in Europe, the Americas and Asia. It is free, needs no account, and is available in English, Portuguese and Spanish.
+
+## Main pages
+
+- [English home](https://footsimu.com/en): league simulators, chances and game modes
+- [Portuguese home](https://footsimu.com/pt): the same site in Portuguese
+- [Spanish home](https://footsimu.com/es): the same site in Spanish
+
+## Career Mode
+
+Create a footballer at 16 and play through retirement: transfers, trophies and a national-team call-up.
+
+- [English Career Mode](https://footsimu.com/en/career)
+- [Portuguese Career Mode](https://footsimu.com/pt/career)
+- [Spanish Career Mode](https://footsimu.com/es/career)
+
+## What FootSimu offers
+
+- League and cup simulators with live tables and fixtures
+- Title, qualification, promotion and relegation chances from 10,000 Monte Carlo simulated seasons
+- Career Mode, My World and a daily football quiz
+- Latest odds reports after each completed round
+
+## Social
+
+- [FootSimu on X](https://x.com/FootSimu)

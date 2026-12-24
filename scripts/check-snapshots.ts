@@ -3,11 +3,11 @@
 //
 //   npm run snapshots:check                    the frozen fixtures (src/data/drift): no network. CI runs this.
 //   npm run snapshots:check -- PL ELC          only these
-//   npm run snapshots:check:live               the stored snapshots against ESPN's live data (the old check)
+//   npm run snapshots:check:live               the stored snapshots against the configured season store
 //   npm run snapshots:check:live -- PL ELC     only these
 //
 // Frozen (the default): each league's fixture (src/lib/driftFixtures.ts: its
-// data as read from ESPN, a round, its moment, the run's seed, iterations and
+// data at capture, a round, its moment, the run's seed, iterations and
 // model, and the snapshot the engine made of it) is replayed and every club's
 // figures compared: its table row, its chance of each place, its expected place
 // and points, and its projected place. Snapshots are rounded to 4 decimals from
@@ -15,20 +15,21 @@
 // (DRIFT_EPSILON = 0). A drift means the code changed what the snapshots are
 // made of (the engine, the outlook, a league's config, the priors): bump
 // SIM_VERSION when the model changed on purpose, and refresh the fixtures with
-// `npm run snapshots:freeze` (scripts/freeze-snapshots.ts). ESPN correcting a
+// `npm run snapshots:freeze` (scripts/freeze-snapshots.ts). An importer correcting a
 // result or moving a game can't make it fail: the input is frozen. The fixtures
-// are refreshed from live data monthly, in one pull request
+// are refreshed from stored results monthly, in one pull request
 // (.github/workflows/snapshot-fixtures.yml).
 //
 // Live (--live): takes every league's latest stored snapshot of its current
-// season again from ESPN's data now (the same moment, iterations and model, see
-// REPRODUCIBLE_MODELS in src/lib/snapshots.ts). It also moves when ESPN changes
+// season again from the current season store (the same moment, iterations and model, see
+// REPRODUCIBLE_MODELS in src/lib/snapshots.ts). It also moves when a correction changes
 // a result or a game still to play: a diagnosis, not a gate. A league whose
 // stored history should follow the live data is retaken with
 // `npm run snapshots -- <CODE> --rebuild`. A league whose data can't be loaded
-// from ESPN, with no snapshot of its current season, or whose latest snapshot is
+// from the store, with no snapshot of its current season, or whose latest snapshot is
 // of a model today's engine can't retake, is skipped (and reported), not failed.
 
+import { hasCanonicalIds } from "../src/lib/canonicalIds.ts";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,9 +94,9 @@ for (const code of codes) {
   }
   const file = JSON.parse(await readFile(join(DIR, `${code}.json`), "utf8")) as LeagueSnapshots;
   const data = await getLeagueData(league).catch(() => undefined);
-  // The snapshots are of ESPN data (its game ids and rounds): nothing to compare with otherwise.
-  if (!data || data.source !== "live" || data.provider !== "espn") {
-    console.log(`${code}: skipped (no ESPN data now)`);
+  // Only compare seasons with the published fixture IDs and rounds.
+  if (!data || data.source !== "live" || !hasCanonicalIds(data)) {
+    console.log(`${code}: skipped (no canonical season now)`);
     skipped++;
     continue;
   }

@@ -9,7 +9,7 @@ import { WorldPlayingFlag } from "../../../components/WorldPlayingFlag.tsx";
 import type { SiteLocale } from "../../../config/leagues.ts";
 import { MY_WORLD_SCOPE } from "../../../i18n/clientMessages.ts";
 import { WORLD_START_PATH, worldWinnersUrl } from "../../../lib/worldStatic.ts";
-import { MY_WORLD_LISTED, OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { MY_WORLD_LISTED, OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 import { PLAY_ANCHOR } from "../../../lib/worldHero.ts";
 
 /**
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // Unlisted while it is reworked: not indexed either.
     ...(MY_WORLD_LISTED ? {} : { robots: { index: false, follow: true } }),
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/my-world`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

@@ -3,16 +3,13 @@ import { parseCareerData, versionOfUrl } from "./career/data.ts";
 import { LEAGUES } from "../config/leagues.ts";
 import { registryId } from "./clubRegistry.ts";
 import { clubHistory } from "./clubHistory.ts";
-import { unstable_cache } from "next/cache.js";
 import { outlookSetup } from "./clubOutlook.ts";
-import { currentSeasonYear as cupSeasonYear, getCupData } from "./cupData.ts";
-import { espnDataKey } from "./dataCacheKey.ts";
-import { getLeagueData, leagueDataKeepSeconds } from "./leagueData.ts";
+import { getCupData } from "./cupData.ts";
+import { getLeagueData } from "./leagueData.ts";
 import { divisionConfig, divisionTeams, isDivision, WORLD_LEAGUES, type DivisionCode, type StartCup, type StartLeague, type StartPack, type WorldGame, type WorldPlayoffGame } from "./myWorld.ts";
 import { cupConfig, WORLD_CUPS, type WorldCupCode, type WorldCupTie } from "./worldCups.ts";
 import { isZoneDivision, TOURNAMENT_ROUNDS } from "./worldZones.ts";
 import type { Fixture } from "../engine/types.ts";
-import { countRead } from "./requestScope.ts";
 
 /**
  * What a new world starts from (on the server): every country's leagues' live
@@ -30,7 +27,7 @@ export async function worldStartPack(): Promise<StartPack> {
   const missing: (DivisionCode | WorldCupCode)[] = [];
   const loadCup = async (code: WorldCupCode) => {
     try {
-      cups.push(await keptStartCup(code));
+      cups.push(await startCup(code));
     } catch (error) {
       console.warn(`my world: no ${code} data:`, error instanceof Error ? error.message : error);
       missing.push(code);
@@ -97,7 +94,7 @@ export async function worldStartPack(): Promise<StartPack> {
   leagues.sort((a, b) => WORLD_LEAGUES.indexOf(a.code) - WORLD_LEAGUES.indexOf(b.code));
   cups.sort((a, b) => WORLD_CUPS.indexOf(a.code) - WORLD_CUPS.indexOf(b.code));
   missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const history = clubHistory(LEAGUES.filter(l => !l.continental));
+  const history = clubHistory(LEAGUES.filter(l => !l.continental && !l.estadual));
   const heritage: Record<number, number> = {};
   for (const [id, canonical] of realIds) {
     const value = history(canonical);
@@ -114,32 +111,6 @@ export async function worldStartPack(): Promise<StartPack> {
     if (c) seeds[id] = [Math.round(c.q * 100) / 100, c.live ?? 0];
   }
   return { leagues, cups, missing, heritage, seeds, dataset: data.version };
-}
-
-/** Outside a Next.js server or build (scripts, tests) there is no data cache: the cup is loaded on the spot. */
-const noDataCache = (error: unknown) => error instanceof Error && error.message.includes("incrementalCache missing");
-
-/**
- * A cup's start (its clubs, the draw so far, the clubs entering later), kept
- * in the data cache as long as the leagues' data (leagueDataKeepSeconds: six
- * hours while /api/revalidate/leagues brings new results in, an hour
- * without), so My World's page is rebuilt as rarely as the league pages. The
- * cup's own pages follow its draw (cupKeepSeconds: a day with the job, which expires `cup:{code}` for both). Inside the cached function the
- * cup's requests skip the cache (Next treats them as no-store there), so each
- * stored start is fresh. A cup that fails isn't stored: it's tried again on
- * the next build of the page.
- */
-async function keptStartCup(code: WorldCupCode): Promise<StartCup> {
-  const load = () => startCup(code);
-  try {
-    // Keyed like the cups' own data (src/lib/dataCacheKey.ts): a parser change or another environment never reads it.
-    const cup = cupConfig(code);
-    countRead("world-start-cup");
-    return await unstable_cache(load, espnDataKey("world-start-cup", code, `current-${cupSeasonYear(cup)}`, cup), { tags: [`cup:${cup.code}`], revalidate: leagueDataKeepSeconds() })();
-  } catch (error) {
-    if (noDataCache(error)) return load();
-    throw error;
-  }
 }
 
 /** A cup's start from its live data; throws when it can't be loaded. */
