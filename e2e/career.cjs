@@ -5,7 +5,7 @@
 // - a whole career on phones and desktops: set-up, academy offers, the timeline's full tables (a button with
 //   aria-expanded, a caption, the player's row marked with a label), the end card without a seed, and a career resumed
 //   after a reload;
-// - retirement legacy scores, a private PNG download and optional native file sharing in EN/PT/ES;
+// - retirement legacy scores, a 1200x630 Career Card PNG, download, Web Share, X and copy actions in EN/PT/ES;
 // - fresh careers draw independent internal seeds.
 //
 // Usage: with a sample build running (FOOTSIMU_SAMPLE_DATA=1 npm run build && npm start):
@@ -972,6 +972,7 @@ async function playThrough(page, lang) {
       }
       await page.getByTestId("view-play").click();
       await page.getByTestId("career-ovr").click();
+      assert.equal(await page.getByTestId("career-card-open").count(), 1);
       assert.equal(await page.getByTestId("career-year").count(), 2);
       assert.equal(await page.getByTestId("career-totals").locator("dd").first().innerText(), String(first.apps + last.apps));
       await checkSeason(last, first.ovr);
@@ -1026,7 +1027,7 @@ async function playThrough(page, lang) {
           window.shares = [];
           navigator.canShare = ({ files }) => supportsFiles && files?.length === 1;
           navigator.share = async ({ files }) => {
-            window.shares.push(files.map(f => [f.type, f.size]));
+            window.shares.push(files ? files.map(f => [f.type, f.size]) : ["text"]);
             if (window.shares.length === 1) throw new DOMException("Cancelled", "AbortError");
             if (window.shares.length === 2) throw new DOMException("Unavailable", "NotSupportedError");
           };
@@ -1040,22 +1041,31 @@ async function playThrough(page, lang) {
         assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
         assert.equal(await page.evaluate(() => window.shares.length), 0);
         const share = id("career-card-share");
+        assert.equal(await share.isVisible(), true);
+        const xHref = await id("career-card-x").getAttribute("href");
+        assert.match(xHref, /^https:\/\/x\.com\/intent\/post\?/);
+        assert.match(decodeURIComponent(xHref), new RegExp(`footsimu\\.com/${lang}/career`));
+        assert.match(decodeURIComponent(xHref), /@FootSimu/);
+        assert.doesNotMatch(decodeURIComponent(xHref), /[—–]/);
+        assert.equal(await id("career-card-copy").isVisible(), true);
         if (lang === "pt") {
           await share.click();
           assert.ok(await dialog.isVisible());
           assert.equal(await id("career-card-error").isVisible(), false);
           await share.click();
-          await id("career-card-error").waitFor();
-        } else assert.equal(await share.isVisible(), false);
+          assert.equal(await page.evaluate(() => window.shares.length), 3);
+          assert.equal(await id("career-card-error").isVisible(), false);
+        }
 
         const [file] = await Promise.all([page.waitForEvent("download"), id("career-card-download").click()]);
         assert.equal(file.suggestedFilename(), "footsimu-career.png");
         const png = await require("node:fs/promises").readFile(await file.path());
         assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
-        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350]);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
         if (lang === "pt") {
           await share.click();
-          assert.deepEqual(await page.evaluate(() => window.shares), Array(3).fill([["image/png", png.length]]));
+          assert.equal((await page.evaluate(() => window.shares)).length, 4);
+          assert.deepEqual(await page.evaluate(() => window.shares[3][0]), ["image/png", png.length]);
         }
         if (await dialog.isVisible()) await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
