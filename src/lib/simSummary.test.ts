@@ -133,6 +133,28 @@ describe("simulation summary from real outlook numbers", () => {
     assert.match(copy!.text, /Alianza Lima/);
     assert.match(copy!.text, /71\s*%/);
     assert.match(copy!.text, /lidera/);
+
+  it("when qualification is already certain, the summary says the places are held", () => {
+    const locked = outlook([
+      club(1, "Alianza Lima", 0, { headline: [{ kind: "continental", zone: "libertadores", chance: 1 }] }),
+      club(2, "Universitario", 0, { headline: [{ kind: "continental", zone: "libertadores", chance: 1 }] }),
+    ]);
+    const copy = leagueSummaryCopy({
+      outlook: locked,
+      teams: [
+        { id: 1, name: "Alianza Lima", shortName: "Alianza Lima", tla: "ALM" },
+        { id: 2, name: "Universitario", shortName: "Universitario", tla: "UNI" },
+      ],
+      leagueName: "Liga 1",
+      season: "2026",
+      locale: "es",
+      dateIso: "2026-11-19T06:46:57.874Z",
+      seasonDone: false,
+      t: seo("es"),
+    });
+    assert.match(copy!.text, /tienen aseguradas/);
+    assert.doesNotMatch(copy!.text, /100\s*%/);
+  });
     assert.doesNotMatch(copy!.text, /favorito al título/);
   });
 

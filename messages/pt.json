@@ -476,6 +476,8 @@
     "simLeadRaces": "{club} lideram a disputa de {race} com {pct}.",
     "simLeadAndRace": "{club} lidera a disputa de {race} com {pct}, e {raceClub} lidera a disputa de {race2} com {racePct}.",
     "simLeadAndRaces": "{club} lideram a disputa de {race} com {pct}, e {raceClub} lideram a disputa de {race2} com {racePct}.",
+    "simSettledRace": "{club} já tem a vaga de {race} assegurada.",
+    "simSettledRaces": "{club} já têm as vagas de {race} asseguradas.",
     "simRaceRelegation": "rebaixamento",
     "simRacePlayoffs": "playoffs",
     "simRacePromotion": "acesso",

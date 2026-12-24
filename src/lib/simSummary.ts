@@ -151,6 +151,9 @@ export function leagueSummaryCopy({
         return { kind, clubs: outcomeRace(outlook, teams, outcome).filter((c) => c.chance > 0) };
       })
       .find((race) => race.clubs[0]);
+    if (leaders[0]!.chance >= 0.995) {
+      return two(first, t(leaders.length > 1 ? "simSettledRaces" : "simSettledRace", { club: namedLeaders(leaders, locale), race: raceLabel(lead.kind) }));
+    }
     if (others?.clubs[0]) {
       const otherLeaders = leadersOf(others.clubs);
       return two(
