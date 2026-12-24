@@ -8,7 +8,7 @@ import { reportMetadata } from "../../../../../lib/oddsText.ts";
 import { loadReport } from "../../../../../lib/oddsPage.ts";
 import { latestReportPath, roundFromParam } from "../../../../../lib/oddsReports.ts";
 import { reportIndexing } from "../../../../../lib/indexPolicy.ts";
-import { OG_LOCALE, SITE_NAME, alternates } from "../../../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../../../lib/site.ts";
 import { reportReads } from "../../../../../lib/reportReads.ts";
 
 /**
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: alternates(locale, indexing === "latest" ? latestReportPath(loaded.league) : path),
     ...(indexing === "noindex" || !loaded.report.previous ? { robots: { index: false, follow: true } } : {}),
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale], publishedTime: loaded.report.snapshot.date },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

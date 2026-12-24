@@ -805,7 +805,7 @@ describe("FootSimu Career discovery", () => {
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
-    assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar"].map((name) => `src/components/${name}.tsx`));
+    assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`));
   });
 });
 

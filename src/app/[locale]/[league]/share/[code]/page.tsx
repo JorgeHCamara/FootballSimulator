@@ -14,7 +14,7 @@ import { packFixtures } from "../../../../../lib/fixturePack.ts";
 import { indexedMatchIds } from "../../../../../lib/indexPolicy.ts";
 import { domesticPriors, leagueMatchParams } from "../../../../../lib/priors.ts";
 import { loadSharedScenario } from "../../../../../lib/sharedScenario.ts";
-import { alternates, OG_LOCALE, SITE_NAME } from "../../../../../lib/site.ts";
+import { alternates, OG_LOCALE, SITE_NAME, twitterCard } from "../../../../../lib/site.ts";
 
 type Params = Promise<{ locale: string; league: string; code: string }>;
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     robots: { index: false, follow: true },
     // The card comes from the opengraph-image and twitter-image files next to this page.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/${slug}/share/${code}`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

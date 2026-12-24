@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Icon } from "../../../../../components/Icon.tsx";
 import { Link } from "../../../../../i18n/navigation.ts";
-import { alternates, OG_LOCALE, SITE_NAME } from "../../../../../lib/site.ts";
+import { alternates, OG_LOCALE, SITE_NAME, twitterCard } from "../../../../../lib/site.ts";
 import { resultPosition, resultSeason, worldCardPath } from "../../../../../lib/worldCard.ts";
 import { resolveWorldResult } from "../../../../../lib/worldCardClub.ts";
 
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     robots: { index: false, follow: true },
     // The card comes from the opengraph-image file next to this page (twitter:image too).
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: worldCardPath(locale, code), locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

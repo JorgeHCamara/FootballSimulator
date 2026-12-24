@@ -145,7 +145,7 @@ describe("the sitemap", () => {
     assert.ok(!clubs.some((e) => e.url.includes("/champions-league/")), "no club pages for continental competitions");
     for (const locale of ["pt", "es"]) assert.equal(clubs.filter((e) => e.url.includes(`/${locale}/`)).length, clubs.length / 3);
     const first = clubs[0]!;
-    assert.deepEqual(Object.keys(first.alternates!.languages!).sort(), ["en", "es", "pt-BR"]);
+    assert.deepEqual(Object.keys(first.alternates!.languages!).sort(), ["en", "es", "pt"]);
     assert.equal(new Set(clubs.map((e) => e.url)).size, clubs.length, "no duplicates");
   });
 
