@@ -10,7 +10,7 @@ import { percent } from "../../../lib/clubText.ts";
 import { latestReports } from "../../../lib/oddsPage.ts";
 import { latestReportPath } from "../../../lib/oddsReports.ts";
 import { dateLocale, reportText } from "../../../lib/oddsText.ts";
-import { OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 import { reportReads } from "../../../lib/reportReads.ts";
 
 /**
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: alternates(locale, "/odds"),
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/odds`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
