@@ -1,11 +1,13 @@
 import type { useTranslations } from "next-intl";
 import { PROFILE, PROFILES } from "../../lib/career/constants.ts";
+import { CAREER_CARD_SIZE, careerShareDisplayUrl } from "../../lib/career/careerShare.ts";
 import { seasons, summary } from "../../lib/career/game.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import type { CareerCardProps } from "./CareerCard.tsx";
 import { printShirt } from "./ShirtPrint.tsx";
 
 const ink = "#091822", white = "#f6fbff", muted = "#b3c9d6", mint = "#aafa62", gold = "#ffd184";
+const { width: W, height: H } = CAREER_CARD_SIZE;
 
 // Only the local kit, allowlisted local crests and our own inline SVGs are
 // eligible for drawing. The export still works offline with the text alone.
@@ -30,7 +32,7 @@ export async function drawCareerCard(
   const { name, number, position } = state.setup;
   const player = name || t("namePlaceholder");
   const career = summary(state);
-  const clubs = [...career.clubs].sort((a, b) => b.apps - a.apps).slice(0, 7);
+  const clubs = [...career.clubs].sort((a, b) => b.apps - a.apps).slice(0, 6);
   const crests = clubs.map(({ club }) => {
     const team = data.club.get(club);
     return load(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(team?.crest, 80));
@@ -41,8 +43,8 @@ export async function drawCareerCard(
   ]);
 
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1350;
+  canvas.width = W;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   const font = getComputedStyle(art).getPropertyValue("--font-inter-tight").trim() || "Arial, sans-serif";
@@ -53,7 +55,7 @@ export async function drawCareerCard(
     const valueText = String(value);
     ctx.font = `${weight} ${size}px ${font}`;
     const width = ctx.measureText(valueText).width;
-    if (width > max) ctx.font = `${weight} ${Math.max(22, Math.floor(size * max / width))}px ${font}`;
+    if (width > max) ctx.font = `${weight} ${Math.max(16, Math.floor(size * max / width))}px ${font}`;
     ctx.fillText(valueText, x, y, max);
     return Math.min(ctx.measureText(valueText).width, max);
   };
@@ -64,54 +66,53 @@ export async function drawCareerCard(
     ctx.fill();
   };
 
-  // Reuse the intro's personalized shirt, including the folds and number.
   ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillRect(0, 0, W, H);
   if (kit) {
     const print = document.createElement("canvas");
     print.width = 320;
     print.height = 360;
     printShirt(print, kit, player, number);
     ctx.save();
-    ctx.translate(368, -323);
-    ctx.scale(0.8, 0.8);
+    ctx.translate(748, -168);
+    ctx.scale(0.52, 0.52);
     ctx.drawImage(kit, 0, 0);
     ctx.drawImage(print, 350, 800);
     ctx.restore();
-    const shade = ctx.createLinearGradient(365, 0, 665, 0);
+    const shade = ctx.createLinearGradient(700, 0, 980, 0);
     shade.addColorStop(0, ink);
     shade.addColorStop(1, "#09182200");
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, 1080, 900);
-    const fade = ctx.createLinearGradient(0, 505, 0, 700);
+    ctx.fillRect(680, 0, 520, H);
+    const fade = ctx.createLinearGradient(0, 400, 0, 518);
     fade.addColorStop(0, "#09182200");
     fade.addColorStop(1, ink);
     ctx.fillStyle = fade;
-    ctx.fillRect(0, 505, 1080, 845);
+    ctx.fillRect(680, 400, 520, 230);
   }
-  if (mark) ctx.drawImage(mark, 56, 44, 54, 54);
-  const brand = mark ? 123 : 56;
-  const foot = write("Foot", brand, 86, 42);
-  write("Simu", brand + foot, 86, 42, "#4cde8f");
-  write(t("legacy.card.open").toUpperCase(), 1024, 80, 26, muted, 600, "right");
 
-  if (nationalFlag) ctx.drawImage(nationalFlag, 58, 163, 54, 36);
-  write(`${country}  ·  ${t(`pos.${position}`)}`, nationalFlag ? 130 : 56, 193, 32, white, 443, "left", 650);
-  write(player.toUpperCase(), 52, 290, 90, white, 569);
-  write(t("legacy.card.legacy").toUpperCase(), 58, 373, 27, muted);
-  const width = write(score, 47, 510, 167, mint);
-  write("/100", 64 + width, 506, 48, muted);
-  write(tier, 56, 575, 49, white, 581);
+  if (mark) ctx.drawImage(mark, 40, 28, 44, 44);
+  const brand = mark ? 96 : 40;
+  const foot = write("Foot", brand, 60, 32);
+  write("Simu", brand + foot, 60, 32, "#4cde8f");
+  write(t("legacy.card.open").toUpperCase(), 760, 58, 20, muted, 280, "right");
 
-  // Keep the most distinctive honours legible on a phone.
-  let offset = 56;
+  if (nationalFlag) ctx.drawImage(nationalFlag, 42, 92, 42, 28);
+  write(`${country}  ·  ${t(`pos.${position}`)}`, nationalFlag ? 96 : 40, 114, 22, white, 640, "left", 650);
+  write(player.toUpperCase(), 38, 176, 58, white, 700);
+  write(state.retired ? t("legacy.card.legacy").toUpperCase() : t("legacy.card.snapshot").toUpperCase(), 40, 214, 18, muted);
+  const scoreWidth = write(score, 36, 286, 78, mint, 220);
+  write("/100", 48 + scoreWidth, 282, 28, muted);
+  write(tier, 40, 326, 28, white, 700);
+
+  let offset = 40;
   for (const badge of badges.slice(0, 3)) {
-    ctx.font = `700 27px ${font}`;
-    const width = Math.min(968, Math.ceil(ctx.measureText(badge).width) + 44);
-    if (offset + width > 1024) break;
-    box(offset, 607, width, 54, 27, "#433825");
-    write(badge, offset + 22, 643, 27, gold, width - 44, "left", 700);
-    offset += width + 14;
+    ctx.font = `700 18px ${font}`;
+    const width = Math.min(700, Math.ceil(ctx.measureText(badge).width) + 28);
+    if (offset + width > 740) break;
+    box(offset, 344, width, 36, 18, "#433825");
+    write(badge, offset + 14, 368, 18, gold, width - 28, "left", 700);
+    offset += width + 10;
   }
 
   const stats = [
@@ -119,30 +120,31 @@ export async function drawCareerCard(
     ...(PROFILES[PROFILE[position]].cleanSheets ? [[t("sheets"), career.cleanSheets] as const] : []),
     [t("end.peakOvr"), career.peakOvr],
   ] as const;
-  write(t("legacy.card.scope").toUpperCase(), 56, 727, 27, muted);
-  write(t("term", { count: career.seasons }), 1024, 727, 29, white, 420, "right");
-  box(48, 751, 984, 144, 24, "#16313e");
+  write(t("legacy.card.scope").toUpperCase(), 40, 412, 16, muted);
+  write(t("term", { count: career.seasons }), 740, 412, 18, white, 280, "right");
+  box(36, 424, 704, 86, 16, "#16313e");
   stats.forEach(([label, total], i) => {
-    const col = 984 / stats.length;
-    const x = 48 + col * i;
-    if (i) box(x, 783, 2, 80, 1, "#34525e");
-    write(total, x + col / 2, 827, 62, i === stats.length - 1 ? mint : white, col - 18, "center");
-    write(label, x + col / 2, 868, 27, muted, col - 18, "center", 600);
+    const col = 704 / stats.length;
+    const x = 36 + col * i;
+    if (i) box(x, 440, 2, 54, 1, "#34525e");
+    write(total, x + col / 2, 466, 32, i === stats.length - 1 ? mint : white, col - 12, "center");
+    write(label, x + col / 2, 494, 16, muted, col - 12, "center", 600);
   });
 
-  write(`${t("end.clubs")}  ·  ${career.clubs.length}`, 56, 981, 33, white, 240);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 518, W, 112);
+  write(`${t("end.clubs")}  ·  ${career.clubs.length}`, 40, 548, 20, white, 150);
   const more = career.clubs.length - clubs.length;
   clubs.forEach(({ club }, i) => {
-    const x = 1024 - (clubs.length - i) * 90 - (more ? 72 : 0);
+    const x = 200 + i * 58;
     const badge = images[i];
-    box(x, 925, 80, 80, 40, "#203945");
-    if (badge) ctx.drawImage(badge, x + 8, 933, 64, 64);
-    else write(data.club.get(club)?.tla ?? "?", x + 40, 975, 26, white, 66, "center");
+    box(x, 522, 48, 48, 24, "#203945");
+    if (badge) ctx.drawImage(badge, x + 5, 527, 38, 38);
+    else write(data.club.get(club)?.tla ?? "?", x + 24, 552, 15, white, 40, "center");
   });
-  if (more) write(`+${more}`, 1024, 978, 32, muted, 70, "right");
+  if (more) write(`+${more}`, 200 + clubs.length * 58, 552, 18, muted, 40);
   const caps = seasons(state).reduce((n, s) => n + (s.international?.apps ?? 0), 0);
-  write(t("nationalTeam"), 56, 1073, 33, white, 470);
-  write(`${t("end.apps")}  ·  ${caps}`, 1024, 1073, 33, white, 385, "right");
+  write(`${t("nationalTeam")}  ·  ${caps}`, 760, 552, 18, white, 400, "right");
 
   const titles = new Map<string, number>();
   const national = new Set(career.titles.filter(title => title.nation).map(title => title.league));
@@ -159,18 +161,18 @@ export async function drawCareerCard(
     const count = career.awards.filter(({ award }) => award.kind === kind).length;
     return count ? [{ count, label: t(kind === "scorer" ? "topScorer" : kind) }] : [];
   });
-  function honours(x: number, count: number, title: string, highlights: { count: number; label: string }[]) {
-    box(x, 1116, 476, 188, 22, "#152936");
-    const y = highlights.length ? 1189 : 1230;
-    const size = write(count, x + 449, y, 64, gold, 127, "right");
-    write(title, x + 28, y - 9, 34, white, 402 - size);
-    const shown = highlights.slice(0, 2);
-    const other = count - shown.reduce((total, h) => total + h.count, 0);
-    shown.forEach((h, i) => write(`${h.count}×  ${h.label}`, x + 28, 1241 + i * 37, 28, muted, other && i === 1 ? 334 : 418, "left", 600));
-    if (other) write(`+${other}`, x + 448, 1278, 28, gold, 72, "right", 700);
-  }
-  honours(48, career.titles.length, t("end.titles"), trophies);
-  honours(556, career.awards.length, t("awards"), prizes);
+  const honourLine = (items: { count: number; label: string }[], total: number, empty: string) => {
+    if (!total) return empty;
+    const shown = items.slice(0, 2).map(item => `${item.count}x ${item.label}`);
+    const rest = total - items.slice(0, 2).reduce((n, item) => n + item.count, 0);
+    return rest > 0 ? `${shown.join("  ·  ")}  ·  +${rest}` : shown.join("  ·  ") || String(total);
+  };
+  write(`${t("end.titles")}  ·  ${honourLine(trophies, career.titles.length, t("end.noTrophies"))}`, 40, 590, 17, gold, 680, "left", 650);
+  write(`${t("awards")}  ·  ${honourLine(prizes, career.awards.length, "0")}`, 1160, 590, 17, muted, 420, "right", 650);
+
+  write(careerShareDisplayUrl(view.locale), 40, 616, 16, muted, 520, "left", 650);
+  write("FootSimu", 1160, 616, 16, mint, 160, "right", 700);
+
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG unavailable")), "image/png"));
 }

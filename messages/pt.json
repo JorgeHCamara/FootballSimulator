@@ -2279,14 +2279,20 @@
         "longevity": "Temporadas com presença regular no time principal"
       },
       "card": {
-        "open": "Cartão da carreira",
+        "open": "Compartilhar cartão da carreira",
         "download": "Baixar PNG",
         "share": "Compartilhar",
+        "shareX": "Postar no X",
+        "copy": "Copiar texto",
+        "copied": "Copiado",
         "preparing": "Criando seu cartão…",
         "error": "Não foi possível criar o cartão. Tente novamente.",
         "shareError": "Não foi possível compartilhar. Você ainda pode baixar o PNG.",
         "legacy": "Legado",
-        "scope": "Carreira em clubes"
+        "snapshot": "Carreira até agora",
+        "scope": "Carreira em clubes",
+        "shareText": "{name} terminou uma carreira no FootSimu: {apps} jogos, {goals} gols, {trophies} títulos, pico de OVR {peak}. Jogue a sua em {url} @FootSimu",
+        "shareTextLive": "{name} no FootSimu Career: {apps} jogos, {goals} gols, {trophies} títulos, pico de OVR {peak}. Jogue a sua em {url} @FootSimu"
       }
     },
     "fans": {

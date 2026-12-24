@@ -1054,6 +1054,7 @@ export function CareerHistory({ view }: { view: CareerView }) {
   const id = useId();
   const year = years[index]!;
   if (!year) return <section data-history=""><h2>{t("totals")}</h2><PlayerStats view={view} /><p>{t("noSeasons")}</p></section>;
+  const card = careerCardModel(view, t);
   const peak = Math.max(...years.map(s => s.ovr));
   const low = Math.min(...years.map(s => s.ovr)) - 3;
   const x = (i: number) => (i + 0.5) * 100 / years.length;
@@ -1063,6 +1064,9 @@ export function CareerHistory({ view }: { view: CareerView }) {
     <section data-history="" aria-label={t("timeline.title")}>
       <h2>{state.setup.name || t("namePlaceholder")} · {t("totals")}</h2>
       <PlayerStats view={view} />
+      <div data-history-share="">
+        <CareerCard view={view} score={card.score} tier={card.classification} badges={card.names} />
+      </div>
       <HistoricalRecords view={view} />
       <div data-chart="">
         <div><strong>{t("history")}</strong><span>{t("end.peakOvr")} <b>{peak}</b></span></div>
@@ -1186,16 +1190,20 @@ function TrophyCabinet({ career, data }: { career: ReturnType<typeof summary>; d
   );
 }
 
+function careerCardModel(view: CareerView, t: ReturnType<typeof useTranslations<"Career">>, fans = clubLegacy(view.state)) {
+  const legacy = careerLegacy(view.data, view.state, fans);
+  const names = legacy.badges.map(key => {
+    const label = t(fans.distinctions.some(d => d === key) ? `fans.distinction.${key}` : `legacy.badge.${key}`);
+    const id = key === "legend" ? legacy.legendClub : key === "servant" && legacy.loyalClub !== legacy.legendClub ? legacy.loyalClub : undefined;
+    return id !== undefined && view.data.club.has(id) ? `${label} · ${clubName(view.data, id)}` : label;
+  });
+  return { ...legacy, classification: t(`legacy.tier.${legacy.tier}`), names };
+}
+
 function LegacyPanel({ view, fans }: { view: CareerView; fans: ReturnType<typeof clubLegacy> }) {
   const t = useTranslations("Career");
   const { state, data } = view;
-  const { score, tier, badges, points, legendClub, loyalClub } = careerLegacy(data, state, fans);
-  const classification = t(`legacy.tier.${tier}`);
-  const names = badges.map(key => {
-    const label = t(fans.distinctions.some(d => d === key) ? `fans.distinction.${key}` : `legacy.badge.${key}`);
-    const id = key === "legend" ? legendClub : key === "servant" && loyalClub !== legendClub ? loyalClub : undefined;
-    return id !== undefined && data.club.has(id) ? `${label} · ${clubName(data, id)}` : label;
-  });
+  const { score, classification, names, points } = careerCardModel(view, t, fans);
   const last = seasons(state).at(-1)!;
   const finalClub = fans.clubs.get(last.club)!;
   return (
