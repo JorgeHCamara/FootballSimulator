@@ -152,28 +152,29 @@ export function leagueSummaryCopy({
       })
       .find((race) => race.clubs[0]);
     if (others?.clubs[0]) {
+      const otherLeaders = leadersOf(others.clubs);
       return two(
         first,
-        t("simLeadAndRace", {
+        t(leaders.length > 1 || otherLeaders.length > 1 ? "simLeadAndRaces" : "simLeadAndRace", {
           club: namedLeaders(leaders, locale),
           race: raceLabel(lead.kind),
           pct: percent(leaders[0]!.chance, locale),
-          raceClub: namedLeaders(leadersOf(others.clubs), locale),
+          raceClub: namedLeaders(otherLeaders, locale),
           race2: raceLabel(others.kind),
           racePct: percent(others.clubs[0]!.chance, locale),
         }),
       );
     }
-    return two(first, t("simLeadRace", { club: namedLeaders(leaders, locale), race: raceLabel(lead.kind), pct: percent(leaders[0]!.chance, locale) }));
+    return two(first, t(leaders.length > 1 ? "simLeadRaces" : "simLeadRace", { club: namedLeaders(leaders, locale), race: raceLabel(lead.kind), pct: percent(leaders[0]!.chance, locale) }));
   }
   const tied = leadersOf(titles);
-  if (tied.length > 1) return two(first, t("simTitleOne", { club: namedLeaders(tied, locale), pct: percent(tied[0]!.chance, locale) }));
+  if (tied.length > 1) return two(first, t("simTitleOnes", { club: namedLeaders(tied, locale), pct: percent(tied[0]!.chance, locale) }));
   const second = secondaryRace(outlook, teams);
   const raceLeaders = second ? leadersOf(second.clubs) : [];
   if (second && raceLeaders[0]) {
     return two(
       first,
-      t("simTitleAndRace", {
+      t(raceLeaders.length > 1 ? "simTitleAndRaces" : "simTitleAndRace", {
         club: titles[0].name,
         pct: percent(titles[0].chance, locale),
         raceClub: namedLeaders(raceLeaders, locale),

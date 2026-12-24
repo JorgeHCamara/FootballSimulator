@@ -132,6 +132,7 @@ describe("simulation summary from real outlook numbers", () => {
     assert.match(copy!.text, /64\s*%/);
     assert.match(copy!.text, /Alianza Lima/);
     assert.match(copy!.text, /71\s*%/);
+    assert.match(copy!.text, /lidera/);
     assert.doesNotMatch(copy!.text, /favorito al título/);
   });
 
