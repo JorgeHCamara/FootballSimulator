@@ -22,7 +22,39 @@
     "tournamentsDescription": "{simulator} {season}: simulate each tournament and its play-offs, with the annual table and its continental places.",
     "liguillaDescription": "{simulator} {season}: simulate the rest and the Liguilla to the final, with every club's Liguilla and title chances.",
     "leagueDescriptionAsia": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, AFC Champions League and relegation chances.",
-    "reducidoDescription": "{simulator} {season}: simulate both zones, the final and the Reducido, with every club's title, promotion and relegation chances."
+    "reducidoDescription": "{simulator} {season}: simulate both zones, the final and the Reducido, with every club's title, promotion and relegation chances.",
+    "latam": {
+      "colombia_primera_a": {
+        "title": "Liga BetPlay Simulator {season}",
+        "h1": "Liga BetPlay Simulator",
+        "description": "Liga BetPlay Simulator {season} (Colombian Primera A): live table, play-offs and title chances from 10,000 simulations."
+      },
+      "peru_liga_1": {
+        "title": "Liga 1 Peru Simulator {season}",
+        "h1": "Liga 1 Peru Simulator",
+        "description": "Liga 1 Peru Simulator {season}: live table, Libertadores places and relegation chances from 10,000 simulations."
+      },
+      "copa_do_brasil": {
+        "title": "Copa do Brasil Simulator {season}",
+        "h1": "Copa do Brasil Simulator",
+        "description": "Copa do Brasil Simulator {season}: simulate every round to the final and see each club's chance of winning the cup."
+      },
+      "copa_libertadores": {
+        "title": "Copa Libertadores Simulator {season}",
+        "h1": "Copa Libertadores Simulator",
+        "description": "Copa Libertadores Simulator {season}: simulate the groups and knockout rounds, with each club's chance of the title."
+      },
+      "ecuador_ligapro": {
+        "title": "LigaPro Ecuador Simulator {season}",
+        "h1": "LigaPro Ecuador Simulator",
+        "description": "LigaPro Ecuador Simulator {season}: live table, title groups and relegation chances from 10,000 simulations."
+      },
+      "liga_mx": {
+        "title": "Liga MX Simulator {season}",
+        "h1": "Liga MX Simulator",
+        "description": "Liga MX Simulator {season}: live table, Liguilla and title chances from 10,000 simulations of the remaining matches."
+      }
+    }
   },
   "Nav": {
     "home": "Home",
@@ -431,7 +463,37 @@
     "cupSummaryFinal": "Final at {venue}",
     "heroSummaryClear": "{leader} 1st ({points} pts), {gap} clear of {second}",
     "heroSummaryLevel": "{leader} 1st ({points} pts), level with {second}",
-    "heroSummaryLeft": "{count, plural, one {# game left} other {# games left}}"
+    "heroSummaryLeft": "{count, plural, one {# game left} other {# games left}}",
+    "simUpdated": "Updated {date} from {count} Monte Carlo simulations of {league} {season}.",
+    "simUpdatedNoDate": "From {count} Monte Carlo simulations of {league} {season}.",
+    "simTitleOne": "{club} is the title favourite at {pct}.",
+    "simTitleOnes": "{club} are the title favourites at {pct}.",
+    "simTitleTwo": "{club} is the title favourite at {pct}, ahead of {second} at {pct2}.",
+    "simTitleAndRace": "{club} is the title favourite at {pct}, and {raceClub} leads the {race} race at {racePct}.",
+    "simTitleAndRaces": "{club} is the title favourite at {pct}, and {raceClub} lead the {race} race at {racePct}.",
+    "simLeadRace": "{club} leads the {race} race at {pct}.",
+    "simLeadRaces": "{club} lead the {race} race at {pct}.",
+    "simLeadAndRace": "{club} leads the {race} race at {pct}, and {raceClub} leads the {race2} race at {racePct}.",
+    "simLeadAndRaces": "{club} lead the {race} race at {pct}, and {raceClub} lead the {race2} race at {racePct}.",
+    "simSettledRace": "{club} already hold the {race} places.",
+    "simSettledRaces": "{club} already hold the {race} places.",
+    "simRaceRelegation": "relegation",
+    "simRacePlayoffs": "play-off",
+    "simRacePromotion": "promotion",
+    "simRaceQualification": "qualification",
+    "simFinished": "{league} {season} is over: {club} are champions.",
+    "simFinishedOutlook": "FootSimu's last outlook, updated {date} from {count} Monte Carlo simulations, had them at {pct} for the title.",
+    "simFinishedNoOutlook": "The real results and the final table stay on this page.",
+    "simFinishedNext": "The {season} season starts on {date}.",
+    "simCupFinished": "{league} {season} is over: {club} won the cup.",
+    "simCupLive": "{league} {season} is under way, with {played} of {ties} ties decided in the current round.",
+    "simCupStay": "The real draw and results stay on this page, and you can simulate the remaining ties.",
+    "simContinentalFinished": "{league} {season} is over: {club} are champions.",
+    "simContinentalLive": "{league} {season} has {played} of {total} listed games played.",
+    "simContinentalStay": "The real tables and results stay on this page, and you can simulate the remaining matches.",
+    "simFinishedStay": "The real results and the final tables stay on this page.",
+    "datasetName": "{league} {season} simulation dataset",
+    "datasetDescription": "Live Monte Carlo simulation of {league} {season} from FootSimu, with each club's chances from the real results so far."
   },
   "Faq": {
     "league": [
