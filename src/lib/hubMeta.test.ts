@@ -59,6 +59,43 @@ describe("competition pages' titles and descriptions fit (issue #182)", () => {
     for (const slug of ["premier-league", "la-liga", "brasileirao-serie-b", "copa-libertadores", "copa-do-brasil"]) assert.doesNotMatch(es.get(slug)!, /calculadora/i, slug);
     for (const locale of ["en", "pt"] as const) for (const m of all(locale)) assert.doesNotMatch(m.title, /calculadora/i, `${locale} ${m.slug}`);
   });
+
+  it("LATAM high-impression pages name the local competition and the season in the title, H1 and description", () => {
+    const t = (locale: SiteLocale) => createTranslator({ locale, messages: messages(locale), namespace: "Metadata" }) as unknown as (key: string, values?: Record<string, string | number>) => string;
+    const copy = (slug: string, locale: SiteLocale, season: string) => {
+      const c = COMPETITIONS.find((x) => x.slug === slug)!;
+      const wording = hubWording("kind" in c && c.kind === "cup" ? { kind: "cup", cup: c } : { kind: "league", league: c as never });
+      return hubMeta(c, wording, locale, season, t(locale));
+    };
+    const colombia = copy("colombia-primera-a", "es", "2026");
+    assert.match(colombia.title, /Liga BetPlay/);
+    assert.match(colombia.title, /2026/);
+    assert.match(colombia.h1, /Liga BetPlay/);
+    assert.match(colombia.description, /Liga BetPlay/);
+    const peru = copy("peru-liga-1", "es", "2026");
+    assert.match(peru.title, /Liga 1 Perú/);
+    assert.match(peru.h1, /Liga 1 Perú/);
+    const brasil = copy("copa-do-brasil", "pt", "2026");
+    assert.match(brasil.title, /Simulador Copa do Brasil/);
+    assert.match(brasil.h1, /Simulador Copa do Brasil/);
+    assert.match(brasil.title, /2026/);
+    const libEs = copy("copa-libertadores", "es", "2026");
+    assert.match(libEs.title, /Copa Libertadores/);
+    assert.match(libEs.h1, /Copa Libertadores/);
+    const libPt = copy("copa-libertadores", "pt", "2026");
+    assert.match(libPt.title, /Libertadores/);
+    assert.match(libPt.h1, /Libertadores/);
+    for (const locale of ["en", "pt", "es"] as const) {
+      for (const slug of ["colombia-primera-a", "peru-liga-1", "copa-do-brasil", "copa-libertadores", "ecuador-ligapro", "liga-mx"]) {
+        const m = copy(slug, locale, slug === "liga-mx" ? "2026/27" : "2026");
+        assert.match(m.title, /2026/, `${locale} ${slug} title`);
+        assert.ok(m.h1.length > 0, `${locale} ${slug} h1`);
+        assert.ok((m.title + SUFFIX).length <= TITLE_MAX, `${locale} ${slug} title length ${(m.title + SUFFIX).length}: ${m.title}`);
+        assert.ok(m.description.length <= DESCRIPTION_MAX, `${locale} ${slug} description`);
+        assert.doesNotMatch(`${m.title} ${m.h1} ${m.description}`, /—/);
+      }
+    }
+  });
 });
 
 describe("the other pages' titles and descriptions fit (issue #182)", () => {
