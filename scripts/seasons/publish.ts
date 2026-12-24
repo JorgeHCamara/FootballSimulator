@@ -8,6 +8,7 @@ import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, stateKey
 import { parseStoredCup } from "../../src/lib/storedCup.ts";
 import { parseStoredSeason } from "../../src/lib/storedSeason.ts";
 import { dataBranch } from "./dataBranch.ts";
+import { pingIndexNow } from "../../src/lib/indexNow.ts";
 import { espnImporter, footballDataImporter, type Importer } from "./importers.ts";
 import { updateSeason } from "./update.ts";
 
@@ -98,16 +99,22 @@ async function main() {
   }
   const site = process.env.SITE_URL || "https://footsimu.com";
   let pending = notices;
+  const confirmedCodes: string[] = [];
   for (let attempt = 0; pending.length && attempt < 8; attempt++) {
     if (attempt) await sleep(60000);
     const retry: Notice[] = [];
     for (const notice of pending) {
       const confirmed = await notify(notice, site, token).catch(() => false);
       if (!confirmed) retry.push(notice);
-      else console.log(notice.code + " cache revalidation confirmed");
+      else {
+        console.log(notice.code + " cache revalidation confirmed");
+        confirmedCodes.push(notice.code);
+      }
     }
     pending = retry;
   }
+  // Production IndexNow ping: GitHub-hosted, never a Vercel function, never fails the publication.
+  if (confirmedCodes.length) await pingIndexNow({ site, leagueCodes: confirmedCodes });
   if (pending.length) throw new Error("Unconfirmed publications: " + JSON.stringify(pending));
 }
 
