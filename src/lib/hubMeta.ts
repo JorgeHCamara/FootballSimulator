@@ -93,24 +93,36 @@ const SUFFIX = " | FootSimu";
 const fits = (title: string) => title.length + SUFFIX.length <= TITLE_MAX;
 
 /**
- * A competition page's title (without " | FootSimu", which the layout adds) and meta description. The title is the
- * first that fits TITLE_MAX of: the wording's own ("Premier League Simulator 2026/27 – Predict the Table"), then the
- * simulator and the season alone (a long name: "Simulador de la Primera División de Paraguay 2026"). A Spanish page
- * whose searches say "calculadora" tries "Simulador y calculadora de la Liga BetPlay 2026", then "Calculadora de la
- * Liga BetPlay 2026", first.
+ * High-impression LATAM competitions (Search Console, Sep–Dec 2026): titles, H1s and descriptions that match the
+ * queries people actually type ("simulador liga betplay", "liga 1 peru", "simulador copa do brasil", "simulador
+ * libertadores"), with the active season, in EN/PT/ES. Message keys use underscores (next-intl nested keys).
  */
-export function hubMeta(competition: LeagueConfig | CupConfig, wording: Wording, lang: SiteLocale, season: string, t: Translate): { title: string; description: string } {
+export const LATAM_SEO_SLUGS = ["colombia-primera-a", "peru-liga-1", "copa-do-brasil", "copa-libertadores", "ecuador-ligapro", "liga-mx"] as const;
+export const latamSeoKey = (slug: string) => ((LATAM_SEO_SLUGS as readonly string[]).includes(slug) ? slug.replace(/-/g, "_") : undefined);
+
+/**
+ * A competition page's title (without " | FootSimu", which the layout adds), H1 and meta description. The title is the
+ * first that fits TITLE_MAX of: a LATAM override, the wording's own ("Premier League Simulator 2026/27 – Predict the
+ * Table"), then the simulator and the season alone (a long name: "Simulador de la Primera División de Paraguay 2026").
+ * A Spanish page whose searches say "calculadora" tries "Simulador y calculadora de la Liga BetPlay 2026", then
+ * "Calculadora de la Liga BetPlay 2026", first, unless a LATAM title already fits.
+ */
+export function hubMeta(competition: LeagueConfig | CupConfig, wording: Wording, lang: SiteLocale, season: string, t: Translate): { title: string; description: string; h1: string } {
   const values = seoValues(competition, lang, season);
   const keys = META_KEYS[wording];
+  const latam = latamSeoKey(competition.slug);
   // "de la Liga BetPlay": the simulator's name without its first word ("Simulador").
   const of = values.simulator.replace(/^Simulador /, "");
   const calc = keys.title === "leagueTitle" && calculadora(competition, lang) && of !== values.simulator ? [t("leagueTitleCalc", { of, season }), t("leagueTitleCalcShort", { of, season })] : [];
-  const titles = [...calc, t(keys.title, values), t("titlePlain", values)];
+  const latamTitle = latam ? t(`latam.${latam}.title`, values) : undefined;
+  const titles = [...(latamTitle ? [latamTitle] : []), ...calc, t(keys.title, values), t("titlePlain", values)];
   // The competition's other name, where it isn't the simulator's own ("Campeonato Brasileiro", "Carabao Cup"): in
   // brackets after the simulator's, when the description still fits; never the same name twice ("(Premier League)").
   // Of a list ("Copa da Liga Inglesa, Carabao Cup"), only the names the simulator's doesn't already say ("Carabao Cup").
   const said = (name: string) => values.simulator.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(values.league.toLowerCase());
   const otherName = values.aka.split(", ").filter((name) => !said(name)).join(", ");
-  const descriptions = [...(otherName ? [t(keys.description, { ...values, simulator: `${values.simulator} (${otherName})` })] : []), t(keys.description, values)];
-  return { title: titles.find(fits) ?? titles.at(-1)!, description: descriptions.find((d) => d.length <= DESCRIPTION_MAX) ?? descriptions.at(-1)! };
+  const latamDescription = latam ? t(`latam.${latam}.description`, values) : undefined;
+  const descriptions = [...(latamDescription ? [latamDescription] : []), ...(otherName ? [t(keys.description, { ...values, simulator: `${values.simulator} (${otherName})` })] : []), t(keys.description, values)];
+  const h1 = latam ? t(`latam.${latam}.h1`, values) : values.simulator;
+  return { title: titles.find(fits) ?? titles.at(-1)!, description: descriptions.find((d) => d.length <= DESCRIPTION_MAX) ?? descriptions.at(-1)!, h1 };
 }
