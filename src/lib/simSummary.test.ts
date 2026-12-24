@@ -106,6 +106,35 @@ describe("simulation summary from real outlook numbers", () => {
     assert.match(copy!.text, /100\s*%/);
   });
 
+  it("a tournament outlook with no title chance cites the races it does have", () => {
+    const annual = outlook([
+      club(1, "Alianza Lima", 0, { headline: [{ kind: "continental", zone: "libertadores", chance: 0.71 }, { kind: "relegation", zone: "relegation", chance: 0 }] }),
+      club(2, "Universitario", 0, { headline: [{ kind: "continental", zone: "libertadores", chance: 0.22 }, { kind: "relegation", zone: "relegation", chance: 0.01 }] }),
+      club(3, "UTC", 0, { headline: [{ kind: "continental", zone: "libertadores", chance: 0 }, { kind: "relegation", zone: "relegation", chance: 0.64 }] }),
+    ]);
+    const copy = leagueSummaryCopy({
+      outlook: annual,
+      teams: [
+        { id: 1, name: "Alianza Lima", shortName: "Alianza Lima", tla: "ALM" },
+        { id: 2, name: "Universitario", shortName: "Universitario", tla: "UNI" },
+        { id: 3, name: "UTC", shortName: "UTC", tla: "UTC" },
+      ],
+      leagueName: "Liga 1",
+      season: "2026",
+      locale: "es",
+      dateIso: "2026-11-19T06:46:57.874Z",
+      seasonDone: false,
+      t: seo("es"),
+    });
+    assert.ok(copy);
+    assert.match(copy!.text, /10\.000/);
+    assert.match(copy!.text, /UTC/);
+    assert.match(copy!.text, /64\s*%/);
+    assert.match(copy!.text, /Alianza Lima/);
+    assert.match(copy!.text, /71\s*%/);
+    assert.doesNotMatch(copy!.text, /favorito al título/);
+  });
+
   it("without a date the first sentence still cites the run count", () => {
     const copy = leagueSummaryCopy({
       outlook: live,

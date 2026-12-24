@@ -470,6 +470,8 @@
     "simTitleOne": "{club} é o favorito ao título com {pct}.",
     "simTitleTwo": "{club} é o favorito ao título com {pct}, à frente de {second} com {pct2}.",
     "simTitleAndRace": "{club} é o favorito ao título com {pct}, e {raceClub} lidera a disputa de {race} com {racePct}.",
+    "simLeadRace": "{club} lidera a disputa de {race} com {pct}.",
+    "simLeadAndRace": "{club} lidera a disputa de {race} com {pct}, e {raceClub} lidera a disputa de {race2} com {racePct}.",
     "simRaceRelegation": "rebaixamento",
     "simRacePlayoffs": "playoffs",
     "simRacePromotion": "acesso",
@@ -484,6 +486,7 @@
     "simContinentalFinished": "{league} {season} terminou: {club} é o campeão.",
     "simContinentalLive": "{league} {season} tem {played} de {total} jogos listados disputados.",
     "simContinentalStay": "As tabelas e os resultados reais continuam nesta página, e você pode simular os jogos que faltam.",
+    "simFinishedStay": "Os resultados reais e as tabelas finais continuam nesta página.",
     "datasetName": "Conjunto de dados da simulação ({league} {season})",
     "datasetDescription": "Simulação de Monte Carlo ao vivo de {league} {season} no FootSimu, com as chances de cada clube a partir dos resultados reais até agora."
   },

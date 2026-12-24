@@ -136,8 +136,36 @@ export function leagueSummaryCopy({
     if (nextStart) return two(first, t("simFinishedNext", nextStart));
     return two(first, t("simFinishedNoOutlook"));
   }
-  if (!titles[0] || titles[0].chance <= 0) return undefined;
   const first = date ? t("simUpdated", { date, count, league: leagueName, season }) : t("simUpdatedNoDate", { count, league: leagueName, season });
+  const raceLabel = (kind: RaceKind) => t(`simRace${kind[0]!.toUpperCase()}${kind.slice(1)}`);
+  // Tournament seasons (Colombia, Peru) count places on the annual table, which does not decide the champion: cite the races the outlook actually has.
+  if (!titles[0] || titles[0].chance <= 0) {
+    const lead = secondaryRace(outlook, teams);
+    if (!lead?.clubs[0]) return undefined;
+    const leaders = leadersOf(lead.clubs);
+    const others = (["relegation", "playoffs", "promotion", "qualification"] as RaceKind[])
+      .filter((kind) => kind !== lead.kind)
+      .map((kind) => {
+        if (kind === "qualification") return { kind, clubs: continentalRace(outlook, teams).filter((c) => c.chance > 0) };
+        const outcome = kind === "relegation" ? "relegation" : kind === "playoffs" ? "playoffs" : "promotion";
+        return { kind, clubs: outcomeRace(outlook, teams, outcome).filter((c) => c.chance > 0) };
+      })
+      .find((race) => race.clubs[0]);
+    if (others?.clubs[0]) {
+      return two(
+        first,
+        t("simLeadAndRace", {
+          club: namedLeaders(leaders, locale),
+          race: raceLabel(lead.kind),
+          pct: percent(leaders[0]!.chance, locale),
+          raceClub: namedLeaders(leadersOf(others.clubs), locale),
+          race2: raceLabel(others.kind),
+          racePct: percent(others.clubs[0]!.chance, locale),
+        }),
+      );
+    }
+    return two(first, t("simLeadRace", { club: namedLeaders(leaders, locale), race: raceLabel(lead.kind), pct: percent(leaders[0]!.chance, locale) }));
+  }
   const tied = leadersOf(titles);
   if (tied.length > 1) return two(first, t("simTitleOne", { club: namedLeaders(tied, locale), pct: percent(tied[0]!.chance, locale) }));
   const second = secondaryRace(outlook, teams);
@@ -149,7 +177,7 @@ export function leagueSummaryCopy({
         club: titles[0].name,
         pct: percent(titles[0].chance, locale),
         raceClub: namedLeaders(raceLeaders, locale),
-        race: t(`simRace${second.kind[0]!.toUpperCase()}${second.kind.slice(1)}`),
+        race: raceLabel(second.kind),
         racePct: percent(raceLeaders[0].chance, locale),
       }),
     );
@@ -184,7 +212,7 @@ export function cupSummaryCopy({
     const club = id !== null ? clubName(teams, id) : "";
     if (!club) return undefined;
     const first = t("simCupFinished", { league: leagueName, season, club });
-    return two(first, nextStart ? t("simFinishedNext", nextStart) : t("simCupStay"));
+    return two(first, nextStart ? t("simFinishedNext", nextStart) : t("simFinishedStay"));
   }
   const now = cup.rounds.map((r) => r.key).filter((key) => real.some((tie) => tie.round === key)).at(-1);
   if (!now) return two(t("simCupLive", { league: leagueName, season, played: 0, ties: 0 }), t("simCupStay"));
@@ -217,7 +245,7 @@ export function continentalSummaryCopy({
     const club = id !== null ? clubName(teams, id) : "";
     if (!club) return two(t("simContinentalLive", { league: leagueName, season, played: data.fixtures.filter((f) => f.result).length, total: data.fixtures.length }), t("simContinentalStay"));
     const first = t("simContinentalFinished", { league: leagueName, season, club });
-    return two(first, nextStart ? t("simFinishedNext", nextStart) : t("simContinentalStay"));
+    return two(first, nextStart ? t("simFinishedNext", nextStart) : t("simFinishedStay"));
   }
   const played = data.fixtures.filter((f) => f.result).length;
   return two(t("simContinentalLive", { league: leagueName, season, played, total: data.fixtures.length }), t("simContinentalStay"));
