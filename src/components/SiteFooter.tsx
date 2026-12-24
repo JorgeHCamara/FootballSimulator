@@ -49,7 +49,7 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
     if (all.length > picks.length) links.push([`/#${COMPETITIONS_ANCHOR}`, chrome.more.replace("{count}", String(all.length - picks.length))]);
     return [title, links];
   };
-  const sections: (readonly [string, string])[] = [["/odds", chrome.latestOdds], ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []), ["/quiz", chrome.quizTitle]];
+  const sections: (readonly [string, string])[] = [["/career", chrome.career], ["/odds", chrome.latestOdds], ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []), ["/quiz", chrome.quizTitle]];
   return (
     <>
       <footer className="tabbar-clearance mt-12 bg-night pt-10 text-[13.5px] text-[#a7c4b5]">

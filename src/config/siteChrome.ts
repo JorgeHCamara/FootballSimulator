@@ -26,6 +26,7 @@ export interface SiteChrome {
   home: string;
   latestOdds: string;
   myWorld: string;
+  career: string;
   cups: string;
   quizTitle: string;
   europe: string;
@@ -47,6 +48,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Home",
     latestOdds: "Latest odds",
     myWorld: "My World",
+    career: "Career",
     cups: "Cups",
     quizTitle: "Daily quiz",
     europe: "Europe",
@@ -66,6 +68,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Início",
     latestOdds: "Últimas probabilidades",
     myWorld: "Meu mundo",
+    career: "Carreira",
     cups: "Copas",
     quizTitle: "Quiz diário",
     europe: "Europa",
@@ -85,6 +88,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Inicio",
     latestOdds: "Últimas probabilidades",
     myWorld: "Mi mundo",
+    career: "Carrera",
     cups: "Copas",
     quizTitle: "Quiz diario",
     europe: "Europa",

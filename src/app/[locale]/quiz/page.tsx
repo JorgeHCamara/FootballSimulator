@@ -7,7 +7,7 @@ import { getLeagueByCode, type SiteLocale } from "../../../config/leagues.ts";
 import { ordinal, percent } from "../../../lib/clubText.ts";
 import type { QuizQuestion } from "../../../lib/quiz.ts";
 import { quizDayClock, todaysQuiz } from "../../../lib/quizPage.ts";
-import { OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 import { pageClock } from "../../../lib/sharedOutlook.ts";
 import { reportReads } from "../../../lib/reportReads.ts";
 
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: alternates(locale, "/quiz"),
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/quiz`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

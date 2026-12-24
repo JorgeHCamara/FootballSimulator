@@ -10,7 +10,7 @@
 // - every page is server-rendered: its heading, tables and structured data are in
 //   the HTML without JavaScript;
 // - its title, Open Graph site name and structured data spell the brand "FootSimu";
-// - canonical and hreflang (en, pt-BR, es, x-default) are there, and no indexable
+// - canonical and hreflang (en, pt, es, x-default) are there, and no indexable
 //   page asks not to be indexed;
 // - with JavaScript, it hydrates without an error and without a missing message
 //   (a client component whose messages a route doesn't send would log one).
@@ -135,7 +135,7 @@ function checkInvariants(url, view, { indexable }) {
   const ogSite = view.meta.find((m) => m.startsWith("og:site_name="));
   assert.equal(ogSite, "og:site_name=FootSimu", `${url}: og:site_name`);
   const hreflangs = view.headLinks.filter((l) => l.startsWith("alternate ")).map((l) => l.split(" ")[1]).sort();
-  assert.deepEqual(hreflangs, ["en", "es", "pt-BR", "x-default"], `${url}: hreflang`);
+  assert.deepEqual(hreflangs, ["en", "es", "pt", "x-default"], `${url}: hreflang`);
   assert.ok(view.headLinks.some((l) => l.startsWith("canonical ")), `${url}: canonical`);
   const robots = view.meta.find((m) => m.startsWith("robots="));
   if (indexable) assert.ok(!robots || !/noindex/.test(robots), `${url}: indexable (${robots})`);
