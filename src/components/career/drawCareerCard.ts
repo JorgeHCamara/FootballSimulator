@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl";
 import { PROFILE, PROFILES } from "../../lib/career/constants.ts";
+import { CAREER_CARD_HONOURS, layoutCareerCardHonours } from "../../lib/career/careerCardHonours.ts";
 import { CAREER_CARD_SIZE, careerShareDisplayUrl } from "../../lib/career/careerShare.ts";
 import { seasons, summary } from "../../lib/career/game.ts";
 import { localCrest } from "../../lib/crestImage.ts";
@@ -161,14 +162,27 @@ export async function drawCareerCard(
     const count = career.awards.filter(({ award }) => award.kind === kind).length;
     return count ? [{ count, label: t(kind === "scorer" ? "topScorer" : kind) }] : [];
   });
-  const honourLine = (items: { count: number; label: string }[], total: number, empty: string) => {
-    if (!total) return empty;
-    const shown = items.slice(0, 2).map(item => `${item.count}x ${item.label}`);
-    const rest = total - items.slice(0, 2).reduce((n, item) => n + item.count, 0);
-    return rest > 0 ? `${shown.join("  ·  ")}  ·  +${rest}` : shown.join("  ·  ") || String(total);
-  };
-  write(`${t("end.titles")}  ·  ${honourLine(trophies, career.titles.length, t("end.noTrophies"))}`, 40, 590, 17, gold, 680, "left", 650);
-  write(`${t("awards")}  ·  ${honourLine(prizes, career.awards.length, "0")}`, 1160, 590, 17, muted, 420, "right", 650);
+  ctx.font = `${CAREER_CARD_HONOURS.weight} ${CAREER_CARD_HONOURS.size}px ${font}`;
+  const honours = layoutCareerCardHonours({
+    titlesLabel: t("end.titles"),
+    trophies,
+    trophyTotal: career.titles.length,
+    noTrophies: t("end.noTrophies"),
+    awardsLabel: t("awards"),
+    prizes,
+    awardTotal: career.awards.length,
+    measure: text => ctx.measureText(text).width,
+  });
+  const awardsLeft = honours.awardsX - honours.awardsWidth;
+  if (awardsLeft < 760) {
+    const scrim = ctx.createLinearGradient(awardsLeft - 40, 0, awardsLeft + 12, 0);
+    scrim.addColorStop(0, "#09182200");
+    scrim.addColorStop(1, ink);
+    ctx.fillStyle = scrim;
+    ctx.fillRect(awardsLeft - 40, 568, honours.awardsWidth + 56, 36);
+  }
+  write(honours.trophies, honours.trophyX, CAREER_CARD_HONOURS.y, CAREER_CARD_HONOURS.size, gold, honours.trophyMax + 1, "left", CAREER_CARD_HONOURS.weight);
+  write(honours.awards, honours.awardsX, CAREER_CARD_HONOURS.y, CAREER_CARD_HONOURS.size, muted, honours.awardsWidth + 1, "right", CAREER_CARD_HONOURS.weight);
 
   write(careerShareDisplayUrl(view.locale), 40, 616, 16, muted, 520, "left", 650);
   write("FootSimu", 1160, 616, 16, mint, 160, "right", 700);
