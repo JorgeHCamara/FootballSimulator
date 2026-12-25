@@ -12,7 +12,6 @@ import { LeagueFaq } from "../../../components/LeagueFaq.tsx";
 import { Faq } from "../../../components/Faq.tsx";
 import { Flag } from "../../../components/Flag.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
-import { SimSummary } from "../../../components/SimSummary.tsx";
 import { LeagueSimulator } from "../../../components/LeagueSimulator.tsx";
 import { TournamentSwitch } from "../../../components/TournamentSwitch.tsx";
 import { COMPETITIONS, getCompetitionBySlug, type CompetitionConfig } from "../../../config/competitions.ts";
@@ -35,12 +34,9 @@ import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, 
 import { sharedLeagueOutlook } from "../../../lib/sharedOutlook.ts";
 import {
   competitionKeywords,
-  continentalSummaryCopy,
-  cupSummaryCopy,
   datasetModified,
   gamesForStamp,
   leagueDatasetMeasures,
-  leagueSummaryCopy,
   simulationDatasetJsonLd,
 } from "../../../lib/simSummary.ts";
 import { Icon } from "../../../components/Icon.tsx";
@@ -294,48 +290,10 @@ export default async function LeaguePage({ params }: { params: Params }) {
     seasonDone && nextSeason && nextSeason.season > pageSeason(data) && Date.parse(`${nextSeason.start}T23:59:59Z`) > Date.now()
       ? new Intl.DateTimeFormat(dateLocale(locale as SiteLocale), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${nextSeason.start}T12:00:00Z`))
       : undefined;
-  const nextSummary = nextStart && nextSeason ? { season: nextSeason.season, date: nextStart } : undefined;
 
   // Shared outlook: already read by the projected table and the chance races on domestic league pages (memoised per request).
   const outlook = loaded.kind === "league" && hasClubPages(loaded.config) ? await sharedLeagueOutlook(loaded.config, loaded.data) : null;
   const dateIso = datasetModified(latestSnapshot?.takenAt, gamesForStamp(loaded.kind, loaded.data));
-  const summary =
-    loaded.kind === "cup"
-      ? cupSummaryCopy({
-          cup: loaded.config,
-          real: loaded.data.real,
-          teams: loaded.data.teams,
-          leagueName: config.name,
-          season: pageSeason(data),
-          locale: lang,
-          seasonDone,
-          ...(nextSummary ? { nextStart: nextSummary } : {}),
-          t: seo as never,
-        })
-      : loaded.config.continental
-        ? continentalSummaryCopy({
-            data: loaded.data,
-            teams: loaded.data.teams,
-            leagueName: config.name,
-            season: pageSeason(data),
-            locale: lang,
-            seasonDone,
-            ...(nextSummary ? { nextStart: nextSummary } : {}),
-            t: seo as never,
-          })
-        : outlook
-          ? leagueSummaryCopy({
-              outlook,
-              teams: loaded.data.teams,
-              leagueName: config.name,
-              season: pageSeason(data),
-              locale: lang,
-              ...(dateIso ? { dateIso } : {}),
-              seasonDone,
-              ...(nextSummary ? { nextStart: nextSummary } : {}),
-              t: seo as never,
-            })
-          : undefined;
   const dataset = simulationDatasetJsonLd({
     name: seo("datasetName", { league: config.name, season: pageSeason(data) }),
     description: seo("datasetDescription", { league: config.name, season: pageSeason(data) }),
@@ -673,8 +631,6 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <Icon name="chevron-right" size={12} className="mx-1 inline-block align-[-1px]" />
         <span>{pageCopy.h1}</span>
       </nav>
-
-      {summary && <SimSummary text={summary.text} />}
 
       {tabbed || cupTabbed ? null : (
         <header className="annual-heading space-y-1.5 sm:space-y-2">
