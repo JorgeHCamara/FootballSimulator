@@ -32,7 +32,7 @@
     {"id":401937547,"utcDate":"2027-01-17T21:00Z","status":"scheduled","venue":"Arena Amazonia"},
     {"id":401937548,"utcDate":"2027-01-13T22:00Z","status":"scheduled","venue":"Joao Havelange Stadium"},
     {"id":401937549,"utcDate":"2027-01-14T00:30Z","status":"scheduled","venue":"Estádio São Januário"},
-    {"id":401937550,"utcDate":"2027-01-23T20:00Z","status":"postponed","venue":"Estadio do Maracana"},
+    {"id":401937550,"utcDate":"2027-01-25T23:00Z","status":"postponed","venue":"Estadio do Maracana"},
     {"id":401937553,"utcDate":"2027-01-14T22:00Z","status":"scheduled","venue":"Estádio Moça Bonita"},
     {"id":401937554,"utcDate":"2027-01-15T00:30Z","status":"scheduled","venue":"Mangueirão"}
 ]},"overrides":{"version":1,"code":"BRRJ","year":2027,"deductions":{},"fixtures":[]}}
