@@ -1,4 +1,35 @@
 {
+  "ClubNews": {
+    "title": "Club news in this simulation",
+    "more": "More club news ({count})",
+    "year": "Season {year} of {total}",
+    "starts": "Starts next season and lasts {count} seasons.",
+    "promoted": "The club earned promotion.",
+    "relegated": "The club faces a season in a lower division.",
+    "podium": "The club finished in the top three.",
+    "last": "Final season ahead.",
+    "ongoing": "Continues next season.",
+    "breakthrough": "Continental breakthrough! The club defied the odds to win the title.",
+    "revival": "A sleeping giant awakens",
+    "takeover": "New owners",
+    "investment": "Major investment",
+    "generation": "Golden generation",
+    "project": "Long-term sporting project",
+    "recruitment": "Standout signings",
+    "crisis": "Financial crisis",
+    "instability": "Boardroom turmoil",
+    "withdrawal": "Investor withdrawal",
+    "effect": {
+      "takeover": "New funding could strengthen the squad over time.",
+      "investment": "Extra backing could help with recruitment.",
+      "generation": "Young prospects could strengthen the first team.",
+      "project": "The club is building a more competitive squad.",
+      "recruitment": "The club has found reinforcements for the first team.",
+      "crisis": "Budget cuts could force the club to let players go.",
+      "instability": "Uncertainty could disrupt the squad.",
+      "withdrawal": "Less funding could make it harder to keep the squad together."
+    }
+  },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
     "homeTitle": "Football Simulator – Premier League, La Liga, Brasileirão",

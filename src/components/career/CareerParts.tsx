@@ -16,6 +16,7 @@ import { continentalZones, leagueFinish, type Award } from "../../lib/career/com
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
+import { ActiveProject, ClubNews } from "../ClubNews.tsx";
 import { Honour } from "./Honour.tsx";
 import { useNationalName } from "./InternationalTournament.tsx";
 import { HistoricalMoments, HistoricalRecords } from "./HistoricalRecords.tsx";
@@ -613,6 +614,18 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
               </div>
               <ClubRecord season={season} />
+              <ClubNews career events={state.evolution?.events} completed={years.length} mine={season.club}
+                final={season.age >= K.LAST_AGE} name={id => data.club.get(id)?.name}
+                local={id => data.league.get(data.club.get(id)!.league)?.country === league?.country}
+                milestone={id => {
+                  const code = season.table.some(r => r[0] === id) ? season.league :
+                    Object.keys(season.leagues ?? {}).find(k => season.leagues![k]!.table.some(r => r[0] === id));
+                  if (!code) return undefined;
+                  const target = divisionOf(data, state, id);
+                  if (target !== code) return data.league.get(target)!.tier < data.league.get(code)!.tier ? "promoted" : "relegated";
+                  const table = code === season.league ? season.table : season.leagues![code]!.table;
+                  return table.slice(0, 3).some(r => r[0] === id) ? "podium" : undefined;
+                }} />
               <CompetitionResults year={season} view={view} />
               <HistoricalMoments view={view} age={season.age} />
               <div data-moment="">
@@ -812,6 +825,7 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
         <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
         <span data-fit="">{t(`role.${role}`)}</span>
         <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
+        <ActiveProject offer events={state.evolution?.events} id={club} year={(state.evolution?.seasons ?? 0) + 1} />
         {move.back && <span data-offer-news="">{t(`fans.bid.${move.back}`)}</span>}
       </button>
     </li>

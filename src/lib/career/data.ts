@@ -54,6 +54,8 @@ export interface CareerClub {
 }
 
 export interface CareerData {
+  /** Optional offline control for paired replays. Never serialized in saves. */
+  clubEventMode?: import("../../engine/clubEvents.ts").EventMode;
   evolution?: import("./evolution.ts").CareerEvolution;
   /** Log-strength adjustments for the current career season only. */
   recentForm?: ReadonlyMap<number, number>;

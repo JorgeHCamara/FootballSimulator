@@ -1,4 +1,35 @@
 {
+  "ClubNews": {
+    "title": "Notícias dos clubes nesta simulação",
+    "more": "Mais notícias ({count})",
+    "year": "Temporada {year} de {total}",
+    "starts": "Começa na próxima temporada e dura {count} temporadas.",
+    "promoted": "O clube conquistou o acesso.",
+    "relegated": "O clube disputará uma divisão inferior.",
+    "podium": "O clube terminou entre os três primeiros.",
+    "last": "Última temporada pela frente.",
+    "ongoing": "Continua na próxima temporada.",
+    "breakthrough": "Surpresa continental! O clube superou as expectativas e conquistou o título.",
+    "revival": "Um gigante desperta",
+    "takeover": "Novos donos",
+    "investment": "Grande investimento",
+    "generation": "Geração de ouro",
+    "project": "Projeto esportivo de longo prazo",
+    "recruitment": "Contratações de destaque",
+    "crisis": "Crise financeira",
+    "instability": "Turbulência na diretoria",
+    "withdrawal": "Saída de investidores",
+    "effect": {
+      "takeover": "Os novos recursos podem fortalecer o elenco aos poucos.",
+      "investment": "O aporte pode ajudar nas contratações.",
+      "generation": "Jovens promessas podem reforçar o time principal.",
+      "project": "O clube busca montar um elenco mais competitivo.",
+      "recruitment": "O clube encontrou reforços para o time principal.",
+      "crisis": "Cortes no orçamento podem levar à saída de jogadores.",
+      "instability": "A incerteza pode afetar o elenco.",
+      "withdrawal": "A redução de recursos pode dificultar a manutenção do elenco."
+    }
+  },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
     "homeTitle": "Simulador de Futebol – Brasileirão, Premier League e mais",
