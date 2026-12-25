@@ -80,4 +80,18 @@ describe("Career Card share helpers", () => {
       assert.doesNotMatch(source, /\/100/, file);
     }
   });
+
+  it("draws OVR beside the Career Share Card score in EN, PT and ES", () => {
+    const draw = readFileSync(new URL("../../../src/components/career/drawCareerCard.ts", import.meta.url), "utf8");
+    const card = readFileSync(new URL("../../../src/components/career/CareerCard.tsx", import.meta.url), "utf8");
+    const ring = readFileSync(new URL("../../../src/components/career/CareerParts.tsx", import.meta.url), "utf8");
+    assert.match(draw, /write\(t\("ovr"\), 48 \+ scoreWidth, 282, 28, muted/);
+    assert.match(card, /\$\{props\.score\} \$\{t\("ovr"\)\}/);
+    assert.match(ring, /<strong data-testid="legacy-score">\{score\}<\/strong>/);
+    assert.doesNotMatch(ring, /legacy-score">\{score\}<\/strong>.*OVR/);
+    for (const locale of ["en", "pt", "es"] as const) {
+      const messages = JSON.parse(readFileSync(new URL(`../../../messages/${locale}.json`, import.meta.url), "utf8"));
+      assert.equal(messages.Career.ovr, "OVR", locale);
+    }
+  });
 });

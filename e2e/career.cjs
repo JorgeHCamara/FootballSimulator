@@ -1012,7 +1012,9 @@ async function playThrough(page, lang) {
         const value = Number(await id("legacy-score").textContent());
         assert.ok(Number.isInteger(value) && value > 0 && value <= 100);
         assert.equal((await id("legacy-score").textContent()).trim(), String(value));
+        assert.equal((await page.locator("[data-score-ring]").innerText()).trim(), String(value));
         assert.doesNotMatch(await id("career-legacy").innerText(), /\/100/);
+        assert.doesNotMatch(await page.locator("[data-score-ring]").innerText(), /OVR/);
         if (score !== undefined) assert.equal(value, score);
         score = value;
         assert.ok(await id("legacy-badges").locator("li").count());
@@ -1038,7 +1040,7 @@ async function playThrough(page, lang) {
         const dialog = id("career-card");
         const preview = id("career-card-preview");
         await preview.evaluate(img => img.decode());
-        assert.match(await preview.getAttribute("alt"), new RegExp(`Jorginho.*${score}(?!/100)`));
+        assert.match(await preview.getAttribute("alt"), new RegExp(`Jorginho.*${score} OVR`));
         assert.doesNotMatch(await preview.getAttribute("alt"), /\/100/);
         assert.equal(await preview.getAttribute("src"), await id("career-card-download").getAttribute("href"));
         assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
