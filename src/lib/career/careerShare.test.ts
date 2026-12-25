@@ -63,6 +63,44 @@ describe("Career Card share helpers", () => {
       assert.match(card.shareText ?? "", /@FootSimu/);
       assert.match(card.shareTextLive ?? "", /\{url\}/);
       assert.match(card.shareTextLive ?? "", /@FootSimu/);
+      assert.doesNotMatch(card.shareText ?? "", /\/100/);
+      assert.doesNotMatch(card.shareTextLive ?? "", /\/100/);
+    }
+  });
+
+  it("shows the Career Legacy score without a /100 suffix", () => {
+    const files = [
+      "../../../src/components/career/CareerParts.tsx",
+      "../../../src/components/career/CareerCard.tsx",
+      "../../../src/components/career/drawCareerCard.ts",
+      "../../../src/app/[locale]/career/career.module.css",
+    ];
+    for (const file of files) {
+      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      assert.doesNotMatch(source, /\/100/, file);
+    }
+  });
+
+  it("draws peak OVR on the Career Share Card in EN, PT and ES", () => {
+    const draw = readFileSync(new URL("../../../src/components/career/drawCareerCard.ts", import.meta.url), "utf8");
+    const card = readFileSync(new URL("../../../src/components/career/CareerCard.tsx", import.meta.url), "utf8");
+    const ring = readFileSync(new URL("../../../src/components/career/CareerParts.tsx", import.meta.url), "utf8");
+    assert.match(draw, /write\(career\.peakOvr, 36, 286, 78, mint, 220\)/);
+    assert.match(draw, /write\(t\("ovr"\), 48 \+ scoreWidth, 282, 28, muted/);
+    assert.match(draw, /write\(t\("legacy\.card\.peak"\)\.toUpperCase\(\)/);
+    assert.doesNotMatch(draw, /legacy\.card\.legacy|legacy\.card\.snapshot|end\.peakOvr/);
+    assert.match(draw, /write\(total, x \+ col \/ 2, 466, 32, white, col - 12, "center"\)/);
+    assert.match(card, /\$\{career\.peakOvr\} \$\{t\("ovr"\)\}/);
+    assert.match(ring, /<strong data-testid="legacy-score">\{score\}<\/strong>/);
+    assert.doesNotMatch(ring, /legacy-score">\{score\}<\/strong>.*OVR/);
+    const peaks = { en: "Career peak", pt: "Auge da carreira", es: "Pico de carrera" } as const;
+    for (const locale of ["en", "pt", "es"] as const) {
+      const messages = JSON.parse(readFileSync(new URL(`../../../messages/${locale}.json`, import.meta.url), "utf8"));
+      assert.equal(messages.Career.ovr, "OVR", locale);
+      assert.equal(messages.Career.legacy.card.peak, peaks[locale], locale);
+      assert.doesNotMatch(messages.Career.legacy.card.peak, /OVR/i);
+      assert.equal(messages.Career.legacy.card.legacy, undefined, locale);
+      assert.equal(messages.Career.legacy.card.snapshot, undefined, locale);
     }
   });
 });

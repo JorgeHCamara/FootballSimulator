@@ -26,7 +26,7 @@ function vector(svg?: SVGSVGElement) {
 }
 
 export async function drawCareerCard(
-  { view, score, tier, badges }: CareerCardProps,
+  { view, tier, badges }: CareerCardProps,
   t: ReturnType<typeof useTranslations<"Career">>, country: string, art: HTMLElement,
 ) {
   const { state, data } = view;
@@ -101,9 +101,9 @@ export async function drawCareerCard(
   if (nationalFlag) ctx.drawImage(nationalFlag, 42, 92, 42, 28);
   write(`${country}  ·  ${t(`pos.${position}`)}`, nationalFlag ? 96 : 40, 114, 22, white, 640, "left", 650);
   write(player.toUpperCase(), 38, 176, 58, white, 700);
-  write(state.retired ? t("legacy.card.legacy").toUpperCase() : t("legacy.card.snapshot").toUpperCase(), 40, 214, 18, muted);
-  const scoreWidth = write(score, 36, 286, 78, mint, 220);
-  write("/100", 48 + scoreWidth, 282, 28, muted);
+  write(t("legacy.card.peak").toUpperCase(), 40, 214, 18, muted);
+  const scoreWidth = write(career.peakOvr, 36, 286, 78, mint, 220);
+  write(t("ovr"), 48 + scoreWidth, 282, 28, muted, 120, "left", 700);
   write(tier, 40, 326, 28, white, 700);
 
   let offset = 40;
@@ -119,7 +119,6 @@ export async function drawCareerCard(
   const stats = [
     [t("end.apps"), career.apps], [t("end.goals"), career.goals], [t("end.assists"), career.assists],
     ...(PROFILES[PROFILE[position]].cleanSheets ? [[t("sheets"), career.cleanSheets] as const] : []),
-    [t("end.peakOvr"), career.peakOvr],
   ] as const;
   write(t("legacy.card.scope").toUpperCase(), 40, 412, 16, muted);
   write(t("term", { count: career.seasons }), 740, 412, 18, white, 280, "right");
@@ -128,7 +127,7 @@ export async function drawCareerCard(
     const col = 704 / stats.length;
     const x = 36 + col * i;
     if (i) box(x, 440, 2, 54, 1, "#34525e");
-    write(total, x + col / 2, 466, 32, i === stats.length - 1 ? mint : white, col - 12, "center");
+    write(total, x + col / 2, 466, 32, white, col - 12, "center");
     write(label, x + col / 2, 494, 16, muted, col - 12, "center", 600);
   });
 

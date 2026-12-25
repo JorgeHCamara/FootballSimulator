@@ -143,7 +143,7 @@ export function CareerCard(props: CareerCardProps) {
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- The local preview and download use the very same PNG. */}
             <img src={image.url} data-testid="career-card-preview" width={CAREER_CARD_SIZE.width} height={CAREER_CARD_SIZE.height}
-              alt={`${player} · ${tc(country)} · ${props.tier} · ${props.score}/100`} />
+              alt={`${player} · ${tc(country)} · ${props.tier} · ${career.peakOvr} ${t("ovr")}`} />
             <div className={styles.actions}>
               <a download={CAREER_CARD_FILENAME} href={image.url} data-testid="career-card-download">
                 <Icon name="download" size={17} />{t("legacy.card.download")}

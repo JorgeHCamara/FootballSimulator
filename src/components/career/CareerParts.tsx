@@ -1214,7 +1214,7 @@ function LegacyPanel({ view, fans }: { view: CareerView; fans: ReturnType<typeof
             <circle cx="50" cy="50" r="45" />
             <circle cx="50" cy="50" r="45" pathLength="100" strokeDasharray={`${score} 100`} />
           </svg>
-          <strong data-testid="legacy-score">{score}</strong><small>/100</small>
+          <strong data-testid="legacy-score">{score}</strong>
         </div>
         <div>
           <small>{t("legacy.title")}</small>
