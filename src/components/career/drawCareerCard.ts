@@ -102,8 +102,7 @@ export async function drawCareerCard(
   write(`${country}  ·  ${t(`pos.${position}`)}`, nationalFlag ? 96 : 40, 114, 22, white, 640, "left", 650);
   write(player.toUpperCase(), 38, 176, 58, white, 700);
   write(state.retired ? t("legacy.card.legacy").toUpperCase() : t("legacy.card.snapshot").toUpperCase(), 40, 214, 18, muted);
-  const scoreWidth = write(score, 36, 286, 78, mint, 220);
-  write("/100", 48 + scoreWidth, 282, 28, muted);
+  write(score, 36, 286, 78, mint, 220);
   write(tier, 40, 326, 28, white, 700);
 
   let offset = 40;

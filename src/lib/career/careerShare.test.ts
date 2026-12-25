@@ -63,6 +63,21 @@ describe("Career Card share helpers", () => {
       assert.match(card.shareText ?? "", /@FootSimu/);
       assert.match(card.shareTextLive ?? "", /\{url\}/);
       assert.match(card.shareTextLive ?? "", /@FootSimu/);
+      assert.doesNotMatch(card.shareText ?? "", /\/100/);
+      assert.doesNotMatch(card.shareTextLive ?? "", /\/100/);
+    }
+  });
+
+  it("shows the Career Legacy score without a /100 suffix", () => {
+    const files = [
+      "../../../src/components/career/CareerParts.tsx",
+      "../../../src/components/career/CareerCard.tsx",
+      "../../../src/components/career/drawCareerCard.ts",
+      "../../../src/app/[locale]/career/career.module.css",
+    ];
+    for (const file of files) {
+      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      assert.doesNotMatch(source, /\/100/, file);
     }
   });
 });

@@ -956,7 +956,6 @@
 .page [data-score-ring] svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: #ffffff20; stroke-width: 5; }
 .page [data-score-ring] circle + circle { stroke: var(--mint); stroke-linecap: round; }
 .page [data-score-ring] strong { font: 850 32px/1 var(--font-inter-tight), sans-serif; color: var(--mint); }
-.page [data-score-ring] small { letter-spacing: 0; color: #b4cec9; }
 .page [data-legacy] p { margin-top: 12px; font-size: 14px; }
 .page [data-legacy] ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .page [data-legacy] li { color: var(--gold); background: #ffbf4017; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700; }
