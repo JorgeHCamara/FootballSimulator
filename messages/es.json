@@ -24,7 +24,39 @@
     "tournamentsDescription": "{simulator} {season}: simula cada torneo y sus playoffs, con la tabla anual y los cupos internacionales.",
     "liguillaDescription": "{simulator} {season}: simula el resto y la Liguilla hasta la final, con las opciones de Liguilla y de título.",
     "leagueDescriptionAsia": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y opciones de título, Champions de Asia y descenso.",
-    "reducidoDescription": "{simulator} {season}: simula las dos zonas, la final y el Reducido, con opciones de título, ascenso y descenso."
+    "reducidoDescription": "{simulator} {season}: simula las dos zonas, la final y el Reducido, con opciones de título, ascenso y descenso.",
+    "latam": {
+      "colombia_primera_a": {
+        "title": "Simulador Liga BetPlay {season} y calculadora",
+        "h1": "Simulador Liga BetPlay",
+        "description": "Simulador y calculadora de la Liga BetPlay {season}: tabla en vivo, playoffs y opciones de título en 10.000 simulaciones."
+      },
+      "peru_liga_1": {
+        "title": "Simulador Liga 1 Perú {season} y calculadora",
+        "h1": "Simulador Liga 1 Perú",
+        "description": "Simulador y calculadora de la Liga 1 Perú {season}: tabla en vivo, cupos a Libertadores y descenso en 10.000 simulaciones."
+      },
+      "copa_do_brasil": {
+        "title": "Simulador Copa de Brasil {season}",
+        "h1": "Simulador Copa de Brasil",
+        "description": "Simulador de la Copa de Brasil {season}: simula cada ronda hasta la final y mira las opciones de título de cada club."
+      },
+      "copa_libertadores": {
+        "title": "Simulador Copa Libertadores {season}",
+        "h1": "Simulador Copa Libertadores",
+        "description": "Simulador de la Copa Libertadores {season}: simula los grupos y las eliminatorias, con las opciones de título de cada club."
+      },
+      "ecuador_ligapro": {
+        "title": "Simulador Liga Pro Ecuador {season} y calculadora",
+        "h1": "Simulador Liga Pro Ecuador",
+        "description": "Simulador y calculadora de la Liga Pro Ecuador {season}: tabla en vivo, hexagonal y descenso en 10.000 simulaciones."
+      },
+      "liga_mx": {
+        "title": "Simulador Liga MX {season} y calculadora",
+        "h1": "Simulador Liga MX",
+        "description": "Simulador y calculadora de la Liga MX {season}: tabla en vivo, Liguilla y opciones de título en 10.000 simulaciones."
+      }
+    }
   },
   "Nav": {
     "home": "Inicio",
@@ -433,7 +465,9 @@
     "cupSummaryFinal": "Final en {venue}",
     "heroSummaryClear": "{leader} 1º ({points} pts), {gap} pts por delante de {second}",
     "heroSummaryLevel": "{leader} 1º ({points} pts), igualado con {second}",
-    "heroSummaryLeft": "{count, plural, one {# partido restante} other {# partidos restantes}}"
+    "heroSummaryLeft": "{count, plural, one {# partido restante} other {# partidos restantes}}",
+    "datasetName": "Conjunto de datos de la simulación ({league} {season})",
+    "datasetDescription": "Simulación Monte Carlo en vivo de {league} {season} en FootSimu, con las opciones de cada club a partir de los resultados reales hasta ahora."
   },
   "Faq": {
     "league": [
@@ -2210,6 +2244,23 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "legacy": {
+      "card": {
+        "open": "Compartir tarjeta de carrera",
+        "download": "Descargar PNG",
+        "share": "Compartir",
+        "shareX": "Publicar en X",
+        "copy": "Copiar texto",
+        "copied": "Copiado",
+        "preparing": "Creando tu tarjeta…",
+        "error": "No se pudo crear la tarjeta. Inténtalo de nuevo.",
+        "shareError": "No se pudo compartir. Aún puedes descargar el PNG.",
+        "peak": "Pico de carrera",
+        "scope": "Carrera en clubes",
+        "shareText": "{name} terminó una carrera en FootSimu: {apps} partidos, {goals} goles, {trophies} títulos, pico de OVR {peak}. Juega la tuya en {url} @FootSimu",
+        "shareTextLive": "{name} en FootSimu Career: {apps} partidos, {goals} goles, {trophies} títulos, pico de OVR {peak}. Juega la tuya en {url} @FootSimu"
+      }
+    },
     "fans": {
       "stands": "Desde la grada",
       "status": {

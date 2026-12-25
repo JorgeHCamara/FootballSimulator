@@ -11,7 +11,7 @@ import { matchPath, matchSlug } from "../lib/matchSlug.ts";
 import type { LoadedReport } from "../lib/oddsPage.ts";
 import { clubGames, latestReportPath, moversCardSections, reportPath, resultOfRound, type Category, type Change } from "../lib/oddsReports.ts";
 import { dateLocale, reportText, type Translate } from "../lib/oddsText.ts";
-import { HREFLANG, SITE_NAME, SITE_URL } from "../lib/site.ts";
+import { HREFLANG, ORGANIZATION_SAME_AS, SITE_NAME, SITE_URL } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
 import { Icon, ICON_SPRITE_URL, type IconName } from "./Icon.tsx";
 import { JsonLd } from "./JsonLd.tsx";
@@ -133,8 +133,8 @@ export async function OddsReportView({ loaded, locale }: { loaded: LoadedReport;
             url: pageUrl,
             mainEntityOfPage: pageUrl,
             image: `${pageUrl}/opengraph-image`,
-            author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-            publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+            author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, sameAs: [...ORGANIZATION_SAME_AS] },
+            publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, sameAs: [...ORGANIZATION_SAME_AS] },
             about: { "@type": "SportsOrganization", name: league.name, sport: "Soccer", url: `${SITE_URL}/${locale}${leaguePath}` },
           },
           {

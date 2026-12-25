@@ -15,7 +15,7 @@ import { HOME_NEXT_UP_SCOPE } from "../../i18n/clientMessages.ts";
 import { featuredLeague } from "../../lib/homeHero.ts";
 import { heroLeagues, heroTab, loadLeague, loadOddsCards, reportLeagues } from "../../lib/homeHub.ts";
 import { homeNextUpView } from "../../lib/nextUpView.ts";
-import { HREFLANG, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
+import { HREFLANG, ORGANIZATION_SAME_AS, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
 import { untracked } from "../../lib/untrackedRead.ts";
 import { reportReads } from "../../lib/reportReads.ts";
@@ -81,6 +81,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             name: SITE_NAME,
             url: SITE_URL,
             logo: `${SITE_URL}/icon.svg`,
+            sameAs: [...ORGANIZATION_SAME_AS],
           },
           {
             "@type": "WebApplication",

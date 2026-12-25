@@ -22,7 +22,39 @@
     "tournamentsDescription": "{simulator} {season}: simule cada torneio e seus playoffs, com a tabela anual e as vagas continentais.",
     "liguillaDescription": "{simulator} {season}: simule o resto e a Liguilla até a final, com as chances de Liguilla e de título de cada clube.",
     "leagueDescriptionAsia": "{simulator} {season}: dê palpites ou simule o resto, com tabela ao vivo e chances de título, AFC Champions League e rebaixamento.",
-    "reducidoDescription": "{simulator} {season}: simule as duas zonas, a final e o Reducido, com as chances de título, acesso e rebaixamento."
+    "reducidoDescription": "{simulator} {season}: simule as duas zonas, a final e o Reducido, com as chances de título, acesso e rebaixamento.",
+    "latam": {
+      "colombia_primera_a": {
+        "title": "Simulador Liga BetPlay {season}",
+        "h1": "Simulador Liga BetPlay",
+        "description": "Simulador da Liga BetPlay {season} (Campeonato Colombiano): tabela ao vivo, playoffs e chances de título em 10.000 simulações."
+      },
+      "peru_liga_1": {
+        "title": "Simulador Liga 1 Peru {season}",
+        "h1": "Simulador Liga 1 Peru",
+        "description": "Simulador da Liga 1 Peru {season}: tabela ao vivo, vagas na Libertadores e chances de rebaixamento em 10.000 simulações."
+      },
+      "copa_do_brasil": {
+        "title": "Simulador Copa do Brasil {season}",
+        "h1": "Simulador Copa do Brasil",
+        "description": "Simulador Copa do Brasil {season}: simule cada fase até a final e veja a chance de título de cada clube."
+      },
+      "copa_libertadores": {
+        "title": "Simulador Libertadores {season}",
+        "h1": "Simulador da Libertadores",
+        "description": "Simulador da Copa Libertadores {season}: simule os grupos e o mata-mata, com a chance de título de cada clube."
+      },
+      "ecuador_ligapro": {
+        "title": "Simulador LigaPro Equador {season}",
+        "h1": "Simulador LigaPro Equador",
+        "description": "Simulador da LigaPro Equador {season}: tabela ao vivo, hexagonal do título e chances de rebaixamento em 10.000 simulações."
+      },
+      "liga_mx": {
+        "title": "Simulador Liga MX {season}",
+        "h1": "Simulador Liga MX",
+        "description": "Simulador da Liga MX {season}: tabela ao vivo, Liguilla e chances de título em 10.000 simulações."
+      }
+    }
   },
   "Nav": {
     "home": "Início",
@@ -431,7 +463,9 @@
     "cupSummaryFinal": "Final em {venue}",
     "heroSummaryClear": "{leader} em 1º ({points} pts), {gap} pts à frente de {second}",
     "heroSummaryLevel": "{leader} em 1º ({points} pts), empatado com {second}",
-    "heroSummaryLeft": "{count, plural, one {# jogo restante} other {# jogos restantes}}"
+    "heroSummaryLeft": "{count, plural, one {# jogo restante} other {# jogos restantes}}",
+    "datasetName": "Conjunto de dados da simulação ({league} {season})",
+    "datasetDescription": "Simulação de Monte Carlo ao vivo de {league} {season} no FootSimu, com as chances de cada clube a partir dos resultados reais até agora."
   },
   "Faq": {
     "league": [
@@ -2209,6 +2243,23 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "legacy": {
+      "card": {
+        "open": "Compartilhar cartão da carreira",
+        "download": "Baixar PNG",
+        "share": "Compartilhar",
+        "shareX": "Postar no X",
+        "copy": "Copiar texto",
+        "copied": "Copiado",
+        "preparing": "Criando seu cartão…",
+        "error": "Não foi possível criar o cartão. Tente novamente.",
+        "shareError": "Não foi possível compartilhar. Você ainda pode baixar o PNG.",
+        "peak": "Auge da carreira",
+        "scope": "Carreira em clubes",
+        "shareText": "{name} terminou uma carreira no FootSimu: {apps} jogos, {goals} gols, {trophies} títulos, pico de OVR {peak}. Jogue a sua em {url} @FootSimu",
+        "shareTextLive": "{name} no FootSimu Career: {apps} jogos, {goals} gols, {trophies} títulos, pico de OVR {peak}. Jogue a sua em {url} @FootSimu"
+      }
+    },
     "fans": {
       "stands": "Nas arquibancadas",
       "status": {

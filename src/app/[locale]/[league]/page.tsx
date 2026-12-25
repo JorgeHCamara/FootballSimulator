@@ -30,7 +30,15 @@ import { leagueEditorial } from "../../../data/leagueIntros.ts";
 import { getLeagueData, seasonOver, type LeagueData } from "../../../lib/leagueData.ts";
 import { berthNames, continentalSource, warmBerths, withBerths } from "../../../lib/berthData.ts";
 import { packFixtures } from "../../../lib/fixturePack.ts";
-import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, type FaqItem } from "../../../lib/site.ts";
+import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, faqJsonLd, fill, twitterCard, type FaqItem } from "../../../lib/site.ts";
+import { sharedLeagueOutlook } from "../../../lib/sharedOutlook.ts";
+import {
+  competitionKeywords,
+  datasetModified,
+  gamesForStamp,
+  leagueDatasetMeasures,
+  simulationDatasetJsonLd,
+} from "../../../lib/simSummary.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { hasClubPages } from "../../../lib/clubs.ts";
 import { pageClock } from "../../../lib/sharedOutlook.ts";
@@ -116,7 +124,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       description,
       url: `/${locale}/${loaded.config.slug}`,
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
@@ -147,7 +155,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
     getTranslations("Metadata"),
   ]);
   const { config, data, wording } = loaded;
-  const values = seoValues(config, locale as SiteLocale, pageSeason(data));
+  const lang = locale as SiteLocale;
+  const values = seoValues(config, lang, pageSeason(data));
+  const pageCopy = hubMeta(config, wording, lang, pageSeason(data), meta as never);
   const faqKey =
     wording === "cup" ||
     wording === "cupBracket" ||
@@ -169,7 +179,6 @@ export default async function LeaguePage({ params }: { params: Params }) {
   // Group-stage formats differ per competition (Libertadores, Sudamericana).
   const faqPath = wording === "continentalGroups" ? `${faqKey}.${config.code}` : faqKey;
   // "{Competition} right now" (src/lib/competitionNow.ts): only from the data this page has already loaded.
-  const lang = locale as SiteLocale;
   const nowLeague =
     loaded.kind === "league"
       ? leagueNow({
@@ -282,6 +291,19 @@ export default async function LeaguePage({ params }: { params: Params }) {
       ? new Intl.DateTimeFormat(dateLocale(locale as SiteLocale), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${nextSeason.start}T12:00:00Z`))
       : undefined;
 
+  // Shared outlook: already read by the projected table and the chance races on domestic league pages (memoised per request).
+  const outlook = loaded.kind === "league" && hasClubPages(loaded.config) ? await sharedLeagueOutlook(loaded.config, loaded.data) : null;
+  const dateIso = datasetModified(latestSnapshot?.takenAt, gamesForStamp(loaded.kind, loaded.data));
+  const dataset = simulationDatasetJsonLd({
+    name: seo("datasetName", { league: config.name, season: pageSeason(data) }),
+    description: seo("datasetDescription", { league: config.name, season: pageSeason(data) }),
+    url: pageUrl,
+    ...(dateIso ? { dateModified: dateIso } : {}),
+    keywords: competitionKeywords(config, lang, pageSeason(data)),
+    measures: loaded.kind === "cup" || loaded.config.continental ? ["Title chance"] : leagueDatasetMeasures(outlook),
+    inLanguage: HREFLANG[locale] ?? locale,
+  });
+
   // Past Winners, for a league with a history file (src/data/history): a third tab beside Table and Chances, to its own page.
   // The games whose match pages are indexable: the fixture list's other preview links are nofollow (#222).
   const indexedMatches = loaded.kind === "league" ? indexedMatchIds(loaded.data.fixtures) : [];
@@ -372,7 +394,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
     <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
       <Flag code={config.flag} width={36} />
       <span>
-        {values.simulator} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
+        {pageCopy.h1} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
       </span>
     </h1>
   );
@@ -426,7 +448,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-              {values.simulator} <span className="lp-season">{values.season}</span>
+              {pageCopy.h1} <span className="lp-season">{values.season}</span>
             </h1>
             {heroSummary && (
               <span className="hidden text-xs text-zinc-500 xl:inline dark:text-zinc-400" data-testid="hero-summary">
@@ -502,7 +524,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-            {values.simulator} <span className="lp-season">{values.season}</span>
+            {pageCopy.h1} <span className="lp-season">{values.season}</span>
           </h1>
           <span className="hidden text-xs text-zinc-500 lg:inline dark:text-zinc-400" data-testid="cup-summary">
             {cupSummary}
@@ -594,10 +616,11 @@ export default async function LeaguePage({ params }: { params: Params }) {
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: seo("breadcrumbHome"), item: `${SITE_URL}/${locale}` },
-              { "@type": "ListItem", position: 2, name: values.simulator, item: pageUrl },
+              { "@type": "ListItem", position: 2, name: pageCopy.h1, item: pageUrl },
             ],
           },
           faqJsonLd(faq),
+          dataset,
         ]}
       />
 
@@ -606,7 +629,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
           {seo("breadcrumbHome")}
         </Link>
         <Icon name="chevron-right" size={12} className="mx-1 inline-block align-[-1px]" />
-        <span>{values.simulator}</span>
+        <span>{pageCopy.h1}</span>
       </nav>
 
       {tabbed || cupTabbed ? null : (

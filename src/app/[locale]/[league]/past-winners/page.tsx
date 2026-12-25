@@ -13,7 +13,7 @@ import { getLeagueBySlug, type SiteLocale } from "../../../../config/leagues.ts"
 import { PAST_WINNERS_SCOPE } from "../../../../i18n/clientMessages.ts";
 import { Link } from "../../../../i18n/navigation.ts";
 import { routing } from "../../../../i18n/routing.ts";
-import { OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, SITE_URL, alternates, twitterCard } from "../../../../lib/site.ts";
 import type { WinnerRow } from "../../../../lib/winners.ts";
 import { historySlugs, leagueWinners, pastWinnersPath } from "../../../../lib/winnersData.ts";
 
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     alternates: alternates(locale, path),
     // Its own card (opengraph-image.tsx beside this page, issue #180), added by Next with its cache-busting query.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

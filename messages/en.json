@@ -22,7 +22,39 @@
     "tournamentsDescription": "{simulator} {season}: simulate each tournament and its play-offs, with the annual table and its continental places.",
     "liguillaDescription": "{simulator} {season}: simulate the rest and the Liguilla to the final, with every club's Liguilla and title chances.",
     "leagueDescriptionAsia": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, AFC Champions League and relegation chances.",
-    "reducidoDescription": "{simulator} {season}: simulate both zones, the final and the Reducido, with every club's title, promotion and relegation chances."
+    "reducidoDescription": "{simulator} {season}: simulate both zones, the final and the Reducido, with every club's title, promotion and relegation chances.",
+    "latam": {
+      "colombia_primera_a": {
+        "title": "Liga BetPlay Simulator {season}",
+        "h1": "Liga BetPlay Simulator",
+        "description": "Liga BetPlay Simulator {season} (Colombian Primera A): live table, play-offs and title chances from 10,000 simulations."
+      },
+      "peru_liga_1": {
+        "title": "Liga 1 Peru Simulator {season}",
+        "h1": "Liga 1 Peru Simulator",
+        "description": "Liga 1 Peru Simulator {season}: live table, Libertadores places and relegation chances from 10,000 simulations."
+      },
+      "copa_do_brasil": {
+        "title": "Copa do Brasil Simulator {season}",
+        "h1": "Copa do Brasil Simulator",
+        "description": "Copa do Brasil Simulator {season}: simulate every round to the final and see each club's chance of winning the cup."
+      },
+      "copa_libertadores": {
+        "title": "Copa Libertadores Simulator {season}",
+        "h1": "Copa Libertadores Simulator",
+        "description": "Copa Libertadores Simulator {season}: simulate the groups and knockout rounds, with each club's chance of the title."
+      },
+      "ecuador_ligapro": {
+        "title": "LigaPro Ecuador Simulator {season}",
+        "h1": "LigaPro Ecuador Simulator",
+        "description": "LigaPro Ecuador Simulator {season}: live table, title groups and relegation chances from 10,000 simulations."
+      },
+      "liga_mx": {
+        "title": "Liga MX Simulator {season}",
+        "h1": "Liga MX Simulator",
+        "description": "Liga MX Simulator {season}: live table, Liguilla and title chances from 10,000 simulations of the remaining matches."
+      }
+    }
   },
   "Nav": {
     "home": "Home",
@@ -431,7 +463,9 @@
     "cupSummaryFinal": "Final at {venue}",
     "heroSummaryClear": "{leader} 1st ({points} pts), {gap} clear of {second}",
     "heroSummaryLevel": "{leader} 1st ({points} pts), level with {second}",
-    "heroSummaryLeft": "{count, plural, one {# game left} other {# games left}}"
+    "heroSummaryLeft": "{count, plural, one {# game left} other {# games left}}",
+    "datasetName": "{league} {season} simulation dataset",
+    "datasetDescription": "Live Monte Carlo simulation of {league} {season} from FootSimu, with each club's chances from the real results so far."
   },
   "Faq": {
     "league": [
@@ -2208,6 +2242,23 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "legacy": {
+      "card": {
+        "open": "Share Career Card",
+        "download": "Download PNG",
+        "share": "Share",
+        "shareX": "Post on X",
+        "copy": "Copy share text",
+        "copied": "Copied",
+        "preparing": "Creating your card…",
+        "error": "Couldn’t create the card. Please try again.",
+        "shareError": "Couldn’t share. You can still download the PNG.",
+        "peak": "Career peak",
+        "scope": "Club career",
+        "shareText": "{name} finished a FootSimu career: {apps} apps, {goals} goals, {trophies} trophies, peak OVR {peak}. Play yours at {url} @FootSimu",
+        "shareTextLive": "{name} on FootSimu Career: {apps} apps, {goals} goals, {trophies} trophies, peak OVR {peak}. Play yours at {url} @FootSimu"
+      }
+    },
     "fans": {
       "stands": "From the stands",
       "status": {
