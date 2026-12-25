@@ -825,7 +825,10 @@ async function playThrough(page, lang) {
         const dialog = id("career-card");
         const preview = id("career-card-preview");
         await preview.evaluate(img => img.decode());
-        assert.match(await preview.getAttribute("alt"), /Jorginho/);
+        const peak = await page.locator("[data-final-player] [data-grade] strong").innerText();
+        assert.match(peak, /^\d+$/);
+        assert.match(await preview.getAttribute("alt"), new RegExp(`Jorginho.*${peak} OVR`));
+        assert.doesNotMatch(await preview.getAttribute("alt"), /\/100/);
         assert.equal(await preview.getAttribute("src"), await id("career-card-download").getAttribute("href"));
         assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
         const share = id("career-card-share");
