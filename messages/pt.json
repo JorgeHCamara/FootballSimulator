@@ -1583,6 +1583,27 @@
       "en": "inglês",
       "pt": "português",
       "es": "espanhol"
+    },
+    "guide": {
+      "howTitle": "Como funciona o quiz diário",
+      "howDaily": "São {count} perguntas novas todos os dias, à meia-noite UTC. Quem joga no mesmo idioma recebe as mesmas perguntas, então dá para comparar o placar com os amigos.",
+      "howHistory": "A maioria vem das classificações finais de {leagues} ligas, todas as temporadas desde {firstYear} até a última encerrada: {seasons} temporadas no arquivo de classificações oficiais do FootSimu.",
+      "howLive": "Até duas são sobre a temporada em andamento: qual de dois clubes tem mais chance de ser campeão, terminar numa vaga continental ou de acesso, ou cair. Essas chances vêm de {count} simulações dos jogos que faltam, os mesmos números das páginas das ligas.",
+      "howReveal": "Depois de responder, você vê os dados por trás: a posição final e os pontos do clube, ou as chances simuladas dos dois clubes.",
+      "todayTitle": "No quiz de hoje",
+      "todayIntro": "As perguntas de hoje vêm destas competições. Confira a história e as chances delas sem entregar nenhuma resposta.",
+      "simulator": "Simulador",
+      "pastWinners": "Campeões anteriores",
+      "odds": "Últimas chances",
+      "exploreTitle": "Mais no FootSimu",
+      "oddsTitle": "Últimas chances",
+      "oddsBody": "As chances de título, vaga continental e rebaixamento de cada liga após cada rodada.",
+      "careerTitle": "Carreira",
+      "careerBody": "Comece aos 16 anos e jogue uma carreira inteira, da base à aposentadoria.",
+      "myWorldTitle": "Meu mundo",
+      "myWorldBody": "Escolha um clube e leve-o por várias temporadas de ligas e copas.",
+      "archivesTitle": "Campeões anteriores",
+      "archivesBody": "Todos os campeões, vices e terceiros colocados, temporada a temporada."
     }
   },
   "Chances": {

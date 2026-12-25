@@ -808,7 +808,8 @@ describe("FootSimu Career discovery", () => {
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].map(f => f.replaceAll("\\", "/")).filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
-    assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`));
+    // The quiz's "Explore more" band links to it too (issue #377).
+    assert.deepEqual(linking.sort(), ["src/app/[locale]/quiz/page.tsx", ...["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`)]);
   });
 });
 
