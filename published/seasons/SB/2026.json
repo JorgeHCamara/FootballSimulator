@@ -197,7 +197,7 @@
     {"id":401899475,"utcDate":"2026-12-27T14:00Z","status":"scheduled","venue":"Stadio Giovanni Zini"},
     {"id":401899476,"utcDate":"2026-12-27T16:15Z","status":"scheduled","venue":"Estadio Dino Manuzzi"},
     {"id":401899477,"utcDate":"2026-12-27T14:00Z","status":"scheduled","venue":"Stadio Nicola Ceravolo"},
-    {"id":401899478,"utcDate":"2026-12-26T16:15Z","status":"scheduled","venue":"Partenio"},
+    {"id":401899478,"utcDate":"2026-12-26T16:15Z","status":"finished","venue":"Partenio","score":{"home":6,"away":0}},
     {"id":401899479,"utcDate":"2026-12-27T14:00Z","status":"scheduled","venue":"Stadio Città di Arezzo"},
     {"id":401899480,"utcDate":"2026-12-20T16:15Z","status":"finished","venue":"Stadio Renzo Barbera","score":{"home":5,"away":0}},
     {"id":401899481,"utcDate":"2026-12-19T14:00Z","status":"finished","score":{"home":2,"away":0},"venue":"Euganeo"},
