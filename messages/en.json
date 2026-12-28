@@ -134,6 +134,7 @@
     "regions": "Regions"
   },
   "Home": {
+    "gameModesTitle": "Beyond the simulator",
     "subheading": "Pick a league, enter your predictions or let the simulator play the remaining matches, and watch the table change live.",
     "teams": "{count} teams",
     "open": "Simulate",

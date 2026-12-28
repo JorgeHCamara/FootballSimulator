@@ -11,6 +11,7 @@ export async function HomeGameModes() {
   const factsLine = [world("hero.countries", { count: facts.countries }), world("hero.leagues", { count: facts.leagues }), world("hero.cups", { count: facts.cups }), world("hero.saved"), world("hero.noSignup")];
   return (
     <HomeGameModesView
+      title={t("gameModesTitle")}
       label={world("hero.badge")}
       world={MY_WORLD_LISTED ? { title: world("homeTitle"), body: world("homeBody"), cta: world("hero.start"), facts: factsLine.join(" · ") } : null}
       career={{ title: career("title"), body: t("careerBody"), cta: career("startButton") }}

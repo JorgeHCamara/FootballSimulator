@@ -134,6 +134,7 @@
     "regions": "Regiões"
   },
   "Home": {
+    "gameModesTitle": "Além do simulador",
     "subheading": "Escolha um campeonato, digite seus palpites ou deixe o simulador jogar as partidas restantes, e veja a tabela mudar ao vivo.",
     "teams": "{count} times",
     "open": "Simular",
