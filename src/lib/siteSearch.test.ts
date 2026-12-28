@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMPETITIONS } from "../config/competitions.ts";
 import { getLeagueByCode, HOME_LEAGUES } from "../config/leagues.ts";
-import { registryId } from "./clubRegistry.ts";
+import { registeredSlug, registryId } from "./clubRegistry.ts";
 import { clubPath, slugify, withClubPages } from "./clubs.ts";
 import { clubItems, competitionItems, crestUrl, defaultItems, pageItem, rank, searchSite, type SearchItem } from "./siteSearch.ts";
 import { buildSearchIndex, clubLine, leagueClubs, searchIndexName } from "./siteSearchIndex.ts";
@@ -79,7 +79,7 @@ test("the index: every club with a page once, each to the page withClubPages giv
     const league = getLeagueByCode(c.code)!;
     const teams = leagueClubs(league, false);
     assert.ok(teams.length > 0, `${league.code}: clubs in the index`);
-    const pages = withClubPages(league, teams);
+    const pages = withClubPages(league, teams, team => registeredSlug(league.code, registryId(league.code, team.id)));
     for (const team of pages) {
       expected.add(registryId(league.code, team.id));
       keys.add(clubPath(league, team.slug!));

@@ -55,3 +55,27 @@ For a new season, add a membership file keyed by the start year, register it in 
 ## Checks
 
 Run `npm run typecheck`, `npm test`, `npm run build` and `npm run traces:check`. Registry tests cover unique IDs, season joins, optional accents, legacy links, provider aliases and Career migration. The Career data pack includes the formerly missing Maranhão. Do not renumber past Career tables or My World games.
+
+## Brazilian state championship badges (2027)
+
+The 2027 [Mineiro schedule](https://fmf.com.br/Competicoes/ProxJogos.aspx?d=1) lists Minas do Sul under the former Itabirito identity. Keep ID 22142 and the existing route.
+
+Club ID | Badge source
+--- | ---
+22486 | [Source](https://s.sde.globo.com/media/organizations/2019/01/12/noroeste_bauru.svg)
+17635 | [Source](https://upload.wikimedia.org/wikipedia/commons/4/43/Capivariano_FC.png)
+134186 | [Source](https://upload.wikimedia.org/wikipedia/commons/e/e5/Juventus_da_Mooca.svg)
+131564 | [Source](https://upload.wikimedia.org/wikipedia/pt/0/0c/Esporte_Clube_Primavera_logo.png)
+10265 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/10265.png)
+20855 | [Source](https://upload.wikimedia.org/wikipedia/pt/4/4e/Sampaio_Corr%C3%AAa-RJ_logo.png)
+9687 | [Source](https://upload.wikimedia.org/wikipedia/commons/6/6f/Americano_Futebol_Clube_logo.svg)
+22520 | [Source](https://upload.wikimedia.org/wikipedia/commons/0/0e/Monsoon.png)
+17134 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/17134.png)
+14755 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/14755.png)
+7388 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/7388.png)
+131565 | [Source](https://upload.wikimedia.org/wikipedia/pt/8/8d/Logo_do_North_Esporte_Clube.png)
+18399 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/18399.png)
+20852 | [Source](https://upload.wikimedia.org/wikipedia/pt/9/99/Pouso_Alegre_Futebol_Clube.png)
+21776 | [Source](https://upload.wikimedia.org/wikipedia/commons/7/77/Democrata_de_Sete_Lagoas.svg)
+4910 | [Source](https://a.espncdn.com/i/teamlogos/soccer/500/4910.png)
+22142 | [Source](https://esumula.fmf.com.br/escudos/Foto_Logo_16077.png)

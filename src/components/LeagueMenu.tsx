@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { continents, isCup, isCupLike, isFederation, type ContinentGroup, type CountryGroup } from "../config/competitions.ts";
 import { Link, usePathname } from "../i18n/navigation.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
@@ -37,6 +37,46 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
   const states = group.leagues.filter(l => "estadual" in l && l.estadual);
   const active = states.some(l => pathname === `/${l.slug}` || pathname.startsWith(`/${l.slug}/`));
 
+  const trigger = useRef<HTMLButtonElement>(null);
+  const flyout = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    const panel = flyout.current;
+    if (!expanded || !button || !panel) return;
+
+    // Keep the list inside the menu for focus and pointer handling. The top
+    // layer lets it float outside the mobile menu's scrolling container.
+    panel.showPopover();
+    const place = () => {
+      const rect = button.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const right = rect.right + width <= window.innerWidth - 8;
+      const left = large ? rect.left : right ? rect.right : rect.left - width;
+      const top = !large ? rect.top : rect.bottom + height <= window.innerHeight - 8
+        ? rect.bottom : rect.top - height;
+      panel.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + "px";
+      panel.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + "px";
+    };
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && !button.contains(event.target) && !panel.contains(event.target)) {
+        setExpanded(false);
+      }
+    };
+    place();
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [expanded, large]);
+
   function competitionLink(league: CountryGroup["leagues"][number]) {
     const current = pathname === `/${league.slug}`;
     return (
@@ -64,18 +104,30 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
           if (!states.includes(league)) return competitionLink(league);
           if (league !== states[0]) return null;
           return (
-            <li key="estaduais">
+            <li key="estaduais" onKeyDown={(event) => {
+              if (expanded && event.key === "Escape") {
+                event.stopPropagation();
+                setExpanded(false);
+                trigger.current?.focus();
+              }
+            }}>
               <button
                 type="button"
+                ref={trigger}
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
                 className={`flex w-full items-center justify-between gap-1 rounded-lg px-2 text-left hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${large ? "py-2 text-base" : "py-1.5 text-sm"} ${active ? "font-semibold text-pitch-700 dark:text-pitch-100" : ""}`}
               >
                 {nav("stateChampionships")}
-                <Icon name="chevron-down" size={14} className={`shrink-0 transition ${expanded ? "rotate-180" : ""}`} />
+                <Icon name={large ? "chevron-down" : "chevron-right"} size={14} className={`shrink-0 transition ${expanded ? "rotate-180" : ""}`} />
               </button>
               {expanded && (
-                <ul className="ml-3 border-l border-slate-200 pl-1 dark:border-zinc-700">
+                <ul
+                  ref={flyout}
+                  popover="manual"
+                  aria-label={nav("stateChampionships")}
+                  className="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                >
                   {states.map(competitionLink)}
                 </ul>
               )}

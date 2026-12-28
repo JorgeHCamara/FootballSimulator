@@ -558,7 +558,11 @@ async function step(name, fn) {
       assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
       const states = menu.getByRole("button", { name: "Estaduais", exact: true });
       assert.equal(await states.getAttribute("aria-expanded"), "false");
+      const brazil = menu.locator("#menu-br");
+      const height = await brazil.evaluate(el => el.offsetHeight);
       await states.click();
+      assert.equal(await brazil.evaluate(el => el.offsetHeight), height);
+      assert.ok(await brazil.locator("ul:popover-open").isVisible());
       assert.equal(await states.getAttribute("aria-expanded"), "true");
       assert.deepEqual(await menu.locator("#menu-br ul a").allInnerTexts(), [
         "Campeonato Paulista", "Campeonato Carioca", "Campeonato Gaúcho", "Campeonato Mineiro",

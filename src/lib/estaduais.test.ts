@@ -28,6 +28,7 @@ for (const league of states) test(league.code + " plays from the official schedu
   const { teams, fixtures, groups } = data;
   assert.equal(data.seasonKey, league.code + ":2027");
   assert.equal(teams.length, league.teams);
+  for (const team of teams) assert.ok(team.crest?.startsWith("/badges/"), team.name);
   assert.equal(fixtures.length, league.code === "BRSP" ? 64 : 36);
   const setup = outlookSetup(league, data)!;
   const simulated = runMonteCarlo({ ...setup.input, iterations: 40, seed: 2027 });

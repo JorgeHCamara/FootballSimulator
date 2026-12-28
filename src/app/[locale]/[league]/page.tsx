@@ -346,7 +346,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
         }
       : undefined;
 
-  const ownSource = "provider" in data && data.provider === "first-party"
+  const estadual = "estadual" in config && config.estadual;
+  const ownSource = !estadual && "provider" in data && data.provider === "first-party"
     ? config.code === "BSC" || config.code === "COLB" ? t(`firstPartySource.${config.code}`) : t("storedSeasonSource")
     : undefined;
   const sourceLine =
@@ -358,7 +359,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
         {nextStart && <> {t("seasonNext", { season: config.nextSeason!.season, date: nextStart })}</>}
         {ownSource && <> · {ownSource}</>}
       </p>
-    ) : (
+    ) : !estadual && (
       <p className="text-xs text-zinc-500">{ownSource ?? t("liveSource")}</p>
     ));
   const pills = (latestOdds || chanceLinks.length > 0) && (

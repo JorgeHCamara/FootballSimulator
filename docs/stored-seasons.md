@@ -11,7 +11,7 @@ The four title competitions use ESPN only at import time. Select `estaduais:2027
 | BRRS | /gaucho | bra.camp.gaucho | 2 groups of 6, 36 games | [FGF](https://www.fgf.com.br/public/uploads/noticias/fgf-9ea24c72ea7aea1ee281631c32d883c3.pdf) |
 | BRMG | /mineiro | bra.camp.mineiro | 2 groups of 6, 36 games | [FMF](https://fmf.com.br/VerNoticia.aspx?e=79900F416E2717C59C5C0B9E1C965852) |
 
-The first-stage schedule and group membership were registered on December 23, 2026 from ESPN scoreboards and standings. Matchdays stay fixed when kickoff times move. The 2027 roster uses canonical club IDs, including Ferroviária (ESPN 18126 maps to 17326). Starting ratings use the 2026 results through buildLeaguePriors. New clubs without registered crests use the initials fallback.
+The first-stage schedule and group membership were registered on December 23, 2026 from ESPN scoreboards and standings. Matchdays stay fixed when kickoff times move. The 2027 roster uses canonical club IDs, including Ferroviária (ESPN 18126 maps to 17326). Starting ratings use the 2026 results through buildLeaguePriors. All 52 registered clubs have local badges.
 
 Only the championship bracket is imported. Other trophies and separate relegation tournaments are outside this simulator. Check new stage tags against the ESPN feed before accepting a new draw. The importer validates participants against the completed table and preceding ties. Confirm the number of Paulista final legs before the draw (article 14 allows either format). The simulator uses two provisionally. Disciplinary tiebreaks are unavailable. State memberships do not create national divisions in Career or My World.
 
