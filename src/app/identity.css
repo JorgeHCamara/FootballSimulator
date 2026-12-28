@@ -38,7 +38,6 @@
 }
 @layer base {
   body {
-    background: var(--fs-page);
     color: var(--color-zinc-100);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -49,6 +48,41 @@
   main:focus { outline: none; }
   ::selection { color: var(--fs-page); background: var(--fs-lime); }
   button, a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+}
+
+/* Static lighting at the touchlines. Leave the center quiet behind text and scores. */
+@media screen and (forced-colors: none) {
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  body::before {
+    /* The bands follow the 23-degree cut in the game headers. */
+    background:
+      linear-gradient(113deg,
+        transparent 10%, #ffffff08 10.05%, #ffffff02 14%, transparent 14.05% 15%,
+        #ffffff12 15.05%, transparent 15.12% 15.7%, #ffffff06 15.75%, transparent 20% 79%,
+        #ffffff06 79.06%, transparent 85%, #ffffff10 85.06%, transparent 85.16%),
+      radial-gradient(ellipse 48% 80% at -6% 32%, #7598413d, #48776220 51%, transparent 94%),
+      radial-gradient(ellipse 52% 80% at 105% 75%, #436b8859, transparent 92%),
+      linear-gradient(120deg, #12191c, #0c1015 48%, #121920);
+  }
+  body::after {
+    background: radial-gradient(#ffffff19 .8px, transparent 1.2px) 0 0 / 8px 8px;
+    mask-image:
+      radial-gradient(ellipse 22% 63% at left 26%, black, transparent 95%),
+      radial-gradient(ellipse 20% 55% at right 83%, #0009, transparent);
+  }
+  @media (max-width: 767px) {
+    body::before {
+      background-size: auto, 146% 100%, 152% 100%, auto;
+      background-position: center, left, right, center;
+    }
+    body::after { background-size: 7px 7px; }
+  }
 }
 
 .skip-link {
@@ -67,8 +101,8 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--fs-page);
-  box-shadow: 0 1px 0 #ffffff14;
+  background: linear-gradient(100deg, #131918, #0d0e10 43%, #11161c);
+  box-shadow: 0 1px 0 #ffffff17;
 }
 .masthead-inner, .footer-inner {
   width: min(var(--site-width), 100% - 2 * var(--gutter));
@@ -178,7 +212,11 @@
 }
 .tab-link[aria-current] { color: var(--fs-lime); }
 .tab-link:focus-visible { outline-offset: -3px; }
-.site-footer { border-top: 1px solid var(--fs-line); color: var(--fs-muted); }
+.site-footer {
+  border-top: 1px solid var(--fs-line);
+  background-image: linear-gradient(113deg, #101616, #0a0b0d 40%, #10151a);
+  color: var(--fs-muted);
+}
 .site-footer .footer-h { color: var(--fs-ink); }
 .site-footer a:hover { color: var(--fs-lime); }
 .section-title {

@@ -45,9 +45,10 @@
   top: var(--header-height);
   margin: 0 0 18px;
   padding: 0;
-  background: var(--fs-page);
+  background: transparent;
   border-color: var(--edge);
 }
+.knockout .cup-bar[data-stuck] { background: var(--fs-page); }
 .cup-toolbar, .cup-actions { display: flex; align-items: center; gap: 8px }
 .cup-toolbar { justify-content: space-between }
 .cup-actions { flex: none }

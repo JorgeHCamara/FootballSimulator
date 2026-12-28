@@ -33,11 +33,14 @@
   justify-content: space-between;
   gap: 8px;
   padding-block: 0;
-  background: var(--fs-page);
+  background: transparent;
   border-color: var(--line);
   margin-bottom: 18px;
 }
-.league-desk .sim-bar[data-stuck] { box-shadow: 0 12px 18px -15px #000c; }
+.league-desk .sim-bar[data-stuck] {
+  background: var(--fs-page);
+  box-shadow: 0 12px 18px -15px #000c;
+}
 .league-desk .sim-tabs {
   border: 0;
   background: none;

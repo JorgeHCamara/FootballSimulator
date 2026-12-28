@@ -5,7 +5,6 @@ main:has(.mode-head) {
   width: 100%;
 }
 .mode-head {
-  --band: #101317;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -14,21 +13,14 @@ main:has(.mode-head) {
   min-height: 198px;
   gap: 16px;
   padding-block: 26px;
-  background: var(--band);
-  box-shadow: 0 0 0 100vmax var(--band);
   clip-path: inset(0 -100vmax);
 }
-.mode-head::before, .mode-head::after, .mode-art {
+.mode-head::after, .mode-art {
   content: "";
   pointer-events: none;
   position: absolute;
   inset-block: 0;
   z-index: -1;
-}
-.mode-head::before {
-  inset-inline: 0;
-  background: radial-gradient(#fff3 .75px, transparent .9px) 0 0 / 7px 7px;
-  mask-image: linear-gradient(100deg, #000, transparent 25%, transparent 47%, #000 86%, transparent);
 }
 .mode-art {
   left: 30%;
@@ -36,7 +28,9 @@ main:has(.mode-head) {
   background-position: 50% 56%;
   background-size: cover;
   background-repeat: no-repeat;
-  mask-image: linear-gradient(90deg, transparent 2%, #000 43%, #000 68%, transparent 98%);
+  mask-image: linear-gradient(90deg, transparent 2%, #000 43% 68%, transparent 98%),
+              linear-gradient(0deg, transparent, #000 20%);
+  mask-composite: intersect;
 }
 .mode-head--quiz .mode-art {
   width: min(48%, 520px);
@@ -50,7 +44,7 @@ main:has(.mode-head) {
   width: 7px;
   background: var(--fs-lime);
   box-shadow: -12px 0 0 -2px var(--fs-lime), 34px 0 0 20px #c0fa4d1a;
-  mask-image: linear-gradient(transparent 2%, #000 96%);
+  mask-image: linear-gradient(transparent 2%, #000 72%, transparent);
 }
 .mode-copy { max-width: 44%; color: white; }
 .mode-kicker {
@@ -93,7 +87,7 @@ main:has(.mode-head) {
   .mode-kicker { font-size: 10px; gap: 5px; }
   .mode-head h1 { font-size: clamp(38px, 10vw, 48px); margin: 3px 0 7px; }
   .mode-description { font-size: 12px; line-height: 1.4; max-width: 70%; color: #f5f7fb; }
-  .mode-art { mask-image: linear-gradient(90deg, transparent, #000 65%, #000 80%, transparent 99%), linear-gradient(#000 42%, #0004); mask-composite: intersect; }
+  .mode-art { mask-image: linear-gradient(90deg, transparent, #000 65%, #000 80%, transparent 99%), linear-gradient(#000 65%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .mode-art { animation: fs-art-in .6s var(--ease-out); }
