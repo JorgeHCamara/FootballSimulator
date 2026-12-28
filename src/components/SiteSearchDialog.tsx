@@ -79,7 +79,12 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
   }, []);
 
   const items = useMemo(() => {
-    const pages = [pageItem("/odds", t("oddsNav")), ...(MY_WORLD_LISTED ? [pageItem("/my-world", t("myWorld"))] : []), pageItem("/quiz", t("quiz"))];
+    const pages = [
+      pageItem("/odds", t("oddsNav")),
+      ...(MY_WORLD_LISTED ? [pageItem("/my-world", t("myWorld"))] : []),
+      pageItem("/polls", t("polls")),
+      pageItem("/quiz", t("quiz")),
+    ];
     return [...competitionItems(locale), ...pages];
   }, [locale, t]);
   const typed = query.trim().length > 0;

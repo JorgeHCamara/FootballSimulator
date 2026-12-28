@@ -1,4 +1,34 @@
 {
+  "Polls": {
+    "title": "Fan polls",
+    "first": "Fan",
+    "accent": "polls",
+    "allPolls": "All polls",
+    "community": "Community",
+    "intro": "Vote and see how other fans voted.",
+    "description": "Vote for the clubs with the best fans in the 2026/27 Premier League, Bundesliga and LaLiga. See the results and change your vote at any time.",
+    "countries": "All countries",
+    "question": "Which {league} 2026/27 Club has the best fans?",
+    "votes": "{count, plural, one {# vote} other {# votes}}",
+    "voted": "Voted",
+    "yourVote": "Your vote",
+    "more": "Show all clubs",
+    "less": "Show less",
+    "results": "View full results",
+    "submit": "Cast vote",
+    "change": "Change vote",
+    "cancel": "Cancel",
+    "share": "Share poll",
+    "copied": "Link copied",
+    "copy": "Copy this link",
+    "unavailable": "Voting is temporarily unavailable.",
+    "retry": "Retry",
+    "failed": "Couldn’t save your vote. Try again.",
+    "limit": "Too many attempts. Try again in a minute.",
+    "cookies": "Allow cookies for FootSimu and reload the page to vote.",
+    "saving": "Saving…",
+    "loading": "Loading votes…"
+  },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
     "homeTitle": "Football Simulator – Premier League, La Liga, Brasileirão",
@@ -63,6 +93,7 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "latestOdds": "Latest odds",
+    "polls": "Polls",
     "quiz": "Quiz",
     "career": "Career",
     "myWorld": "My World",
@@ -1015,8 +1046,14 @@
     "privacy": {
       "title": "Privacy policy",
       "description": "How FootSimu handles your data: predictions saved in your browser, cookie-free analytics and, where shown, Google ads.",
-      "updated": "Last updated: 4 November 2026",
+      "updated": "Last updated: 28 December 2026",
       "sections": [
+        {
+          "h": "Fan polls",
+          "p": [
+            "When you open the polls page, FootSimu sets a temporary cookie with a random identifier. When you vote, we keep the cookie for one year and store your choice with a separate coded identifier for each poll. This lets you change your vote without adding another. Only totals are public. We use a short-lived code derived from your IP address or browser identifier to limit repeated requests."
+          ]
+        },
         {
           "h": "Who we are",
           "p": [

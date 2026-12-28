@@ -23,7 +23,7 @@ export function MobileTabBar() {
     { key: "leagues", href: `/#${COMPETITIONS_ANCHOR}`, icon: "table-2", label: t("leagues") },
     { key: "career", href: "/career", icon: "gamepad-2", label: t("career") },
     ...(MY_WORLD_LISTED ? [{ key: "myWorld" as const, href: "/my-world", icon: "globe" as const, label: t("myWorld") }] : []),
-    { key: "quiz", href: "/quiz", icon: "circle-help", label: t("quiz") },
+    { key: "polls", href: "/polls", icon: "chart-column", label: t("polls") },
   ];
   return (
     <nav aria-label={t("mainNav")} className="tabbar-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-950" data-testid="tab-bar">

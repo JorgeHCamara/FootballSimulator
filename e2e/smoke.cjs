@@ -1585,7 +1585,8 @@ async function step(name, fn) {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
-      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Career", "My World", "Quiz"]);
+      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Career", "My World", "Polls", "Quiz"]);
+      assert.equal(await menu.getByTestId("nav-polls").getAttribute("href"), "/en/polls");
       const overflow = await menu.evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.equal(overflow, 0, "no horizontal scroll in the menu");
 
@@ -1651,11 +1652,9 @@ async function step(name, fn) {
       // Europe's row: UEFA and the big five's flags, whatever the menu's order.
       assert.deepEqual(await rows.nth(0).locator("[data-flag]").evaluateAll((els) => els.map((e) => e.dataset.flag)), ["eu", "gb-eng", "es", "de", "it", "fr"]);
       assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.firstElementChild.textContent.trim())), ["Europe", "South America", "North America", "Asia", "World"]);
-      // Closed: no competition links, only the latest odds and the quiz.
-      assert.equal(await mobile.locator('a:not([data-testid="mobile-career"]):not([data-testid="mobile-quiz"]):not([data-testid="mobile-my-world"])').count(), 0, "continents start closed");
-      assert.equal(await mobile.getByTestId("mobile-career").getAttribute("href"), "/en/career");
-      assert.equal(await mobile.getByTestId("mobile-quiz").getAttribute("href"), "/en/quiz");
-      assert.equal(await mobile.getByTestId("mobile-my-world").getAttribute("href"), "/en/my-world");
+      // Both mobile menus link to Polls. Daily quiz remains on the home page.
+      assert.deepEqual(await mobile.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+        ["/en/career", "/en/my-world", "/en/polls"], "continents start closed");
       const countriesShown = async () => (await mobile.locator("li > div > p").allInnerTexts()).map((x) => x.trim().toLowerCase());
       // Asia: only its countries.
       await rows.nth(3).tap();
@@ -4532,11 +4531,14 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
       // The game modes side by side.
-      const [mw, career, quiz, competitions, oddsSection] = await Promise.all(
-        ["home-my-world", "home-career", "home-quiz", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
+      const [mw, career, quiz, polls, competitions, oddsSection] = await Promise.all(
+        ["home-my-world", "home-career", "home-quiz", "home-polls", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
       );
       assert.ok(Math.abs(mw.y - quiz.y) < 2 && Math.abs(mw.y - career.y) < 2 && career.x > mw.x + mw.width && quiz.x > career.x + career.width, "desktop: the mode cards side by side");
-      assert.ok(mw.y < competitions.y && competitions.y < oddsSection.y, "game modes and competitions precede odds");
+      assert.ok(quiz.y + quiz.height < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "three polls follow the game modes before competitions");
+      assert.deepEqual(await d.getByTestId("home-polls").locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
+        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans",
+      ]);
       assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
       // Every competition: the regions as tabs, Europe's first twelve, the filter.
@@ -4582,7 +4584,7 @@ async function step(name, fn) {
       const bar = phone.getByTestId("tab-bar");
       assert.ok(await bar.isVisible());
       assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
-      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Career", "My World", "Quiz"]);
+      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Career", "My World", "Polls"]);
       const height = await phone.evaluate(() => document.documentElement.scrollHeight);
       // Raised from 5600 for "Next up"'s whole round on phones (ten rows and the movers under them, not three games).
       assert.ok(height <= 6200, `the phone page is ${height}px`);
@@ -4590,6 +4592,17 @@ async function step(name, fn) {
       await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const [credits, barBox] = await Promise.all([phone.locator("footer p").last().boundingBox(), bar.boundingBox()]);
       assert.ok(credits.y + credits.height <= barBox.y, "the footer's last line above the tab bar");
+      await bar.getByTestId("tab-polls").tap();
+      await phone.waitForURL(`${BASE_URL}/en/polls`);
+      assert.equal(await bar.getByTestId("tab-polls").getAttribute("aria-current"), "page");
+      const ballots = phone.getByRole("article");
+      await ballots.first().waitFor();
+      assert.equal(await ballots.count(), 3);
+      await phone.getByRole("combobox", { name: "All countries" }).selectOption({ label: "Germany" });
+      assert.equal(await ballots.count(), 1);
+      assert.match(await ballots.innerText(), /Which Bundesliga 2026\/27 Club has the best fans\?/);
+      await ballots.getByRole("button", { name: "Show all clubs" }).tap();
+      assert.equal(await ballots.getByRole("radio").count(), 18);
       await phone.goto(`${BASE_URL}/en/premier-league`);
       assert.equal(await phone.getByTestId("tab-leagues").getAttribute("aria-current"), "page");
       await phone.close();
