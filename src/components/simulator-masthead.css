@@ -15,15 +15,6 @@ main:has(.sim-hub) {
   clip-path: inset(0 -100vmax);
   font-variant-numeric: tabular-nums;
 }
-/* Both competition banners fade into charcoal before the page lighting returns. */
-.sim-mast::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -2;
-  background: radial-gradient(ellipse 42% 105% at 60% 0%, #090a0c 49%, transparent 95%);
-}
 .sim-mast-art {
   pointer-events: none;
   position: absolute;
@@ -123,9 +114,18 @@ main:has(.sim-hub) {
 @media (min-width: 1024px) {
   main:has(.sim-hub) { padding-inline: 24px; }
 }
+/* Keep the painted tip clear of the season meter when cover crops the banner. */
+@media (min-width: 768px) {
+  .sim-mast[data-format=league] .sim-mast-art {
+    --side-fade: linear-gradient(90deg, transparent, black 29% 71%, #000b 80%, transparent 86%);
+  }
+}
 @media (min-width: 768px) and (max-width: 1150px) {
   .sim-mast-title { width: 44%; }
   .sim-mast-art { width: 48%; --side-fade: linear-gradient(90deg, transparent, black 23% 78%, transparent); }
+  .sim-mast[data-format=league] .sim-mast-art {
+    --side-fade: linear-gradient(90deg, transparent, black 23% 78%, transparent 91%);
+  }
   .mast-summary { font-size: 12px; }
 }
 @media (max-width: 1150px) {
@@ -146,10 +146,6 @@ main:has(.sim-hub) {
   .season-meter > span:first-child { letter-spacing: .05em; }
 }
 @media (max-width: 767.98px) {
-  .sim-mast::before {
-    height: 174px;
-    background: radial-gradient(ellipse 78% 100% at 86% 0%, #090a0c 44%, transparent);
-  }
   .sim-mast {
     display: block;
     min-height: 0;

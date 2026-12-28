@@ -15,15 +15,7 @@ main:has(> .home) {
   min-height: clamp(406px, 34vw, 494px);
   padding-block: clamp(38px, 3.5vw, 52px);
 }
-/* Keep the stadium's dark surround attached to the photo as the page scrolls. */
-.kickoff::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc(50% - 50vw) -160px;
-  z-index: -3;
-  pointer-events: none;
-  background: radial-gradient(ellipse 74% 91% at 74% 18%, #0a0b0d 45%, transparent);
-}
+/* The WebP fades to transparent around the player and stadium. */
 .kickoff-art {
   position: absolute;
   z-index: -2;
@@ -32,8 +24,7 @@ main:has(> .home) {
   height: auto;
   top: 0;
   right: max(calc(50% - 50vw), -106px);
-  mask-image: linear-gradient(to top, transparent 0%, black 23%), linear-gradient(90deg, transparent, black 38%);
-  mask-composite: intersect;
+  pointer-events: none;
 }
 .kickoff-copy h1, .mode-cover h3 {
   font: 800 clamp(76px, 7.9vw, 116px)/.9 var(--font-sport);
@@ -211,18 +202,13 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
 @keyframes rise-table { from { transform: translateY(calc(var(--move) * 100%)); opacity: .2; } }
 @keyframes win-cup { 0% { transform: scale(.3); } 60% { transform: scale(1.4) rotate(-12deg); } }
 
-@media (min-width: 1453px) {
-  .kickoff-art {
-    mask-image: linear-gradient(to top, transparent, black 23%), linear-gradient(90deg, transparent, black 38% 93%, transparent);
-  }
-}
 @media (max-width: 1120px) {
   .kickoff-copy { width: 49%; }
   .kickoff-art {
     width: 98vw;
     top: 50%;
     translate: 0 -50%;
-    mask-image: linear-gradient(to top, transparent, black 22% 95%, transparent), linear-gradient(90deg, transparent, black 38%);
+    mask-image: linear-gradient(transparent, black 6%);
   }
   .kickoff-copy p { max-width: 375px; }
   .kickoff-actions a { padding: 10px 18px; font-size: 14px; min-height: 46px; }
@@ -254,10 +240,6 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
 }
 @media (max-width: 740px) {
   .kickoff { display: block; padding-block: 0 22px; }
-  .kickoff::before {
-    height: calc(min(60vw, 340px) + 150px);
-    background: linear-gradient(#0a0b0d 48%, transparent);
-  }
   .kickoff-art {
     top: 0;
     right: calc(-1 * var(--gutter));
