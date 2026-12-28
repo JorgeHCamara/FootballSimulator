@@ -24,6 +24,8 @@ function merge(base: Document, facts: Fact[], report: (message: string) => void)
       if (!isDeepStrictEqual(old.score, fact.score) || !isDeepStrictEqual(old.penalties, fact.penalties)) report("Review conflicting result for " + old.id + " (kept stored score)");
       return old;
     }
+    if (fact.kickoffTbd) return old;
+    if (old.kickoffTbd) return { ...fact, ...(old.venue ? { venue: old.venue } : {}) };
     if (old.status === "live" && fact.status === "scheduled" && Date.parse(fact.utcDate) === Date.parse(old.utcDate))
       return old;
     const utcDate = Date.parse(fact.utcDate) === Date.parse(old.utcDate) ? old.utcDate : fact.utcDate;

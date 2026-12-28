@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 
 const { routes } = JSON.parse(readFileSync(".next/prerender-manifest.json", "utf8"));
 let total = 0;
-for (const slug of ["paulista", "carioca", "gaucho", "mineiro", "catarinense", "alagoano"]) {
+for (const slug of ["paulista", "carioca", "gaucho", "mineiro", "catarinense", "alagoano", "paranaense", "baiano", "cearense", "goiano"]) {
   for (const lang of ["pt", "en", "es"]) {
     const path = "/" + lang + "/" + slug;
     assert.equal(routes[path]?.initialRevalidateSeconds, false, path + " must be static");
@@ -16,4 +16,4 @@ for (const slug of ["paulista", "carioca", "gaucho", "mineiro", "catarinense", "
     total += gzipSync(html).length;
   }
 }
-console.log("18 static Estadual pages, no timed regeneration. Combined gzipped HTML:", total, "bytes");
+console.log("30 static Estadual pages, no timed regeneration. Combined gzipped HTML:", total, "bytes");

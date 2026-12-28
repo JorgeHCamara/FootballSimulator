@@ -26,6 +26,7 @@ export interface Fixture {
   id: FixtureId;
   matchday: number;
   utcDate: string;
+  kickoffTbd?: true;
   homeId: TeamId;
   awayId: TeamId;
   /** Real-world result, present only once the match has finished. */

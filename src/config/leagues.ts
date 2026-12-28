@@ -51,7 +51,7 @@ export interface Zone {
 
 /** Competition codes (football-data.org codes, plus BSB and BSC for Brasileirão Séries B and C, COLB for Colombia's Primera B, and MLS). */
 type EspnState = "BRSP" | "BRRJ" | "BRRS" | "BRMG";
-export type StateCode = EspnState | "BRSC" | "BRAL";
+export type StateCode = EspnState | "BRSC" | "BRAL" | "BRPR" | "BRBA" | "BRCE" | "BRGO";
 export type CompetitionCode = StateCode | "PL" | "ELC" | "EL1" | "EL2" | "PD" | "SD" | "BL1" | "BL2" | "SA" | "SB" | "FL1" | "FL2" | "DJL" | "PPL" | "DED" | "BSA" | "BSB" | "BSC" | "MLS" | "UCL" | "UEL" | "UECL" | "LIB" | "SUD" | "ARG" | "PN" | "CHI" | "COL" | "COLB" | "URU" | "PAR" | "MX" | "ECU" | "PER" | "SPL" | "J1" | "SPFL" | "TSL" | "BPL" | "GSL" | "ABL";
 
 /** A league on ESPN's public feed. */
@@ -299,21 +299,34 @@ const UEFA_KNOCKOUT = (venue: string, title: string): PlayoffConfig => ({
 /** Leagues with a card on the home page; every league is still in the header menu and footer. */
 export const HOME_LEAGUES: readonly CompetitionCode[] = ["PL", "ELC", "PD", "BL1", "SA", "FL1", "PPL", "BSA", "MLS"];
 
-function federationState(code: "BRSC" | "BRAL", slug: string, name: string): LeagueConfig {
+function federationState(code: Exclude<StateCode, EspnState>, slug: string, name: string): LeagueConfig {
   const sc = code === "BRSC";
-  const teams = sc ? 10 : 8;
+  const pr = code === "BRPR";
+  const go = code === "BRGO";
+  const teams = pr || go ? 12 : code === "BRAL" ? 8 : 10;
   const title = "Campeonato " + name;
   return {
     code, slug, name: title, country: "Brazil", flag: "br", estadual: true,
     simulatorName: { en: title + " Simulator", pt: "Simulador do " + title, es: "Simulador del " + title },
-    aka: { en: title, pt: name, es: title }, teams, gamesPerTeam: teams - 1,
-    tiebreakers: ["points", "wins", "goalDifference", "goalsFor", "headToHeadTwoTeams"],
-    zones: [{ kind: "titlePlayoffs", from: 1, to: 4 }, { kind: "relegation", from: sc ? 9 : 8, to: teams }],
+    aka: { en: title, pt: name, es: title }, teams, gamesPerTeam: pr ? 6 : go ? 8 : teams - 1,
+    tiebreakers: ["points", "wins", "goalDifference", "goalsFor",
+      ...(pr || code === "BRCE" ? [] : ["headToHeadTwoTeams" as const])],
+    ...(pr ? { groups: ["A", "B"].map(id => {
+      const label = { en: "Group " + id, pt: "Grupo " + id, es: "Grupo " + id };
+      return { id, name: label, shortName: label, espnName: label.en };
+    }) } : {}),
+    zones: [{ kind: "titlePlayoffs", from: 1, to: go ? 8 : 4 },
+      ...(pr ? [] : [{ kind: "relegation" as const, from: teams === 10 ? 9 : teams, to: teams }])],
     playoff: {
       title, cumulativeSeeding: !sc,
+      ...(pr ? { groupStage: { count: 2, rounds: 2 } } : {}),
       rounds: [
-        { key: "semiFinals", legs: sc ? 1 : 2, levelTie: "penalties", noExtraTime: true, pairs: [[1, 4], [2, 3]] },
-        { key: "final", legs: 2, levelTie: "penalties", noExtraTime: true },
+        ...(pr || go ? [{ key: "quarterFinals" as const, legs: pr ? 2 as const : 1 as const,
+          levelTie: "penalties" as const, noExtraTime: true,
+          pairs: (pr ? [[1, 4], [2, 3]] : [[1, 8], [2, 7], [3, 6], [4, 5]]) as [number, number][] }] : []),
+        { key: "semiFinals", legs: pr || go || code === "BRAL" ? 2 : 1, levelTie: "penalties", noExtraTime: true,
+          ...(pr || go ? {} : { pairs: [[1, 4], [2, 3]] as [number, number][] }) },
+        { key: "final", legs: code === "BRBA" ? 1 : 2, levelTie: "penalties", noExtraTime: true },
       ],
     },
   };
@@ -1114,6 +1127,10 @@ export const LEAGUES: readonly LeagueConfig[] = [
   estadual("BRMG", "mineiro", "Mineiro", "regular-season"),
   federationState("BRSC", "catarinense", "Catarinense"),
   federationState("BRAL", "alagoano", "Alagoano"),
+  federationState("BRPR", "paranaense", "Paranaense"),
+  federationState("BRBA", "baiano", "Baiano"),
+  federationState("BRCE", "cearense", "Cearense"),
+  federationState("BRGO", "goiano", "Goiano"),
   {
     code: "MLS",
     slug: "mls",

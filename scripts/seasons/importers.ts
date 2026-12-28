@@ -11,6 +11,7 @@ import { cupLayout, drawRounds, seasonLayout, singleLegWinner, type DrawRegistra
 export type Fact = {
   id: number;
   utcDate: string;
+  kickoffTbd?: true;
   status: "scheduled" | "live" | "finished" | "awarded" | "postponed" | "suspended";
   score?: Score;
   penalties?: Score;

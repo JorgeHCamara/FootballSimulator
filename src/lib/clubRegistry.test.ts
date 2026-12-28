@@ -17,7 +17,7 @@ import { clubIdMapper } from "./providerIds.ts";
 
 test("all competitions, clubs and season memberships have stable numeric keys", () => {
   const ids = [...LEAGUES, ...CUPS].map(c => competitionIds[c.code]);
-  assert.equal(ids.length, 56);
+  assert.equal(ids.length, 60);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(all.map(c => c.id)).size, all.length);
   assert.deepEqual([...memberships, ...states].map(m => m.competitionId).sort(), ids.sort());

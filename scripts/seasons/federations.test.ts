@@ -1,3 +1,4 @@
+import { baiano, cearense, goiano, paranaense } from "./stateFeeds.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
@@ -55,4 +56,46 @@ for (const code of ["BRSC", "BRAL"] as const) test(code + " requires a complete 
   const draw: DrawImport = { registered: [], candidates: [] };
   federationFacts(code, [...games, { ...games[0]!, phase: "semiFinals", fact: { ...games[0]!.fact, id: 555000111 } }], draw);
   assert.equal(draw.candidates[0]?.round, "semiFinals");
+});
+
+test("FPF reads full-time scores and rejects unregistered clubs", () => {
+  const html = 'data-rodada="1" data-fase-key="primeira-fase"><a href="/103/jogo/2615/" class="zabmcbf-carousel-jogo-link">' +
+    'data-datetime="2027-01-03 11:00"<div class="time-nome">SÃO JOSEENSE</div>' +
+    '<span class="placar-numero">0 x 0</span><div class="time-nome">CASCAVEL</div></a>';
+  const time = Date.parse("2027-01-03T14:00Z");
+  assert.equal(paranaense(html, time)[0]!.fact.status, "live");
+  assert.deepEqual(paranaense(html, time + 10800000)[0]!.fact.score, { home: 0, away: 0 });
+  assert.throws(() => paranaense(html.replace("CASCAVEL", "UNKNOWN")));
+});
+
+test("FBF replaces provisional kickoffs without changing identity", () => {
+  const html = 'Rodada 9</h4>hora-card-jogo">21/02/2027 00:00<span class="time-confronto">ECB</span>' +
+    '<div class="hora-confronto-card"><span style=""> </span><span style=""> </span></div>' +
+    '<span class="time-confronto">FLU</span><a href="/jogo/detalhes/12764">';
+  const before = baiano(html)[0]!.fact;
+  assert.ok(before.kickoffTbd);
+  const after = baiano(html.replace("00:00", "16:00"))[0]!.fact;
+  assert.equal(after.id, before.id);
+  assert.equal(after.utcDate, "2027-02-21T19:00Z");
+  assert.equal(after.kickoffTbd, undefined);
+});
+
+test("FCF Ceará preserves goalless scores and shootouts", () => {
+  const game = { id: 123, homeTeam: { id: 41 }, awayTeam: { id: 40 }, dateTime: "2027-03-04 18:30:00",
+    homeScore: 0, awayScore: 0, penaltyShootoutHomeScore: 4, penaltyShootoutAwayScore: 3 };
+  const rows = [{ round: { round: "Final" }, games: [game] }];
+  const { fact } = cearense(rows, "final", Date.parse("2027-03-06"))[0]!;
+  assert.deepEqual(fact.score, { home: 0, away: 0 });
+  assert.deepEqual(fact.penalties, { home: 4, away: 3 });
+});
+
+test("FGF late fixtures retain the PDF pairing IDs once posted", () => {
+  const html = 'title-rodada">7ª Rodada position-relative pr-jogos">31/01 - 16h00' +
+    '<img src="escudo_clubes/a" alt="Aparecidense"><img src="escudo_clubes/b" alt="CRAC">' +
+    '<span class="text-end"></span><span class="text-start"></span>jogo.php?id=1907&jogo=80000';
+  const games = goiano(html);
+  assert.equal(games.length, 12);
+  assert.equal(games[0]!.fact.id, 609000000);
+  assert.equal(games[0]!.fact.utcDate, "2027-01-31T19:00Z");
+  assert.equal(games[0]!.fact.kickoffTbd, undefined);
 });

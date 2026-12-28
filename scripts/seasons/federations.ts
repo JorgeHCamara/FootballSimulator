@@ -1,13 +1,16 @@
 import type { DrawImport, Fact, Importer } from "./importers.ts";
 import { publishedSchedule } from "../../src/lib/fixtureRegistry.ts";
 
+import { sources, fetchMatches } from "./stateFeeds.ts";
+
 export const federationUrls = {
+  ...sources,
   BRSC: "https://fcf.com.br/competicoes/2027/735/",
   BRAL: "https://fafalagoas.com.br/campeonato/alagoano-seria-a-2027",
 };
-type Code = keyof typeof federationUrls;
-type Phase = "table" | "semiFinals" | "final";
-type Match = { homeId: number; awayId: number; matchday: number; phase: Phase; fact: Fact };
+type Code = "BRSC" | "BRAL";
+export type Phase = "table" | "quarterFinals" | "semiFinals" | "final";
+export type Match = { homeId: number; awayId: number; matchday: number; phase: Phase; fact: Fact };
 
 // No fuzzy matching, in particular Cruzeiro in Arapiraca is not Cruzeiro in Belo Horizonte.
 const clubs: Record<Code, Record<string, number>> = {
@@ -108,7 +111,7 @@ async function fafPages() {
   return matches;
 }
 
-export function federationFacts(code: Code, matches: Match[], draw?: DrawImport) {
+export function federationFacts(code: keyof typeof federationUrls, matches: Match[], draw?: DrawImport) {
   const schedule = publishedSchedule(code + ":2027")!;
   const facts: Fact[] = [];
   const seen = new Set<number>();
@@ -130,11 +133,13 @@ export function federationFacts(code: Code, matches: Match[], draw?: DrawImport)
 }
 
 export const federationImporter: Importer = {
-  name: "FCF / FAF",
+  name: "Brazilian state federations",
   supports: league => Object.hasOwn(federationUrls, league.code),
   async fetch(league, year, _report, draw) {
-    if (year !== 2027 || (league.code !== "BRSC" && league.code !== "BRAL")) throw new Error("Unreviewed federation season");
-    const matches = league.code === "BRSC" ? catarinense(await page(federationUrls.BRSC)) : await fafPages();
-    return federationFacts(league.code, matches, draw);
+    if (year !== 2027 || !Object.hasOwn(federationUrls, league.code)) throw new Error("Unreviewed federation season");
+    const code = league.code as keyof typeof federationUrls;
+    const matches = code === "BRSC" ? catarinense(await page(federationUrls.BRSC)) :
+      code === "BRAL" ? await fafPages() : await fetchMatches(code);
+    return federationFacts(code, matches, draw);
   },
 };

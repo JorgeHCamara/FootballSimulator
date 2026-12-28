@@ -235,7 +235,7 @@ describe("home hub: every competition", () => {
       regions.map((r) => [r.region, r.competitions.length]),
       [
         ["Europe", 20],
-        ["South America", 18],
+        ["South America", 22],
         ["North America", 2],
         ["Asia", 2],
         ["cups", 14],

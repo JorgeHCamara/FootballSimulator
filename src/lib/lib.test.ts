@@ -349,7 +349,7 @@ describe("ESPN feed mapping", () => {
   it("leagues have ESPN feeds except for first-party and federation sources", () => {
     // Domestic leagues ("eng.1"), or UEFA competitions ("uefa.champions"); a first-party league (Série C) has none.
     for (const league of LEAGUES) {
-      if (league.firstParty || league.code === "BRSC" || league.code === "BRAL") {
+      if (league.firstParty || (league.estadual && !league.espn)) {
         assert.equal(league.espn, undefined, league.code);
         continue;
       }

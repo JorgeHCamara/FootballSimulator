@@ -36,7 +36,7 @@ function document(value: unknown, code: string, year: number, label: string) {
   check(Array.isArray(row.fixtures), label + " fixtures");
   const games = new Map<number, Row>();
   for (const item of row.fixtures) {
-    const game = object(item, label + " fixture", ["id", "utcDate", "status", "score", "penalties", "venue"]);
+    const game = object(item, label + " fixture", ["id", "utcDate", "kickoffTbd", "status", "score", "penalties", "venue"]);
     const id = game.id;
     check(typeof id === "number" && Number.isSafeInteger(id) && id > 0 && !games.has(id), label + " duplicate or invalid ID " + id);
     check(Object.keys(game).length > 1, label + " empty fixture " + id);
@@ -71,7 +71,8 @@ export function readGame(row: Row, year: number, split: boolean, playoff: boolea
       shootout.home !== shootout.away, "invalid penalties " + id);
     penalties = { home: shootout.home, away: shootout.away };
   }
-  return { utcDate, status, venue, result, penalties };
+  check(row.kickoffTbd === undefined || (row.kickoffTbd === true && status === "scheduled"), "provisional kickoff " + id);
+  return { utcDate, status, venue, result, penalties, kickoffTbd: row.kickoffTbd };
 }
 
 function groupsOf(league: Pick<LeagueConfig, "groups" | "groupsOptional">, value: unknown, clubs: Set<number>): LeagueData["groups"] {
@@ -106,6 +107,7 @@ export function reviewedFacts(code: string, year: number, raw: unknown, override
     const patch = patches.games.get(id);
     if (patch) {
       const merged = { ...original, ...patch };
+      if (patch.utcDate && !patch.kickoffTbd) delete merged.kickoffTbd;
       // Reopening a game invalidates the imported final score on every read.
       if (patch.status && patch.status !== "finished" && patch.status !== "awarded" && !("score" in patch))
         delete merged.score;
@@ -162,6 +164,7 @@ export function parseSeasonFacts(
     if (game.status === "live") states[id] = "live";
     if (game.status === "postponed" || game.status === "suspended") states[id] = "off";
     return { id, matchday, homeId, awayId, utcDate: game.utcDate, result: game.result,
+      ...(game.kickoffTbd ? { kickoffTbd: true as const } : {}),
       ...(game.penalties ? { penalties: game.penalties } : {}) };
   }).sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate) || a.id - b.id);
 
