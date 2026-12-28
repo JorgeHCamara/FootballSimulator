@@ -33,7 +33,7 @@ function PastCup({ world, year, code }: { world: World; year: number; code: Worl
   const [roundIndex, setRoundIndex] = useState(() => Math.max(0, (past?.rounds?.length ?? 1) - 1));
   if (!past) return null;
   return (
-    <div className="min-w-0 space-y-3.5" data-testid="world-past-cup" data-cup={code}>
+    <div className="world-cup-stage" data-testid="world-past-cup" data-cup={code}>
       {past.rounds ? (
         <CupRounds
           cup={past.cup}
@@ -115,10 +115,10 @@ export function WorldCup({
   );
   if (winners && !real) {
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
-        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500" data-testid="world-winners-loading">
-          <Icon name="loader-circle" size={18} className="animate-spin" />
+        <div className="world-loading" role="status" data-testid="world-winners-loading">
+          <Icon name="loader-circle" size={18} className="motion-safe:animate-spin" />
           {t("winnersLoading")}
         </div>
       </div>
@@ -127,9 +127,9 @@ export function WorldCup({
   if (winners && real) {
     const history = real[cupWinnersKey(code)] ?? null;
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
-        <div className="min-w-0" data-testid="world-winners" data-cup={code}>
+        <div className="league-desk" id="view-winners" data-testid="world-winners" data-cup={code}>
           <PastWinners key={code} rows={worldCupWinners(world, code, history)} comingSoon={!history} />
         </div>
       </div>
@@ -137,14 +137,14 @@ export function WorldCup({
   }
   if (year !== world.year) {
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
         <PastCup key={`${year}-${code}`} world={world} year={year} code={code} />
       </div>
     );
   }
   return (
-    <div className="space-y-3.5">
+    <div className="world-competition">
       {toolbar(
         <div className="world-actions" data-testid="world-actions">
           <button
@@ -180,7 +180,7 @@ export function WorldCup({
           </button>
         </div>,
       )}
-      <div className="min-w-0 space-y-3.5" data-testid="world-cup" data-cup={code}>
+      <div className="world-cup-stage" data-testid="world-cup" data-cup={code}>
         <CupRounds
           cup={cup}
           rounds={rounds}

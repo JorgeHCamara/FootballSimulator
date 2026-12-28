@@ -1,0 +1,181 @@
+.club-centre {
+  --glass: #12171ebd;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #39404a;
+  border-radius: 18px;
+  overflow: clip;
+  min-width: 0;
+  background: #12161b;
+  font-variant-numeric: tabular-nums;
+}
+.centre-pitch {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  padding: 20px 26px 26px;
+  background: #0d131c;
+}
+.centre-pitch::before, .centre-pitch::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.centre-pitch::before {
+  background:
+    linear-gradient(180deg,#080b13bf, #080f185c 31%, #060c1496 64%, #10151b 102%),
+    url("/my-world-cover.webp") center 51% / cover;
+}
+.centre-pitch::after {
+  background: repeating-linear-gradient(114deg, #ffffff06 0 2px, transparent 2px 10px);
+  mask-image: linear-gradient(90deg, black, transparent 34%,transparent 66%,black);
+}
+.centre-top, .centre-top .centre-league span:first-child, .centre-controls, .centre-score, .centre-inputs, .centre-strip button, .centre-pitch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.centre-top { justify-content: space-between; }
+
+.centre-top span + span { color: #d9dfea; }
+.centre-top span + span::before { content: "·"; margin-right: 9px; }
+.centre-pitch button {
+  border: 1px solid #ffffff40;
+  background: var(--glass);
+  color: white;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 730;
+  min-height: 45px;
+  padding-inline: 16px;
+  backdrop-filter: blur(12px);
+}
+.centre-top button, .centre-pitch .centre-undo { width: 44px; padding: 0; flex: none; }
+.centre-top button { width: 38px; min-height: 38px; }
+.centre-top .centre-league {
+  font-size: 12px;
+  text-shadow: 0 2px 5px #000;
+  width: auto;
+  flex: 0 1 auto;
+  padding-inline: 8px;
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+}
+.centre-top .centre-league span:first-child { gap: 3px; }
+.centre-pitch button:enabled:hover { border-color: var(--fs-lime); color: var(--fs-lime); }
+.centre-pitch button:disabled { opacity: .4; }
+.centre-match { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.centre-pair {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) 22% minmax(0,1fr);
+  gap: 8px;
+  margin: 20px 0 28px;
+  text-shadow: 0 2px 10px #000b;
+}
+.centre-team, .centre-board { display: grid; justify-items: center; gap: 10px; min-width: 0; text-align: center; }
+.centre-team > :first-child { filter: drop-shadow(0 4px 12px #06080caa); }
+.centre-team strong { font: 800 clamp(26px, 2.5vw, 40px)/1.02 var(--font-sport); text-wrap: balance; overflow-wrap: anywhere; }
+.centre-team[data-mine=true] strong { color: var(--fs-lime); }
+.centre-team small { margin-top: -4px; font-size: 13px; font-weight: 650; color: #e3e6ed; }
+.centre-board small {
+  color: var(--fs-lime);
+  text-transform: uppercase;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 830;
+  letter-spacing: .09em;
+}
+.centre-board > strong { transform: skewX(-9deg); font: 800 68px/1 var(--font-sport); }
+.centre-score, .centre-inputs { gap: 10px; font: 800 clamp(50px, 5vw, 76px)/1 var(--font-sport); }
+.centre-score span, .centre-inputs span { color: #b0b8c2; font-size: .65em; }
+.centre-inputs input {
+  width: 1.2em;
+  height: 1.45em;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid #ffffff5c;
+  font: inherit;
+  font-size: .8em;
+  text-align: center;
+}
+.centre-hint {
+  margin: -6px 0 14px;
+  align-self: center;
+  text-align: center;
+  background: var(--glass);
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.centre-controls .centre-play { color: #101706; background: var(--fs-lime); padding-inline: 24px; border-color: transparent; }
+.centre-controls .centre-play:hover:enabled { color: #0c0e11; background: #daff8f; }
+.centre-strip { display: grid; grid-template-columns: repeat(5,1fr); background: var(--fs-panel); border-top: 1px solid #ffffff1c; }
+.centre-strip button {
+  border-top: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 65px;
+  padding: 7px 4px 10px;
+  color: #d5dae2;
+}
+.centre-strip button + button { border-left: 1px solid #ffffff12; }
+.centre-strip button:hover { background: var(--fs-raised); }
+.centre-strip button:focus-visible { outline-offset: -4px; }
+.centre-strip button[aria-pressed=true] { color: var(--fs-lime); border-top-color: currentColor; background: #c0fa4d0c; }
+.centre-strip b { font-size: 13px; color: var(--fs-muted); }
+.club-centre [data-outcome=won] { color: #82fac0; }
+.club-centre [data-outcome=lost] { color: #ff9da1; }
+.club-centre [data-outcome=draw] { color: #dedfec; }
+@media (min-width: 921px) and (max-width: 1100px), (max-width: 640px) {
+  .centre-pitch { padding: 14px 16px 20px; }
+  .centre-strip button { gap: 4px; flex-wrap: wrap; font-size: 11px; }
+  .centre-strip button b { flex-basis: 100%; }
+  .centre-match[data-enter=true] .centre-pair { grid-template-columns: minmax(0,1fr) 30% minmax(0,1fr); }
+}
+@media (max-width: 560px) {
+  .club-centre { border-radius: 14px; }
+  .centre-pitch { padding: 10px 10px 16px; }
+  .centre-pair { margin: 14px 0 20px; gap: 3px; }
+  .centre-team { gap: 8px; }
+  .centre-team > :first-child { width: 50px !important; height: 50px !important; font-size: 16px !important; }
+  .centre-team strong { font-size: 21px; }
+  .centre-top .centre-league { font-size: 11px; gap: 5px; }
+  .centre-top .centre-league svg { display: none; }
+  .centre-team small { font-size: 11px; }
+  .centre-board small { letter-spacing: .04em; font-size: 10px; }
+  .centre-board > strong { font-size: 38px; }
+  .centre-inputs, .centre-score { font-size: 36px; gap: 3px; }
+  .centre-controls { gap: 6px; }
+  .centre-controls button { font-size: 12px; line-height: 1.2; gap: 5px; padding-inline: 10px; }
+  .centre-controls button svg { flex: none; }
+  .centre-strip button { flex-direction: column; gap: 3px; font-size: 10px; }
+  .centre-strip button b { flex-basis: auto; font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .centre-controls button:not(.centre-undo) svg { display: none; }
+  .centre-controls button { font-size: 11px; padding-inline: 8px; }
+  .centre-top .centre-league { display: grid; gap: 2px; }
+  .centre-top span + span::before { display: none; }
+  .centre-match[data-enter=true] .centre-pair { grid-template-columns: minmax(0,1fr) 34% minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .centre-match .centre-team { animation: centre-side .36s var(--ease-out); }
+  .centre-pitch button, .centre-strip button { transition: background-color .18s, border-color .18s, color .18s, transform .18s; }
+  .centre-pitch button:enabled:active { transform: scale(.96); }
+  .centre-score[data-reveal=true] b { animation: score-in .5s var(--ease-out) both; }
+  .centre-score[data-reveal=true] b:last-child { animation-delay: .12s; }
+  .centre-pitch:has([data-reveal=true])::after { animation: centre-flash .65s ease-out; }
+  @keyframes score-in { from { transform: scale(.6) translateY(12px); opacity: 0; } 60% { transform: scale(1.1); } }
+  @keyframes centre-side { from { opacity: .3; transform: translateY(7px); } }
+  @keyframes centre-flash { from { background-color: #ccff8840; } to { background-color: transparent; } }
+}

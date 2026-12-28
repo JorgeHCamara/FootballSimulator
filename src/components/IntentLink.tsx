@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps } from "react";
 import { Link } from "../i18n/navigation.ts";
+import { QuizLink } from "./QuizLink.tsx";
 
 type Props = ComponentProps<typeof Link> & {
   /** What to prefetch once the visitor shows intent: the route's default (null), or the whole page (true). */
@@ -20,8 +21,9 @@ type Props = ComponentProps<typeof Link> & {
  */
 export function IntentLink({ intentPrefetch = null, onMouseEnter, onFocus, onTouchStart, ...props }: Props) {
   const [intent, setIntent] = useState(false);
+  const Target = props.href === "/quiz" ? QuizLink : Link;
   return (
-    <Link
+    <Target
       {...props}
       prefetch={intent ? intentPrefetch : false}
       onMouseEnter={(event) => {
