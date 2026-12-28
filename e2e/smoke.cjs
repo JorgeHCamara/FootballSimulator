@@ -1599,8 +1599,13 @@ async function step(name, fn) {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
-      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Leagues", "Cups", "Career", "My World", "Polls", "Quiz"]);
+      const modeLinks = ["/en/my-world", "/en/career", "/en/fan-leagues", "/en/quiz", "/en/polls"];
+      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Home", "Leagues", "Cups", "My World", "Career", "Fan Leagues", "Quiz", "Polls"]);
       assert.equal(await menu.getByTestId("nav-polls").getAttribute("href"), "/en/polls");
+      assert.equal(await menu.getByTestId("nav-fan-leagues").getAttribute("href"), "/en/fan-leagues");
+      assert.equal(await desktop.locator("footer").getByRole("link", { name: "Fan Leagues" }).getAttribute("href"), "/en/fan-leagues");
+      const footerLinks = await desktop.locator("footer a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+      assert.deepEqual(footerLinks.filter(href => modeLinks.includes(href)), modeLinks, "footer mode order");
       const overflow = await menu.evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.equal(overflow, 0, "no horizontal scroll in the menu");
 
@@ -1666,9 +1671,9 @@ async function step(name, fn) {
       // Europe's row: UEFA and the big five's flags, whatever the menu's order.
       assert.deepEqual(await rows.nth(0).locator("[data-flag]").evaluateAll((els) => els.map((e) => e.dataset.flag)), ["eu", "gb-eng", "es", "de", "it", "fr"]);
       assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.firstElementChild.textContent.trim())), ["Europe", "South America", "North America", "Asia", "World"]);
-      // Both mobile menus link to Polls. Daily quiz remains on the home page.
+      // All five game modes are accessible from the menu before a continent opens.
       assert.deepEqual(await mobile.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-        ["/en/career", "/en/my-world", "/en/polls"], "continents start closed");
+        modeLinks, "continents start closed");
       const countriesShown = async () => (await mobile.locator("li > div > p").allInnerTexts()).map((x) => x.trim().toLowerCase());
       // Asia: only its countries.
       await rows.nth(3).tap();
@@ -4655,7 +4660,7 @@ async function step(name, fn) {
       await card.getByTestId("hero-picker-trigger").click();
       await d.keyboard.press("Escape");
       await card.getByTestId("hero-picker-panel").waitFor({ state: "hidden" });
-      // Desktop: the quick simulator sits below the four covers.
+      // Desktop: the quick simulator sits below the five covers.
       const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.y > tb.y + tb.height && cb.width > 480, "desktop: room for the table under the hero");
       // The stadium shows the selected fixture and its outcome probabilities.
@@ -4672,13 +4677,16 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
       // The game modes side by side.
-      const [mw, career, quiz, polls, competitions, oddsSection] = await Promise.all(
-        ["home-my-world", "home-career", "home-quiz", "home-polls", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
+      const [mw, career, fanLeagues, quiz, pollsMode, polls, competitions, oddsSection] = await Promise.all(
+        ["home-my-world", "home-career", "home-fan-leagues", "home-quiz", "home-polls-mode", "home-polls", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
       );
-      assert.ok(Math.abs(mw.y - quiz.y) < 2 && Math.abs(mw.y - career.y) < 2 && career.x > mw.x + mw.width && quiz.x > career.x + career.width, "desktop: the mode cards side by side");
-      const fanMode = await d.getByTestId("home-polls-mode").boundingBox();
-      assert.ok(Math.abs(fanMode.y - quiz.y) < 2 && fanMode.x > quiz.x + quiz.width);
+      const modeCards = [mw, career, fanLeagues, quiz, pollsMode];
+      for (let i = 1; i < modeCards.length; i++) {
+        const prev = modeCards[i - 1], card = modeCards[i];
+        assert.ok(Math.abs(mw.y - card.y) < 2 && card.x > prev.x + prev.width, "desktop: the mode cards side by side in menu order");
+      }
       assert.equal(await d.getByTestId("home-polls-cta").getAttribute("href"), "/en/polls");
+      assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
       assert.ok(quiz.y + quiz.height < cb.y && cb.y < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "simulator and three polls follow the mode links before competitions");
       assert.deepEqual(await d.getByTestId("home-polls").locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
         "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans",
@@ -4710,6 +4718,11 @@ async function step(name, fn) {
       // 320px: no horizontal scroll even there.
       await d.setViewportSize({ width: 320, height: 640 });
       assert.equal(await overflowOf(d), 0, "320px: no horizontal scroll");
+      const mobileCover = await d.getByTestId("home-fan-leagues").boundingBox();
+      assert.equal(mobileCover.width, (await d.getByTestId("home-game-modes").boundingBox()).width, "Fan Leagues fills its row");
+      assert.equal(await d.getByTestId("home-fan-leagues").locator("p").evaluate(el =>
+        Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))), 1, "Fan Leagues caption fits one line");
+      assert.ok((await d.getByTestId("home-career").boundingBox()).y < mobileCover.y && mobileCover.y < (await d.getByTestId("home-quiz").boundingBox()).y, "Fan Leagues is the middle row");
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
       // Phones: the whole round, then the movers, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
@@ -4728,7 +4741,7 @@ async function step(name, fn) {
       const bar = phone.getByTestId("tab-bar");
       assert.ok(await bar.isVisible());
       assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
-      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "Career", "My World", "Polls"]);
+      assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "My World", "Career", "Fan Leagues"]);
       const height = await phone.evaluate(() => document.documentElement.scrollHeight);
       // Raised from 5600 for "Next up"'s whole round on phones (ten rows and the movers under them, not three games).
       assert.ok(height <= 6200, `the phone page is ${height}px`);
@@ -4736,9 +4749,13 @@ async function step(name, fn) {
       await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const [credits, barBox] = await Promise.all([phone.locator("footer p").last().boundingBox(), bar.boundingBox()]);
       assert.ok(credits.y + credits.height <= barBox.y, "the footer's last line above the tab bar");
-      await bar.getByTestId("tab-polls").tap();
+      await bar.getByTestId("tab-fanLeagues").tap();
+      await phone.waitForURL(`${BASE_URL}/en/fan-leagues`);
+      assert.equal(await bar.getByTestId("tab-fanLeagues").getAttribute("aria-current"), "page");
+      await phone.getByTestId("mobile-menu-button").tap();
+      await phone.getByTestId("mobile-polls").tap();
       await phone.waitForURL(`${BASE_URL}/en/polls`);
-      assert.equal(await bar.getByTestId("tab-polls").getAttribute("aria-current"), "page");
+      assert.equal(await bar.locator("a[aria-current]").count(), 0);
       const ballots = phone.getByRole("article");
       await ballots.first().waitFor();
       assert.equal(await ballots.count(), 3);

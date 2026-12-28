@@ -82,8 +82,10 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
     const pages = [
       pageItem("/odds", t("oddsNav")),
       ...(MY_WORLD_LISTED ? [pageItem("/my-world", t("myWorld"))] : []),
-      pageItem("/polls", t("polls")),
+      pageItem("/career", t("career")),
+      pageItem("/fan-leagues", t("fanLeagues")),
       pageItem("/quiz", t("quiz")),
+      pageItem("/polls", t("polls")),
     ];
     return [...competitionItems(locale), ...pages];
   }, [locale, t]);

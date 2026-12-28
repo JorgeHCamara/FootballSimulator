@@ -4,7 +4,7 @@ import { worldFacts } from "../lib/worldHero.ts";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
 
-/** Render the four covers with the page so the links are usable even before hydration. */
+/** Render the covers with the page so the links are usable even before hydration. */
 export async function HomeGameModes() {
   const [t, world, nav] = await Promise.all([
     getTranslations("Home"), getTranslations("World"), getTranslations("Nav"),
@@ -17,6 +17,7 @@ export async function HomeGameModes() {
   const modes = [
     ...(MY_WORLD_LISTED ? [{ href: "/my-world", title: nav("myWorld"), brief: t("worldBrief"), image: "my-world-cover" }] : []),
     { href: "/career", title: nav("career"), brief: t("careerBrief"), image: "career-cover" },
+    { href: "/fan-leagues", title: nav("fanLeagues"), brief: t("fanLeaguesBrief"), image: "fan-leagues" },
     { href: "/quiz", title: t("quizTitle"), brief: t("quizBrief"), image: "quiz-cover" },
     { href: "/polls", title: t("pollMode"), brief: t("pollBrief"), image: "poll-gb-eng" },
   ];

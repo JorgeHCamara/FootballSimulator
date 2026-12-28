@@ -17,8 +17,8 @@ Nov 22 – Dec 1 2026: 183 visitors from Bing, 23 from Google). Issue #178.
   - `scripts/seasons/publish.ts`, when a stored season publication was confirmed.
   It sends **one** batched `POST https://api.indexnow.org/indexnow` with `{ host, key, keyLocation, urlList }` and a
   5 second timeout. It fires only for `https://footsimu.com` (never uat, preview deployments or local). The URL list
-  is the core pages (`/en`, `/pt`, `/es`, `/en/career`, `/pt/career`, `/es/career`) and the updated competitions'
-  own pages. Club pages, match pages, chance pages, odds reports and non-canonical addresses are left out.
+  includes Home, Career and Fan Leagues in English, Portuguese and Spanish, plus each updated competition's own page.
+  Club invitations, team pages, match pages, chance pages, odds reports and non-canonical addresses are left out.
 - **The sitemap workflow** `.github/workflows/indexnow.yml` runs `scripts/indexnow.ts`:
   - after a push to `main` that changes what the sitemap lists (its code, the index policy, the snapshots, the league
     and cup configs), ten minutes later so the deployment is live;

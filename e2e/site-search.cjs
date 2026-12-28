@@ -87,6 +87,12 @@ async function openFrom(page, testId) {
       const after = await page.getByTestId("header-search").boundingBox();
       assert.deepEqual([after.x, after.y, after.width], [before.x, before.y, before.width], `${lang}: nothing moves when it opens`);
 
+      // Every game mode can be found by its menu label in the active language.
+      for (const slug of ["my-world", "career", "fan-leagues", "quiz", "polls"]) {
+        await search(page, (await page.getByTestId(`nav-${slug}`).textContent()).trim());
+        assert.equal(await options(page).first().getAttribute("href"), `/${lang}/${slug}`);
+      }
+
       // A club (Série C's clubs are real in every build): its page, in this language.
       await search(page, "amazonas");
       await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="site-search-option"]')].some((a) => a.getAttribute("href")?.includes("/team/")));

@@ -1,6 +1,6 @@
 # FootSimu
 
-> FootSimu is a free football simulator for 50+ competitions. Predict or simulate remaining matches, follow title and relegation chances from a 10,000-season Monte Carlo engine, and play Career Mode in the browser.
+> FootSimu is a free football simulator for 50+ competitions. Predict or simulate remaining matches, follow title and relegation chances from a 10,000-season Monte Carlo engine, play Career Mode or give your club a point in Fan Leagues.
 
 FootSimu (https://footsimu.com) covers leagues and cups in Europe, the Americas and Asia. It is free, needs no account, and is available in English, Portuguese and Spanish.
 
@@ -9,6 +9,23 @@ FootSimu (https://footsimu.com) covers leagues and cups in Europe, the Americas 
 - [English home](https://footsimu.com/en): league simulators, chances and game modes
 - [Portuguese home](https://footsimu.com/pt): the same site in Portuguese
 - [Spanish home](https://footsimu.com/es): the same site in Spanish
+
+## Fan Leagues
+
+Fan Leagues is a free football competition where fans give their clubs points across 12 countries and 24 divisions. Each fan can give one point per country per day to a club in either division. Daily points reset at midnight UTC. No account is required.
+
+Each season lasts 60 days. The club with the most fan points wins each national title. Fan standings decide promotion and relegation independently of real football results. Up to four clubs go up and four go down in Brazil, and up to three each way elsewhere. Promotion requires at least one point.
+
+Each country's final top-division table decides who qualifies for next season's cups. Continental cups begin in Season 2. A club's daily league points also count in its current knockout tie.
+
+- In England, Spain, Germany, Italy, France, Portugal, Turkey and the Netherlands, places 1 to 4 qualify for the Champions League, 5 to 8 for the Europa League and 9 to 12 for the Conference League. Each cup has 32 clubs.
+- In Brazil and Argentina, places 1 to 5 qualify for the Libertadores and 6 to 10 for the Sudamericana. In Uruguay and Colombia, places 1 to 3 qualify for the Libertadores and 4 to 6 for the Sudamericana. Each cup has 16 clubs.
+
+### Play Fan Leagues
+
+- [Fan Leagues in English](https://footsimu.com/en/fan-leagues)
+- [Fan Leagues em português](https://footsimu.com/pt/fan-leagues)
+- [Fan Leagues en español](https://footsimu.com/es/fan-leagues)
 
 ## Career Mode
 
@@ -23,6 +40,7 @@ Create a footballer at 16 and play through retirement: transfers, trophies and a
 - League and cup simulators with live tables and fixtures
 - Title, qualification, promotion and relegation chances from 10,000 Monte Carlo simulated seasons
 - Career Mode, My World and a daily football quiz
+- Fan Leagues with daily points, promotion, relegation and continental cups
 - Latest odds reports after each completed round
 
 ## Social
