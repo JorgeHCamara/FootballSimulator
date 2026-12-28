@@ -2211,10 +2211,19 @@ async function step(name, fn) {
         const { width, height } = await require("sharp")(await res.body()).metadata();
         assert.deepEqual([width, height], [1200, 630], locale);
       }
-      for (const path of ["/pt/brasileirao/opengraph-image", "/apple-icon"]) {
+      for (const path of [
+        "/pt/brasileirao/opengraph-image",
+        "/es/copa-del-rey/opengraph-image",
+        "/en/champions-league/opengraph-image",
+        "/apple-icon",
+      ]) {
         const res = await page.request.get(`${BASE_URL}${path}`);
         assert.equal(res.status(), 200, path);
         assert.equal(res.headers()["content-type"], "image/png", path);
+        if (path !== "/apple-icon") {
+          const { width, height } = await require("sharp")(await res.body()).metadata();
+          assert.deepEqual([width, height], [1200, 630], path);
+        }
       }
     });
 

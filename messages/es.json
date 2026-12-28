@@ -57,6 +57,8 @@
     "homeDescription": "Simula gratis {count} ligas y copas de fútbol. Pronostica los resultados, mira cómo cambia la clasificación y juega las eliminatorias hasta la final.",
     "homeTagline": "{count} ligas y copas de todo el mundo",
     "homeCardAction": "Simula gratis",
+    "leagueCardPrompt": "Predice la tabla.",
+    "cupCardPrompt": "Elige al campeón.",
     "leagueTitle": "{simulator} {season} – Predice la Clasificación",
     "leagueDescription": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y probabilidades de título, Europa y descenso.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: pon tus marcadores o simula el resto, con las tablas de conferencia en vivo y las opciones de playoffs.",

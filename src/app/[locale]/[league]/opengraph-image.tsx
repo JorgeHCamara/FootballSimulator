@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { COMPETITIONS } from "../../../config/competitions.ts";
-import { getLeagueBySlug, type SiteLocale } from "../../../config/leagues.ts";
+import { notFound } from "next/navigation";
+import { COMPETITIONS, isCupLike } from "../../../config/competitions.ts";
 import { routing } from "../../../i18n/routing.ts";
-import { OG_SIZE, renderOgImage } from "../../../lib/ogImage.tsx";
+import { OG_SIZE } from "../../../lib/ogImage.tsx";
+import { renderCompetitionCard } from "../../../lib/competitionCard.tsx";
 import { timedCard } from "../../../lib/cardPerf.ts";
 
-export const alt = "FootSimu league simulator";
+export const alt = "FootSimu · Football simulator";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -19,10 +20,15 @@ export const dynamicParams = false;
 
 async function drawImage({ params }: { params: Promise<{ locale: string; league: string }> }) {
   const { locale, league: slug } = await params;
-  const league = getLeagueBySlug(slug);
+  const competition = COMPETITIONS.find(c => c.slug === slug);
+  if (!competition) notFound();
   const meta = await getTranslations({ locale, namespace: "Metadata" });
-  if (!league) return renderOgImage({ title: "FootSimu", subtitle: meta("ogTagline") });
-  return renderOgImage({ title: league.simulatorName[locale as SiteLocale], subtitle: meta("ogTagline"), flag: league.flag });
+  const country = await getTranslations({ locale, namespace: "Countries" });
+  return renderCompetitionCard(competition, {
+    country: country(competition.country),
+    prompt: meta(isCupLike(competition) ? "cupCardPrompt" : "leagueCardPrompt"),
+    action: meta("homeCardAction"),
+  });
 }
 
 /** The card, with its [perf] line (src/lib/cardPerf.ts). */

@@ -93,10 +93,11 @@ describe("files traced into the server functions", () => {
     }
   });
 
-  it("only the homepage card needs fonts among the homepage and league previews", () => {
+  it("homepage and competition cards get fonts while legal pages and robots get nothing", () => {
     const includes = tracingIncludes();
     assert.deepEqual(includes[routeGlob("/[locale]/opengraph-image/route")], TRACED_FILES.cards);
-    for (const route of ["/robots.txt/route", "/[locale]/about/page", "/[locale]/privacy/page", "/[locale]/contact/page", "/[locale]/[league]/opengraph-image/route"]) {
+    assert.deepEqual(includes[routeGlob("/[locale]/[league]/opengraph-image/route")], TRACED_FILES.cards);
+    for (const route of ["/robots.txt/route", "/[locale]/about/page", "/[locale]/privacy/page", "/[locale]/contact/page"]) {
       assert.deepEqual(Object.keys(includes).filter((glob) => matches(glob, route)), [], route);
     }
     // The fonts only where a card is drawn.

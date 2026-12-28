@@ -62,6 +62,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables", "squads"],
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
+  "/[locale]/[league]/opengraph-image/route": ["cards"],
   "/[locale]/[league]/past-winners/page": ["history"],
   // Its card (issue #180): drawn at build time, one per Past Winners page (the history files say which).
   "/[locale]/[league]/past-winners/opengraph-image/route": ["history"],
