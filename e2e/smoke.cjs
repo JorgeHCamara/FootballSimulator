@@ -2190,7 +2190,14 @@ async function step(name, fn) {
       assert.match(sitemap, /footsimu\.com\/pt\/brasileirao/);
       const robots = await (await page.request.get(`${BASE_URL}/robots.txt`)).text();
       assert.match(robots, /Sitemap: https:\/\/footsimu\.com\/sitemap\.xml/);
-      for (const path of ["/en/opengraph-image", "/pt/brasileirao/opengraph-image", "/apple-icon"]) {
+      for (const locale of ["en", "pt", "es"]) {
+        const res = await page.request.get(`${BASE_URL}/${locale}/opengraph-image`);
+        assert.equal(res.status(), 200, locale);
+        assert.equal(res.headers()["content-type"], "image/jpeg", locale);
+        const { width, height } = await require("sharp")(await res.body()).metadata();
+        assert.deepEqual([width, height], [1200, 630], locale);
+      }
+      for (const path of ["/pt/brasileirao/opengraph-image", "/apple-icon"]) {
         const res = await page.request.get(`${BASE_URL}${path}`);
         assert.equal(res.status(), 200, path);
         assert.equal(res.headers()["content-type"], "image/png", path);
