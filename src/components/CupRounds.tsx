@@ -91,6 +91,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
       data-away={tie.awayId}
       data-winner={winner ?? ""}
       data-legs={tie.legs.length}
+      data-card={page ? (compact ? "bracket" : "faceoff") : undefined}
     >
       {tieName && (
         <li className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-300" data-testid="tie-name">
@@ -101,6 +102,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
         <MatchRow
           key={leg.id}
           fixture={leg}
+          badgeSize={page ? (compact ? 24 : 40) : 20}
           home={teams.get(leg.homeId) ?? home}
           away={teams.get(leg.awayId) ?? away}
           prediction={predictions[leg.id]}
@@ -124,6 +126,8 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
       {pens && (
         <ShootoutLine
           fixture={tie.shootout}
+          homeName={teams.get(tie.shootout.homeId)?.name ?? home.name}
+          awayName={teams.get(tie.shootout.awayId)?.name ?? away.name}
           prediction={predictions[tie.shootout.id]}
           readOnly={readOnly}
           stacked={stacked}
@@ -140,7 +144,7 @@ export function TieCard({ cup, tie, teams, predictions, divisions, onScore, onSi
  * (small boxes aligned with the score above) so a card with penalties is
  * only slightly taller than its neighbours.
  */
-function ShootoutLine({ fixture, prediction, readOnly = false, stacked = false, onScore, onSimulate }: { fixture: Fixture; prediction: Score | undefined; readOnly?: boolean; stacked?: boolean; onScore: (score: Score | null) => void; onSimulate: () => void }) {
+function ShootoutLine({ fixture, homeName, awayName, prediction, readOnly = false, stacked = false, onScore, onSimulate }: { fixture: Fixture; homeName: string; awayName: string; prediction: Score | undefined; readOnly?: boolean; stacked?: boolean; onScore: (score: Score | null) => void; onSimulate: () => void }) {
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
   const locked = readOnly || (fixture.result !== null && prediction === undefined);
@@ -174,9 +178,9 @@ function ShootoutLine({ fixture, prediction, readOnly = false, stacked = false, 
           </button>
         ) : (
           <>
-            <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("penalties")} className={box} value={draft.home} onChange={(e) => update("home", e.target.value)} />
+            <input type="number" inputMode="numeric" min={0} max={99} aria-label={`${t("penalties")} · ${homeName}`} className={box} value={draft.home} onChange={(e) => update("home", e.target.value)} />
             <span className="text-zinc-400">–</span>
-            <input type="number" inputMode="numeric" min={0} max={99} aria-label={t("penalties")} className={box} value={draft.away} onChange={(e) => update("away", e.target.value)} />
+            <input type="number" inputMode="numeric" min={0} max={99} aria-label={`${t("penalties")} · ${awayName}`} className={box} value={draft.away} onChange={(e) => update("away", e.target.value)} />
           </>
         )}
       </span>
@@ -253,19 +257,35 @@ export function CupRounds(props: RoundsProps) {
     shownTies.sort((a, b) => played(a) - played(b));
   }
   const rail = useRef<HTMLDivElement>(null);
+  const done = decided(round);
+  const total = size(round);
+  const stageLabel = t(`round.${round.config.key}`);
+  const nextIndex = rounds.findIndex((r) => r.drawn === "pending" || decided(r) !== size(r));
+  const onStageKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, number> = {
+      ArrowLeft: (roundIndex + rounds.length - 1) % rounds.length,
+      ArrowRight: (roundIndex + 1) % rounds.length,
+      Home: 0,
+      End: rounds.length - 1,
+    };
+    const index = keys[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    rail.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[index]?.focus({ preventScroll: true });
+    onSelect(index);
+  };
   useEffect(() => {
     const list = rail.current;
     const current = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!list || !current) return;
     list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
-    list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+
   }, [roundIndex]);
   return (
     <div className={page ? "cup-stage" : "space-y-3"} data-bracket={bracket}>
       {page ? (
-        <div data-testid="round-bar">
-          <h2><Icon name="trophy" size={16} />{t("road")}</h2>
-          <div ref={rail} className="cup-route" role="tablist" aria-label={t("rounds")}>
+        <div className="cup-path" data-testid="round-bar">
+          <div ref={rail} className="cup-route" role="tablist" aria-label={t("rounds")} onKeyDown={onStageKey}>
             {rounds.map((r, i) => {
               const active = i === roundIndex;
               const complete = r.drawn !== "pending" && decided(r) === size(r);
@@ -277,12 +297,16 @@ export function CupRounds(props: RoundsProps) {
                   aria-selected={active}
                   onClick={() => onSelect(i)}
                   className="round-step"
+                  id={`stage-${r.config.key}`}
+                  aria-controls="cup-stage-matches"
+                  tabIndex={active ? 0 : -1}
+                  data-open={i === nextIndex}
                   data-complete={complete}
                 >
                   <span className="cup-node" aria-hidden="true">
-                    {complete ? <Icon name="check" size={14} strokeWidth={3} /> : i === rounds.length - 1 ? <Icon name="trophy" size={14} /> : null}
+                    {complete ? <Icon name="check" size={16} strokeWidth={3} /> : i === rounds.length - 1 ? <Icon name="trophy" size={16} /> : null}
                   </span>
-                  <span>
+                  <span className="cup-stage-name">
                     <strong>{t(`round.${r.config.key}`)}</strong>
                     <small>{[when(r), status(r)].filter(Boolean).join(" · ")}</small>
                   </span>
@@ -318,83 +342,87 @@ export function CupRounds(props: RoundsProps) {
       </div>
       )}
 
-      <div className={page ? "cup-games space-y-3" : "space-y-3"}>
-      {page && !bracket && (
-        <div className="cup-progress">
-          <h2>{t(`round.${round.config.key}`)}</h2>
-          <span data-testid="ties-decided" aria-live="polite">
-            {round.drawn === "pending" ? status(round) : t("tiesDecided", { done: decided(round), total: size(round) })}
-          </span>
-          <progress aria-label={t(`round.${round.config.key}`)} max={size(round) || 1} value={decided(round)} />
-        </div>
-      )}
-      {page && grid && round.ties.length > 1 && (
-        // All or the undecided ties only, how many are decided, and a club search (on the round's ties, in the browser).
-        <div className="lp-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5" data-testid="tie-filter">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="lp-seg" role="group" aria-label={t("filterTies")}>
-              <button type="button" aria-pressed={!undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(false)}>
-                {t("filterAll")}
-              </button>
-              <button type="button" aria-pressed={undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(true)}>
-                {t("filterUndecided")}
-              </button>
+      <div
+        className={page ? "cup-games" : "space-y-3"}
+        {...(page && { role: "tabpanel", id: "cup-stage-matches", "aria-labelledby": `stage-${round.config.key}` })}
+      >
+        {page && !bracket && (
+          <div className="cup-round-head">
+            <div className="cup-progress">
+              <h2>{stageLabel}</h2>
+              <span data-testid="ties-decided" aria-live="polite">
+                {round.drawn === "pending" ? status(round) : t("tiesDecided", { done, total })}
+              </span>
+              <progress aria-label={stageLabel} max={total || 1} value={done} />
             </div>
+            {grid && round.ties.length > 1 && (
+              <div className="cup-filter" data-testid="tie-filter">
+                <div className="lp-seg" role="group" aria-label={t("filterTies")}>
+                  <button type="button" aria-pressed={!undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(false)}>
+                    {t("filterAll")}
+                  </button>
+                  <button type="button" aria-pressed={undecidedOnly} className="lp-seg-btn" onClick={() => setUndecidedOnly(true)}>
+                    {t("filterUndecided")}
+                  </button>
+                </div>
+                <label className="relative">
+                  <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("searchClub")}
+                    aria-label={t("searchClub")}
+                    className="lp-input w-full pl-8"
+                    data-testid="tie-search"
+                  />
+                </label>
+              </div>
+            )}
           </div>
-          <label className="relative w-full sm:w-48">
-            <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchClub")}
-              aria-label={t("searchClub")}
-              className="lp-input w-full pl-8"
-              data-testid="tie-search"
-            />
-          </label>
-        </div>
-      )}
+        )}
 
-      {round.config.venue && <p className="text-xs text-zinc-500">{t("atVenue", { venue: round.config.venue })}</p>}
-      {levelTieRule(round.config) && (
-        <p className="text-xs text-zinc-500" data-testid="level-rule">
-          {t(levelTieRule(round.config) === "penalties" ? (round.config.legs === 2 ? "levelPenaltiesTwoLegs" : "levelPenalties") : "levelExtraTime")}
-        </p>
-      )}
-      {round.drawn === "simulated" && !ownDraw && round.ties.length > 0 && (
-        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-900/30 dark:text-sky-100" data-testid="simulated-draw-note">
-          {t("simulatedDrawNote")}
-        </p>
-      )}
+        {round.config.venue && <p className="text-xs text-zinc-500">{page && <Icon name="map-pin" size={15} />}{t("atVenue", { venue: round.config.venue })}</p>}
+        {levelTieRule(round.config) && (
+          <p className="text-xs text-zinc-500" data-testid="level-rule">
+            {page && <Icon name="info" size={15} />}
+            {t(levelTieRule(round.config) === "penalties" ? (round.config.legs === 2 ? "levelPenaltiesTwoLegs" : "levelPenalties") : "levelExtraTime")}
+          </p>
+        )}
+        {round.drawn === "simulated" && !ownDraw && round.ties.length > 0 && (
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-900/30 dark:text-sky-100" data-testid="simulated-draw-note">
+            {page && <Icon name="shuffle" size={15} />}
+            {t("simulatedDrawNote")}
+          </p>
+        )}
 
-      {bracket ? (
-        <CupBracket {...props} rounds={rounds.slice(bracketFrom)} fullRounds={rounds} highlight={roundIndex - bracketFrom} />
-      ) : round.drawn === "pending" && round.ties.length === 0 ? (
-        <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />
-      ) : (
-        <div className="space-y-3">
-          {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). My World: two a row at most;
-              a cup's page: one a row on phones (each as tall as it needs), two on tablets, two beside the round selector. */}
-          <div className={`grid ${page ? `gap-2.5 md:auto-rows-fr md:grid-cols-2 ${round.ties.length === 1 ? "mx-auto max-w-lg md:grid-cols-1" : ""}` : "auto-rows-fr gap-3 lg:grid-cols-2"}`} data-testid="round-grid">
-            {shownTies.map((tie) => (
-              <TieCard key={tie.game.id} tie={tie} {...props} page={page} />
-            ))}
+        {bracket ? (
+          <CupBracket {...props} rounds={rounds.slice(bracketFrom)} fullRounds={rounds} highlight={roundIndex - bracketFrom} />
+        ) : round.drawn === "pending" && round.ties.length === 0 ? (
+          <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />
+        ) : (
+          <div className="space-y-3" key={round.config.key}>
+            {/* Equal rows: every card in the round is as tall as the tallest (e.g. one with penalties). My World: two a row at most;
+                a cup's page: as many faceoffs as fit, with each card the same height on tablets and larger. */}
+            <div className={page ? "cup-faceoffs" : "grid auto-rows-fr gap-3 lg:grid-cols-2"} data-testid="round-grid">
+              {shownTies.map((tie) => (
+                <TieCard key={tie.game.id} tie={tie} {...props} page={page} />
+              ))}
+            </div>
+            {shownTies.length === 0 && round.ties.length > 0 && (
+              <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700" data-testid="no-ties-match">
+                {t("noTiesMatch")}
+              </p>
+            )}
+            {round.byes && round.byes.length > 0 && (
+              // A short first round's winners don't fill this draw: these clubs go through without a game until the real draw comes.
+              <p className="rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300" data-testid="cup-byes">
+                {t("byes", { clubs: round.byes.map((id) => props.teams.get(id)?.name ?? "?").join(", "), count: round.byes.length })}
+              </p>
+            )}
+            {round.drawn === "pending" && <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />}
           </div>
-          {shownTies.length === 0 && round.ties.length > 0 && (
-            <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700" data-testid="no-ties-match">
-              {t("noTiesMatch")}
-            </p>
-          )}
-          {round.byes && round.byes.length > 0 && (
-            // A short first round's winners don't fill this draw: these clubs go through without a game until the real draw comes.
-            <p className="rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300" data-testid="cup-byes">
-              {t("byes", { clubs: round.byes.map((id) => props.teams.get(id)?.name ?? "?").join(", "), count: round.byes.length })}
-            </p>
-          )}
-          {round.drawn === "pending" && <PendingRound cup={cup} round={round} rounds={rounds} predictions={predictions} teams={props.teams} />}
-        </div>
-      )}
+        )}
       </div>
     </div>
   );

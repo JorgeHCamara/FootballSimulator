@@ -44,10 +44,11 @@ export default async function Page({ params }: { params: Params }) {
   // Each league's real Past Winners: a static file, its address with a hash of its content (src/lib/worldStatic.ts).
   const winnersUrl = worldWinnersUrl();
   return (
-    <div className="space-y-3.5" data-testid="my-world">
+    // The early save check sets data-world-playing on this wrapper before hydration.
+    <div className="world-screen" data-testid="my-world" suppressHydrationWarning>
       {/* A world already being played: the hero goes, its H1 kept for screen readers (before the hero, so it never shows). */}
       <WorldPlayingFlag />
-      {/* The hero: the page's one H1, the mode in a few words, a button to the game below. */}
+      {/* The hero: the page's one H1, the mode in a few words and the guide. */}
       <WorldHero />
       {/* The game's own words, the league simulator's (its fixtures and dice) and the cups': the rest of the site's client messages aren't needed inside it. */}
       <div id={PLAY_ANCHOR} className="scroll-mt-4">

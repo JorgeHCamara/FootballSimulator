@@ -3,9 +3,8 @@
 //   Copa do Brasil): the round stepper and the ties, the chances table (its clubs, waiting for the runs) and the
 //   contenders' chart, and the Info & FAQ pane (the whole intro, "right now", how it works and the FAQ); the FAQ's
 //   JSON-LD is unchanged and nothing of it is left below the simulator.
-// - The command bar (Jorge's mockup): the title, the cup's summary line (desktop) and the pill (the call to decide
-//   every round, or the winner, which leads to the winner and the road to the final); the tabs (Fixtures, Chances,
-//   Past Winners unless the cup has no such page, Info & FAQ) and the labelled actions (New draw always there, off
+// - The masthead shows the title, the desktop summary and a link to the current stage or winner. The toolbar
+//   contains tabs (Fixtures, Chances, Past Winners where available, Info & FAQ) and the labelled actions (New draw always there, off
 //   until a draw is simulated); stuck under the site header on a desktop.
 // - In the browser one pane shows at a time: each tab shows its own, its hash opens it on load (#chances, #winners,
 //   #info),
@@ -94,8 +93,8 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
           const width = (el) => [...el.children].filter((c) => c.offsetParent !== null).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
           const gaps = (el) => Math.max(0, [...el.children].filter((c) => c.offsetParent !== null).length - 1) * parseFloat(getComputedStyle(el).columnGap || "0");
           const pad = (el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
-          const used = width(tabs) + pad(tabs) + width(actions) + gaps(actions) + parseFloat(getComputedStyle(row).columnGap || "0");
-          return { sameRow: Math.abs(t.top - a.top) < 6, spare: Math.round(row.clientWidth - used) };
+          const used = width(tabs) + gaps(tabs) + pad(tabs) + width(actions) + gaps(actions) + parseFloat(getComputedStyle(row).columnGap || "0");
+          return { sameRow: Math.abs((t.top + t.height / 2) - (a.top + a.height / 2)) < 2, spare: Math.round(row.clientWidth - used) };
         });
       for (const lang of LANGS) {
         for (const drawn of [false, true]) {
@@ -105,10 +104,11 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
           await p.goto(`${BASE_URL}/${lang}/fa-cup`);
           if (drawn) {
             await p.getByTestId("actions").locator("button").first().click();
-            await p.getByTestId("new-draw").waitFor();
+            await p.locator('[data-testid="new-draw"]:enabled').waitFor();
           }
           for (const width of [1024, 1280, 1440]) {
             await p.setViewportSize({ width, height: 900 });
+            await p.evaluate(async () => { await document.fonts.ready; });
             const row = await spare();
             const where = `${lang} at ${width}${drawn ? " with New draw" : ""}`;
             assert.ok(row.sameRow, `${where}: the tabs and the actions on one row`);
@@ -125,15 +125,27 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.locator('[data-testid="new-draw"]:enabled').waitFor();
       await p.close();
       p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-      await p.goto(`${BASE_URL}/en/fa-cup`, { waitUntil: "networkidle" });
+      await p.goto(`${BASE_URL}/en/fa-cup`);
+      await p.getByTestId("round-bar").waitFor();
       assert.equal(await p.getByTestId("new-draw").isDisabled(), true, "New draw: off until a draw is simulated");
       assert.match(await p.getByTestId("cup-summary").innerText(), /^8 rounds · Single-match ties · Final at Wembley/);
-      assert.match(await p.getByTestId("cup-pill").innerText(), /^Go to First Round$/);
+      const status = p.getByTestId("cup-pill");
+      assert.equal(await status.getAttribute("aria-label"), "Go to First Round");
+      assert.match(await status.innerText(), /104 clubs remaining\s+First Round/i);
+      const stages = p.getByTestId("round-bar").getByRole("tab");
+      await stages.first().focus();
+      await p.keyboard.press("ArrowRight");
+      assert.equal(await stages.nth(1).getAttribute("aria-selected"), "true");
+      await p.getByTestId("pending-round").waitFor();
+      await status.click();
+      assert.equal(await stages.first().getAttribute("aria-selected"), "true");
+      assert.equal(await p.locator('[data-card="faceoff"]').count(), 40);
       // Desktop: the bar sticks under the site header, its tabs and actions on one row.
       assert.equal(await p.locator(".cup-bar").evaluate((e) => getComputedStyle(e).position), "sticky");
       await p.mouse.wheel(0, 1500);
       await p.waitForFunction(() => document.querySelector(".cup-bar").hasAttribute("data-stuck"));
-      assert.ok((await p.locator(".cup-bar").boundingBox()).y <= 64.5, "stuck under the header");
+      const header = await p.locator(".masthead").boundingBox();
+      assert.ok(Math.abs((await p.locator(".cup-bar").boundingBox()).y - (header.y + header.height)) < 1, "stuck under the header");
       // The Copa Argentina has no Past Winners page: no tab.
       await p.goto(`${BASE_URL}/en/copa-argentina`);
       assert.deepEqual((await p.locator('[role="tablist"]').first().locator('[role="tab"]').allInnerTexts()).map((x) => x.trim()), ["Fixtures", "Chances", "Info & FAQ"]);
@@ -274,7 +286,9 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.getByRole("button", { name: "Simulate to the final" }).click();
       await p.getByTestId("champion-team").waitFor();
       const club = (await p.getByTestId("champion-team").innerText()).trim();
-      assert.match(await p.getByTestId("cup-pill").innerText(), /^FA Cup \d{4}\/\d{2} winner: /);
+      assert.match(await p.getByTestId("cup-pill").getAttribute("aria-label"), /^FA Cup \d{4}\/\d{2} winner: .+/);
+      assert.match(await p.getByTestId("cup-pill").innerText(), /^FA Cup \d{4}\/\d{2} winner\s+.+/i);
+      assert.equal(await p.locator('[data-testid="bracket-tie"][data-path]').count(), 3);
       await p.getByRole("tab", { name: "Info & FAQ" }).click();
       await p.getByTestId("cup-pill").click();
       assert.deepEqual(await visiblePanes(p), ["fixtures"]);
@@ -285,7 +299,7 @@ const visiblePanes = (p) => p.locator("[data-pane]").evaluateAll((els) => els.fi
       await p.setViewportSize({ width: 390, height: 844 });
       const selected = p.locator('[data-testid="bracket-round"]:visible');
       assert.equal(await selected.count(), 1);
-      assert.match(await selected.locator("h3").innerText(), /^Final/);
+      assert.match(await selected.locator("h3").innerText(), /^Final/i);
       await p.getByTestId("round-bar").getByRole("tab", { name: /Semi-finals/ }).click();
       assert.equal(await selected.getByTestId("cup-tie").count(), 2);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);

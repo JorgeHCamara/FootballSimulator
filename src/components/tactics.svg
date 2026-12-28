@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 288" fill="none">
+  <defs>
+    <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#fff" opacity=".13"/>
+    </pattern>
+    <path id="cross" d="M-7-7 7 7M7-7-7 7" stroke-width="3"/>
+    <circle id="player" r="9" stroke-width="3"/>
+  </defs>
+  <g transform="translate(361 144) rotate(-17)">
+    <rect x="-400" y="-260" width="800" height="520" fill="url(#grid)"/>
+    <g stroke="#fff" opacity=".16" stroke-width="2">
+      <circle r="66"/>
+      <path d="M0-260V260M282-260V260M282-121H177V121H282M282-56H246V56H282M177-43a54 54 0 0 0 0 86"/>
+      <circle r="4" fill="#fff"/>
+      <circle cx="212" r="3" fill="#fff"/>
+    </g>
+    <g stroke="#fff" opacity=".36">
+      <use href="#cross" x="-92" y="-120"/>
+      <use href="#cross" x="-155" y="25"/>
+      <use href="#cross" x="94" y="-54"/>
+      <use href="#cross" x="100" y="124"/>
+      <use href="#cross" x="166" y="56"/>
+    </g>
+    <g stroke="#c0fa4d" opacity=".68">
+      <use href="#player" x="-224" y="-95"/>
+      <use href="#player" x="-65" y="-16"/>
+      <use href="#player" x="82" y="51"/>
+      <use href="#player" x="35" y="-110"/>
+      <path stroke-width="2" stroke-dasharray="7 7" d="M-206-88-82-23M-50-10 65 44M98 58Q205 125 250 21"/>
+      <path d="m251 16-1 20-6-8-9-1z" fill="#c0fa4d"/>
+    </g>
+  </g>
+</svg>

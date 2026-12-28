@@ -21,7 +21,7 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#166534",
+  themeColor: "#0c0e11",
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -60,11 +60,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const clientMessages = pickMessages(await getMessages(), LAYOUT_SCOPE);
 
   return (
-    <html lang={HREFLANG[locale]} className={fontVariables}>
+    <html data-theme="dark" data-scroll-behavior="smooth" lang={HREFLANG[locale]} className={fontVariables}>
       <body className="min-h-screen">
         <NextIntlClientProvider messages={clientMessages}>
           <SiteHeader locale={locale as SiteLocale} />
-          <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">{children}</main>
           <SiteFooter locale={locale as SiteLocale} year={new Date().getFullYear()} sprite={flagSpriteUrl()} />
         </NextIntlClientProvider>
         <Analytics />

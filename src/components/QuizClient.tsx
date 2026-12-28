@@ -7,12 +7,13 @@ import { Icon } from "./Icon.tsx";
 /** One question as the page shows it: its words worked out on the server, in the visitor's language. */
 export interface QuizItem {
   id: string;
-  /** "Premier League 2018/19: who won it?" */
+  /** "Who won the title?" */
   prompt: string;
-  /** "2018/19 · Premier League" or "This season · Premier League". */
+  /** "Premier League · 2018/19" or "Premier League · this season". */
   context: string;
+  flag?: string;
   /** Each option's name, and what's shown once answered ("1st · 98 pts", "61%"). */
-  options: { name: string; detail: string }[];
+  options: { name: string; detail: string; crest?: string }[];
   answer: number;
   /** The sentence after the answer ("Manchester City won it with 98 points."). */
   reveal: string;
@@ -24,6 +25,13 @@ export interface QuizLabels {
   wrong: string;
   next: string;
   finish: string;
+  scorecard: string;
+  correct: string;
+  incorrect: string;
+  review: string;
+  yourPick: string;
+  answer: string;
+  yourScore: string;
   score: string;
   perfect: string;
   good: string;
@@ -92,7 +100,6 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
   const locale: Locale = isLocale(lang) ? lang : "en";
   const [answers, setAnswers] = useState<(number | null)[]>(() => items.map(() => null));
   const [index, setIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
   /** Today's quiz, played (or started) in another language, or as a set that has since changed. */
   const [elsewhere, setElsewhere] = useState<Saved | null>(null);
 
@@ -119,9 +126,18 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
   }, [date, locale, items]);
 
   const feedback = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Keep the prompt and controls visible on small screens. Never scroll or focus on restore.
+  const interaction = useRef<"keyboard" | "pointer" | null>(null);
   useEffect(() => {
-    feedback.current?.scrollIntoView({ block: "nearest" });
-  }, [answers]);
+    if (!interaction.current) return;
+    (feedback.current ?? heading.current)?.scrollIntoView({ block: "nearest" });
+    if (interaction.current === "keyboard") {
+      const target = feedback.current?.querySelector("button") ?? heading.current;
+      target?.focus({ preventScroll: true });
+    }
+    interaction.current = null;
+  }, [answers, index]);
 
   const choose = (option: number) => {
     if (answers[index] !== null || elsewhere) return;
@@ -140,136 +156,257 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
     const marks = elsewhere.correct;
     if (complete && marks && marks.length) {
       const note = elsewhere.locale === locale ? undefined : fill(labels.playedElsewhere, { language });
-      return <Score marks={marks.map(Boolean)} labels={labels} note={note} copied={copied} setCopied={setCopied} />;
+      return <Score marks={marks.map(Boolean)} labels={labels} note={note} />;
     }
     return (
-      <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900" data-testid="quiz-elsewhere" data-locale={elsewhere.locale}>
-        <Icon name={complete ? "trophy" : "circle-help"} size={36} className="mx-auto text-pitch-600" />
-        <p className="text-zinc-700 dark:text-zinc-300">{fill(complete ? labels.playedElsewhere : labels.startedElsewhere, { language })}</p>
-        <Link href="/quiz" locale={elsewhere.locale} className="mx-auto flex h-11 w-fit items-center justify-center gap-1.5 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700">
+      <section className="quiz-panel quiz-summary" data-testid="quiz-elsewhere" data-locale={elsewhere.locale}>
+        <Icon name={complete ? "trophy" : "circle-help"} size={40} />
+        <p>{fill(complete ? labels.playedElsewhere : labels.startedElsewhere, { language })}</p>
+        <Link href="/quiz" locale={elsewhere.locale} className="quiz-primary">
           {complete ? labels.finish : fill(labels.continueIn, { language })}
-          <Icon name="chevron-right" size={18} />
+          <Icon name="arrow-right" size={18} />
         </Link>
-        <p className="text-sm text-zinc-500">{labels.tomorrow}</p>
+        <p className="quiz-note">{labels.tomorrow}</p>
+      </section>
+    );
+  }
+
+  const marks = correctOf(items, answers);
+  if (index >= items.length) {
+    return (
+      <div className="quiz-stage quiz-final">
+        <Score heading={heading} marks={marks.map(Boolean)} labels={labels} />
+        <Scorecard items={items} labels={labels} answers={answers} marks={marks} index={index} />
       </div>
     );
   }
 
-  if (index >= items.length) return <Score marks={items.map((q, i) => answers[i] === q.answer)} labels={labels} copied={copied} setCopied={setCopied} />;
-
   const q = items[index]!;
   const chosen = answers[index];
-  const answered = chosen !== null && chosen !== undefined;
-  const right = answered && chosen === q.answer;
+  const answered = chosen != null;
+  const right = chosen === q.answer;
   return (
-    <div className="quiz-play" data-testid="quiz-question" data-index={index}>
-      <div className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
-        <span>{fill(labels.question, { n: index + 1, total: items.length })}</span>
-        <span className="truncate">{q.context}</span>
-      </div>
-      <ol className="quiz-track" aria-hidden>
-        {items.map((item, i) => {
-          const marked = answers[i] != null;
-          const correct = answers[i] === item.answer;
-          return (
-            <li key={item.id} data-mark={marked ? (correct ? "right" : "wrong") : i === index ? "active" : "waiting"}>
-              {marked ? <Icon name={correct ? "check" : "x"} size={16} /> : i + 1}
-            </li>
-          );
-        })}
-      </ol>
-      <h2 className="text-xl font-bold leading-snug text-balance sm:text-2xl">{q.prompt}</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {q.options.map((option, i) => {
-          const isAnswer = i === q.answer;
-          return (
-            <li key={option.name}>
-              <button
-                type="button"
-                onClick={() => choose(i)}
-                disabled={answered}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition"
-                data-testid="quiz-option"
-                data-result={answered ? (isAnswer ? "right" : i === chosen ? "wrong" : "other") : undefined}
-              >
-                <span className="quiz-letter" aria-hidden>{String.fromCharCode(65 + i)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{option.name}</span>
-                  {answered && <span className="block text-xs text-zinc-500">{option.detail}</span>}
-                </span>
-                {answered && isAnswer && <Icon name="check" size={20} strokeWidth={3} className="shrink-0 text-pitch-700 dark:text-pitch-100" />}
-                {answered && !isAnswer && i === chosen && <Icon name="x" size={20} strokeWidth={3} className="shrink-0 text-red-600" />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {answered && (
-        <div className={`flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center ${right ? "bg-pitch-50 dark:bg-pitch-900/30" : "bg-red-50 dark:bg-red-900/20"}`} ref={feedback} role="status" data-testid="quiz-feedback" data-correct={right}>
-          <p className="min-w-0 flex-1 text-sm leading-relaxed">
-            <span className="font-bold">{right ? labels.right : labels.wrong}</span> {q.reveal}
-          </p>
-          <button
-            type="button"
-            onClick={() => setIndex(index + 1)}
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700"
-            data-testid="quiz-next"
-          >
-            {index === items.length - 1 ? labels.finish : labels.next}
-            <Icon name="chevron-right" size={18} />
-          </button>
+    <div className="quiz-stage">
+      <section className="quiz-panel quiz-play" data-testid="quiz-question" data-index={index} aria-labelledby="quiz-prompt">
+        <div className="quiz-progress">
+          <span>{fill(labels.question, { n: index + 1, total: items.length })}</span>
+          <ol className="quiz-track" aria-hidden>
+            {marks.map((mark, i) => (
+              <li key={i} data-mark={mark == null ? (i === index ? "active" : "waiting") : mark ? "right" : "wrong"} />
+            ))}
+          </ol>
+          <span className="quiz-tally">
+            <Icon name="trophy" size={16} />
+            <span className="sr-only">{labels.yourScore}</span>
+            <b>{marks.filter(Boolean).length}</b> / {items.length}
+          </span>
         </div>
-      )}
+        <div className="quiz-round" key={q.id}>
+          <h2 id="quiz-prompt" tabIndex={-1} ref={heading}>
+            <span className="quiz-context"><LeagueFlag item={q} /> {q.context}</span>
+            {q.prompt}
+          </h2>
+          <ul className="quiz-options" data-count={q.options.length}>
+            {q.options.map((option, i) => {
+              const isAnswer = i === q.answer;
+              const marked = answered && (isAnswer || i === chosen);
+              return (
+                <li key={option.name}>
+                  <button
+                    type="button"
+                    onClick={event => {
+                      interaction.current = event.detail === 0 ? "keyboard" : "pointer";
+                      choose(i);
+                    }}
+                    disabled={answered}
+                    className="quiz-option"
+                    data-testid="quiz-option"
+                    data-result={answered ? (isAnswer ? "right" : i === chosen ? "wrong" : "other") : undefined}
+                  >
+                    <span className="quiz-letter" aria-hidden>
+                      {marked ? <Icon name={isAnswer ? "check" : "x"} size={18} strokeWidth={3} /> : String.fromCharCode(65 + i)}
+                    </span>
+                    <ClubCrest crest={option.crest} />
+                    <span>
+                      {option.name}
+                      {marked && <span className="sr-only"> {isAnswer ? labels.right : labels.wrong}</span>}
+                      {answered && <span className="quiz-detail">{option.detail}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        {answered && (
+          <div className="quiz-feedback" ref={feedback} data-testid="quiz-feedback" data-correct={right}>
+            <p id="quiz-reveal" role="status">
+              <strong><Icon name={right ? "check" : "x"} size={17} strokeWidth={3} />{right ? labels.right : labels.wrong}</strong>
+              {q.reveal}
+            </p>
+            <button
+              type="button"
+              onClick={event => {
+                interaction.current = event.detail === 0 ? "keyboard" : "pointer";
+                setIndex(index + 1);
+              }}
+              className="quiz-primary"
+              data-testid="quiz-next"
+              aria-describedby="quiz-reveal"
+            >
+              {index === items.length - 1 ? labels.finish : labels.next}
+              <Icon name="arrow-right" size={18} />
+            </button>
+          </div>
+        )}
+      </section>
+      <Scorecard items={items} labels={labels} answers={answers} marks={marks} index={index} />
     </div>
   );
 }
 
-/** The score: how many were right, one mark per question, and the share button. `note` says where it was played, when not here. */
-function Score({ marks, labels, note, copied, setCopied }: { marks: boolean[]; labels: QuizLabels; note?: string; copied: boolean; setCopied: (copied: boolean) => void }) {
+function ClubCrest({ crest }: { crest?: string }) {
+  if (!crest) return <Icon className="quiz-crest" name="shield" size={44} />;
+  // eslint-disable-next-line @next/next/no-img-element -- pre-sized local WebP badge
+  return <img className="quiz-crest" src={crest} alt="" width={44} height={44} />;
+}
+
+function LeagueFlag({ item }: { item: QuizItem }) {
+  return item.flag ? (
+    <svg viewBox="0 0 30 20" width={21} height={14} aria-hidden>
+      <use href={item.flag} />
+    </svg>
+  ) : null;
+}
+
+/** A fixture list while playing. Only finished questions can expand to show their answers. */
+function Scorecard({ items, answers, labels, marks, index }: Pick<Props, "items" | "labels"> & {
+  answers: Saved["answers"];
+  marks: (boolean | null)[];
+  index: number;
+}) {
+  const done = index >= items.length;
+  return (
+    <section className="quiz-panel quiz-card">
+      <div className="quiz-card-head">
+        <h3>{done ? labels.review : labels.scorecard}</h3>
+        <div className="quiz-stats">
+          {[true, false].map((right) => (
+            <span key={String(right)} data-mark={right ? "right" : "wrong"}>
+              <Icon name={right ? "check" : "x"} size={16} strokeWidth={3} />
+              <span className="sr-only">{right ? labels.correct : labels.incorrect}</span>
+              {marks.filter(mark => mark === right).length}
+            </span>
+          ))}
+        </div>
+      </div>
+      <ol>
+        {items.map((item, i) => {
+          const mark = marks[i];
+          const choice = answers[i];
+          const label = (
+            <>
+              <span className="quiz-number">{String(i + 1).padStart(2, "0")}</span>
+              <LeagueFlag item={item} />
+              <span className="quiz-fixture">
+                {item.context}
+                {done && <b>{item.prompt}</b>}
+              </span>
+            </>
+          );
+          return (
+            <li key={item.id} aria-current={i === index ? "step" : undefined}>
+              {mark == null || choice == null ? (
+                <div className="quiz-row">
+                  {label}
+                  {i === index ? <Icon name="arrow-right" size={17} /> : <span aria-hidden>–</span>}
+                </div>
+              ) : (
+                <details>
+                  <summary className="quiz-row">
+                    {label}
+                    <span data-mark={mark ? "right" : "wrong"}>
+                      <Icon name={mark ? "check" : "x"} size={16} strokeWidth={3} />
+                      <span className="sr-only">{mark ? labels.right : labels.wrong}</span>
+                    </span>
+                    <Icon name="chevron-down" size={16} />
+                  </summary>
+                  <div className="quiz-review">
+                    {!done && <b>{item.prompt}</b>}
+                    <p>{labels.yourPick} <strong>{item.options[choice]?.name}</strong></p>
+                    {!mark && <p>{labels.answer} <strong>{item.options[item.answer]?.name}</strong></p>}
+                    <p>{item.reveal}</p>
+                  </div>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** The shareable score is also available when this language's questions differ. */
+function Score({ marks, labels, note, heading }: {
+  marks: boolean[];
+  labels: QuizLabels;
+  note?: string;
+  heading?: React.Ref<HTMLHeadingElement>;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState("");
   const score = marks.filter(Boolean).length;
   const total = marks.length;
   const verdict = score === total ? labels.perfect : score >= Math.ceil(total * 0.6) ? labels.good : labels.tryAgain;
   const shareText = fill(labels.shareText, { score, total });
   const share = async () => {
-    const url = typeof window === "undefined" ? "" : window.location.href;
+    const url = window.location.href;
     try {
-      if (navigator.share) await navigator.share({ text: shareText, url });
-      else {
-        await navigator.clipboard.writeText(`${shareText} ${url}`);
-        setCopied(true);
-      }
-    } catch {
-      // Cancelled: nothing to do.
+      if (navigator.share) return await navigator.share({ text: shareText, url });
+      await navigator.clipboard.writeText(`${shareText} ${url}`);
+      setCopied(true);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setManualCopy(`${shareText} ${url}`);
     }
   };
   return (
-    <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900" data-testid="quiz-score">
-      <Icon name="trophy" size={36} className="mx-auto text-pitch-600" />
-      <p className="text-3xl font-extrabold tabular-nums">{fill(labels.score, { score, total })}</p>
-      <p className="text-zinc-700 dark:text-zinc-300">{verdict}</p>
-      <ol className="mx-auto flex max-w-xs justify-center gap-1.5" aria-hidden>
+    <section className="quiz-panel quiz-summary" data-testid="quiz-score">
+      <h2 ref={heading} tabIndex={-1}>
+        <span className="quiz-context"><Icon name="trophy" size={19} /> {labels.yourScore}</span>
+        {fill(labels.score, { score, total })}
+      </h2>
+      <ol className="quiz-marks" aria-hidden>
         {marks.map((right, i) => (
-          <li key={i} className={`flex h-7 w-7 items-center justify-center rounded-full ${right ? "bg-pitch-600 text-white" : "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"}`}>
-            <Icon name={right ? "check" : "x"} size={14} strokeWidth={3} />
+          <li key={i} data-mark={right ? "right" : "wrong"}>
+            <Icon name={right ? "check" : "x"} size={18} strokeWidth={3} />
           </li>
         ))}
       </ol>
-      {note && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="quiz-played-elsewhere">
-          {note}
-        </p>
-      )}
-      <p className="text-sm text-zinc-500">{labels.tomorrow}</p>
-      <div className="flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-        <button type="button" onClick={share} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700" data-testid="quiz-share">
-          <Icon name="share" size={18} />
-          {copied ? labels.copied : labels.share}
+      <p className="quiz-verdict">{verdict}</p>
+      {note && <p data-testid="quiz-played-elsewhere">{note}</p>}
+      <p className="quiz-note">{labels.tomorrow}</p>
+      <div className="quiz-actions">
+        <button type="button" onClick={share} className="quiz-primary" data-testid="quiz-share">
+          <Icon name={copied ? "check" : "share-2"} size={18} />
+          <span aria-live="polite">{copied ? labels.copied : labels.share}</span>
         </button>
-        <Link href="/" className="flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-4 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
+        {manualCopy && (
+          <input
+            className="quiz-copy"
+            aria-label={labels.share}
+            value={manualCopy}
+            readOnly
+            autoFocus
+            onFocus={e => e.target.select()}
+            onBlur={() => setManualCopy("")}
+          />
+        )}
+        <Link href="/" className="quiz-secondary">
           <Icon name="dices" size={18} />
           {labels.simulate}
         </Link>
       </div>
-    </div>
+    </section>
   );
 }

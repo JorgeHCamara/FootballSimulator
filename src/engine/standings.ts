@@ -202,7 +202,7 @@ export function byKickoff<T extends Fixture>(fixtures: readonly T[]): T[] {
 }
 
 /** A club's last five played games (oldest first) from its side: W, D or L. `fixtures` in kick-off order (byKickoff). */
-function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: ResultMap): FormResult[] {
+export function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: ResultMap): FormResult[] {
   const form: FormResult[] = [];
   for (const f of fixtures) {
     if (f.homeId !== teamId && f.awayId !== teamId) continue;

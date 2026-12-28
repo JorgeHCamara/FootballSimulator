@@ -184,7 +184,7 @@ export function HeroSimulator({ tabs, labels, locale }: { tabs: HeroTabData[]; l
       <div data-testid="hero-card-body" data-kind={result ? "simulated" : undefined}>
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
-            <tr className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8fae9f]">
+            <tr className="text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
               <th scope="col" className="w-7 pb-2 font-semibold">
                 <span className="sr-only">{labels.position}</span>
               </th>
@@ -257,7 +257,7 @@ export function HeroSimulator({ tabs, labels, locale }: { tabs: HeroTabData[]; l
                       <span className="hero-bar" aria-hidden>
                         <span style={{ width: `${row.bar}%` }} />
                       </span>
-                      <b className="w-10 font-bold text-[#86efac]">{row.chance ?? "–"}</b>
+                      <b className="w-10 font-bold text-pitch-500">{row.chance ?? "–"}</b>
                     </span>
                   )}
                 </td>
@@ -285,14 +285,14 @@ export function HeroSimulator({ tabs, labels, locale }: { tabs: HeroTabData[]; l
               disabled={!result || loading}
               aria-label={labels.reset}
               title={labels.reset}
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.07] text-[#e8f5ee] transition hover:bg-white/15 disabled:opacity-40"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.07] text-white transition hover:bg-white/15 disabled:opacity-40"
               data-testid="hero-reset"
             >
               <Icon name="rotate-ccw" size={18} />
             </button>
           </>
         ) : (
-          <span className="text-sm text-[#a7c4b5]">{tab.status.live ? "" : labels.seasonOver}</span>
+          <span className="text-sm text-zinc-400">{tab.status.live ? "" : labels.seasonOver}</span>
         )}
       </div>
       </> : pending && <p role="status" className="stadium-pending">{labels.loading}</p>}

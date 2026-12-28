@@ -167,9 +167,9 @@ function watchRequests(page) {
           if (width >= 1024) {
             await share.click({ trial: true });
             const box = await share.boundingBox();
-            const header = await page.getByTestId("league-heading").boundingBox();
+            const header = await page.locator(".sim-bar").boundingBox();
             assert.ok(box && header && box.y >= header.y && box.y + box.height <= header.y + header.height,
-              `${where}: Share fits inside the league header`);
+              `${where}: Share fits inside the toolbar`);
           } else {
             assert.equal(await share.isVisible(), false, `${where}: desktop Share stays hidden`);
           }

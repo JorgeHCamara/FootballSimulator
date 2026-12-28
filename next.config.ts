@@ -39,6 +39,7 @@ const careerData = existsSync(careerDir) ? readdirSync(careerDir).find((f) => /^
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   env: { NEXT_PUBLIC_SEARCH_INDEX: searchIndex ? `/search/${searchIndex}` : "", NEXT_PUBLIC_CAREER_DATA: careerData ? `/career/${careerData}` : "" },
   // Leaves room for the football-data.org rate-limit wait (up to ~65s, twice)
   // when many league pages are generated at once during a build.

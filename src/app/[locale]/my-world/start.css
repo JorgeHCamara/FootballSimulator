@@ -1,163 +1,356 @@
-.world-step h3,.world-step button[aria-pressed],.world-step button[aria-pressed] .truncate,.world-panel h2,.world-panel dd {color:#fff}
-.world-step h3,.world-panel h2 {font-size:17px;letter-spacing:-.035em}
-.world-step :is(p,.text-zinc-400,.text-zinc-500,.text-zinc-600),.world-panel :is(dt,p,.text-zinc-500) {color:#adc2d3}
-.world-step button[data-testid="world-select-all"] {color:#5ef3b7}
-.world-step button[data-testid="world-clear"] {color:#b4c9d8}
-.nation-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;grid-auto-rows:1fr}
-.world-step button[aria-pressed] {background:#162735;border:1px solid #2a4252}
-.world-step button[aria-pressed]:enabled:hover {border-color:#5c988e;background:#1a3540}
-.world-step button[aria-pressed=true] {background:#103833;border-color:#45ebac}
-.world-step button[aria-pressed=true] > span:first-child > span:last-child.rounded-full {background:#54f2b6;color:#051c1a}
-.nation-grid button {position:relative;overflow:hidden;justify-content:space-between}
-.nation-grid button > span:nth-child(2) {gap:5px;color:#c1d6e5}
-.nation-grid button > span:nth-child(2) > span {padding:0;border:0;background:none;font-size:11px}
-.nation-grid button > span:nth-child(2) > span + span:before {content:"·"}
-.world-step input {background:#08151f;border-color:#324957;color:white}
-.world-panel > p[data-testid="world-multi"] {background:#342d20;color:#ffe0a4;border-color:#584930}
-/* Only the landing screen uses the split layout. A loaded world owns the full page. */
-html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-setup]) {
-  display:grid;grid-template-columns:44% minmax(0,1fr);position:relative;isolation:isolate;
-  background:#101e2a;color:white;border:1px solid #263e4d;border-radius:24px;overflow:clip;
+/* A single stadium scene behind the draft and its live globe. */
+main:has(.world-screen) {
+  overflow-x: clip;
+  width: 100%;
+  max-width: 1312px;
+  margin-inline: auto;
+  padding: 0 24px 32px;
 }
-.world-hero {
-  --hero-pad:clamp(22px,3vw,38px);
-  background:#030e19;color:white;margin:0;position:relative;
-  display:flex;flex-direction:column;
+.world-screen { position: relative; isolation: isolate; color: var(--fs-ink); }
+.world-screen:not([data-world-playing])::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: min(850px, 100%);
+  pointer-events: none;
+  z-index: -2;
+  mask-image: linear-gradient(black 70%, transparent), linear-gradient(90deg, transparent, black 55%);
+  mask-composite: intersect;
+  background:
+    linear-gradient(0deg, var(--fs-page) 0%, transparent 36%, #090e1366 72%, #0b0f1499),
+    linear-gradient(90deg, var(--fs-page) 0%, #0c0e11ed 30%, #0c0e11ba 47%, #10182569 77%, #0c0e1177),
+    url("/my-world-cover.webp") right 53% / max(76%,900px) auto no-repeat;
 }
-.world-opening {padding:var(--hero-pad) var(--hero-pad) 0}
-.world-hero details {padding:calc(var(--hero-pad) - 5px) calc(var(--hero-pad) - 6px)}
-@media(min-width:1024px) {
-  .world-hero::after {
-    content:"";flex:1;min-height:360px;
-    background:linear-gradient(#030e19,transparent 22%,transparent 52%,#030e19 90%),url(/my-world-cover.webp) center 64% / cover;
-  }
+.world-loading { display: flex; color: var(--fs-muted); align-items: center; gap: 10px; font-size: 14px; }
+.world-hero + #play > .world-loading { min-height: 400px; }
+.world-hero { position: relative; padding-top: clamp(20px, 2.4vh, 32px); }
+.world-hero .atlas-intro { width: min(54%, 660px); }
+.atlas-intro > span, .atlas-title, .atlas-tools, .atlas-selection,
+.atlas-steps, .atlas-steps button, .atlas-grid button, .atlas-tools button,
+.atlas-dock, .atlas-actions, .atlas-actions button, .atlas-caption strong,
+.atlas-signing > span, .atlas-search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }
-.world-opening > span,.world-pick small {display:flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#75f8cb;font-weight:800}
-.world-opening h1,.world-opening strong {display:block;font-size:clamp(40px,4.1vw,60px);font-weight:850;line-height:1;letter-spacing:-.055em}
-.world-opening h1 {margin-top:16px}
-.world-opening strong {color:#59efb6}
-.world-opening p {font-size:15px;margin-top:14px;color:#dfecf5;max-width:37ch}
-.world-opening > div {display:flex;flex-wrap:wrap;gap:0 5px;font-size:12px;margin-top:14px;color:#b3cbd9}
-.world-opening > div span {white-space:pre}
-.world-pick {position:absolute;bottom:36px;left:3%;width:38%;display:flex;align-items:center;gap:14px;text-shadow:0 1px 8px #000}
-.world-pick strong {display:block;font-size:clamp(22px,2vw,33px);font-weight:800;letter-spacing:-.04em;line-height:1.15;margin:5px 0}
-.world-pick > div > span {font-size:14px;color:#dfecf5}
-.world-builder {padding:clamp(20px,2.3vw,32px);min-height:700px;display:flex;flex-direction:column;gap:22px;--edge:#304652}
-.world-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
-.world-heading strong {font-size:clamp(22px,2vw,29px);font-weight:800;letter-spacing:-.045em}
-.world-shuffle {display:flex;align-items:center;gap:6px;font-weight:700;color:#63f0bc;font-size:14px}
-.world-shuffle:hover {color:white}
-.world-step {min-width:0}
-.nation-grid button > span:first-child {gap:4px}
-.nation-grid button > span:nth-child(2) {gap:4px}
-.world-step .thin-scroll button {background:#0b1722}
-.world-step .thin-scroll button[aria-pressed=true] {background:#133e37}
-.world-panel {background:#101e2a;border-color:#314451;color:white}
-@media(min-width:1024px){
-  .world-panel {position:sticky;bottom:0;top:auto;border:none;padding:8px 0;box-shadow:none;border-radius:0}
-  .world-panel [data-testid=world-multi] {margin-bottom:10px}
-  .world-panel::before {pointer-events:none;content:"";position:absolute;inset:-14px 0 100%;background:linear-gradient(transparent,#101e2a)}
+.atlas-intro > span, .atlas-dock dt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fs-lime);
+  letter-spacing: .115em;
+  text-transform: uppercase;
 }
-@media(max-width:1023px){
-  html:not([data-world-playing]) [data-testid=my-world]:has([data-testid=world-setup]) {grid-template-columns:minmax(0,1fr)}
-  .world-opening {padding:0}
-  .world-hero details {padding:9px 10px}
-  .world-hero {padding:18px;background:linear-gradient(0deg,#02131e 0%,#02131eed 18%,transparent 38%),linear-gradient(90deg,#02131efc 12%,#04131fe8 53%,#04131fb3 74%,transparent 100%),url(/my-world-cover.webp) right 55%/75% auto no-repeat,#02131e}
-  .world-opening h1,.world-opening strong {font-size:32px}
-  .world-opening h1 {margin-top:10px}
-  .world-opening p {font-size:12px;max-width:65%;margin-top:8px}
-  .world-opening > div {font-size:10px;margin-top:8px;text-shadow:0 1px 3px black}
-  .world-hero summary {top:12px;right:12px;font-size:11px;background:#071520cf;border-radius:10px}
-  .world-builder {padding:16px;gap:14px;min-height:480px}
-  .world-pick {display:none}
-  .world-builder {padding-bottom:0}
-  .world-panel {position:sticky;bottom:var(--ad-anchor);z-index:2;display:flex;align-items:center;gap:10px;border-top:1px solid #314451;padding:10px 16px;margin-inline:-16px}
-  .world-panel p:first-child {color:white}
+.atlas-intro h1 {
+  font: 800 clamp(64px, 5.9vw, 80px)/.98 var(--font-sport);
+  transform: skewX(-9deg);
+  width: fit-content;
+  letter-spacing: -.035em;
+  margin-block: 3px 8px;
 }
-@media(max-width:620px){
-  .world-heading strong {font-size:20px}
-  .world-shuffle {font-size:12px}
-  .nation-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .nation-grid button {padding:9px;justify-content:flex-start}
-  .nation-grid button > span:first-child .truncate {font-size:12px}
-  .nation-grid button > span:nth-child(2) > span {font-size:10px}
+.atlas-intro h1 span { color: var(--fs-lime); }
+.atlas-intro p { color: #d4d9e2; max-width: 57ch; text-wrap: pretty; font-size: 15px; line-height: 1.5; }
+.atlas-intro p.world-facts { font-size: 12px; font-weight: 650; margin-top: 8px; color: var(--fs-muted); }
+.world-hero details { position: static; }
+.world-hero details summary { position: absolute; top: 24px; right: 0; z-index: 2; backdrop-filter: blur(10px); }
+.world-hero details[open] { background: none; }
+.world-hero details[open] ol {
+  position: relative;
+  inset: auto;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 20px;
+  padding: 12px 20px;
+  margin-top: 18px;
+  border-radius: 14px;
+  background: #14181ff5;
+  border: 1px solid var(--fs-line);
+  z-index: 1;
 }
-.world-step .thin-scroll button[data-testid=world-club] .truncate {white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-.world-step .thin-scroll button[data-testid=world-club] {height:100%}
+.world-hero details[open] li { border: 0; }
+.world-hero details h3 { font-size: 15px; }
+.world-hero details li p { font-size: 13px; }
+.atlas-build { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.atlas-picker { padding-top: 14px; min-width: 0; }
+.atlas-steps { gap: 0; scroll-margin-top: 10px; }
+.atlas-steps button {
+  position: relative;
+  height: 48px;
+  gap: 9px;
+  text-align: left;
+  flex: 1;
+  border-bottom: 2px solid #ffffff29;
+  color: var(--fs-muted);
+  font-weight: 680;
+  font-size: 14px;
+}
+.atlas-steps button + button { margin-left: 6px; }
+.atlas-steps button:enabled:hover, .atlas-steps button[aria-current] { color: var(--fs-lime); }
+.atlas-steps button:enabled { border-color: #bbfa553d; }
+.atlas-steps button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--fs-lime);
+}
+.atlas-steps button[aria-current]::after { transform: scaleX(1); }
+.atlas-steps span { font: 800 20px/1 var(--font-sport); transform: skewX(-8deg); }
+.atlas-steps span:has(svg) { color: var(--fs-lime); }
+.atlas-title, .atlas-tools { justify-content: space-between; }
+.atlas-title { margin-top: 12px; min-height: 40px; }
+.atlas-title h3, .atlas-signing strong, .atlas-caption strong {
+  font: 800 32px/1.05 var(--font-sport);
+  text-transform: uppercase;
+}
+.atlas-selection { gap: 14px; font-weight: 650; font-size: 12px; }
+.atlas-selection button { min-height: 40px; }
+.atlas-selection button:first-child { color: var(--fs-lime); }
+.atlas-selection button:disabled, .atlas-grid button:disabled { opacity: .5; }
+.atlas-selection button:enabled:hover { text-decoration: underline; }
+.atlas-hint, .atlas-tools p, .atlas-caption p, .atlas-limit, .atlas-message {
+  color: #b6becb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.atlas-hint { margin: 3px 0 14px; }
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  grid-auto-rows: 1fr;
+  margin: 0;
+}
+.atlas-grid button {
+  width: 100%;
+  height: 100%;
+  gap: 14px;
+  padding: 14px 16px;
+  min-height: 80px;
+  border: 1px solid #ffffff20;
+  background: #1a1f26ed;
+  border-radius: 12px;
+  text-align: left;
+}
+.atlas-grid button > svg { flex-shrink: 0; }
+.atlas-grid button:enabled:hover { background: #252c34; border-color: #71808e; }
+.atlas-grid button[aria-pressed=true] { border-color: var(--fs-lime); background: #252f1ff7; }
+.atlas-label { min-width: 0; display: grid; gap: 4px; }
+.atlas-label strong, .atlas-dock dd, .atlas-mobile strong { font-size: 16px; font-weight: 730; letter-spacing: -.025em; line-height: 1.25; }
+.atlas-label small, .atlas-mobile small { color: #c4c9d1; font-size: 12px; line-height: 1.25; }
+.atlas-plus {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff35;
+  color: #c7ced9;
+}
+.atlas-grid [aria-pressed=true] .atlas-plus { background: var(--fs-lime); color: var(--fs-page); }
+.atlas-tools { margin: 12px 0 18px; }
+.atlas-tools button { font-size: 13px; font-weight: 700; min-height: 42px; }
+.atlas-tools button svg, .atlas-tools button:hover { color: var(--fs-lime); }
+.atlas-tools p, .atlas-limit { font-size: 12px; }
+.atlas-leagues button { min-height: 74px; }
+.atlas-leagues button > svg:last-child { margin-left: auto; color: var(--fs-muted); }
+.atlas-leagues .atlas-label strong { font-size: 15px; }
+.atlas-search { border: 1px solid #ffffff30; border-radius: 9px; padding-inline: 12px; background: #0d1014b8; color: var(--fs-muted); }
+.atlas-search input { outline: none; height: 40px; width: 140px; font-size: 13px; color: white; }
+.atlas-search:focus-within { border-color: var(--fs-lime); }
+.atlas-clubs, .atlas-leagues { max-height: min(49vh, 460px); overflow-y: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
+.atlas-clubs { gap: 7px; }
+.atlas-clubs button { min-height: 54px; gap: 10px; padding: 8px 12px; border-radius: 9px; }
+.atlas-clubs button strong { font-size: 13px; font-weight: 650; }
+.atlas-clubs button svg { margin-left: auto; color: var(--fs-lime); }
+.atlas-scene {
+  position: sticky;
+  top: calc(var(--header-height) + 24px);
+  margin-top: -116px;
+  min-width: 0;
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.world-hero:has(details[open]) + #play .atlas-scene { margin-top: 0; min-height: 0; }
+.atlas-scene .world-globe { display: block; width: min(100%, 452px); aspect-ratio: 1; }
+.atlas-caption {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: -12px;
+  text-shadow: 0 2px 8px #000, 0 1px 14px #000;
+  text-align: center;
+  max-width: 400px;
+  min-height: 84px;
+  align-content: start;
+  z-index: 1;
+}
+.atlas-caption strong { justify-content: center; font-size: 30px; }
+.atlas-caption p { color: white; font-weight: 550; text-wrap: balance; }
+.atlas-signing { text-align: center; display: grid; justify-items: center; gap: 14px; }
+.atlas-badge {
+  width: 230px;
+  height: 230px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, #313a45, #131921ed 94%, #0d111733 98%);
+  border: 1px solid #c0fa4d77;
+  border-radius: 50%;
+  margin-bottom: 38px;
+  box-shadow: 0 0 0 13px #10151b77, 0 0 0 14px #ffffff40, 0 0 110px #a8d9784a;
+}
+.atlas-badge::before {
+  content: "";
+  position: absolute;
+  inset: -35px;
+  border: 2px dashed #ffffff5c;
+  border-radius: 50%;
+  mask-image: linear-gradient(125deg, transparent 15%, #000 50%, transparent 82%);
+}
+.atlas-signing strong { font-size: clamp(32px, 3.6vw, 56px); text-wrap: balance; transform: skewX(-7deg); }
+.atlas-signing > span { font-weight: 650; font-size: 15px; }
+.atlas-dock {
+  position: sticky;
+  z-index: 4;
+  bottom: 12px;
+  align-items: center;
+  background: #171c22f7;
+  padding: 18px 22px;
+  border: 1px solid #3a414a;
+  border-radius: 14px;
+  gap: 24px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 10px 28px #07090b66;
+}
+.atlas-dock dl { flex: 1; display: grid; grid-template-columns: 1fr 1.15fr 1.6fr .8fr; min-width: 0; }
+.atlas-dock dl > div { min-width: 0; padding-inline: 20px; }
+.atlas-dock dl > div:first-child { padding-left: 0; }
+.atlas-dock dl > div + div { border-left: 1px solid #ffffff22; }
+.atlas-dock dt { text-transform: none; color: var(--fs-muted); font-size: 10px; letter-spacing: .08em; }
+.atlas-dock dd { font-size: 14px; margin-top: 5px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.atlas-mobile { display: none; }
+.atlas-actions button {
+  padding-inline: 16px;
+  height: 48px;
+  min-width: 46px;
+  justify-content: center;
+  background: var(--fs-raised);
+  border: 1px solid #ffffff2e;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 730;
+}
+.atlas-actions button.atlas-go { background: var(--fs-lime); color: #0a0e05; min-width: 178px; border-color: transparent; }
+.atlas-actions button.atlas-go:disabled { background: #3c444d; color: #b8c1cb; }
+.atlas-actions button:hover:enabled { filter: brightness(1.13); }
+.atlas-limit { margin-top: 12px; text-align: center; color: var(--fs-muted); }
 
-.world-steps {display:flex;gap:8px;scroll-margin-top:84px}
-.world-steps button {
-  display:flex;align-items:center;gap:8px;flex:1;min-height:46px;padding:0 4px 10px;
-  font-size:14px;font-weight:700;color:#b5c6d4;border-bottom:3px solid #314351;
+@media (max-width: 1100px) {
+  .atlas-build { gap: 18px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .atlas-grid button { padding: 12px; gap: 10px; }
+  .atlas-dock { padding: 14px 16px; gap: 12px; }
+  .atlas-dock dl > div { padding-inline: 10px; }
+  .atlas-actions button.atlas-go { min-width: 132px; }
+  .atlas-scene { margin-top: -100px; min-height: 485px; }
+  .world-hero details[open] ol { grid-template-columns: 1fr 1fr; gap: 0 18px; }
 }
-.world-steps button span {
-  display:grid;place-items:center;border-radius:50%;width:24px;height:24px;
-  background:#204139;color:#65f3bb;font-size:12px;
+@media (max-width: 920px) {
+  .world-hero .atlas-intro { width: 62%; }
+  .atlas-build { display: block; }
+  .atlas-scene { position: absolute; inset: 0 0 auto auto; width: 34%; min-height: 0; margin: 0; }
+  .atlas-scene .world-globe { width: min(100%, 234px); }
+  .atlas-caption, .atlas-signing { display: none; }
+  .atlas-picker { padding-top: 16px; }
+  .world-hero details summary { right: 34%; }
+  .atlas-clubs, .atlas-leagues { max-height: none; overflow: visible; }
+  .atlas-clubs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .atlas-dock dl { display: none; }
+  .atlas-mobile { display: grid; min-width: 0; gap: 4px; margin-right: auto; }
+  .atlas-mobile > * { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+  .atlas-grid li { scroll-margin-block: 10px 86px; }
+  .atlas-tools { margin-bottom: 12px; }
 }
-.world-steps button[aria-current],.world-steps button:enabled:hover {border-color:#60f1b8;color:#60f1b8}
-.world-steps button[aria-current] span {background:#60f1b8;color:#0c2426}
-.world-steps button:disabled {color:#91a6b4;cursor:default}
-.world-steps button:disabled span {background:#253744;color:#aec2d4}
-.world-choices {flex:1;min-width:0}
-.world-stage-title {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.world-stage-title h3 {font-size:21px;font-weight:800}
-.world-stage-title p,.world-stage-title small {font-size:13px}
-.world-hint {font-size:14px;line-height:1.5;margin:6px 0 18px}
-.world-leagues,.world-clubs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.world-step .thin-scroll button {min-height:62px}
-.world-step .thin-scroll button :is(.truncate,.font-bold) {font-size:14px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
-.world-leagues button .text-zinc-500 {font-size:12px}
-.world-setup-actions {display:flex;flex-wrap:wrap;gap:10px}
-.world-setup-actions button {
-  display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;
-  border-radius:12px;font-size:16px;font-weight:800;flex:1;background:#aafa62;color:#051f1b;
+@media (max-width: 767px) {
+  main:has(.world-screen) { padding-inline: 16px; }
+  .world-screen:not([data-world-playing])::before {
+    background-position: center, center, center 51%;
+    opacity: .6;
+    background-size: cover;
+    height: 540px;
+  }
+  .world-hero { padding-top: 18px; }
+  .world-hero .atlas-intro { width: 100%; }
+  .atlas-intro h1 { font-size: clamp(48px,9vw,58px); margin-bottom: 7px; }
+  .atlas-intro > span { font-size: 10px; gap: 6px; }
+  .atlas-intro p { font-size: 12px; width: 62%; max-width: 38ch; }
+  .atlas-intro p.world-facts { font-size: 11px; margin-top: 6px; width: 100%; }
+  .atlas-scene { width: 38%; top: 20px; right: -10px; }
+  .atlas-scene .world-globe { width: min(100%, 194px); }
+  .world-hero details summary { top: 8px; left: 123px; right: auto; font-size: 0; padding: 0; border: 0; min-height: 34px; height: 34px; width: 34px; background: none; gap: 0; }
+  .world-hero details summary svg:first-child { width: 17px; height: 17px; }
+  .world-hero details summary svg:last-child { display: none; }
+  .world-hero details[open] ol { grid-template-columns: 1fr; padding: 6px 12px; }
+  .atlas-steps button { height: 43px; gap: 6px; font-size: 12px; }
+  .atlas-steps span { font-size: 17px; }
+  .atlas-title { margin-top: 13px; gap: 4px; flex-wrap: wrap; }
+  .atlas-title h3 { font-size: 24px; }
+  .atlas-selection { gap: 11px; font-size: 12px; }
+  .atlas-hint { font-size: 12px; margin: 1px 0 12px; }
+  .atlas-grid { gap: 8px; }
+  .atlas-grid button { gap: 8px; }
+  .atlas-label strong { font-size: 15px; }
+  .atlas-label small { font-size: 11px; }
+  .atlas-clubs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atlas-clubs button { padding: 8px; }
+  .atlas-clubs button strong { font-size: 12px; }
+  .atlas-tools p { font-size: 11px; text-align: right; }
+  .atlas-tools button { flex-shrink: 0; gap: 6px; font-size: 12px; }
+  .atlas-dock { bottom: var(--tabbar-h); border-radius: 0; border-inline: 0; margin-inline: -16px; padding: 10px 16px; }
+  .atlas-actions { gap: 6px; }
+  .atlas-actions button { min-width: 42px; padding: 0 10px; height: 46px; gap: 6px; font-size: 13px; }
+  .atlas-actions button.atlas-go { min-width: 116px; }
+  .atlas-actions button span { display: none; }
+  .atlas-mobile strong { font-size: 13px; }
+  .atlas-limit { text-align: left; font-size: 11px; }
 }
-.world-setup-actions button:disabled {background:#253846;color:#99afc0}
-.world-setup-actions button:enabled:hover {filter:brightness(1.12)}
-.world-setup-actions button[data-testid=world-back] {flex:none;color:#deedf5;background:#203442;padding-inline:18px}
-.world-setup-actions p {width:100%}
-@media(min-width:1024px){
-  .world-leagues,.world-clubs {max-height:340px;overflow:auto;padding:3px 6px 3px 3px}
-  .nation-grid button {padding:18px 12px;min-height:136px;justify-content:center;gap:12px}
-  .nation-grid button > span:first-child > span:first-child {flex-direction:column;align-items:flex-start;gap:10px}
-  .nation-grid button > span:first-child .truncate {font-size:16px}
-  .nation-grid button > span:first-child {align-items:flex-start}
-  .nation-grid button > span:nth-child(2) {gap:4px 6px}
-  .nation-grid button > span:nth-child(2) > span {font-size:12px}
+@media (max-width: 540px) {
+  .atlas-nations button { flex-wrap: wrap; position: relative; align-content: flex-start; }
+  .atlas-nations .atlas-label { width: 100%; }
+  .atlas-plus { position: absolute; right: 12px; top: 12px; width: 22px; height: 22px; }
+  .atlas-nations button > svg { width: 33px; height: 22px; }
+  .atlas-leagues { grid-template-columns: 1fr; }
+  .atlas-leagues button { min-height: 62px; gap: 14px; }
+  .atlas-search { width: 100%; margin-block: 5px; }
+  .atlas-search input { flex: 1; }
+  .atlas-tools p { max-width: 55%; }
 }
-@media(max-width:1023px){
-  .world-setup-actions button {font-size:13px;padding-inline:12px}
-  .world-setup-actions button[data-testid=world-back] {padding-inline:10px}
-  .world-steps {gap:4px}
-  .world-steps button {font-size:12px;padding-inline:0;gap:4px;justify-content:center}
-  .world-steps button span {width:19px;height:19px;font-size:11px}
-  .world-stage-title h3 {font-size:17px}
-  .world-hint {font-size:12px}
-  .world-stage-title label,.world-stage-title input {width:100%}
-  .world-step .thin-scroll button {padding-inline:7px;gap:3px}
+@media (max-width: 370px) {
+  .atlas-nations button { padding: 11px; }
+  .atlas-actions button { min-width: 40px; padding-inline: 7px; font-size: 12px; }
+  .atlas-title h3 { font-size: 21px; }
+  .atlas-selection { font-size: 11px; }
+  .world-hero details summary { left: 123px; }
 }
-@media(max-width:540px){
-  .world-leagues {grid-template-columns:1fr}
-  .nation-grid button {min-height:90px}
-  .world-clubs button {flex-direction:column;text-align:center;justify-content:center}
-  .world-setup-actions {gap:4px;flex-wrap:nowrap;max-width:68%}
-}
-@media(prefers-reduced-motion:no-preference){
-  .world-choices {animation:world-enter .2s ease-out}
-  @keyframes world-enter {from {opacity:0;transform:translateX(10px)}}
-}
-@media(max-width:767.98px){
-  .world-panel {bottom:calc(var(--tabbar-h) + var(--ad-anchor))}
-}
-@media(max-width:620px){
-  .world-hero {padding:14px 16px}
-  .world-opening h1,.world-opening strong {font-size:27px}
-  .world-opening p {max-width:75%;line-height:1.35}
-  .world-builder {gap:10px;padding-top:12px}
-  .world-step:has(.nation-grid) .world-hint {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;margin:0}
-  .world-stage-title {margin-bottom:8px}
-}
-@media(max-width:380px){
-  .world-opening > span {font-size:10px;letter-spacing:.06em;gap:5px}
-  .world-hero details summary {font-size:11px;gap:4px}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-steps button::after { transition: transform .32s var(--ease-out); }
+  .atlas-grid button, .atlas-actions button, .atlas-plus { transition: transform .24s var(--ease-out), color .2s, background .2s, border-color .2s; }
+  .atlas-grid button:enabled:active { transform: scale(.98); }
+  .atlas-grid [aria-pressed=true] .atlas-plus { animation: atlas-pick .36s var(--ease-out); }
+  .atlas-caption, .atlas-dock dd { animation: atlas-show .24s var(--ease-out); }
+  .atlas-page, .atlas-signing { animation: atlas-show .38s var(--ease-out); }
+  .atlas-badge { animation: atlas-sign .4s var(--ease-out); }
+  .atlas-go:enabled:hover svg { transform: translateX(3px); }
+  .atlas-go svg { transition: transform .2s; }
+  @keyframes atlas-pick { from { transform: scale(.62); } 65% { transform: scale(1.13); } }
+  @keyframes atlas-show { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes atlas-sign { from { opacity: .4; transform: scale(.9) rotate(-6deg); } }
 }

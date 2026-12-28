@@ -92,10 +92,8 @@ export async function drawCareerCard(
     ctx.fillRect(680, 400, 520, 230);
   }
 
-  if (mark) ctx.drawImage(mark, 40, 28, 44, 44);
-  const brand = mark ? 96 : 40;
-  const foot = write("Foot", brand, 60, 32);
-  write("Simu", brand + foot, 60, 32, "#4cde8f");
+  if (mark) ctx.drawImage(mark, 40, 28);
+  else write("FootSimu", 40, 60, 32);
   write(t("legacy.card.open").toUpperCase(), 760, 58, 20, muted, 280, "right");
 
   if (nationalFlag) ctx.drawImage(nationalFlag, 42, 92, 42, 28);
