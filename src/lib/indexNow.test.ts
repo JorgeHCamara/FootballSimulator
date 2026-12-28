@@ -63,10 +63,14 @@ describe("IndexNow production-only guard", () => {
 
 describe("IndexNow URL filtering", () => {
   it("allows the core pages and canonical competition pages", () => {
-    assert.deepEqual(indexNowCoreUrls(), [u("/en"), u("/en/career"), u("/pt"), u("/pt/career"), u("/es"), u("/es/career")]);
+    assert.deepEqual(indexNowCoreUrls(), [
+      u("/en"), u("/en/career"), u("/en/fan-leagues"),
+      u("/pt"), u("/pt/career"), u("/pt/fan-leagues"),
+      u("/es"), u("/es/career"), u("/es/fan-leagues"),
+    ]);
     assert.deepEqual(indexNowLeagueUrls(["PL"]), [u("/en/premier-league"), u("/pt/premier-league"), u("/es/premier-league")]);
     assert.deepEqual(indexNowLeagueUrls(["fac"]), indexNowLeagueUrls(["FAC"]));
-    for (const path of ["/en", "/pt/career", "/es/premier-league", "/en/fa-cup", "/pt/champions-league"]) {
+    for (const path of ["/en", "/pt/career", "/es/fan-leagues", "/es/premier-league", "/en/fa-cup", "/pt/champions-league"]) {
       assert.equal(isIndexNowUrl(u(path)), true, path);
     }
   });
@@ -74,6 +78,8 @@ describe("IndexNow URL filtering", () => {
   it("drops club, match, chance, report, legal and non-canonical addresses", () => {
     for (const url of [
       u("/en/premier-league/team/arsenal"),
+      u("/en/fan-leagues/club/123"),
+      u("/pt/fan-leagues#club-123"),
       u("/en/premier-league/match/arsenal-vs-chelsea-2026-12-26"),
       u("/en/premier-league/chances/title"),
       u("/en/premier-league/team/arsenal/chances/title"),
@@ -100,6 +106,7 @@ describe("IndexNow URL filtering", () => {
     const urls = indexNowUrlsForRefresh(["PL", "UCL"]);
     assert.ok(urls.includes(u("/en")));
     assert.ok(urls.includes(u("/es/career")));
+    assert.ok(urls.includes(u("/pt/fan-leagues")));
     assert.ok(urls.includes(u("/pt/premier-league")));
     assert.ok(urls.includes(u("/en/champions-league")));
     assert.equal(urls.some((url) => url.includes("/team/") || url.includes("/match/") || url.includes("/chances/")), false);

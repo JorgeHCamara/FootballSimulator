@@ -50,11 +50,12 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
     return [title, links];
   };
   const sections: (readonly [string, string])[] = [
-    ["/career", chrome.career],
     ["/odds", chrome.latestOdds],
     ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []),
-    ["/polls", chrome.polls],
+    ["/career", chrome.career],
+    ["/fan-leagues", chrome.fanLeagues],
     ["/quiz", chrome.quizTitle],
+    ["/polls", chrome.polls],
   ];
   return (
     <>

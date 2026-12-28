@@ -12,7 +12,7 @@ import { NEVER_TRACED, ROUTE_FILES, routeGlob, TRACED_FILES, tracingExcludes, tr
  * (or a route that starts using one) can't ship without them.
  */
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
+const root = resolve(import.meta.dirname, "../..");
 
 /** The modules that read files from disk, and which group they read. */
 const READERS: Record<string, TracedGroup[]> = {
@@ -22,6 +22,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/cardFonts.ts": ["cards"],
+  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt"],
 };
 
 const importsOf = new Map<string, string[]>();
@@ -33,7 +34,7 @@ function imports(file: string): string[] {
   for (const m of source.matchAll(/(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = (m[1] ?? m[2])!;
     if (!spec.startsWith(".")) continue;
-    const target = relative(root, resolve(join(root, dirname(file)), spec));
+    const target = relative(root, resolve(join(root, dirname(file)), spec)).replaceAll("\\", "/");
     if (existsSync(join(root, target)) && statSync(join(root, target)).isFile()) found.push(target);
   }
   importsOf.set(file, found);
@@ -55,6 +56,7 @@ function groupsRead(entry: string): Set<TracedGroup> {
 const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap((name) => (statSync(join(root, dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
 /** Every server entry under src/app, as Turbopack names it ("/[locale]/[league]/page", "/sitemap.xml/route"), and its file. */
 const entries = walk("src/app")
+  .map(file => file.replaceAll("\\", "/"))
   .filter((f) => /\/(page|route|opengraph-image|twitter-image)\.tsx?$/.test(f) || /^src\/app\/(sitemap|robots|manifest)\.ts$/.test(f) || /^src\/app\/.+\/sitemap\.ts$/.test(f))
   .map((file) => {
     const inApp = file.slice("src/app".length).replace(/\.tsx?$/, "");

@@ -118,6 +118,7 @@
     "closeMenu": "Close menu",
     "latestOdds": "Latest odds",
     "polls": "Polls",
+    "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Career",
     "myWorld": "My World",
@@ -220,6 +221,7 @@
     "quizBrief": "Test your football knowledge",
     "pollMode": "Fan polls",
     "pollBrief": "Vote for the best fans",
+    "fanLeaguesBrief": "Give your club +1 daily",
     "quickTitle": "Quick simulator",
     "quickDesc": "Choose a league and play out the remaining fixtures. Run it again to compare outcomes, or open the full table to set your own scores."
   },
@@ -1103,6 +1105,13 @@
           "h": "Fan polls",
           "p": [
             "When you open the polls page, FootSimu sets a temporary cookie with a random identifier. When you vote, we keep the cookie for one year and store your choice with a separate coded identifier for each poll. This lets you change your vote without adding another. Only totals are public. We use a short-lived code derived from your IP address or browser identifier to limit repeated requests."
+          ]
+        },
+        {
+          "h": "Fan Leagues",
+          "p": [
+            "Fan Leagues uses a cookie with a random identifier to give each browser one point per country per day. We store a coded version of that identifier with the last country you supported and, for each country, the last club you backed, the date of your last point (UTC), your streak and your total points. The cookie and this record expire after 365 days without giving a point.",
+            "To limit repeated requests, we use a code derived from your IP address or browser identifier for 60 seconds. Public results include club totals, the time each club last scored, league tables, cup qualifiers and round scores."
           ]
         },
         {

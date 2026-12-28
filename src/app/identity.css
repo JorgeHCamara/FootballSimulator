@@ -116,11 +116,11 @@
 .masthead-inner {
   position: relative;
   height: var(--header-height);
-  gap: clamp(24px, 4.2vw, 72px);
+  gap: clamp(20px, 2vw, 34px);
 }
 .wordmark { width: fit-content; flex: none; }
 .wordmark svg { display: block; width: 165px; height: auto; }
-.main-nav-list { gap: clamp(18px, 2vw, 32px); }
+.main-nav-list { gap: clamp(16px, 1.55vw, 24px); }
 .nav-pill {
   position: relative;
   color: #ced1d7;
@@ -152,7 +152,7 @@
   padding: 18px;
 }
 .main-nav [aria-pressed="true"] { background: var(--fs-lime); color: var(--fs-page); }
-.masthead-tools { margin-left: auto; gap: 14px; }
+.masthead-tools { margin-left: auto; min-width: 0; gap: 14px; }
 .search-field, .search-icon, .locale-menu summary {
   height: 40px;
   gap: 9px;
@@ -163,6 +163,7 @@
 }
 .search-field {
   width: clamp(170px, 15vw, 226px);
+  min-width: 0;
   padding-inline: 13px 9px;
   color: var(--fs-muted);
   background: #191c21;
@@ -242,9 +243,13 @@
 [data-testid="legal-page"] > header h1 { font-size: clamp(38px, 5vw, 64px); margin-bottom: 12px; }
 [data-testid="legal-page"] a { color: var(--fs-lime); }
 
-@media (max-width: 1150px) {
-  .masthead-inner { gap: 28px; }
-  .main-nav-list { gap: 17px; }
+/* Keep the eight navigation items on one line, including "Campeonatos" in Portuguese. */
+@media (min-width: 1024px) and (max-width: 1150px) {
+  .masthead .wordmark svg { width: 142px; }
+  .masthead-inner { gap: 16px; }
+  .main-nav-list { gap: 14px; }
+  .nav-pill { font-size: 13px; }
+  .masthead-tools { gap: 6px; }
 }
 @media (max-width: 767px) {
   .masthead-inner { gap: 8px; }

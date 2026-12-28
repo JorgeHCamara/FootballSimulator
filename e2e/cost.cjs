@@ -4,7 +4,7 @@
 //   answer on every request, and the same numbers in EN, PT and ES.
 // - A live share card: kept three days by the CDN, a week stale (browsers an hour); every card: e2e/cards.cjs.
 // - /favicon.ico: the brand icon, a static file (no function).
-// - Addresses that aren't a language (/llms.txt, /wp-login.php, /xmlrpc.php): a cacheable 404, not a 500.
+// - /llms.txt serves the public guide. Unknown files (/wp-login.php, /xmlrpc.php) give a cacheable 404.
 // - The home page: rebuilt on its own hourly clock (s-maxage=3600, issue #240), in each language, and carrying none of its
 //   leagues' tags (src/lib/untrackedRead.ts), so a result or a new round's snapshots doesn't rewrite it; checked on
 //   the build's own record of each page's tags (.next/server/app/<locale>.meta). Its simulator data
@@ -83,8 +83,14 @@ const numbersOf = (view) => ({
   const icon = Buffer.from(await favicon.arrayBuffer());
   assert.deepEqual([...icon.subarray(0, 4)], [0, 0, 1, 0], "an .ico file");
 
+  const guide = await fetch(`${BASE_URL}/llms.txt`, { redirect: "manual" });
+  assert.equal(guide.status, 200, "/llms.txt");
+  assert.match(guide.headers.get("content-type") ?? "", /^text\/plain/);
+  const guideText = await guide.text();
+  for (const lang of ["en", "pt", "es"]) assert.ok(guideText.includes(`https://footsimu.com/${lang}/fan-leagues`));
+
   // Not a language: a 404 (not a 500), cacheable.
-  for (const path of ["/llms.txt", "/wp-login.php", "/xmlrpc.php"]) {
+  for (const path of ["/wp-login.php", "/xmlrpc.php"]) {
     const res = await fetch(`${BASE_URL}${path}`, { redirect: "manual" });
     assert.equal(res.status, 404, `${path}: HTTP ${res.status}`);
     const cc = res.headers.get("cache-control") ?? "";

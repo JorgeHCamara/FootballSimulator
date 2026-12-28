@@ -120,6 +120,7 @@
     "closeMenu": "Cerrar menú",
     "latestOdds": "Últimas probabilidades",
     "polls": "Encuestas",
+    "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Carrera",
     "myWorld": "Mi mundo",
@@ -222,6 +223,7 @@
     "quizBrief": "Pon a prueba lo que sabes",
     "pollMode": "Encuestas",
     "pollBrief": "Vota por la mejor afición",
+    "fanLeaguesBrief": "Dale +1 a tu club al día",
     "quickTitle": "Simulador rápido",
     "quickDesc": "Elige una liga y simula los partidos restantes. Repite para comparar resultados o abre la tabla completa para introducir tus marcadores."
   },
@@ -1105,6 +1107,13 @@
           "h": "Encuestas de la afición",
           "p": [
             "Al abrir las encuestas, FootSimu guarda una cookie temporal con un identificador aleatorio. Al votar, la cookie se conserva un año y guardamos tu elección con un identificador codificado distinto para cada encuesta. Así puedes cambiar tu voto sin duplicarlo. Solo se publican los totales. Para limitar intentos repetidos, usamos un código temporal generado a partir de tu dirección IP o del identificador del navegador."
+          ]
+        },
+        {
+          "h": "Fan Leagues",
+          "p": [
+            "Fan Leagues usa una cookie con un identificador aleatorio para limitar la participación a un punto por país y día en cada navegador. Guardamos una versión codificada del identificador junto con el último país que apoyaste y, por país, el último club al que apoyaste, la fecha de tu último punto (UTC), tu racha y el total de puntos. La cookie y este registro caducan tras 365 días sin dar un punto.",
+            "Para limitar intentos repetidos, usamos durante 60 segundos un código generado a partir de tu dirección IP o del identificador del navegador. Los resultados públicos incluyen los puntos de cada club, la hora de su último punto, las tablas de las ligas, los clasificados para las copas y los marcadores de cada ronda."
           ]
         },
         {
