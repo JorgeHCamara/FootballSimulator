@@ -1,4 +1,4 @@
-/* Cup simulator. The embedded My World cup keeps its compact layout. */
+/* Cup simulator. My World shares the stage, tie and bracket views. */
 .sim.knockout {
   --surface: var(--fs-panel);
   --inlay: var(--fs-raised);
@@ -235,7 +235,7 @@
   &:hover { border-color: #515866 }
   &:focus-within { border-color: var(--mint) }
   [data-testid=match-row] { padding: 0 var(--card-pad) 14px; flex: 1; display: flex; flex-direction: column }
-  [data-testid=match-row] > div:first-child {
+  [data-testid=match-row] > .fixture-meta {
     flex: none;
     background: #ffffff03;
     margin: 0 calc(-1 * var(--card-pad)) 12px;
@@ -324,19 +324,19 @@
     [data-testid=match-row] > .grid > span:first-child > span .div-tag { left: calc(50% + 17px); top: -5px }
   }
 }
-.cup-tie[data-card=faceoff] [data-testid=match-row] > div:first-child > span {
+.cup-tie[data-card=faceoff] [data-testid=match-row] > .fixture-meta > span {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.cup-tie[data-card=faceoff] [data-testid=match-row] > div:first-child > span::before {
+.cup-tie[data-card=faceoff] [data-testid=match-row] > .fixture-meta > span::before {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #959dad;
 }
-.cup-tie[data-card=faceoff]:not([data-winner=""]) [data-testid=match-row] > div:first-child > span::before { background: var(--mint) }
+.cup-tie[data-card=faceoff]:not([data-winner=""]) [data-testid=match-row] > .fixture-meta > span::before { background: var(--mint) }
 
 /* Closing stages. Lines are present only for known pairings, never a
    guess at a future draw. The champion's path stays highlighted. */
@@ -363,14 +363,14 @@
   }
   &[data-final] .cup-tie:focus-within { border-color: var(--mint) }
   [data-testid=tie-name] { padding: 10px 12px 0; color: var(--sub) }
-  [data-testid=match-row] > div:first-child:has(> span:empty:only-child) { display: none }
+  [data-testid=match-row] > .fixture-meta:has(> span:empty:only-child) { display: none }
 }
 .knockout .cup-tie[data-card=bracket] {
   --score-width: 36px;
   --score-height: 34px;
   --card-pad: 12px;
   [data-testid=match-row] { padding-bottom: 9px; padding-top: 9px }
-  [data-testid=match-row] > div:first-child { margin-top: -9px; margin-bottom: 6px; height: 34px; border: 0 }
+  [data-testid=match-row] > .fixture-meta { margin-top: -9px; margin-bottom: 6px; height: 34px; border: 0 }
   [data-testid=match-row] > .grid > span:first-child > span { height: var(--score-height) }
 }
 .knockout [data-testid=pending-round], .knockout [data-testid=no-ties-match] {

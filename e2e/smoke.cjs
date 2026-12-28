@@ -3260,6 +3260,38 @@ async function step(name, fn) {
       await p.close();
     });
 
+    await step("fan polls let a voter find a club, vote, change their pick and see it after reload", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const id = "premier-league-2026-27-best-fans";
+      let state = { total: 0 };
+      await p.route("**/api/polls", async route => {
+        if (route.request().method() === "POST") {
+          const { clubId, pollId } = route.request().postDataJSON();
+          assert.equal(pollId, id);
+          state = { total: 1, vote: clubId, counts: { [clubId]: 1 } };
+        }
+        await route.fulfill({ json: { [id]: state } });
+      });
+      await p.goto(`${BASE_URL}/en/polls#${id}`);
+      const ballot = p.locator("#" + id);
+      const search = ballot.getByRole("searchbox");
+      const mine = ballot.locator('[data-mine="true"]');
+      for (const name of ["Brighton", "Arsenal"]) {
+        if (state.vote) await ballot.locator(".poll-change").tap();
+        await search.fill(name);
+        await ballot.getByRole("radio", { name }).check();
+        await ballot.locator(".poll-submit").tap();
+        await mine.waitFor();
+        assert.ok((await mine.innerText()).includes(name));
+        assert.equal(await search.inputValue(), "");
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      }
+      await p.reload();
+      await mine.waitFor();
+      assert.match(await mine.innerText(), /Arsenal/);
+      await p.close();
+    });
+
     await step("daily quiz: six questions, right or wrong at once, the score, kept for the day, once a day whatever the language, the same set on a reload, nav, home, sitemap", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en`);
@@ -3273,6 +3305,7 @@ async function step(name, fn) {
       // after it (Next swaps them one by one): wait for the head to hold the quiz page's alone.
       await p.waitForFunction(() => /quiz/i.test(document.title) && document.querySelectorAll('link[rel="alternate"][hreflang="pt"]').length === 1);
       assert.equal(await p.locator('link[rel="alternate"][hreflang="pt"]').getAttribute("href"), "https://footsimu.com/pt/quiz");
+      assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com/en/quiz");
       const question = p.getByTestId("quiz-question");
       await question.waitFor();
       assert.match(await question.innerText(), /Question 1 of 6/);
@@ -3303,6 +3336,12 @@ async function step(name, fn) {
       await score.waitFor();
       assert.match(await score.innerText(), /[0-6] of 6/);
       assert.equal(await score.getByRole("link").getAttribute("href"), "/en");
+      const answers = p.locator(".quiz-card details");
+      assert.equal(await answers.count(), 6, "every finished answer can be reviewed");
+      await answers.first().locator("summary").click();
+      const review = answers.first().locator(".quiz-review");
+      assert.ok(await review.isVisible());
+      assert.ok((await review.locator("strong").first().innerText()).length > 0);
       // Kept for the day: a reload shows the score again.
       await p.reload();
       await score.waitFor();
@@ -3506,16 +3545,46 @@ async function step(name, fn) {
       const label = (y) => `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
       assert.equal((await p.getByTestId("world-season-tag").innerText()).trim(), `Season ${label(year)}`);
       assert.ok((await p.getByTestId("world-season").innerText()).startsWith("League Two"));
+      // Play from the club card. A typed score and the rest of the matchday undo together.
+      const leftTotal = async () => Number(await p.getByTestId("world-left-total").getAttribute("data-left"));
+      const original = await leftTotal();
+      const centre = p.getByTestId("world-centre");
+      await centre.getByTestId("world-centre-custom").click();
+      await centre.locator('input[name="home"]').fill("4");
+      await centre.locator('input[name="away"]').fill("2");
+      await centre.getByTestId("world-centre-apply").click();
+      assert.deepEqual(await centre.getByTestId("world-centre-score").locator("b").allTextContents(), ["4", "2"]);
+      assert.ok(await leftTotal() < original);
+      await centre.getByTestId("world-centre-undo").click();
+      assert.equal(await leftTotal(), original);
+      await centre.getByTestId("world-centre-play").click();
+      await centre.getByTestId("world-centre-next").click();
+      assert.ok(await centre.getByTestId("world-centre-play").isVisible());
+      await centre.getByTestId("world-centre-undo").click();
+      assert.equal(await leftTotal(), original);
+      // Fast-forward requires confirmation. Only finishing the season makes it permanent.
+      await p.getByTestId("world-fast-forward").click();
+      await p.getByTestId("world-all-cancel").click();
+      assert.equal(await leftTotal(), original);
+      await p.getByTestId("world-fast-forward").click();
+      await p.getByTestId("world-all-confirm").click();
+      await p.getByTestId("world-end-season").waitFor();
+      assert.equal(await leftTotal(), 0);
+      await p.getByTestId("world-all-undo").click();
+      assert.equal(await leftTotal(), original);
       // The season in progress: the club's own league first (the real table so far), every league a tab away.
       const rows = p.locator('[data-testid="world-table"] [data-testid="world-row"]');
       assert.equal(await rows.count(), 24);
       assert.equal(await p.locator('[data-testid="world-table"] [aria-current="true"]').count(), 1);
       await p.locator('[data-testid="world-tabs"] [data-league="PL"]').click();
       assert.equal(await rows.count(), 20);
-      // No world-wide play buttons: each league is played by its own. The games left in each; no next season yet.
-      assert.equal(await p.getByTestId("world-play").count(), 0);
-      assert.equal(await p.getByTestId("world-round").count(), 0);
+      // League and cup controls still act independently of the club matchday.
       const left = async () => Object.fromEntries(await p.getByTestId("world-left").evaluateAll((els) => els.map((e) => [e.dataset.league, Number(e.dataset.left)])));
+      const selected = p.locator('[data-testid="world-tabs"] [aria-selected="true"]');
+      await selected.press("ArrowRight");
+      assert.equal(await selected.getAttribute("data-league"), "ELC");
+      await selected.press("ArrowLeft");
+      assert.equal(await selected.getAttribute("data-league"), "PL");
       const before = await left();
       const tableCard = p.getByTestId("standings-card");
       assert.equal((await tableCard.boundingBox()).height, (await p.getByTestId("world-fixtures").boundingBox()).height);

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
+import { Flag } from "../../../components/Flag.tsx";
+import { Icon } from "../../../components/Icon.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { IntentLink } from "../../../components/IntentLink.tsx";
 import { getLeagueByCode } from "../../../config/leagues.ts";
@@ -51,23 +53,27 @@ export default async function PollsPage({ params }: Props) {
       </ClientMessages>
       <section aria-labelledby="poll-guide" className="poll-guide">
         <h2 id="poll-guide">{t("guideTitle")}</h2>
-        <div className="mt-5 grid gap-6 text-sm leading-relaxed md:grid-cols-3">
-          {(["support", "voting", "results"] as const).map(topic => (
-            <div key={topic}>
-              <h3 className="mb-1 font-bold text-white">{t(`guide.${topic}.title`)}</h3>
-              <p>{t(`guide.${topic}.text`)}</p>
-            </div>
-          ))}
+        <div className="poll-guide-body">
+          <div>
+            {(["support", "voting", "results"] as const).map(topic => (
+              <details key={topic}>
+                <summary>{t(`guide.${topic}.title`)}<Icon name="chevron-down" size={17} /></summary>
+                <p>{t(`guide.${topic}.text`)}</p>
+              </details>
+            ))}
+          </div>
+          <ul>
+            {POLLS.map(({ code, league, country }) => (
+              <li key={code}>
+                <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
+                  <Flag code={country} width={21} />
+                  {t("simulator", { league })}
+                  <Icon name="arrow-right" size={17} />
+                </IntentLink>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="mt-5 flex flex-wrap gap-x-6 text-sm font-semibold">
-          {POLLS.map(({ code, league }) => (
-            <li key={code}>
-              <IntentLink href={`/${getLeagueByCode(code)!.slug}`} className="inline-block py-3 hover:underline">
-                {t("simulator", { league })} →
-              </IntentLink>
-            </li>
-          ))}
-        </ul>
       </section>
     </>
   );

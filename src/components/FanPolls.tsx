@@ -5,20 +5,42 @@ import { IntentLink } from "./IntentLink.tsx";
 import { useEffect, useRef, useState } from "react";
 import { COUNTRY_NAMES } from "../config/pollList.ts";
 import type { Poll, PollState, PollStates } from "../config/polls.ts";
+import { foldText } from "../lib/competitionSearch.ts";
+import { ModeHeader } from "./ModeHeader.tsx";
 import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 
-const previewSize = 5;
-
 export function FanPolls({ polls }: { polls: Poll[] }) {
   const t = useTranslations("Polls");
   const country = useTranslations("Countries");
-  const [filter, setFilter] = useState("");
+  const [current, setCurrent] = useState<Poll["id"]>();
+  const active = polls.find(poll => poll.id === current) ?? polls[0];
+  const menu = useRef<HTMLElement>(null);
+  const single = polls.length === 1;
   const [states, setStates] = useState<PollStates>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
+
+  // The home page links straight to individual ballots on this static page.
+  useEffect(() => {
+    function readHash() {
+      const target = polls.find(poll => poll.id === location.hash.slice(1));
+      setCurrent(target?.id);
+    }
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, [polls]);
+
+  function select(poll: Poll) {
+    setCurrent(poll.id);
+    history.replaceState(history.state, "", "#" + poll.id);
+    const nav = menu.current;
+    if (nav && nav.getBoundingClientRect().top < 80) nav.scrollIntoView({ block: "start" });
+    nav?.querySelector<HTMLButtonElement>('[aria-controls="' + poll.id + '"]')?.focus({ preventScroll: true });
+  }
 
   // The page is static in every language. Only this request reads the voter's cookie.
   useEffect(() => {
@@ -49,30 +71,36 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
     }
   }
 
+  if (!active) return null;
+  const next = polls.find(poll => poll.id !== active.id && states?.[poll.id]?.vote === undefined);
   return (
     <div className="fan-polls">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="poll-community"><Icon name="messages-square" size={16} />{t("community")}</p>
-          <h1>
-            {t("first")} <span>{t("accent")}</span>
-          </h1>
-          <p className="text-sm sm:text-base">{t("intro")}</p>
-        </div>
-        {polls.length === 1 ? (
-          <IntentLink className="py-3 font-bold" href="/polls">{t("allPolls")} →</IntentLink>
-        ) : <label className="relative flex items-center max-sm:w-full">
-          <Icon name="globe" size={17} className="pointer-events-none absolute left-3" />
-          <select aria-label={t("countries")} value={filter} onChange={e => {
-            setFilter(e.target.value);
-            if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-          }} className="min-h-11 w-full cursor-pointer appearance-none pr-10 pl-10 text-sm font-semibold">
-            <option value="">{t("countries")}</option>
-            {polls.map(p => <option key={p.id} value={p.country}>{country(COUNTRY_NAMES[p.country])}</option>)}
-          </select>
-          <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-3" />
-        </label>}
-      </header>
+      <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
+        eyebrow={<><Icon name="messages-square" size={16} />{t("community")}</>}
+        title={<>{t("first")} <span>{t("accent")}</span></>}
+        description={t("intro")} />
+      <div className="poll-toolbar">
+        {single ? (
+          <>
+            <IntentLink className="poll-back" href="/polls">
+              <Icon name="chevron-left" size={16} />{t("allPolls")}
+            </IntentLink>
+            <span className="poll-league"><Flag code={active.country} width={21} />{active.league}</span>
+          </>
+        ) : (
+          <nav ref={menu} aria-label={t("title")} className="poll-menu">
+            {polls.map(poll => (
+              <button key={poll.id} aria-pressed={active.id === poll.id} aria-controls={poll.id}
+                onClick={() => select(poll)} title={country(COUNTRY_NAMES[poll.country])}>
+                <Flag code={poll.country} width={21} />
+                {poll.league}
+                {states?.[poll.id]?.vote !== undefined && <Icon name="check" size={15} strokeWidth={3} title={t("voted")} />}
+              </button>
+            ))}
+          </nav>
+        )}
+        <SharePoll key={active.id} id={active.id} question={t("question", { league: active.league })} />
+      </div>
       {failed && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-100">
           {t("unavailable")}
@@ -82,50 +110,57 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
           }}>{t("retry")}</button>
         </div>
       )}
-      <div className={filter || polls.length === 1 ? "mx-auto max-w-xl" : "grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3"}>
-        {polls.map(poll => (
-          <PollCard key={poll.id} poll={poll} state={states?.[poll.id]} pending={pending}
-            hidden={!!filter && filter !== poll.country} unavailable={failed} vote={vote} />
-        ))}
-      </div>
+      {polls.map(poll => (
+        <PollCard key={poll.id} poll={poll} state={states?.[poll.id]} active={active.id === poll.id}
+          pending={pending} unavailable={failed} vote={vote} next={next} select={select} />
+      ))}
     </div>
   );
 }
 
-function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
+function PollCard({ poll, state, active, pending, unavailable, vote, next, select }: {
   poll: Poll;
   state?: PollState;
-  hidden: boolean;
+  active: boolean;
   pending: boolean;
   unavailable: boolean;
   vote: (pollId: string, clubId: number) => Promise<string | undefined>;
+  next?: Poll;
+  select: (poll: Poll) => void;
 }) {
   const t = useTranslations("Polls");
-  const country = useTranslations("Countries");
   const format = useFormatter();
   const [choice, setChoice] = useState<number>();
-  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const card = useRef<HTMLElement>(null);
-  const question = t("question", { league: poll.league });
+  const title = useRef<HTMLHeadingElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const results = state?.vote !== undefined && !editing;
+  const selected = poll.clubs.find(club => club.id === (results ? state.vote : choice));
   const count = (id: number) => state?.counts?.[id] ?? 0;
+  const share = (id: number) => state?.total ? count(id) / state.total : 0;
+  const percentage = (id: number) => format.number(share(id), { style: "percent", maximumFractionDigits: 1 });
   const ordered = results ? [...poll.clubs].sort((a, b) => count(b.id) - count(a.id)) : poll.clubs;
-  // Keep the visitor's own club visible even if it's outside the top five.
-  const visible = expanded ? ordered : ordered.filter((club, index) => index < previewSize || club.id === (results ? state.vote : choice));
+  const filter = foldText(query.trim());
+  const matches = ordered.filter(club => foldText(`${club.name} ${club.shortName} ${club.tla}`).includes(filter));
 
   function reset(change: boolean) {
     setChoice(change ? state?.vote : undefined);
     setEditing(change);
-    setExpanded(false);
+    setQuery("");
     setError(undefined);
-    if (card.current && card.current.getBoundingClientRect().top < 64) card.current.scrollIntoView({ block: "start" });
+    const card = title.current?.closest("article");
+    if (card?.getClientRects().length) {
+      title.current?.focus({ preventScroll: true });
+      if (card.getBoundingClientRect().top < 80) card.scrollIntoView({ block: "start" });
+    }
   }
 
   async function submit() {
     if (choice === undefined || pending) return;
+    setError(undefined);
     setSaving(true);
     const message = await vote(poll.id, choice);
     setSaving(false);
@@ -134,77 +169,100 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
   }
 
   return (
-    <article hidden={hidden} ref={card} id={poll.id} aria-labelledby={poll.id + "-title"}>
-      <header className="poll-cover">
-        <img src={`/poll-${poll.country}.webp`} width={880} height={352} alt="" />
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <Flag code={poll.country} width={23} />
-          {country(COUNTRY_NAMES[poll.country])}
-          <span aria-live="polite">
-            {results && <span className="poll-voted"><Icon name="check" size={16} />{t("voted")}</span>}
-          </span>
-          <SharePoll id={poll.id} question={question} />
-        </div>
-        <h2 id={poll.id + "-title"}>{question}</h2>
-      </header>
-      {results ? (
-        <ul className="space-y-2">
-          {visible.map(club => {
-            const share = count(club.id) / state.total;
-            return (
-              <li key={club.id} className="flex min-h-11 items-center gap-2 text-sm">
-                <TeamBadge team={club} size={26} />
-                <div className="grow">
-                  <div className="flex items-center gap-1 font-semibold">
-                    {club.name}
-                    {club.id === state.vote && <Icon name="check" size={16} title={t("yourVote")} className="shrink-0 text-(--fs-lime)" />}
-                    <span className="ml-auto tabular-nums">{format.number(share, { style: "percent", maximumFractionDigits: 1 })}</span>
+    <article id={poll.id} className="poll-card" data-active={active} data-results={results}
+      aria-labelledby={poll.id + "-title"}>
+      <div className="poll-board">
+        <header className="poll-heading">
+          <h2 ref={title} tabIndex={-1} id={poll.id + "-title"}>{t("question", { league: poll.league })}</h2>
+          <div className="poll-tools">
+            <span className="poll-count">
+              {state ? <><Icon name="chart-column" size={16} />{t("votes", { count: state.total })}</> : !unavailable && t("loading")}
+            </span>
+            <div className="poll-search">
+              <Icon name="search" size={16} />
+              <input ref={search} aria-label={t("search")} placeholder={t("search")} type="search" value={query}
+                onChange={e => setQuery(e.target.value)} />
+              {query && (
+                <button aria-label={t("clear")} onClick={() => { setQuery(""); search.current?.focus(); }}>
+                  <Icon name="x" size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+        {!matches.length ? (
+          <p className="poll-empty" role="status">{t("empty")}</p>
+        ) : results ? (
+          <ol className="poll-results">
+            {matches.map(club => (
+              <li key={club.id} data-mine={club.id === state.vote}>
+                <span className="poll-rank">{count(club.id) ? 1 + ordered.findIndex(team => count(team.id) === count(club.id)) : "–"}</span>
+                <TeamBadge team={club} size={28} textless />
+                <div className="poll-team">
+                  <div>
+                    <span title={club.name}>{club.shortName}</span>
+                    {club.id === state.vote && <Icon name="check" size={16} strokeWidth={3} title={t("yourVote")} />}
+                    <span className="poll-total">{t("votes", { count: count(club.id) })}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
-                    <div className="poll-bar" style={{ width: `${share * 100}%` }} />
+                  <div className="poll-track">
+                    <div className="poll-bar" style={{ width: `${share(club.id) * 100}%` }} />
                   </div>
                 </div>
+                <strong>{percentage(club.id)}</strong>
               </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <fieldset aria-labelledby={poll.id + "-title"} disabled={!state || pending} className="space-y-2">
-          {poll.clubs.map(club => (
-            <label key={club.id} hidden={!visible.includes(club)} className="flex min-h-12 items-center gap-2.5 px-3 py-2 text-sm font-semibold">
-              {visible.includes(club) && <TeamBadge team={club} size={26} />}
-              {club.name}
-              <input className="ml-auto size-5 shrink-0" type="radio" name={poll.id} value={club.id}
-                checked={choice === club.id} onChange={() => setChoice(club.id)} />
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <div className="mt-1 flex flex-wrap items-center justify-between text-sm font-bold">
-        <button className="flex min-h-11 cursor-pointer items-center gap-1" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? t("less") : results ? t("results") : t("more")}
-          <Icon name="chevron-down" className={expanded ? "rotate-180" : ""} size={16} />
-        </button>
-        {editing && <button className="min-h-11 cursor-pointer text-slate-200" disabled={pending} onClick={() => reset(false)}>{t("cancel")}</button>}
+            ))}
+          </ol>
+        ) : (
+          <fieldset aria-labelledby={poll.id + "-title"} disabled={!state || pending} className="poll-options">
+            {matches.map(club => (
+              <label key={club.id} title={club.name}>
+                <TeamBadge team={club} size={28} textless />
+                <span>{club.shortName}</span>
+                <input type="radio" name={poll.id} value={club.id} checked={choice === club.id}
+                  onChange={() => { setChoice(club.id); setError(undefined); }} />
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
-      <div className={expanded && !results ? "poll-action sticky" : "poll-action"}>
-        {error && <p className="mb-2 text-sm text-rose-200" role="alert">{error}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-sm text-slate-200">
-            {state ? <><Icon name="chart-column" size={16} />{t("votes", { count: state.total })}</> : !unavailable && t("loading")}
-          </span>
-          {results ? (
+      <aside className="poll-action" aria-label={t("yourVote")}>
+        <div className="poll-choice" role="status" aria-atomic="true">
+          <div className="poll-badge" key={selected?.id ?? "choose"}>
+            {selected ? <TeamBadge team={selected} size={56} textless /> : <Icon name="shield" size={48} strokeWidth={1.4} />}
+          </div>
+          <div>
+            <div className="poll-caption">
+              {results ? <><Icon name="check" size={15} strokeWidth={3} />{t("voted")}</> : t("yourVote")}
+            </div>
+            <strong>{selected?.shortName ?? t("pick")}</strong>
+            {results && selected && (
+              <p className="poll-share-count">{percentage(selected.id)} · {t("votes", { count: count(selected.id) })}</p>
+            )}
+          </div>
+        </div>
+        {!results && <p className="poll-hint">{t("hint")}</p>}
+        {error && <p className="poll-error" role="alert">{error}</p>}
+        {results ? (
+          <>
             <button className="poll-change" onClick={() => reset(true)}>
               <Icon name="pencil-line" size={16} />{t("change")}
             </button>
-          ) : (
-            <button disabled={!state || pending || choice === undefined || choice === state.vote} onClick={submit}
-              className="poll-submit">
+            {next && (
+              <button className="poll-next" onClick={() => select(next)}>
+                <span>{t("next")}</span><Flag code={next.country} width={19} />
+                <b>{next.league}</b><Icon name="arrow-right" size={17} />
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button disabled={!state || pending || choice === undefined || choice === state.vote} onClick={submit} className="poll-submit">
               <Icon name={saving ? "loader-circle" : "check"} size={18} />{saving ? t("saving") : t("submit")}
             </button>
-          )}
-        </div>
-      </div>
+            {editing && <button className="poll-cancel" disabled={pending} onClick={() => reset(false)}>{t("cancel")}</button>}
+          </>
+        )}
+      </aside>
     </article>
   );
 }
@@ -226,12 +284,12 @@ function SharePoll({ id, question }: { id: string; question: string }) {
     }
   }
   return (
-    <div className="relative ml-auto">
-      <button className="grid size-11 cursor-pointer place-items-center rounded-full bg-black/65 hover:bg-black/85" onClick={share} aria-label={t("share")} title={t("share")}>
-        <Icon name={copied ? "check" : "share"} size={19} />
+    <div className="poll-share">
+      <button onClick={share} aria-label={t("share")} title={t("share")}>
+        <Icon name={copied ? "check" : "share"} size={17} /><span>{t("share")}</span>
       </button>
-      {copied && <span role="status" className="absolute right-0 z-10 rounded-lg bg-slate-700 p-2 whitespace-nowrap">{t("copied")}</span>}
-      {link && <input autoFocus readOnly value={link} aria-label={t("copy")} onFocus={e => e.target.select()} onBlur={() => setLink("")} className="absolute right-0 z-10 w-56 rounded-lg bg-slate-700 p-2" />}
+      {copied && <span role="status">{t("copied")}</span>}
+      {link && <input autoFocus readOnly value={link} aria-label={t("copy")} onFocus={e => e.target.select()} onBlur={() => setLink("")} />}
     </div>
   );
 }

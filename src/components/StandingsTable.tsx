@@ -214,7 +214,7 @@ function SharedStandings({ league, rows, teams, zonePositions, qualified, qualif
 }
 
 /** Results are already in kick-off order, most recent on the right. */
-function FormStrip({ form }: { form: readonly FormResult[] }) {
+export function FormStrip({ form }: { form: readonly FormResult[] }) {
   const t = useTranslations("Simulator");
   const letters = { W: t("won"), D: t("drawn"), L: t("lost") };
   if (!form.length) return <>–</>;
@@ -268,11 +268,12 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
               const delta = original - row.position;
               const movement = `${t("actualTable")} #${original} → ${t("mySimulation")} #${row.position}`;
               const open = expanded === row.teamId;
+              const compactName = shortNames.get(team.shortName) === 1 ? team.shortName : team.name;
               const name = (
                 <>
                   <TeamBadge team={team} size={26} textless />
-                  <span className="board-name">{team.name}</span>
-                  <span className="board-short">{shortNames.get(team.shortName) === 1 ? team.shortName : team.name}</span>
+                  <span className="board-name">{team.name.length > 18 ? compactName : team.name}</span>
+                  <span className="board-short">{compactName}</span>
                 </>
               );
               return (

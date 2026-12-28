@@ -70,6 +70,8 @@ interface Props {
   note?: string;
   /** Names of rounds that aren't plain matchdays (a split's groups: "Championship play-offs 3"). */
   roundLabels?: Record<number, string>;
+  /** A tournament can restart round numbering within the season (Clausura). */
+  roundOffset?: number;
   /** Each game's preview page (odds, likely scores, what each result means), when it has one. */
   matchPage?: (fixture: Fixture) => string | undefined;
   /** The `rel` of each game's preview link: nofollow unless its page is indexable (#222). */
@@ -164,7 +166,7 @@ export function FixtureList(props: Props) {
 }
 
 /** Jump straight to another round or step through a short window, centred where possible. */
-function MatchdayNavigator({ matchdays, matchday, matchdayProgress, onMatchdayChange, roundLabels, playoff, roundAction }: Props) {
+function MatchdayNavigator({ matchdays, matchday, matchdayProgress, onMatchdayChange, roundLabels, roundOffset = 0, playoff, roundAction }: Props) {
   const t = useTranslations("Simulator");
   const index = matchdays.indexOf(matchday);
   const label = (md: number) => md === PLAYOFF_MATCHDAY
@@ -192,7 +194,6 @@ function MatchdayNavigator({ matchdays, matchday, matchdayProgress, onMatchdayCh
       {matchdays.map((md) => <option key={md} value={md} className="select-option">{label(md)}</option>)}
     </select>
   );
-  // My World has its own simulation actions and uses just the basic picker.
   if (!roundAction) return (
     <header className="flex items-center justify-between border-b border-zinc-200 px-2 py-2 dark:border-zinc-800">
       {arrow(-1)}{select}{arrow(1)}
@@ -234,7 +235,7 @@ function MatchdayNavigator({ matchdays, matchday, matchdayProgress, onMatchdayCh
               aria-label={t("roundProgress", { round: label(md), percent })}
               onClick={() => onMatchdayChange(md)}
             >
-              {md % GROUP_ROUND_BASE}
+              {(md - roundOffset) % GROUP_ROUND_BASE}
               {percent === 100 ? <Icon name="check" size={12} /> : percent > 0 && <i><span style={{ width: `${percent}%` }} /></i>}
             </button>
           );
@@ -620,7 +621,7 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
       ) : (
       <>
       {(kickOff || label || inlineDice) && (
-        <div className="mb-1 flex items-center justify-between text-[11px] text-zinc-500">
+        <div className="fixture-meta mb-1 flex items-center justify-between text-[11px] text-zinc-500">
           {attached || !kickOff ? (
             <span className="font-semibold">{label}</span>
           ) : (

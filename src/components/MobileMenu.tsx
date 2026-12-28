@@ -7,6 +7,7 @@ import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
 import { CountryColumn, useContinentGroups } from "./LeagueMenu.tsx";
 import { Icon } from "./Icon.tsx";
+import { QuizLink } from "./QuizLink.tsx";
 
 /** Flags shown on a continent's row, in this order whatever the menu's (else the first six). */
 const PREVIEW: Partial<Record<string, readonly string[]>> = {
@@ -117,10 +118,10 @@ export function MobileMenu() {
               <Icon name="chart-column" size={18} className="shrink-0 text-pitch-600" />
               {nav("polls")}
             </Link>
-            <Link href="/quiz" aria-current={pathname === "/quiz" ? "page" : undefined} onClick={() => setOpen(false)}
+            <QuizLink href="/quiz" aria-current={pathname === "/quiz" ? "page" : undefined} onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-lg border-b border-zinc-800 px-2 py-3 font-extrabold hover:bg-zinc-800">
               <Icon name="circle-help" size={18} />{nav("quiz")}
-            </Link>
+            </QuizLink>
             {groups.map((group) => {
               const isOpen = expanded === group.continent;
               const id = `mobile-${group.continent.toLowerCase().replace(/\s+/g, "-")}`;

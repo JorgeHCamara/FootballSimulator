@@ -345,30 +345,3 @@
   .fixture-board .fixture-chip svg { transition: transform .14s ease; }
   @keyframes fixture-set { from { box-shadow: 0 0 0 3px #c0fa4d63; } }
 }
-
-/* My World's season and history views keep the compact, date-free fixture rows. */
-.world-simulator #fixtures {
-  header { gap: 8px; min-height: 64px; padding: 12px 16px; border-color: var(--fs-line); }
-  header > button { padding: 6px; min-height: 34px; min-width: 34px; }
-  select { min-width: 0; max-width: 60%; background: var(--fs-panel); font: 800 24px/1.2 var(--font-sport); text-transform: uppercase; }
-  li[data-fixture]:has(.desk-game) { min-height: 68px; padding-inline: 13px; border-color: var(--fs-line); }
-  li[data-fixture]:has(.score-set) { background: #c0fa4d0a; }
-  .desk-game .grid { font-size: 14px; }
-  .score-box { width: 36px; height: 36px; border-radius: 8px; font-size: 16px; border-color: #505660; background: var(--fs-raised); }
-  .score-set { border-color: #c0fa4d80; color: var(--fs-lime); background: #c0fa4d10; }
-  .fixture-chip { height: 34px; width: 34px; color: var(--fs-muted); border: 1px solid var(--fs-line); background: var(--fs-raised); border-radius: 9px; }
-  .fixture-chip:hover { border-color: var(--fs-lime); color: var(--fs-lime); }
-  .fixture-chip svg { width: 17px; height: 17px; }
-  @media (max-width: 1023.98px) {
-    header { position: sticky; z-index: 3; background: var(--fs-panel); }
-    > .lp-card { overflow: clip; }
-  }
-  @media (max-width: 639.98px) {
-    header { padding: 10px; gap: 4px; flex-wrap: wrap; }
-    .desk-game .grid { gap: 4px; font-size: 12px; }
-    li[data-fixture]:has(.desk-game) { padding-inline: 9px; }
-    .fixture-chip { width: 44px; height: 44px; }
-    .score-box { width: 34px; height: 38px; }
-    select { font-size: 20px; }
-  }
-}

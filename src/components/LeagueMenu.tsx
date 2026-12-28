@@ -7,6 +7,7 @@ import { Link, usePathname } from "../i18n/navigation.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
+import { QuizLink } from "./QuizLink.tsx";
 
 const CLOSE_DELAY_MS = 150;
 
@@ -313,13 +314,16 @@ export function LeagueMenu() {
     </li>
   );
 
-  const link = (href: string, label: string, testId: string, here: boolean) => (
-    <li>
-      <Link href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
-        {label}
-      </Link>
-    </li>
-  );
+  const link = (href: string, label: string, testId: string, here: boolean) => {
+    const Target = href === "/quiz" ? QuizLink : Link;
+    return (
+      <li>
+        <Target href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
+          {label}
+        </Target>
+      </li>
+    );
+  };
 
   return (
     <nav aria-label={nav("mainNav")} className="main-nav hidden lg:block" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
