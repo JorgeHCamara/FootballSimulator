@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { COMPETITIONS } from "../../config/competitions.ts";
 import { routing } from "../../i18n/routing.ts";
 import { OG_SIZE } from "../../lib/ogImage.tsx";
 import { renderHomeCard } from "../../lib/homeCard.tsx";
@@ -24,7 +23,7 @@ async function drawImage({ params }: { params: Promise<{ locale: string }> }) {
   return renderHomeCard({
     first: home("headlineA"),
     accent: home("headlineB"),
-    competitions: meta("homeTagline", { count: COMPETITIONS.length }),
+    competitions: meta("homeTagline", { count: "50+" }),
     action: meta("homeCardAction"),
   });
 }
