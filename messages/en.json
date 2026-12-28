@@ -5,7 +5,25 @@
     "accent": "polls",
     "allPolls": "All polls",
     "community": "Community",
-    "intro": "Vote and see how other fans voted.",
+    "intro": "Pick one club per league and see how other supporters voted.",
+    "seoTitle": "Which clubs have the best fans? Football polls 2026/27",
+    "cardTitle": "Which club has the best fans?",
+    "guideTitle": "How the 2026/27 fan polls work",
+    "guide": {
+      "support": {
+        "title": "What makes a great fan base?",
+        "text": "Think about a midweek away match, the noise after conceding a goal or a whole stand singing through a losing season. Which supporters would you want behind your team?"
+      },
+      "voting": {
+        "title": "How does my vote count?",
+        "text": "Choose one club in each league. FootSimu remembers your choice in this browser. Changing your vote moves it to the new club and keeps the total the same."
+      },
+      "results": {
+        "title": "What do the percentages mean?",
+        "text": "After voting, you’ll see each club’s share of the votes in that league across all three languages. The results reflect the fans who took part. They don’t measure attendance or crowd noise."
+      }
+    },
+    "simulator": "Simulate the {league}",
     "description": "Vote for the clubs with the best fans in the 2026/27 Premier League, Bundesliga and LaLiga. See the results and change your vote at any time.",
     "countries": "All countries",
     "question": "Which {league} 2026/27 Club has the best fans?",

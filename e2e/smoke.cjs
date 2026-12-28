@@ -3206,6 +3206,30 @@ async function step(name, fn) {
       await phone.close();
     });
 
+    await step("fan polls are readable without JavaScript in every language", async () => {
+      const p = await browser.newPage({ javaScriptEnabled: false });
+      for (const locale of ["en", "pt", "es"]) {
+        const path = `/${locale}/polls`;
+        const response = await p.goto(BASE_URL + path);
+        assert.equal(response.status(), 200);
+        assert.match(await p.title(), /2026\/27/);
+        assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com" + path);
+        assert.equal(await p.locator('link[hreflang]').count(), 4);
+        assert.equal(await p.locator('meta[property="og:image"]').count(), 1);
+        assert.equal(await p.locator('meta[name="twitter:image"]').count(), 1);
+        const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
+          .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
+        assert.equal(data.mainEntity.itemListElement.length, 3);
+        for (const item of data.mainEntity.itemListElement) {
+          const card = p.locator("article" + new URL(item.url).hash);
+          assert.equal(await card.locator("h2").innerText(), item.name);
+          assert.equal(await card.locator("input:visible").count(), 5);
+        }
+        assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 58);
+      }
+      await p.close();
+    });
+
     await step("daily quiz: six questions, right or wrong at once, the score, kept for the day, once a day whatever the language, the same set on a reload, nav, home, sitemap", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       await p.goto(`${BASE_URL}/en`);

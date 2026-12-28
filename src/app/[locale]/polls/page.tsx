@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientMessages } from "../../../components/ClientMessages.tsx";
+import { JsonLd } from "../../../components/JsonLd.tsx";
+import { IntentLink } from "../../../components/IntentLink.tsx";
+import { getLeagueByCode } from "../../../config/leagues.ts";
 import { FanPolls } from "../../../components/FanPolls.tsx";
 import { POLLS } from "../../../config/polls.ts";
 import { POLL_SCOPE } from "../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../lib/localeGuard.ts";
-import { alternates, OG_LOCALE, twitterCard } from "../../../lib/site.ts";
+import { alternates, OG_LOCALE, SITE_NAME, SITE_URL, twitterCard } from "../../../lib/site.ts";
 import "./polls.css";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -14,11 +17,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   requireLocale(locale);
   const t = await getTranslations({ locale, namespace: "Polls" });
-  const title = t("title");
+  const title = t("seoTitle");
   const description = t("description");
   return {
     title, description, alternates: alternates(locale, "/polls"),
-    openGraph: { title, description, url: `/${locale}/polls`, locale: OG_LOCALE[locale] },
+    openGraph: { title, description, url: `/${locale}/polls`, locale: OG_LOCALE[locale], type: "website", siteName: SITE_NAME },
     twitter: twitterCard({ title, description }),
   };
 }
@@ -27,9 +30,45 @@ export default async function PollsPage({ params }: Props) {
   const { locale } = await params;
   requireLocale(locale);
   setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: "Polls" });
+  const url = `${SITE_URL}/${locale}/polls`;
   return (
-    <ClientMessages scope={POLL_SCOPE}>
-      <FanPolls polls={POLLS} />
-    </ClientMessages>
+    <>
+      <JsonLd data={{
+        "@type": "CollectionPage", url, inLanguage: locale,
+        name: t("seoTitle"), description: t("description"),
+        mainEntity: {
+          "@type": "ItemList",
+          itemListOrder: "https://schema.org/ItemListUnordered",
+          itemListElement: POLLS.map(({ id, league }, i) => ({
+            "@type": "ListItem", position: i + 1, url: `${url}#${id}`,
+            name: t("question", { league }),
+          })),
+        },
+      }} />
+      <ClientMessages scope={POLL_SCOPE}>
+        <FanPolls polls={POLLS} />
+      </ClientMessages>
+      <section aria-labelledby="poll-guide" className="mt-8 border-t border-white/20 pt-6 text-white">
+        <h2 id="poll-guide" className="font-display text-2xl font-extrabold">{t("guideTitle")}</h2>
+        <div className="mt-4 grid gap-5 text-sm leading-relaxed text-slate-300 md:grid-cols-3">
+          {(["support", "voting", "results"] as const).map(topic => (
+            <div key={topic}>
+              <h3 className="mb-1 font-bold text-white">{t(`guide.${topic}.title`)}</h3>
+              <p>{t(`guide.${topic}.text`)}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="mt-5 flex flex-wrap gap-x-6 text-sm font-semibold text-emerald-300">
+          {POLLS.map(({ code, league }) => (
+            <li key={code}>
+              <IntentLink href={`/${getLeagueByCode(code)!.slug}`} className="inline-block py-3 hover:underline">
+                {t("simulator", { league })} →
+              </IntentLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

@@ -5,7 +5,25 @@
     "accent": "de la afición",
     "allPolls": "Ver todas",
     "community": "Comunidad",
-    "intro": "Vota y descubre cómo votaron los demás.",
+    "intro": "Elige un club por liga y descubre cómo han votado los demás.",
+    "seoTitle": "¿Qué club tiene la mejor afición? Encuestas de fútbol 2026/27",
+    "cardTitle": "¿Qué club tiene la mejor afición?",
+    "guideTitle": "Cómo funcionan las encuestas de 2026/27",
+    "guide": {
+      "support": {
+        "title": "¿Qué distingue a una gran afición?",
+        "text": "Piensa en quienes viajan entre semana para ver a su equipo fuera de casa o cantan aún más fuerte después de encajar un gol. ¿Qué afición te gustaría tener en tu grada?"
+      },
+      "voting": {
+        "title": "¿Cómo se cuenta mi voto?",
+        "text": "Elige un club por liga. FootSimu recuerda tu elección en este navegador. Si cambias de opinión, tu voto pasa al nuevo club y el total se mantiene."
+      },
+      "results": {
+        "title": "¿Qué significan los porcentajes?",
+        "text": "Después de votar verás qué porcentaje de los votos de esa liga ha recibido cada club en los tres idiomas juntos. El resultado refleja la opinión de quienes participaron. No mide la asistencia ni el ruido en el estadio."
+      }
+    },
+    "simulator": "Simular {league}",
     "description": "Elige las mejores aficiones de la Premier League, la Bundesliga y LaLiga 2026/27. Consulta los resultados y cambia tu voto cuando quieras.",
     "countries": "Todos los países",
     "question": "¿Qué club de {league} 2026/27 tiene la mejor afición?",
