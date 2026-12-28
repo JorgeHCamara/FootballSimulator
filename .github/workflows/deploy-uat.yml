@@ -70,8 +70,8 @@ jobs:
       - name: Pull the uat settings
         run: vercel pull --yes --environment=preview --git-branch=uat --token="${{ secrets.VERCEL_TOKEN }}"
 
-      # A sensitive variable pulls empty (NEXT_PUBLIC_SITE_URL): set it in the pulled file to the value uat is built
-      # with, then fail, by name and never value, on any project variable still empty (issue #202, scripts/uat-env.sh).
+      # Restore NEXT_PUBLIC_SITE_URL, remove the runtime-only Redis settings and check remaining
+      # build variables for empty values by name (issue #202, scripts/uat-env.sh).
       - name: Check the uat settings
         run: bash scripts/uat-env.sh .vercel/.env.preview.local
 
@@ -84,11 +84,13 @@ jobs:
           VERCEL_ENV: preview
         run: vercel build --token="${{ secrets.VERCEL_TOKEN }}"
 
-      # A preview deployment (never --prod), then uat's address pointed at it: a prebuilt deployment isn't given the
-      # branch's domain the way a Git build is.
+      # Preserve the uat branch association for branch-specific Preview secrets at runtime.
+      # Then point uat's address at this prebuilt preview deployment.
       - name: Deploy
         run: |
-          url=$(vercel deploy --prebuilt --archive=tgz --token="${{ secrets.VERCEL_TOKEN }}")
+          url=$(vercel deploy --prebuilt --archive=tgz \
+            --meta githubDeployment=1 --meta githubCommitRef=uat --meta githubCommitSha="$GITHUB_SHA" \
+            --token="${{ secrets.VERCEL_TOKEN }}")
           echo "Deployed: $url"
           vercel alias set "$url" "$UAT_ALIAS" --token="${{ secrets.VERCEL_TOKEN }}"
           echo "### uat deployed" >> "$GITHUB_STEP_SUMMARY"

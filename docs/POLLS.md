@@ -9,18 +9,73 @@ Keep the IDs and their club rosters stable after launch. Give a new season its o
 For a local preview, run `npm run dev` with both Redis settings empty. Votes
 are in memory in that development process and can disappear on restart or hot reload.
 
-For shared voting, configure these server environment variables from the same
-[Upstash Redis database](https://upstash.com/docs/redis/features/restapi), then
-restart or redeploy the app.
+Use one Upstash Redis database with eviction disabled and a separate ACL user
+for each deployment environment. They share capacity and availability. No schema
+setup or seed data is required.
 
-- `UPSTASH_REDIS_REST_URL` is the HTTPS REST endpoint.
-- `UPSTASH_REDIS_REST_TOKEN` is the read/write token. Keep it out of client code and Git.
+| Vercel scope | `VERCEL_ENV` | ACL user | Prefix for votes, counts and rate limits |
+| --- | --- | --- | --- |
+| Production | `production` | `footsimu_prod` | `footsimu:prod:{polls}:` |
+| Preview, branch `uat` | `preview` | `footsimu_uat` | `footsimu:uat:{polls}:` |
 
-Use a separate test database for previews. No schema setup or seed data is required.
-Use persistent storage with eviction disabled so Redis retains votes and counters
-together. Production (`next start` and Vercel) requires both settings. Missing or
-invalid credentials and Redis outages return HTTP 503. The app never silently
-switches to temporary storage during an outage.
+The API selects the prefix at request time. Every Preview uses the UAT prefix,
+so give credentials only to the `uat` branch. With Redis configured, an unknown
+or missing `VERCEL_ENV` fails before making a Redis request. Missing or invalid
+credentials and storage outages return HTTP 503 on deployed sites. The API
+never falls back to temporary votes on a failed request. The old unscoped
+`footsimu:{polls}:` keys are neither read nor moved.
+
+### Create the two access tokens
+
+1. In the [Upstash console](https://console.upstash.com/), open the Redis database.
+   Copy the HTTPS `UPSTASH_REDIS_REST_URL` from **Connect → REST**. Keep the
+   administrative Standard token out of the application.
+2. Open the database's browser CLI and run `ACL USERS`. Use two fresh usernames.
+   If a name already exists, choose a new name for both commands for that user.
+   Rules on existing users accumulate.
+3. Run each command below separately in the Upstash CLI. Replace the matching
+   uppercase placeholder with the generated token. Keep the leading `>` directly
+   before the token in `SETUSER` only. Save each raw token in a password manager.
+   Keep the CLI output and history private.
+
+```text
+ACL GENTOKEN footsimu_uat
+ACL SETUSER footsimu_uat on >UAT_TOKEN ~footsimu:uat:{polls}:* +eval +incr +expire +hget +hincrby +hset +hlen +hgetall
+```
+
+```text
+ACL GENTOKEN footsimu_prod
+ACL SETUSER footsimu_prod on >PROD_TOKEN ~footsimu:prod:{polls}:* +eval +incr +expire +hget +hincrby +hset +hlen +hgetall
+```
+
+4. Check that each `SETUSER` returned `OK`. Run `ACL GETUSER footsimu_uat` and
+   `ACL GETUSER footsimu_prod`. Each user should be enabled, restricted to its own
+   key pattern and granted only the commands above. Include the literal braces.
+   [ACL GENTOKEN](https://upstash.com/docs/redis/commands/server/acl-gentoken)
+   generates a REST token. [ACL SETUSER](https://upstash.com/docs/redis/commands/server/acl-setuser)
+   assigns its permissions.
+
+### Configure Vercel and verify
+
+1. In the project's **Settings → Environment Variables**, enable access to
+   [system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables).
+   Vercel supplies `VERCEL_ENV` automatically.
+2. Set `UPSTASH_REDIS_REST_URL` (Config) to the same HTTPS endpoint in Production
+   and Preview for the branch `uat`. Set `UPSTASH_REDIS_REST_TOKEN` (Secret)
+   separately in each scope to its user's raw token. Edit any existing entries.
+   Leave Development and other preview branches unselected. Keep these variables
+   server-only. No Redis secrets are needed in GitHub Actions.
+3. Deploy the code to `uat` using [Deploy uat](DEPLOY.md#uat-on-github-actions).
+   The build script removes runtime-only Redis settings from the pulled file.
+   The [prebuilt deployment](https://vercel.com/docs/cli/deploy#associate-a-cli-deployment-with-a-git-branch)
+   includes branch metadata so Vercel can supply the UAT token at runtime.
+4. Sign in to the UAT preview and visit `/en/polls`. Vote once, reload and
+   change the vote. Check in the Upstash Data Browser that the vote and counts
+   appear under `footsimu:uat:{polls}:` only. The total should increase once.
+5. Deploy the same code to `main`. Check `/api/polls?totals=1` on production
+   and UAT. Each should return HTTP 200. UAT votes should leave production totals
+   unchanged. Public totals can take 30 seconds to refresh. After any change to a
+   [Vercel variable](https://vercel.com/docs/environment-variables), redeploy the affected environment.
 
 ## Voting
 
@@ -36,7 +91,7 @@ latest submission. The page sends `POST /api/polls` with the cookie and JSON
 containing a string `pollId` and numeric `clubId`. A browser can change its vote.
 Clearing cookies or using another browser permits a fresh vote.
 
-Each poll uses two Redis hashes under `footsimu:{polls}:`. The votes hash maps
+Each poll uses two Redis hashes under its environment prefix. The votes hash maps
 a poll-specific digest of the random cookie to a club ID. Its size is the total.
 The counts hash holds each club's tally. A single [Lua script](https://upstash.com/docs/redis/sdks/ts/commands/scripts/eval)
 updates both together, including changes and retries. A separate one-minute key
@@ -45,7 +100,4 @@ of the [Vercel client IP](https://vercel.com/docs/headers/request-headers#x-verc
 when available, otherwise the browser identifier. The app sends neither the raw
 IP nor the cookie to Redis.
 
-Run `node --test src/lib/pollStore.test.ts src/config/polls.test.ts` for offline
-checks. To verify a test deployment, vote in one browser, refresh and change the
-choice. The total should increase once. Another browser should see that total
-without the choice or breakdown until it votes.
+Run `node --test src/lib/pollStore.test.ts src/config/polls.test.ts` for offline checks.

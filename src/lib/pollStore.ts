@@ -45,8 +45,15 @@ for i = 1, (#KEYS-1)/2 do
 end
 return rows`;
 
-const prefix = "footsimu:{polls}:";
-const pollKeys = POLLS.flatMap(({ id }) => [prefix + id + ":votes", prefix + id + ":counts"]);
+// Both builds run with NODE_ENV=production. Only Vercel's runtime environment
+// selects the Redis keys. Keep the shared hash tag for the multi-key EVAL.
+function pollPrefix() {
+  switch (process.env.VERCEL_ENV) {
+    case "production": return "footsimu:prod:{polls}:";
+    case "preview": return "footsimu:uat:{polls}:";
+    default: throw new Error("Unknown poll storage environment");
+  }
+}
 
 // Only for a local dev server without credentials. Never fall back on a failed Redis request.
 const localVotes = POLLS.map(() => new Map<string, number>());
@@ -80,6 +87,8 @@ export async function pollStates(voter?: string, ballot?: Ballot, ip?: string): 
   if (!url && !token && process.env.NODE_ENV === "development" && !process.env.VERCEL) return local(voter, ballot);
   if (!url || !token || new URL(url).protocol !== "https:") throw new Error("Poll storage unavailable");
 
+  const prefix = pollPrefix();
+  const pollKeys = POLLS.flatMap(({ id }) => [prefix + id + ":votes", prefix + id + ":counts"]);
   const rateId = ballot ? createHmac("sha256", token).update(ip || voter!).digest("hex") : "";
   const keys = [prefix + "rate:" + rateId, ...pollKeys];
   const ids = voter ? POLLS.map(({ id }) => createHash("sha256").update(id + ":" + voter).digest("hex")) : [];
