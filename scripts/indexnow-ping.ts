@@ -4,7 +4,7 @@
 //   node scripts/indexnow-ping.ts --refresh-json '{"refreshed":["PL"]}'
 //   INDEXNOW_SITE=https://footsimu.com node scripts/indexnow-ping.ts --published 'snapshots:PL:sha,xg:PL:sha'
 //
-// Sends the core pages (/en, /pt, /es, /career) and the named competitions' own pages. See docs/INDEXNOW.md.
+// Sends Home, Career and Fan Leagues in every locale and the named competitions' own pages. See docs/INDEXNOW.md.
 
 import { indexNowCodesFromRefresh, pingIndexNow } from "../src/lib/indexNow.ts";
 

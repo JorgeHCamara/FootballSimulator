@@ -801,11 +801,11 @@ describe("FootSimu Career discovery", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
   const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(posix.join(dir, d.name)) : [posix.join(dir, d.name)]));
 
-  it("is reachable through menus and the home page", () => {
+  it("is reachable through menus, the home page and site search", () => {
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
-    assert.deepEqual(linking.sort(), ["HomeGameModes", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`));
+    assert.deepEqual(linking.sort(), ["HomeGameModes", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter", "SiteSearchDialog"].map((name) => `src/components/${name}.tsx`));
   });
 });
 

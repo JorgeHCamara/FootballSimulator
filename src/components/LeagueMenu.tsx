@@ -252,6 +252,7 @@ export function LeagueMenu() {
         {trigger("cups", nav("cups"))}
         {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "nav-my-world", pathname === "/my-world")}
         {link("/career", nav("career"), "nav-career", pathname === "/career")}
+        {link("/fan-leagues", nav("fanLeagues"), "nav-fan-leagues", pathname === "/fan-leagues" || pathname.startsWith("/fan-leagues/club/"))}
         {link("/quiz", nav("quiz"), "nav-quiz", pathname === "/quiz")}
         {link("/polls", nav("polls"), "nav-polls", pathname === "/polls")}
       </ul>

@@ -9,6 +9,14 @@ import { CountryColumn, useContinentGroups } from "./LeagueMenu.tsx";
 import { Icon } from "./Icon.tsx";
 import { QuizLink } from "./QuizLink.tsx";
 
+const modes = [
+  ...(MY_WORLD_LISTED ? [["/my-world", "myWorld", "globe"] as const] : []),
+  ["/career", "career", "gamepad-2"],
+  ["/fan-leagues", "fanLeagues", "flag"],
+  ["/quiz", "quiz", "circle-help"],
+  ["/polls", "polls", "chart-column"],
+] as const;
+
 /** Flags shown on a continent's row, in this order whatever the menu's (else the first six). */
 const PREVIEW: Partial<Record<string, readonly string[]>> = {
   Europe: ["UEFA", "England", "Spain", "Germany", "Italy", "France"],
@@ -86,42 +94,22 @@ export function MobileMenu() {
           data-testid="mobile-menu"
         >
           <div className="mx-auto max-w-6xl px-4 py-2">
-            {/* Player career. */}
-            <Link
-              href="/career"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-lg border-b border-zinc-100 px-2 py-3 text-base font-extrabold text-zinc-800 hover:bg-pitch-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-pitch-900/40"
-              data-testid="mobile-career"
-            >
-              <Icon name="gamepad-2" size={18} className="shrink-0 text-pitch-600" />
-              {nav("career")}
-            </Link>
-            {/* My World: a club's seasons up the English pyramid (unlisted for now, see MY_WORLD_LISTED). */}
-            {MY_WORLD_LISTED && (
-              <Link
-                href="/my-world"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg border-b border-zinc-100 px-2 py-3 text-base font-extrabold text-zinc-800 hover:bg-pitch-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-pitch-900/40"
-                data-testid="mobile-my-world"
-              >
-                <Icon name="globe" size={18} className="shrink-0 text-pitch-600" />
-                {nav("myWorld")}
-              </Link>
-            )}
-            <Link
-              href="/polls"
-              aria-current={pathname === "/polls" ? "page" : undefined}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-lg border-b border-zinc-100 px-2 py-3 text-base font-extrabold text-zinc-800 hover:bg-pitch-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-pitch-900/40"
-              data-testid="mobile-polls"
-            >
-              <Icon name="chart-column" size={18} className="shrink-0 text-pitch-600" />
-              {nav("polls")}
-            </Link>
-            <QuizLink href="/quiz" aria-current={pathname === "/quiz" ? "page" : undefined} onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-lg border-b border-zinc-800 px-2 py-3 font-extrabold hover:bg-zinc-800">
-              <Icon name="circle-help" size={18} />{nav("quiz")}
-            </QuizLink>
+            {modes.map(([href, label, icon]) => {
+              const Target = href === "/quiz" ? QuizLink : Link;
+              return (
+                <Target
+                  key={href}
+                  href={href}
+                  aria-current={pathname === href || (href === "/fan-leagues" && pathname.startsWith("/fan-leagues/club/")) ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 rounded-lg border-b border-zinc-800 px-2 py-3 text-base font-extrabold hover:bg-zinc-800"
+                  data-testid={`mobile-${href.slice(1)}`}
+                >
+                  <Icon name={icon} size={18} className="shrink-0" />
+                  {nav(label)}
+                </Target>
+              );
+            })}
             {groups.map((group) => {
               const isOpen = expanded === group.continent;
               const id = `mobile-${group.continent.toLowerCase().replace(/\s+/g, "-")}`;
