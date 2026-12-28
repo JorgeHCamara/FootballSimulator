@@ -1,0 +1,31 @@
+.world-globe {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.world-globe .world-sphere { transform-box: fill-box; transform-origin: center; }
+.world-globe .world-flight { stroke: var(--fs-lime); stroke-width: 1.7; stroke-linecap: round; }
+.world-globe .world-region { opacity: 0; }
+.world-globe .world-beacon { opacity: .57; }
+.world-globe .world-ping { opacity: .46; }
+.world-location[data-target=true] .world-region { opacity: .42; }
+.world-location[data-on=true] .world-region { opacity: 1; }
+.world-location:is([data-on=true], [data-target=true]) .world-beacon { opacity: 1; transform: scale(1.45); }
+.world-location[data-on=true] .world-dot { stroke: #f9ffec; transform: scale(1.24); }
+.world-location[data-on=true] .world-ping { opacity: 1; stroke-width: 1.5; }
+@media (max-width: 767px) {
+  .world-location .world-dot { r: 6; }
+  .world-location .world-ping { r: 10; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-globe .world-sphere { transition: transform .68s var(--ease-out); }
+  .world-location :is(.world-region, .world-beacon, .world-dot) {
+    transition: opacity .3s, transform .42s var(--ease-out), stroke .2s;
+  }
+  .world-location[data-target=true] .world-ping { animation: globe-ping .86s ease-out 2; }
+  .world-globe .world-flight { stroke-dasharray: 1; animation: globe-flight .56s var(--ease-out); }
+  @keyframes globe-flight { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes globe-ping { from { transform: scale(.8); opacity: 1; } to { transform: scale(2.5); opacity: 0; } }
+}

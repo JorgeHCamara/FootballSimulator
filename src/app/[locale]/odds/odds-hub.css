@@ -1,0 +1,51 @@
+.odds-hub header {
+  padding:clamp(20px,3vw,38px);
+  background:
+    linear-gradient(105deg,var(--fs-panel) 22%,#16191eb8 64%,#16191e26),
+    url("../../../components/tactics.svg") right center / 640px auto no-repeat,
+    linear-gradient(105deg,var(--fs-panel) 54%,#2a371f);
+  border-radius:16px;
+  border:1px solid var(--fs-line);
+}
+.odds-hub h1,.odds-hub h2 {
+  font:800 clamp(38px,4.4vw,60px)/1.02 var(--font-sport);
+  text-transform:uppercase;
+  letter-spacing:-.01em;
+}
+.odds-hub header p {max-width:68ch;margin-top:12px;color:#d5d9e1;font-size:14px;line-height:1.6}
+.odds-hub section {margin-top:32px}
+.odds-hub h2 {font-size:clamp(25px,2.4vw,31px)}
+.odds-preview {
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  min-width:0;
+  padding:18px;
+  border:1px solid var(--fs-line);
+  border-radius:14px;
+  background:var(--fs-panel);
+}
+.odds-preview-date {margin:5px 0 15px;color:var(--fs-muted);font-size:12px}
+.odds-preview svg:last-child {color:var(--fs-muted)}
+.odds-preview-leader {
+  display:flex;
+  margin-top:auto;
+  padding-top:12px;
+  border-top:1px solid var(--fs-line);
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:14px;
+  font-weight:700;
+}
+.odds-preview-leader small {color:var(--fs-muted);font-weight:500;max-width:40%;text-align:end}
+.odds-preview-leader strong {color:var(--fs-lime);font:800 22px/1.15 var(--font-sport);font-variant-numeric:tabular-nums}
+.odds-preview-rail {height:4px;width:100%;background:var(--fs-line);border-radius:4px}
+.odds-preview-rail span {display:block;height:100%;background:var(--fs-lime);border-radius:inherit}
+.odds-preview:is(:hover,:focus-visible) {border-color:var(--fs-lime)}
+.odds-preview:is(:hover,:focus-visible) svg:last-child {color:var(--fs-lime)}
+@media (prefers-reduced-motion:no-preference) {
+  .odds-preview {transition:border-color .16s ease}
+  .odds-preview svg:last-child {transition:translate .16s ease,color .16s ease}
+  .odds-preview:hover svg:last-child {translate:3px}
+}

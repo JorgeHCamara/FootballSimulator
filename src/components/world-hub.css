@@ -1,0 +1,254 @@
+.world-hub { --club-line: #ffffff18; }
+.club-mast, .club-id, .club-id p, .club-stamp, .club-record, .club-menu p,
+.club-season-heading, .club-competitions, .world-finish, .world-finish p,
+.world-country-rail, .season-actions, .world-event, .world-timeline h2,
+.world-dashboard button, .world-strip button, .club-return {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.club-mast { padding: 24px 0; gap: clamp(18px, 3vw, 50px); }
+.club-id { flex: 1; min-width: 0; gap: 16px; }
+.club-stamp {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--fs-lime);
+  letter-spacing: .085em;
+}
+.club-stamp > span:first-child { color: #596250; }
+.club-stamp > span:last-child { color: #c3cbd4; }
+.club-id h2 {
+  font: 800 clamp(31px, 3vw, 43px)/1.04 var(--font-sport);
+  letter-spacing: -.015em;
+  transform: skewX(-7deg);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 2px 0 7px;
+}
+.club-id p { font-size: 13px; font-weight: 600; }
+.club-record { gap: 0; font-variant-numeric: tabular-nums; }
+.club-record > div { display: grid; gap: 5px; min-width: clamp(58px, 5.3vw, 84px); padding-inline: 12px; text-align: center; }
+.club-record > div + div { border-left: 1px solid var(--club-line); }
+.club-record dt { color: var(--fs-muted); font-size: 10px; text-transform: uppercase; font-weight: 720; letter-spacing: .045em; }
+.club-record dd { font: 800 32px/1 var(--font-sport); }
+.club-record div:first-child dd { color: var(--fs-lime); }
+.club-menu { display: grid; grid-template-columns: minmax(0, auto) auto; gap: 7px; max-width: 24%; }
+.club-menu p { grid-column: 1/-1; justify-content: flex-end; font-size: 11px; color: var(--fs-muted); }
+.club-menu p svg { color: var(--fs-lime); }
+.club-menu button, .world-finish button, .season-actions button, .club-return {
+  justify-content: center;
+  padding: 7px 12px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--fs-panel);
+  border-radius: 9px;
+  border: 1px solid #353b44;
+}
+.club-menu button svg, .club-return svg { flex: none; }
+.club-menu button:hover, .world-finish button:hover, .season-actions button:hover, .club-return:hover { border-color: var(--fs-lime); }
+.club-menu button[aria-pressed=true] { color: var(--fs-lime); }
+.world-overview { display: grid; gap: 18px; }
+.world-overview[data-live=true] { grid-template-columns: minmax(0, 1.86fr) minmax(342px,1fr); }
+.world-strip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 10px;
+  border-radius: 18px;
+  background: var(--fs-panel);
+  border: 1px solid var(--fs-line);
+  font-variant-numeric: tabular-nums;
+}
+.club-season-heading, .club-competitions { justify-content: space-between; }
+.club-season-heading h3, .club-competitions h3 {
+  font: 800 21px/1.1 var(--font-sport);
+  text-transform: uppercase;
+}
+.club-season-heading strong { font-size: 12px; color: #d0d5df; font-weight: 600; text-align: right; }
+.world-hub progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border: none;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 10px;
+  background: #ffffff24;
+  appearance: none;
+}
+.world-hub progress::-webkit-progress-bar { background: transparent; }
+.world-hub progress::-webkit-progress-value { background: var(--fs-lime); }
+.world-hub progress::-moz-progress-bar { background: var(--fs-lime); }
+.world-country-rail { gap: 5px; padding-block: 10px 2px; }
+.world-country-rail button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 7px;
+  padding: 8px 2px;
+  background: #ffffff09;
+  font-size: 12px;
+  justify-content: center;
+  gap: 6px;
+}
+.world-country-rail:has(> :nth-child(3)) button { flex-direction: column; gap: 4px; }
+.world-country-rail button span { color: var(--fs-muted); font-size: 11px; font-weight: 650; }
+.world-country-rail button:hover { background: var(--fs-raised); }
+.world-country-rail button[aria-pressed=true] { color: var(--fs-lime); background: #c1f75a12; }
+.world-country-rail button:focus-visible { outline-offset: -3px; }
+.club-competitions { padding-top: 4px; gap: 12px; }
+.world-strip .club-competitions label:has(select), .world-hub .world-timeline label:has(select) {
+  position: relative;
+  min-height: 36px;
+  color: white;
+  background: var(--fs-raised);
+  border-color: #363d47;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.world-compact-country { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; gap: 6px; }
+.world-compact-country ~ select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.world-hub label:has(select):focus-within { border-color: var(--fs-lime); }
+.world-divisions {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 3px;
+}
+.world-divisions button {
+  min-height: 37px;
+  padding: 8px 10px;
+  color: #cbd2dd;
+  background: #ffffff03;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 640;
+  line-height: 1.2;
+  border-radius: 7px;
+  gap: 10px;
+}
+.world-divisions button > svg { color: var(--fs-muted); }
+.world-divisions button::after { margin-left: auto; content: "›"; color: var(--fs-muted); }
+.world-divisions button:hover { color: white; background: var(--fs-raised); }
+.world-divisions button[aria-selected=true] { color: var(--fs-lime); background: #c0fa4d12; }
+.world-divisions button[aria-selected=true] svg { color: inherit; }
+.world-divisions button[data-left]::after { content: attr(data-left); font-size: 12px; }
+.world-divisions button[data-left="0"]::after { content: "✓"; color: var(--fs-lime); }
+.season-actions { margin-top: auto; }
+.season-actions button { min-height: 41px; background: #262c34; }
+.season-actions button:last-child { flex: 1; }
+.world-finish { margin-bottom: 14px; padding: 16px 20px; border: 1px solid var(--fs-line); border-radius: 12px; background: var(--fs-panel); flex-wrap: wrap; }
+.world-finish p { font-size: 15px; font-weight: 700; margin-right: auto; }
+.world-finish p svg { color: var(--fs-lime); }
+.world-dashboard button.world-cta, .season-actions button.world-cta { color: var(--fs-page); background: var(--fs-lime); }
+.world-overview[data-live=false] .world-divisions { grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); }
+.world-dashboard:focus { outline: none; }
+.world-workspace { margin-top: 24px; scroll-margin-top: 0; outline: none; }
+.world-event { gap: 20px; padding-block: 16px; border-top: 1px solid var(--fs-line); }
+.world-event > div:first-child { flex: 1; min-width: 0; }
+.world-event h2, .world-timeline h2 { font: 800 32px/1.05 var(--font-sport); text-transform: uppercase; }
+.world-year { font-size: 12px; font-weight: 650; color: #c4cad2; }
+.world-description { font-size: 12px; line-height: 1.5; color: var(--fs-muted); margin-top: 5px; max-width: 84ch; }
+.world-progress { min-width: 155px; font-size: 13px; font-weight: 650; }
+.club-return { order: 2; }
+.world-ratings, .world-timeline {
+  background: var(--fs-panel);
+  border: 1px solid var(--fs-line);
+  border-radius: 11px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.world-ratings summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 11px 14px;
+  font-weight: 700;
+}
+.world-ratings summary::-webkit-details-marker { display: none; }
+.world-ratings summary svg:first-child { color: var(--fs-lime); }
+.world-ratings summary svg:last-child { margin-left: auto; }
+.world-ratings[open] summary svg:last-child { transform: rotate(180deg); }
+.world-ratings p { line-height: 1.6; }
+.world-ratings tbody th div { display: flex; gap: 8px; padding: 9px 12px; align-items: center; }
+.world-ratings thead th { padding-block: 10px; font-size: 12px; background: var(--fs-raised); }
+.world-ratings tr:has(th[scope=row]):nth-child(2n) { box-shadow: inset 0 0 0 100vmax #ffffff03; }
+.world-timeline { margin-top: 18px; padding: 20px; border-radius: 16px; }
+.world-timeline > div + * { margin-top: 16px; }
+.world-timeline h2 { font-size: 26px; margin-bottom: 6px; }
+.world-timeline h2 + p { font-size: 13px; }
+.world-timeline table { width: 100%; white-space: nowrap; }
+.world-timeline .text-red-600 { color: #ff8891; }
+.world-timeline thead th { background: var(--fs-raised); color: var(--fs-muted); }
+.world-timeline td { padding-block: 14px; }
+
+
+@media (max-width: 1100px) {
+  .club-menu { grid-template-columns: 42px 42px; align-self: center; }
+  .club-menu p, .club-menu button span { display: none; }
+  .world-strip { padding: 14px; }
+}
+@media (max-width: 920px) {
+  .world-overview[data-live=true] { grid-template-columns: minmax(0,1fr); }
+  .world-divisions { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+  .world-divisions button { background: #ffffff06; }
+  .club-record > div { min-width: 0; padding-inline: 10px; }
+  .club-mast { position: relative; flex-wrap: wrap; gap: 14px; }
+  .club-id h2 { font-size: 29px; }
+  .club-mast { padding-block: 18px; }
+  .world-overview { gap: 12px; }
+  .season-actions { align-self: end; min-width: 190px; }
+}
+@media (max-width: 767px) {
+  main:has(.world-screen) { padding-inline: 16px; }
+  .club-id { gap: 10px; padding-right: 96px; flex-basis: 100%; }
+  .club-stamp { font-size: 10px; letter-spacing: .01em; flex-wrap: wrap; gap: 4px; }
+  .club-id h2 { font-size: 26px; margin-bottom: 5px; }
+  .club-id p { font-size: 12px; }
+  .club-id > :first-child { width: 44px !important; height: 44px !important; font-size: 15px !important; }
+  .club-menu { position: absolute; top: 18px; right: 0; max-width: none; }
+  .club-menu, .club-menu button { min-height: 42px; }
+  .club-record { width: 100%; justify-content: space-between; }
+  .club-record > div { flex: 1; padding-inline: 5px; gap: 2px; }
+  .club-record dt { font-size: 10px; text-transform: none; letter-spacing: 0; }
+  .club-record dd { font-size: 22px; }
+  .world-strip { border-radius: 14px; }
+  .club-competitions { padding-top: 0; }
+  .world-divisions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .world-divisions button { font-size: 12px; min-height: 42px; gap: 5px; }
+  .season-actions { align-self: stretch; }
+  .world-workspace { margin-top: 16px; }
+  .world-event { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-block: 12px; }
+  .world-event > div:first-child { grid-column: 1/-1; }
+  .world-event h2 { font-size: 26px; }
+  .world-progress { min-width: 0; font-size: 12px; }
+  .club-return { min-height: 38px; padding-inline: 10px; font-size: 12px; }
+  .world-ratings { font-size: 12px; }
+  .world-ratings tbody th div { gap: 5px; padding-inline: 6px 2px; }
+  .world-ratings thead th { font-size: 10px; overflow-wrap: anywhere; }
+  .world-timeline { padding: 14px; }
+}
+@media (max-width: 500px) {
+  .world-divisions button > svg { display: none; }
+  .world-divisions button { padding-inline: 8px; }
+  .club-season-heading h3, .club-competitions h3 { font-size: 19px; }
+}
+@media (max-width: 370px) {
+  .club-id { padding-right: 80px; }
+  .club-menu { grid-template-columns: 37px 37px; gap: 4px; }
+  .club-menu button { padding-inline: 5px; }
+  .club-stamp { font-size: 9px; }
+  .club-id h2 { font-size: 23px; }
+  .club-record dt { font-size: 9px; }
+  .world-divisions button { font-size: 11px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .world-hub > .world-overview { animation: club-arrive .44s var(--ease-out); }
+  .world-dashboard button, .world-strip button { transition: background .18s, color .18s, border-color .18s; }
+  .club-record dd { animation: club-points .35s var(--ease-out); }
+  .world-hub progress::-webkit-progress-value { transition: width .45s var(--ease-out); }
+  @keyframes club-arrive { from { transform: translateY(10px); opacity: 0; } }
+  @keyframes club-points { from { transform: translateY(5px); color: var(--fs-lime); } }
+}

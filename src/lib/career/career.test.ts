@@ -8,7 +8,7 @@ import { careerDataForSave, seasonExpectations } from "./evolution.ts";
 import { ORIGINS } from "./origins.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { describe, it } from "node:test";
 import { LEAGUES } from "../../config/leagues.ts";
 import { createRng } from "../../engine/rng.ts";
@@ -799,13 +799,13 @@ describe("FootSimu Career's game", () => {
 
 describe("FootSimu Career discovery", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
-  const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]));
+  const files = (dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(posix.join(dir, d.name)) : [posix.join(dir, d.name)]));
 
   it("is reachable through menus and the home page", () => {
     const linking = [...files("src/components"), ...files("src/app"), ...files("src/config")].filter(
       (f) => /\.tsx?$/.test(f) && !f.includes("/career/") && !f.endsWith(".test.ts") && /["'`]\/career["'`]/.test(read(f)),
     );
-    assert.deepEqual(linking.sort(), ["HomeGameModesView", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`));
+    assert.deepEqual(linking.sort(), ["HomeGameModes", "LeagueMenu", "MobileMenu", "MobileTabBar", "SiteFooter"].map((name) => `src/components/${name}.tsx`));
   });
 });
 

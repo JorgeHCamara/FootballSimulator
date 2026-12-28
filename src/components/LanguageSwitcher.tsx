@@ -30,7 +30,7 @@ export function LanguageSwitcher() {
       }} onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}>
-        <summary>{locale.toUpperCase()}<Icon name="chevron-down" size={14} /></summary>
+        <summary><Icon name="globe" size={17} />{locale.toUpperCase()}<Icon name="chevron-down" size={14} /></summary>
         <div>
           {routing.locales.map(l => (
             <Link key={l} href={pathname} locale={l} hrefLang={l} lang={l}

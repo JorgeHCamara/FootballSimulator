@@ -1,72 +1,374 @@
-/* Same canvas when switching between leagues, cups and club history. */
-main:has([data-testid=world-tables]) {max-width:1280px;padding-top:12px}
-.world-simulator.knockout {--panel:var(--surface);--line:var(--edge)}
-.world-league-banner,.world-toolbar,.world-actions {display:flex;align-items:center;gap:12px}
-.world-league-banner {justify-content:space-between}
-.world-simulator header h2 {font:800 clamp(22px,2.1vw,32px)/1.12 var(--font-display);letter-spacing:-.035em}
-.world-description {max-width:76ch;margin-top:7px;font-size:12px;line-height:1.55;color:#d4e9ef}
-.world-progress {display:grid;gap:8px;min-width:178px;padding:14px 18px;background:#02101bd9;color:white;border:1px solid #ffffff30;border-radius:12px;font-size:13px;font-weight:700}
-.world-progress progress {height:5px;width:100%;border:none;appearance:none;background:#ffffff30;border-radius:5px;overflow:hidden}
-.world-progress progress::-webkit-progress-bar {background:transparent}
-.world-progress progress::-webkit-progress-value {background:#55efb1}
-.world-progress progress::-moz-progress-bar {background:#55efb1}
-.world-toolbar {position:sticky;top:64px;z-index:6;flex-wrap:wrap;min-height:58px;background:#fff;border-bottom:1px solid var(--line)}
-.world-actions {margin-left:auto;gap:6px}
-.world-simulator .world-actions .sim-btn-primary {background:#54f2ac;border-color:transparent;color:#03211b;font-weight:800}
-.world-simulator .world-actions .sim-btn-primary:hover:enabled {background:#89ffd1}
-.world-simulator.league-desk [data-testid=world-simulate-rest] {background:var(--inset);border-color:var(--accent);color:var(--accent)}
-.world-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
-.world-simulator #fixtures section>header {justify-content:center}
-.world-simulator #fixtures [data-testid=match-row]:has(.desk-game) [data-testid=match-actions] {width:auto}
-.world-simulator #fixtures [data-testid=match-row]:has(.desk-game):not(:has([data-testid=match-actions])) {padding-inline:12px}
-.world-simulator [data-testid=standings] .lp-table {font-size:inherit}
-.world-simulator [data-testid=standings] .lp-row[aria-current] {background:#10bc8b1c}
-.world-simulator .lp-row td:nth-child(2) {width:34%}
-@media(min-width:1024px) {
-  .world-grid {grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
-  .world-grid:has([data-testid=standings-card]:only-child):has(#fixtures li[data-fixture]:nth-child(6)) {align-items:stretch}
-  .world-grid #fixtures>section.lp-card {display:flex;flex-direction:column;height:100%}
-  .world-grid #fixtures>section>ul:has(>li[data-fixture]) {display:flex;flex-direction:column;flex:1}
-  .world-grid #fixtures>section>ul>li[data-fixture] {flex:1}
-  .world-grid:has(#fixtures li[data-fixture]:nth-child(6))>div:first-child>div:only-child:has(>[data-testid=standings-card]:only-child),
-  .world-grid [data-testid=standings-card]:only-child {height:100%}
-  .world-grid [data-testid=standings-card]:only-child {display:flex;flex-direction:column}
-  .world-grid [data-testid=standings] {flex:1}
-  .world-grid [data-testid=standings-card]:not(:has([data-testid=zone-filter] button:not(:first-child)[aria-pressed=true],input:not(:placeholder-shown))) .lp-table {height:100%}
+/* Competition controls stay with the game, including in a long cup draw. */
+.world-competition {
+  --world-bar: 64px;
+  --world-offset: calc(var(--world-bar) + 12px);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
-@media(max-width:1023px) {
-  .world-simulator .world-progress {min-width:0;display:flex;align-items:center;gap:10px;padding:0;background:none;border:0;font-size:12px}
-  .world-progress progress {width:90px}
-  .world-simulator .world-league-banner {align-items:start;flex-direction:column}
-  .world-toolbar {gap:6px;justify-content:space-between;padding-block:4px}
-  .world-actions {gap:4px}
-  .world-actions .sim-btn {padding:0 9px}
-  .world-simulator .world-grid,.world-simulator #fixtures {scroll-margin-top:168px}
-  .world-simulator #fixtures header {top:156px}
+.world-toolbar, .world-actions, .world-views, .world-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-@media (max-width:767px) {
-  .world-toolbar {top:56px}
-  .world-actions {width:100%}
-  .world-simulator .world-actions .sim-btn {font-size:12px;height:40px;gap:4px;padding:0 6px}
-  .world-actions .sim-btn:nth-child(-n+2) {flex:1 1 auto;white-space:normal;line-height:1.15}
-  .world-actions .sim-btn:nth-child(n+3) {flex:0 0 38px}
-  .world-simulator .sim-tab {padding-inline:5px;font-size:12px}
-  .world-toolbar>label {flex:1;max-width:175px}
-  .world-toolbar select {font-size:11px}
+.world-toolbar {
+  position: sticky;
+  z-index: 6;
+  top: var(--header-height);
+  min-height: var(--world-bar);
+  gap: 20px;
+  border-bottom: 1px solid var(--fs-line);
+  background: var(--fs-page);
+  margin-bottom: 18px;
 }
-@media(max-width:639px) {
-  .world-toolbar>label {position:relative;flex:none;justify-content:center;height:36px;padding:0 6px;font-size:11px}
-  .world-toolbar select {position:absolute;inset:0;width:100%;height:100%;opacity:0}
-  .world-simulator .world-description {font-size:11px}
-  .world-simulator .lp-row td:nth-child(2) {width:53%}
+.world-toolbar > label {
+  border-radius: 9px;
+  border-color: #383e46;
+  background: var(--fs-panel);
+  color: var(--fs-ink);
+  svg { color: var(--fs-muted); }
+  select { height: 38px; font-size: 13px; color: inherit; }
+  &:focus-within { outline: 2px solid var(--fs-lime); outline-offset: 2px; }
 }
-@media(prefers-color-scheme:dark) {
-  .world-toolbar {background:#09090b}
+.world-views { gap: 18px; }
+.world-simulator .world-views .sim-tab {
+  position: relative;
+  height: calc(var(--world-bar) - 1px);
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fs-muted);
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 650;
+  outline-offset: -3px;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--fs-lime);
+    transform: scaleX(0);
+  }
+  &:hover { color: white; }
+  &[aria-pressed=true] { color: var(--fs-lime); }
+  &[aria-pressed=true]::after { transform: scaleX(1); }
 }
-.world-toolbar .sim-tab[aria-pressed=true] {color:var(--accent,var(--mint));box-shadow:inset 0 -3px currentColor}
-/* Single-leg world ties have no kickoff date. Keep the dice beside the scores. */
-.world-simulator .cup-tie [data-testid=match-row]:has(>div:first-child>span:empty) {position:relative;padding:14px}
-.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty) {display:none}
-.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button) {display:flex;position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0;padding:0;background:none}
-.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button) button {margin:0;border:1px solid var(--edge);background:var(--inlay);border-radius:10px;padding:9px}
-.world-simulator .cup-tie [data-testid=match-row]>div:first-child:has(>span:empty+button)+.grid {margin-right:48px}
+.world-actions { margin-left: auto; flex: none; }
+.world-simulator .world-actions .sim-btn {
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border-color: #383e46;
+  color: var(--fs-ink);
+  background: var(--fs-panel);
+  font-size: 13px;
+  font-weight: 670;
+  svg { flex: none; }
+  &:hover:enabled { color: var(--fs-lime); background: #262b32; }
+  &:disabled { opacity: .45; }
+  &.sim-btn-primary {
+    border: 0;
+    background: var(--fs-lime);
+    color: var(--fs-page);
+    font-weight: 800;
+    &:enabled:hover { background: #d6ff85; }
+  }
+  &:nth-child(n+3) {
+    border: 0;
+    padding-inline: 7px;
+    color: var(--fs-muted);
+    background: transparent;
+    &:enabled:hover { color: var(--fs-ink); background: var(--fs-raised); }
+  }
+}
+.world-loading { justify-content: center; color: var(--fs-muted); font-size: 14px; padding: 32px; }
+.world-loading svg { color: var(--fs-lime); }
+.world-grid, .world-cup-stage {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 18px;
+  align-items: start;
+}
+.world-competition :is(.world-grid, #fixtures, .world-cup-stage, .cup-games :is(a, input, button), .fixture-board :is(input,button)) {
+  scroll-margin-top: var(--world-offset);
+}
+@media (min-width: 1024px) {
+  .world-grid { grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); gap: 16px; }
+  .world-grid:has(.world-standings:only-child):has(.fixture-games > :nth-child(6)) { align-items: stretch; }
+  .world-grid .world-standings:only-child {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    [data-testid=standings] { flex: 1; }
+    &:not([data-filtered]) .board-grid { height: 100%; }
+  }
+}
+.world-table-title {
+  padding: 14px 18px;
+  color: var(--fs-lime);
+  font: 800 23px/1.12 var(--font-sport);
+}
+.world-table-title:has(+ .desk-table-head) { padding-bottom: 0; }
+.world-standings .board-grid tr[aria-current] {
+  background: #c0fa4d11;
+  box-shadow: inset 3px 0 var(--fs-lime);
+  .board-team { color: var(--fs-lime); }
+}
+.world-you {
+  padding: 3px 5px;
+  background: var(--fs-lime);
+  color: var(--fs-page);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: .025em;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-radius: 5px;
+}
+.world-standings .board-grid th.world-outcome { width: 32px; }
+.world-standings .world-outcomes li span { width: 13px; height: 13px; }
+.world-outcome, .world-outcomes {
+  .text-pitch-600 { color: #8ae2af; }
+  .text-red-600 { color: #ff919e; }
+  .text-sky-600 { color: #74b5ff; }
+  .text-amber-500 { color: #ffd17c; }
+}
+@container standings (width < 380px) {
+  .world-standings .board-grid th.world-outcome { width: 22px; }
+  .world-you { font-size: 9px; padding: 2px 3px; }
+  .world-standings .board-team:has(.world-you) .board-reserve { display: none; }
+}
+
+/* The world's own schedule has neither kick-off times nor external match previews. */
+.world-grid .fixture-board { overflow: clip; }
+.world-grid .fixture-head { border-bottom: 1px solid var(--fs-line); }
+.world-grid .fixture-toolbar .round-play { display: flex; }
+.world-grid .fixture-toolbar .round-play:has(.world-round-count:empty) { display: none; }
+.world-round-count {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--fs-muted);
+  font-size: 12px;
+  font-weight: 650;
+  &[data-complete=true] { color: var(--fs-lime); }
+}
+.world-grid .fixture-games > [data-fixture] {
+  grid-template-columns: var(--fixture-control) minmax(0,1fr) var(--fixture-control);
+  .fixture-faceoff { grid-column: 2; }
+  [data-testid=match-actions] { grid-column: 3; }
+}
+@container fixture (width < 520px) {
+  .world-grid .fixture-games > [data-fixture] {
+    grid-template-columns: minmax(0,1fr) var(--fixture-control);
+    .fixture-faceoff { grid-column: 1; }
+    [data-testid=match-actions] { grid-area: 1 / 2 / -1; align-self: center; }
+  }
+}
+/* Without a kick-off line the teams and their scores can stack beside the dice. */
+@container fixture (width < 432px) {
+  .world-grid .fixture-board [data-testid=playoff-tie] [data-testid=match-row] {
+    display: grid;
+    gap: 4px 8px;
+    > .fixture-meta { margin: 0; min-height: auto; }
+    > .grid {
+      grid-column: 1;
+      grid-template-columns: minmax(0,1fr) 44px;
+      grid-template-rows: 44px 44px;
+      gap: 4px 8px;
+      margin: 0;
+      > .flex { flex-direction: row; font-size: 13px; text-align: left; }
+      > .flex:first-child { flex-direction: row-reverse; }
+      > .flex:nth-child(2) { grid-area: 1 / 2 / span 2; flex-direction: column; }
+      .score-shown { width: 44px; height: 92px; flex-direction: column; line-height: 44px; }
+      .text-zinc-400 { display: none; }
+      .truncate { white-space: nowrap; }
+    }
+    [data-testid=match-actions] { position: static; align-self: center; margin: 0; }
+  }
+}
+@container fixture (width < 355px) {
+  .world-round-count { font-size: 11px; }
+  .world-grid .fixture-picker h2 { font-size: 21px; }
+}
+
+/* The group selector, promotion results and play-off finals sit with their table. */
+.world-zone-views {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.world-zone-views .lp-seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+  button { min-height: 38px; font-weight: 650; }
+  button:hover { color: white; }
+  button:is([aria-selected=true],[aria-pressed=true]) { background: var(--fs-lime); color: var(--fs-page); }
+}
+.world-grid :is([data-testid=promoted], [data-testid=world-champions], [data-testid=world-past-final]) {
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #c0fa4d3b;
+  background: linear-gradient(110deg,#c0fa4d0d,transparent 80%),var(--fs-panel);
+  color: var(--fs-ink);
+  h2 { font: 800 22px/1.12 var(--font-sport); text-transform: uppercase; }
+  p { font-size: 13px; line-height: 1.55; color: var(--fs-muted); }
+  li { background: var(--fs-page); font-size: 14px; }
+  li > span:last-child { color: var(--fs-muted); }
+}
+.world-competition [data-testid=world-past-no-fixtures] { color: var(--fs-muted); background: var(--fs-panel); font-size: 14px; }
+
+/* Date-free cup cards. Make room for the dice beneath the score, or beside the two rows in a bracket. */
+.world-simulator.knockout {
+  --surface: var(--fs-panel);
+  --inlay: var(--fs-raised);
+  --edge: var(--fs-line);
+  --sub: var(--fs-muted);
+  --mint: var(--fs-lime);
+  --gold: #ffd17c;
+  --wash: #c0fa4d12;
+}
+.world-cup-stage .cup-tie [data-testid=match-row] {
+  position: relative;
+  > .fixture-meta:has(> span:empty) { display: none; }
+  > .fixture-meta:has(> span:empty + button) {
+    display: flex;
+    position: absolute;
+    bottom: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: 0;
+    > span { display: none; }
+    button {
+      margin: 0;
+      flex: 0 0 44px;
+      height: 100%;
+      width: 100%;
+      border: 1px solid #3c424b;
+      border-radius: 10px;
+      color: var(--fs-ink);
+      background: var(--fs-raised);
+      &:enabled:hover { color: var(--fs-lime); border-color: currentColor; }
+    }
+  }
+  [data-testid=match-score] {
+    width: auto;
+    background: none;
+    > span {
+      display: grid;
+      place-items: center;
+      width: var(--score-width);
+      height: var(--score-height);
+      border-radius: 8px;
+      background: var(--inlay);
+      font-size: 18px;
+    }
+  }
+}
+.world-cup-stage .cup-tie[data-card=faceoff] [data-testid=match-row] {
+  &:has(> div > span:empty), &:has(> .grid:first-child) { padding-top: 14px; }
+  &:has(> div > span:empty + button) > .grid > :last-child { margin-bottom: 44px; }
+}
+.world-cup-stage .cup-tie[data-card=bracket] [data-testid=match-row] {
+  > .fixture-meta:has(> span:empty + button) {
+    left: auto;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    + .grid { margin-right: 52px; }
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1139px) {
+  .world-toolbar { gap: 14px; }
+  .world-views { gap: 12px; }
+  .world-simulator .world-actions .sim-btn { font-size: 12px; padding-inline: 9px; }
+}
+@media (max-width: 1139.98px) {
+  .world-toolbar > label {
+    position: relative;
+    height: 40px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+    select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  }
+}
+@media (max-width: 1023.98px) {
+  .world-toolbar { flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding-block: 5px; }
+  .world-competition { --world-bar: 56px; }
+  .world-simulator .world-views .sim-tab { height: 44px; }
+  .world-actions { gap: 6px; }
+  .world-simulator .world-actions .sim-btn { min-height: 44px; }
+  .world-simulator .world-actions .sim-btn:nth-child(n+3) { flex: 0 0 44px; padding: 0; }
+  .world-grid .fixture-head {
+    position: sticky;
+    z-index: 3;
+    top: calc(var(--header-height) + var(--world-bar));
+    background: var(--fs-panel);
+  }
+  .world-grid .fixture-board :is(input,button):not(.fixture-head *) {
+    scroll-margin-top: calc(var(--world-offset) + 120px);
+  }
+}
+@media (max-width: 959.98px) {
+  .world-competition:has(.world-actions) { --world-bar: 105px; }
+  .world-actions { width: 100%; }
+  .world-simulator .world-actions .sim-btn:nth-child(-n+2) {
+    flex: 1 1 auto;
+    padding: 4px 8px;
+    white-space: normal;
+    line-height: 1.15;
+    font-size: 12px;
+  }
+}
+@media (max-width: 639.98px) {
+  .world-toolbar { margin-bottom: 12px; gap: 6px; }
+  .world-toolbar > label {
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .world-views { gap: 12px; }
+  .world-simulator .world-views .sim-tab { font-size: 12px; }
+  .world-simulator .world-views .sim-tab svg { display: none; }
+  .world-actions { gap: 4px; }
+  .world-simulator .world-actions .sim-btn:nth-child(-n+2) { padding-inline: 6px; gap: 5px; text-wrap: balance; }
+  .world-zone-views .lp-seg {
+    width: 100%;
+    button { padding-inline: 6px; flex: 1; min-height: 40px; }
+  }
+}
+@media (max-width: 435px) {
+  .world-views { gap: 16px; }
+  .world-simulator .world-views [data-testid=world-past-winners] {
+    min-width: 44px;
+    justify-content: center;
+    span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    svg { display: block; width: 18px; height: 18px; }
+  }
+}
+@media (max-width: 379.98px) {
+  .world-views { gap: 8px; }
+  .world-simulator .world-views .sim-tab { font-size: 11px; }
+  .world-simulator .world-actions .sim-btn:nth-child(-n+2) { font-size: 11px; }
+  .world-simulator .world-actions .sim-btn:nth-child(-n+2) svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-simulator .world-views .sim-tab::after { transition: transform .2s var(--ease-out); }
+  .world-simulator .world-actions .sim-btn {
+    transition: background .16s, color .16s, transform .16s var(--ease-out);
+    &:active:enabled { transform: translateY(1px); }
+  }
+  .world-competition > :is(.world-grid, .world-cup-stage, #view-winners) { animation: world-panel .22s var(--ease-out); }
+  @keyframes world-panel { from { opacity: .45; transform: translateY(4px); } }
+}

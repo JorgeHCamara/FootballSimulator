@@ -4,7 +4,7 @@ import { ClientMessages } from "../../components/ClientMessages.tsx";
 import { HomeFaq } from "../../components/HomeGuide.tsx";
 import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
 import { HomeGameModes } from "../../components/HomeGameModes.tsx";
-import { HomeHero } from "../../components/HomeHero.tsx";
+import { HomeHero, QuickSimulator } from "../../components/HomeHero.tsx";
 import { HomeHow } from "../../components/HomeHow.tsx";
 import { HomeLatestOdds } from "../../components/HomeLatestOdds.tsx";
 import { HomePolls } from "../../components/HomePolls.tsx";
@@ -19,6 +19,8 @@ import { homeNextUpView } from "../../lib/nextUpView.ts";
 import { HREFLANG, ORGANIZATION_SAME_AS, SITE_NAME, SITE_URL, faqJsonLd, type FaqItem } from "../../lib/site.ts";
 import { requireLocale } from "../../lib/localeGuard.ts";
 import { untracked } from "../../lib/untrackedRead.ts";
+import "../../components/home-discovery.css";
+import "../../components/home.css";
 import { reportReads } from "../../lib/reportReads.ts";
 
 /**
@@ -64,7 +66,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const nextUp = (await untracked(() => homeNextUpView(loads, lang))) ?? null;
 
   return (
-    <div className="space-y-7 md:space-y-10">
+    <div className="home">
       <JsonLd
         data={[
           {
@@ -101,10 +103,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       />
 
       <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
-        <HomeHero locale={lang} tabs={tabs} />
+        <HomeHero />
+        <HomeGameModes />
+        <QuickSimulator locale={lang} tabs={tabs} />
         <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
         <AdSlot kind="inContent" />
-        <HomeGameModes />
         <HomePolls />
       </ClientMessages>
 

@@ -72,7 +72,7 @@ export default async function Page({ params }: { params: Params }) {
       <h1 className="sr-only" data-testid="career-hero">{t("heading")}</h1>
       <div id="play" className="scroll-mt-4">
         <ClientMessages scope={CAREER_SCOPE}>
-          <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()}>
+          <CareerGame dataUrl={process.env.NEXT_PUBLIC_CAREER_DATA ?? ""} sprite={flagSpriteUrl()} countries={careerCountries()} title={t("title")}>
             <GameGuide mode="career" title={t("howTitle")} steps={how} />
           </CareerGame>
         </ClientMessages>

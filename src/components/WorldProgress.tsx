@@ -1,3 +1,5 @@
+import { Icon } from "./Icon.tsx";
+import { TeamBadge } from "./TeamBadge.tsx";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { divisionFixtures, seasonScores, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
@@ -17,8 +19,11 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
     return { id, rating, predicted, next, finish: i + 1 };
   }) : openingRows(world, current);
   return (
-    <details onToggle={event => setOpen(event.currentTarget.open)} className="rounded-xl border border-zinc-200 bg-white text-xs dark:border-zinc-800 dark:bg-zinc-900" data-testid="world-progress">
-      <summary className="cursor-pointer px-3 py-2.5 font-bold">{t(saved ? "progress" : "ratings")}</summary>
+    <details onToggle={event => setOpen(event.currentTarget.open)} className="world-ratings" data-testid="world-progress">
+      <summary>
+        <Icon name="chart-column" size={16} />{t(saved ? "progress" : "ratings")}
+        <Icon name="chevron-down" size={15} />
+      </summary>
       <p className="px-3 pb-2 text-zinc-500 dark:text-zinc-400">{t("method")} {saved && t("movement")}</p>
       <table className="w-full table-fixed text-center tabular-nums">
         <thead className="text-zinc-500 dark:text-zinc-400">
@@ -32,7 +37,11 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
         <tbody>
           {rows.map(({ id, rating, predicted, next, finish }) => (
             <tr key={id} className={id === world.userClub ? "bg-pitch-50 font-bold dark:bg-pitch-950" : "border-t border-zinc-100 dark:border-zinc-800"}>
-              <th scope="row" className="break-words py-2 pl-3 text-left font-medium">{world.clubs[id]!.shortName}</th>
+              <th scope="row" title={world.clubs[id]!.name}>
+                <div><TeamBadge team={world.clubs[id]!} size={20} textless />
+                  <span className="truncate">{world.clubs[id]!.shortName}</span>
+                </div>
+              </th>
               <td>{predicted}</td>
               <td>{finish}</td>
               <td>{rating}{saved && <> → {next ?? "–"}</>}</td>
@@ -63,17 +72,31 @@ export function ProgressReview({ world, divisions }: { world: World; divisions: 
     next !== null && next !== rating && world.divisions.some(d => d.code === code && d.clubs.includes(id))
       ? [{ id, delta: next - rating }] : []
   ).sort((a, b) => b.delta - a.delta);
+  const scale = Math.max(1, Math.abs(changes.at(-1)?.delta ?? 0), changes[0]?.delta ?? 0);
   return (
-    <section data-testid="world-progress-review" className="space-y-2 rounded-xl bg-zinc-100 p-3 text-xs dark:bg-zinc-800">
-      <h3 className="font-bold">{t("progress")}</h3>
-      {mine && <p><strong>{world.clubs[mine.id]!.name}</strong> · {t("expected")} {mine.predicted} · {t("finish")} {mine.finish} · {t("overall")} {mine.rating} → {mine.next ?? "–"}</p>}
+    <section data-testid="world-progress-review" className="world-changes">
+      <h3>{t("progress")}</h3>
+      {mine && (
+        <div className="recap-progression">
+          <strong><TeamBadge team={world.clubs[mine.id]!} size={24} textless />{world.clubs[mine.id]!.name}</strong>
+          <span>{t("expected")} <b>{mine.predicted}</b></span>
+          <Icon name="arrow-right" size={14} />
+          <span>{t("finish")} <b>{mine.finish}</b></span>
+          <span>{t("overall")} <b>{mine.rating} → {mine.next ?? "–"}</b></span>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {(["up", "down"] as const).map(key => {
           const list = key === "up" ? changes.filter(r => r.delta > 0) : changes.filter(r => r.delta < 0).reverse();
-          return list.length > 0 && <div key={key}>
+          return list.length > 0 && <div key={key} data-change={key}>
             <h4 className="mb-1 font-semibold">{t(key)}</h4>
             {list.slice(0, 3).map(({ id, delta }) => (
-              <p key={id} className="flex justify-between gap-1"><span className="break-words">{world.clubs[id]!.shortName}</span><strong>{change(delta)}</strong></p>
+              <p key={id} className="flex items-center gap-1.5">
+                <TeamBadge team={world.clubs[id]!} size={18} textless />
+                <span className="mr-auto truncate" title={world.clubs[id]!.name}>{world.clubs[id]!.shortName}</span>
+                <span className="recap-meter" aria-hidden><i style={{ width: Math.abs(delta) / scale * 100 + "%" }} /></span>
+                <strong>{change(delta)}</strong>
+              </p>
             ))}
           </div>;
         })}

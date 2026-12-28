@@ -7,6 +7,7 @@ import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
 import { CountryColumn, useContinentGroups } from "./LeagueMenu.tsx";
 import { Icon } from "./Icon.tsx";
+import { QuizLink } from "./QuizLink.tsx";
 
 /** Flags shown on a continent's row, in this order whatever the menu's (else the first six). */
 const PREVIEW: Partial<Record<string, readonly string[]>> = {
@@ -48,7 +49,11 @@ export function MobileMenu() {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      rootRef.current?.querySelector<HTMLButtonElement>('[aria-controls="mobile-menu"]')?.focus();
+    };
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -76,7 +81,7 @@ export function MobileMenu() {
       {open && (
         <nav
           id="mobile-menu"
-          aria-label={nav("leagues")}
+          aria-label={nav("mainNav")}
           className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white text-zinc-900 shadow-xl dark:bg-zinc-900 dark:text-zinc-100"
           data-testid="mobile-menu"
         >
@@ -113,6 +118,10 @@ export function MobileMenu() {
               <Icon name="chart-column" size={18} className="shrink-0 text-pitch-600" />
               {nav("polls")}
             </Link>
+            <QuizLink href="/quiz" aria-current={pathname === "/quiz" ? "page" : undefined} onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-lg border-b border-zinc-800 px-2 py-3 font-extrabold hover:bg-zinc-800">
+              <Icon name="circle-help" size={18} />{nav("quiz")}
+            </QuizLink>
             {groups.map((group) => {
               const isOpen = expanded === group.continent;
               const id = `mobile-${group.continent.toLowerCase().replace(/\s+/g, "-")}`;

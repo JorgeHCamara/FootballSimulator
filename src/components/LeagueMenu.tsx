@@ -6,7 +6,8 @@ import { continents, isCup, isCupLike, isFederation, type ContinentGroup, type C
 import { Link, usePathname } from "../i18n/navigation.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon } from "./Icon.tsx";
+import { QuizLink } from "./QuizLink.tsx";
 
 const CLOSE_DELAY_MS = 150;
 
@@ -61,12 +62,12 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
 
 type Panel = "leagues" | "cups";
 
-/** A nav pill's classes (src/app/globals.css: .nav-pill, short on every page). */
+/** A nav pill's classes (src/app/identity.css: .nav-pill, short on every page). */
 const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill");
 
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then
- * Career, My World, Polls and Quiz. Leagues: the continents on the left,
+ * My World, Career, Quiz and Polls. Leagues: the continents on the left,
  * the chosen one's countries on the right, each with its leagues only; Cups:
  * the continental competitions and every domestic cup (each competition in
  * one menu). A menu opens on mouse hover, or on click/tap/Enter; closes on
@@ -100,7 +101,13 @@ export function LeagueMenu() {
   // Close on Esc and on clicks/taps outside the menu.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (menuRef.current?.contains(document.activeElement)) {
+        menuRef.current.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+      }
+      setOpen(null);
+    };
     const onPointer = (e: PointerEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setOpen(null);
     };
@@ -132,7 +139,7 @@ export function LeagueMenu() {
     .flatMap((g) => g.countries.filter((c) => !isFederation(c)))
     .flatMap((c) => c.leagues.filter(isCup).map((cup) => ({ cup, country: c })));
 
-  const trigger = (panel: Panel, label: string, icon: IconName) => (
+  const trigger = (panel: Panel, label: string) => (
     <li
       // Hover only for real mice: a tap also fires pointer-enter, and would otherwise open the menu and then toggle it shut on the click.
       onPointerEnter={(e) => {
@@ -154,7 +161,6 @@ export function LeagueMenu() {
         className={pill(open === panel || active[panel])}
         data-testid={`menu-${panel}-button`}
       >
-        <Icon name={icon} size={18} />
         {label}
         <Icon name="chevron-down" size={14} className={`transition ${open === panel ? "rotate-180" : ""}`} />
       </button>
@@ -227,25 +233,27 @@ export function LeagueMenu() {
     </li>
   );
 
-  const link = (href: string, label: string, icon: IconName, testId: string, here: boolean) => (
-    <li>
-      <Link href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
-        <Icon name={icon} size={18} />
-        {label}
-      </Link>
-    </li>
-  );
+  const link = (href: string, label: string, testId: string, here: boolean) => {
+    const Target = href === "/quiz" ? QuizLink : Link;
+    return (
+      <li>
+        <Target href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
+          {label}
+        </Target>
+      </li>
+    );
+  };
 
   return (
-    <nav aria-label={nav("mainNav")} className="hidden lg:ml-auto lg:block">
-      <ul ref={menuRef} className="flex items-center gap-0.5" data-testid="league-menu">
-        {trigger("leagues", nav("leagues"), "table-2")}
-        {trigger("cups", nav("cups"), "trophy")}
-        {link("/career", nav("career"), "gamepad-2", "nav-career", pathname === "/career")}
-        {/* My World: a club's seasons up the pyramids (unlisted for now, see MY_WORLD_LISTED). */}
-        {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "globe", "nav-my-world", pathname === "/my-world")}
-        {link("/polls", nav("polls"), "chart-column", "nav-polls", pathname === "/polls")}
-        {link("/quiz", nav("quiz"), "circle-help", "nav-quiz", pathname === "/quiz")}
+    <nav aria-label={nav("mainNav")} className="main-nav hidden lg:block" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
+      <ul ref={menuRef} className="main-nav-list" data-testid="league-menu">
+        {link("/", nav("home"), "nav-home", pathname === "/")}
+        {trigger("leagues", nav("leagues"))}
+        {trigger("cups", nav("cups"))}
+        {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "nav-my-world", pathname === "/my-world")}
+        {link("/career", nav("career"), "nav-career", pathname === "/career")}
+        {link("/quiz", nav("quiz"), "nav-quiz", pathname === "/quiz")}
+        {link("/polls", nav("polls"), "nav-polls", pathname === "/polls")}
       </ul>
     </nav>
   );

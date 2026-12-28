@@ -17,7 +17,6 @@ const PHONE_CARDS = 6;
 export interface RegionData {
   key: string;
   label: string;
-  count: number;
   cards: readonly CompetitionCard[];
 }
 
@@ -61,13 +60,13 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
     }
   }, [filtering, drawn]);
 
-  const regionLabel = (region: RegionData) => (
+  const regionLabel = (region: RegionData, count: number) => (
     <>
       <span className="atlas-marks">
         {region.key === "cups" ? <Icon name="trophy" size={22} /> :
           [...new Set(region.cards.map(c => c[2]))].slice(0,3).map(flag => <FlagMark key={flag} sprite={sprite} flag={flag} />)}
       </span>
-      {region.label}<small>{region.count}</small>
+      {region.label}<small>{count}</small>
     </>
   );
   const select = (index: number) => {
@@ -75,7 +74,21 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
     setSelected(index);
     const d = details.current[index];
     if (d) d.open = true;
+    if (openBefore.current) openBefore.current[index] = true;
   };
+  // Closing the selected region on a phone must not leave its desktop tab blank.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const showSelected = () => {
+      const region = details.current[selected];
+      if (desktop.matches && region) {
+        region.open = true;
+        if (openBefore.current) openBefore.current[selected] = true;
+      }
+    };
+    desktop.addEventListener("change", showSelected);
+    return () => desktop.removeEventListener("change", showSelected);
+  }, [selected]);
   const onTabKey = (event: KeyboardEvent) => {
     const last = regions.length - 1;
     const next = { ArrowDown: selected === last ? 0 : selected + 1, ArrowUp: selected === 0 ? last : selected - 1, ArrowRight: selected === last ? 0 : selected + 1, ArrowLeft: selected === 0 ? last : selected - 1, Home: 0, End: last }[event.key];
@@ -105,7 +118,7 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
               className="region-tab"
               data-testid="region-tab"
             >
-              {regionLabel(r)}
+              {regionLabel(r, results[i]!.length)}
             </button>
           ))}
         </div>
@@ -119,7 +132,7 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
             onChange={(e) => setQuery(e.target.value)}
             placeholder={labels.filter}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 bg-transparent text-slate-900 outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-zinc-500"
+            spellCheck={false}
             data-testid="competition-filter"
           />
         </label>
@@ -127,7 +140,7 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
       <p className="sr-only" aria-live="polite">
         {matches !== null ? `${matches}` : ""}
       </p>
-      {matches === 0 && <p className="rounded-[14px] border border-dashed border-slate-300 p-4 text-sm text-slate-600 dark:border-zinc-700 dark:text-zinc-400">{labels.none.replace("{query}", query.trim())}</p>}
+      {matches === 0 && <p className="atlas-empty">{labels.none.replace("{query}", query.trim())}</p>}
       <div className="atlas-results">
         {drawn &&
           regions.map((r, i) => (
@@ -144,7 +157,7 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
             data-testid="region"
           >
             <summary className="atlas-summary">
-              {regionLabel(r)}
+              {regionLabel(r, results[i]!.length)}
               <Icon name="chevron-down" size={16} className="shrink-0 transition group-open:rotate-180" />
             </summary>
             <div role="tabpanel" aria-labelledby={`region-tab-${r.key}`}>
@@ -169,7 +182,7 @@ export function CompetitionBrowser({ regions, sprite, names, labels }: { names: 
                   </div>
                 );
               })}
-              {!expanded[r.key] &&
+              {!filtering && !expanded[r.key] &&
                 ([
                   [r.cards.length - PHONE_CARDS, "flex md:hidden"],
                   [r.cards.length - DESKTOP_CARDS, "hidden md:flex"],

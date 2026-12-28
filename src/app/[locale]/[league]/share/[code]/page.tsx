@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { Flag } from "../../../../../components/Flag.tsx";
 import { ClientMessages } from "../../../../../components/ClientMessages.tsx";
+import styles from "../../../../../components/CompetitionIntro.module.css";
 import { LeagueSimulator } from "../../../../../components/LeagueSimulator.tsx";
 import { ShareMenu } from "../../../../../components/ShareMenu.tsx";
 import { getLeagueBySlug } from "../../../../../config/leagues.ts";
@@ -76,17 +77,17 @@ export default async function SharePage({ params }: { params: Params }) {
 
   const page = (
     <div className="space-y-6" data-testid="share-page">
-      <header className="space-y-3">
+      <header className={`${styles.intro} space-y-3`}>
         <span className="inline-flex rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100">
           {t("eyebrow")}
         </span>
-        <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+        <h1 className="flex items-center gap-3">
           <Flag code={league.flag} width={36} />
           <span>{t("heading", values)}</span>
         </h1>
         <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">{t("note")}</p>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <Link href={`/${slug}`} className={`${cta} bg-pitch-600 text-white hover:bg-pitch-700`} data-testid="make-own">
+          <Link href={`/${slug}`} className={`${cta} ${styles.primary}`} data-testid="make-own">
             {t("makeOwn")}
           </Link>
           <Link

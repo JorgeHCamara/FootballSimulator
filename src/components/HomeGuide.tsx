@@ -31,7 +31,7 @@ export function SimulatorGuide({ title, about, steps, leg, hint, chance }: {
   return (
     <section aria-labelledby="how-title" data-testid="home-how" className="home-guide">
       <div>
-        <h2 className="hub-h2 hub-head" id="how-title">{title}</h2>
+        <h2 className="section-title" id="how-title">{title}</h2>
         <ol>
           {steps.map(([icon, label, body], index) => (
             <li key={icon} className={index === active ? "is-active" : ""}>
@@ -41,7 +41,7 @@ export function SimulatorGuide({ title, about, steps, leg, hint, chance }: {
             </li>
           ))}
         </ol>
-        <p className="guide-caption">{steps[active]![2]}</p>
+        <p className="guide-caption" aria-live="polite" aria-atomic="true">{steps[active]![2]}</p>
         <IntentLink href="/about" className="hub-more">{about}<Icon name="arrow-right" size={16} /></IntentLink>
       </div>
       <div className="demo-pitch">
@@ -50,16 +50,22 @@ export function SimulatorGuide({ title, about, steps, leg, hint, chance }: {
         <div className="demo-score">
           {["United", "City"].map((team, i) => (
             <div key={team}>
-              <strong><Icon name="shield" size={19} />{team}</strong>
+              <strong>
+                <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+                  <path fill="currentColor" d="M9 2a5.4 5.4 0 0 0 10 0l5 2 4 7-5 3-2-3v15H7V11l-2 3-5-3 4-7Z" />
+                  <path fill="#0c0e11" d={i === 0 ? "M8 3h1a5.4 5.4 0 0 0 2 2v21H8Zm9 2q1.7-1 2-2h1v23h-3Z" : "M7 18 21 8v5L7 23Z"} />
+                </svg>
+                {team}
+              </strong>
               <div>
                 <button type="button" aria-label={team + " −1"} disabled={!scores[i]} onClick={() => setScores(scores.map((s,j) => j === i ? s-1 : s))}><Icon name="minus" size={16} /></button>
-                <b>{scores[i]}</b>
+                <b key={scores[i]}>{scores[i]}</b>
                 <button type="button" aria-label={team + " +1"} disabled={scores[i]! >= 10} onClick={() => setScores(scores.map((s,j) => j === i ? s+1 : s))}><Icon name="plus" size={16} /></button>
               </div>
             </div>
           ))}
         </div>
-        <output aria-live="polite">
+        <output aria-live="polite" aria-atomic="true">
           <b aria-label={`United ${united}%`}>{united}%</b>{chance}<b aria-label={`City ${100-united}%`}>{100-united}%</b>
         </output>
         <div className="demo-meter"><div style={{width: united + "%"}} /></div>
@@ -76,8 +82,7 @@ export function HomeFaq({title, items, expand, collapse}: {
   return (
     <section aria-labelledby="faq-title" className="home-answers">
       <div>
-        <Icon name="circle-help" size={30} />
-        <h2 id="faq-title" className="hub-h2 hub-head">{title}</h2>
+        <h2 id="faq-title" className="section-title">{title}</h2>
         <button className="hub-more" type="button" onClick={() => {
           list.current?.querySelectorAll("details").forEach(d => { d.open = !allOpen; });
         }}>

@@ -19,17 +19,16 @@ export async function HomeCompetitions({ locale }: { locale: SiteLocale }) {
   const regions: RegionData[] = competitionRegions().map(({ region, competitions }) => ({
     key: region === "cups" ? "cups" : region.toLowerCase().replace(/\s+/g, "-"),
     label: region === "cups" ? t("regionCups") : continents(region),
-    count: competitions.length,
     // A league's number of clubs; a cup's country (or federation).
     cards: competitions.map((c) => [c.slug, c.name, c.flag, isCup(c) ? countries(c.country) : t("teams", { count: c.teams }), c.simulatorName[locale], searchExtra(c, locale)] as const),
   }));
   return (
-    <section id={COMPETITIONS_ANCHOR} aria-labelledby="competitions-title" className="directory scroll-mt-20" data-testid="home-competitions">
+    <section id={COMPETITIONS_ANCHOR} aria-labelledby="competitions-title" className="directory scroll-mt-4" data-testid="home-competitions">
       <div className="directory-title">
-        <h2 id="competitions-title" className="hub-h2 hub-head">
+        <h2 id="competitions-title" className="section-title">
           {t("compsTitle", { count: COMPETITIONS.length })}
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">{t("compsSub")}</p>
+        <p>{t("compsSub")}</p>
       </div>
       <CompetitionBrowser
         names={Object.fromEntries(COMPETITIONS.map(c => [c.flag, countries(c.country)]))}

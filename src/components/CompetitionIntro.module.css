@@ -1,0 +1,46 @@
+.intro {
+  padding:clamp(18px,3vw,32px);
+  background:
+    linear-gradient(110deg,var(--fs-panel) 25%,#16191eda 65%,#16191e65),
+    var(--fs-panel) url("./tactics.svg") right center / 620px auto no-repeat;
+  border:1px solid var(--fs-line);
+  border-radius:16px;
+}
+.intro h1 {
+  font:800 clamp(30px,3.6vw,48px)/1.06 var(--font-sport);
+  text-transform:uppercase;
+  letter-spacing:-.01em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.intro p {color:#d4d7df}
+.intro .primary {
+  color:var(--fs-page);
+  background:var(--fs-lime);
+  font-weight:750;
+}
+.intro .primary:hover {background:#d7ff86}
+.intro dl > div {background:var(--fs-page);border-color:var(--fs-line)}
+.archiveTabs {
+  display:flex;
+  align-items:stretch;
+  border-bottom:1px solid var(--fs-line);
+  overflow:auto;
+}
+.archiveTabs [role=tab] {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  min-width:0;
+  padding:10px clamp(6px,1.6vw,18px);
+  font-size:clamp(12px,1.15vw,14px);
+  line-height:1.2;
+  text-align:center;
+  font-weight:650;
+  color:var(--fs-muted);
+  border-bottom:3px solid transparent;
+  outline-offset:-3px;
+}
+.archiveTabs a:hover {color:white}
+.archiveTabs [aria-selected=true] {color:var(--fs-lime);border-color:currentColor}
