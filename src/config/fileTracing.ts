@@ -50,6 +50,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/share/[id]/page": [],
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
   "/[locale]/page": ["snapshots", "xg"],
+  "/[locale]/opengraph-image/route": ["cards"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
   "/api/next-round/[locale]/[slug]/route": ["snapshots", "xg"],
   // The home page's "Simulate rest of season" pack: its league's data (with xG) and outlook, as the home page reads them.

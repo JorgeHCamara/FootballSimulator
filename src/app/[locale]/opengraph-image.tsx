@@ -1,12 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { COMPETITIONS } from "../../config/competitions.ts";
 import { routing } from "../../i18n/routing.ts";
-import { OG_SIZE, renderOgImage } from "../../lib/ogImage.tsx";
+import { OG_SIZE } from "../../lib/ogImage.tsx";
+import { renderHomeCard } from "../../lib/homeCard.tsx";
 import { timedCard } from "../../lib/cardPerf.ts";
 
 export const alt = "FootSimu – Football Simulator";
 export const size = OG_SIZE;
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 
 /** Drawn at build time, one per language: served as a file, never by a function. */
 export function generateStaticParams() {
@@ -20,7 +20,12 @@ async function drawImage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const home = await getTranslations({ locale, namespace: "Home" });
   const meta = await getTranslations({ locale, namespace: "Metadata" });
-  return renderOgImage({ title: home("heading"), subtitle: meta("homeTagline", { count: COMPETITIONS.length }) });
+  return renderHomeCard({
+    first: home("headlineA"),
+    accent: home("headlineB"),
+    competitions: meta("homeTagline", { count: "50+" }),
+    action: meta("homeCardAction"),
+  });
 }
 
 /** The card, with its [perf] line (src/lib/cardPerf.ts). */
