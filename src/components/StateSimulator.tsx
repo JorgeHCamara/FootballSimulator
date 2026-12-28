@@ -37,7 +37,9 @@ export function StateSimulator({ seed, url, ...props }: Props) {
         locale === "es" ? "No se pudieron actualizar los resultados. Los datos pueden estar desactualizados." :
         "Results could not be refreshed. The schedule and scores may be out of date."}
     </p>}
-    <LeagueSimulator {...props} teams={data.teams} fixtures={data.fixtures} season={data.season}
+    {/* The simulator selects the next unfinished round on mount. Recalculate it
+        when a newer publication includes completed matchdays. */}
+    <LeagueSimulator key={data.fixtures.find(f => !f.result)?.matchday ?? "playoffs"} {...props} teams={data.teams} fixtures={data.fixtures} season={data.season}
       seasonKey={data.seasonKey} groups={data.groups} postseason={data.postseason} deductions={data.deductions} />
   </div>;
 }

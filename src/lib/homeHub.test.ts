@@ -207,12 +207,12 @@ describe("home hub: biggest movers", () => {
 describe("home hub: latest odds across the world", () => {
   it("every league with reports, the home page's leagues first", () => {
     const leagues = reportLeagues();
-    assert.equal(leagues.length, 38, "the 38 leagues eligible for snapshots");
+    assert.equal(leagues.length, 34, "static state championships do not generate odds reports");
     assert.deepEqual(
       leagues.slice(0, HOME_LEAGUES.length).map((l) => l.code),
       [...HOME_LEAGUES],
     );
-    assert.ok(leagues.every((l) => !l.continental && !l.firstParty));
+    assert.ok(leagues.every((l) => !l.estadual && !l.continental && !l.firstParty));
   });
 
   it("a card: the leader of the race the report follows, its chance, the round and its day", () => {

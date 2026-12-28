@@ -1,10 +1,9 @@
 // Treat both the published season and editorial corrections as untrusted input.
 import type { LeagueConfig } from "../config/leagues.ts";
-import type { Fixture, Score } from "../engine/types.ts";
+import type { Fixture, Score, Team } from "../engine/types.ts";
 import type { ClientLeague } from "./clientConfig.ts";
 import { buildBracket } from "../engine/playoffs.ts";
 import { computeStandings } from "../engine/standings.ts";
-import type { Team } from "../engine/types.ts";
 import type { seasonLayout, DrawRegistration, Slot } from "./seasonLayout.ts";
 import type { LeagueData, Tournament } from "./leagueData.ts";
 

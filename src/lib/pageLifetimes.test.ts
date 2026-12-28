@@ -106,6 +106,11 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/[league]/match/[matchSlug]/page.tsx": ["2592000"],
   "app/[locale]/[league]/odds/page.tsx": ["86400"],
   "app/[locale]/[league]/page.tsx": ["86400"],
+  // State results refresh from the publication in the browser.
+  "app/[locale]/carioca/page.tsx": ["false"],
+  "app/[locale]/gaucho/page.tsx": ["false"],
+  "app/[locale]/mineiro/page.tsx": ["false"],
+  "app/[locale]/paulista/page.tsx": ["false"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
   "app/[locale]/page.tsx": ["3600"],
