@@ -1,8 +1,9 @@
 # Fan Leagues
 
 Each browser can award one point per country per UTC day, up to 12 points.
-Both divisions of a country share its point across all languages. The first
-accepted point starts season one on its UTC date.
+Supporters sharing a public IP address can give up to five points in each
+country per UTC day. Both limits apply across both divisions and all languages.
+The first accepted point starts season one on its UTC date.
 Each season lasts 60 UTC dates. The first request after a deadline archives
 the final tables and starts the next season at that deadline, including any
 missed seasons. This requires no scheduler.
@@ -104,12 +105,27 @@ the browser identity keys the last country visited by a successful claim and
 each country's last supported club, last UTC day, streak and total points.
 An older single-point record carries over to the last club's country only.
 The record expires after 365 days without a point.
-The rate limiter uses a keyed hash of the Vercel forwarding IP, or the browser
-identity when unavailable. It permits 30 submission attempts per minute.
+
+For the shared daily limit, the server takes the public IP address from
+Vercel's `x-vercel-forwarded-for` header and the country from the selected
+club. It uses a keyed hash of the address that changes daily. Redis stores
+the counts under that hash without storing the IP address. The same script
+checks the limit and records the point, so simultaneous requests cannot
+claim the last slot twice. Only accepted points count. At 00:00 UTC the
+counters expire and the next day's allowance starts.
+
+For example, three points in England's first division and two in its second
+use the entire English allowance for that IP. Other countries still have
+their own allowances. A supporter who hasn't given a point in England sees
+a message and a countdown to midnight UTC when the network limit is reached.
+
+The separate rate limiter uses a keyed hash of the IP address or browser
+identity. It permits 30 submission attempts per minute.
 
 Clearing cookies, changing browsers or rotating the Redis token starts a new
-identity. Club points and archives survive. This anonymous system cannot
-verify that two browsers belong to the same person.
+identity. Clearing cookies or opening a private session keeps the same shared
+limit while the public IP stays the same. Club points and archives survive.
+This anonymous system cannot verify that two browsers belong to the same person.
 
 ## Verification
 
@@ -124,7 +140,8 @@ verify that two browsers belong to the same person.
    snapshot with HTTP 409 and `point_already_given`. A previous UTC day or season returns
    HTTP 409 with `stale`. Neither changes the standings.
 4. Check that only the UAT Fan Leagues keys changed. A second browser should
-   see the same standings with its own daily points available.
+   see the same standings and can give its own point if that country still
+   has room under the shared daily limit.
 5. Run `node e2e/fan-leagues.cjs` with `BASE_URL` set to the local server.
    The browser checks intercept API calls to exercise both seasons and a
    simultaneous point submission in another tab without changing the live standings.

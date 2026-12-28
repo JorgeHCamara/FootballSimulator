@@ -12,13 +12,15 @@ type Props = {
   league: League;
   tier: 0 | 1;
   today: number | null;
+  limited: boolean;
   archive: boolean;
   showClub: (club: Club) => void;
   setTier: (tier: 0 | 1) => void;
 };
 
-export function Standings({ t, locale, season, league, tier, today, archive, showClub, setTier }: Props) {
+export function Standings({ t, locale, season, league, tier, today, limited, archive, showClub, setTier }: Props) {
   const { country, clubs, names } = league;
+  const available = !archive && today === null && !limited;
   const order = rank(season, country, tier);
   const sum = order.reduce((n, id) => n + (season.points[id] ?? 0), 0);
   const moves = archive ? promotionCount(season, country) : promotionLimit(country);
@@ -61,7 +63,7 @@ export function Standings({ t, locale, season, league, tier, today, archive, sho
         <th scope="col">{t.club}</th>
         <th scope="col">{t.share}</th>
         <th scope="col">{t.points}</th>
-        <th scope="col"><span className="sr-only">{t.support}</span></th>
+        <th scope="col"><span className="sr-only">{available ? t.support : t.club}</span></th>
       </tr></thead>
       <tbody ref={table} key={view}>
         {order.map((id, index) => {
@@ -89,8 +91,8 @@ export function Standings({ t, locale, season, league, tier, today, archive, sho
               {percent > 0 && percent < 0.1 ? "<" + format.format(0.1) : format.format(percent)}%
             </div></td>
             <td><strong key={points} title={points.toLocaleString(locale)}>{points >= 100000 ? compact.format(points) : points.toLocaleString(locale)}</strong></td>
-            <td><button type="button" className="fl-plus" aria-label={`${archive || today !== null ? t.club : t.support} · ${club.shortName}`} onClick={() => showClub(club)}>
-              {archive || today !== null ? <Icon name={mine ? "check" : "chevron-right"} size={17} /> : "+1"}
+            <td><button type="button" className="fl-plus" aria-label={`${available ? t.support : t.club} · ${club.shortName}`} onClick={() => showClub(club)}>
+              {available ? "+1" : <Icon name={mine ? "check" : "chevron-right"} size={17} />}
             </button></td>
           </tr>;
         })}

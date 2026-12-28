@@ -5,6 +5,7 @@ import { GET, POST } from "../app/api/fan-leagues/route.ts";
 import { INITIAL_SEASON } from "../config/fanLeagues.ts";
 import { advance, COUNTRIES, SEASON_DAYS } from "./fanLeagues.ts";
 import type { FanState } from "./fanLeagueState.ts";
+import { fanState } from "./fanLeagueStore.ts";
 
 const origin = "https://footsimu.com";
 const url = origin + "/api/fan-leagues";
@@ -14,7 +15,7 @@ const rival = INITIAL_SEASON.divisions.ESP[0][0]!;
 const english = INITIAL_SEASON.divisions.ENG[0][0]!;
 const brazilian = INITIAL_SEASON.divisions.BRA[0][0]!;
 const first = { clubId: club, season: 1, day: 21234 };
-const get = (cookie = "") => GET(new NextRequest(url, { headers: { cookie } }));
+const get = (cookie = "", headers = {}) => GET(new NextRequest(url, { headers: { cookie, ...headers } }));
 const cookieOf = (response: Response) => response.headers.get("set-cookie")!.split(";")[0]!;
 const state = async (cookie: string): Promise<FanState> => (await get(cookie)).json();
 const post = (cookie: string, body: unknown, headers = {}) => POST(new NextRequest(url, {
@@ -45,7 +46,7 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.notEqual(alice, bob);
   assert.equal((await post(alice, { ...first, day: first.day - 1 })).status, 409);
   assert.deepEqual(await state(alice), {
-    now, season: INITIAL_SEASON, history: [], support: {}, lastCountry: null,
+    now, season: INITIAL_SEASON, history: [], support: {}, networkLimited: [], lastCountry: null,
   });
 
   const [support, duplicate] = await Promise.all([post(alice, first), post(alice, { ...first, clubId: rival })]);
@@ -132,6 +133,48 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.deepEqual(skipped.support, {});
 });
 
+test("five accepted supporters share both divisions, with separate countries, IPs and UTC days", async t => {
+  const { season } = await state("");
+  const day = (season.startDay ?? first.day) + 1;
+  let now = (day + 1) * dayMs - 1500;
+  t.mock.method(Date, "now", () => now);
+  const claim = { clubId: club, season: season.number, day };
+  const browsers = await Promise.all(Array.from({ length: 7 }, async () => cookieOf(await get())));
+  const before = (await state("")).season.points;
+  assert.equal((await post(browsers[0]!, { ...claim, day: day - 1 })).status, 409);
+  assert.equal((await post(browsers[0]!, claim)).status, 200);
+  assert.equal((await post(browsers[0]!, { ...claim, clubId: rival })).status, 409);
+
+  const results = await Promise.all(browsers.slice(1).map((cookie, i) =>
+    post(cookie, { ...claim, clubId: i % 2 ? club : rival })));
+  assert.equal(results.filter(r => r.status === 200).length, 4);
+  assert.equal(results.filter(r => r.status === 429).length, 2);
+  const blocked = results.findIndex(r => r.status === 429);
+  const response = results[blocked]!;
+  assert.equal(response.headers.get("retry-after"), "2");
+  assert.match(response.headers.get("cache-control")!, /private, no-store/);
+  const body: FanState = await response.json();
+  assert.equal(body.error, "network_limit");
+  assert.deepEqual(body.networkLimited, ["ESP"]);
+  assert.deepEqual(body.support, {});
+  assert.equal(body.lastCountry, null);
+  const points = (id: number) => (body.season.points[id] ?? 0) - (before[id] ?? 0);
+  assert.equal(points(club) + points(rival), 5);
+  assert.deepEqual((await state("")).networkLimited, ["ESP"]);
+  assert.equal((await (await post(browsers[0]!, claim)).json()).error, "point_already_given");
+  const guest = browsers[blocked + 1]!;
+  assert.equal((await post(guest, claim, { "x-forwarded-for": "192.0.2.100", "x-vercel-forwarded-for": "192.0.2.100" })).status, 429);
+  assert.equal((await post(guest, { ...claim, clubId: english })).status, 200);
+  assert.deepEqual((await state(guest)).season.points[club], body.season.points[club]);
+  const another = await fanState(undefined, undefined, "192.0.2.100");
+  assert.deepEqual(another.state.networkLimited, []);
+  assert.equal((await fanState(another.identity, claim, "192.0.2.100")).state.support.ESP?.today, club);
+  now += 1500;
+  assert.deepEqual((await state(guest)).networkLimited, []);
+  assert.equal((await post(guest, { ...claim, day: day + 1 })).status, 200);
+  assert.equal((await state(guest)).support.ESP?.total, 1);
+});
+
 test("rejects cross-site, unsigned, malformed, oversized and unknown-club claims", async () => {
   const browser = cookieOf(await get());
   const forged = browser.slice(0, -1) + (browser.endsWith("a") ? "b" : "a");
@@ -182,11 +225,11 @@ test("Redis identities and keys are isolated across deployments, never sending r
   const net = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     assert.equal(init.cache, "no-store");
     commands.push(JSON.parse(String(init.body)));
-    if (commands.length !== 2) return Response.json({ result: ["", [], [], [], []] });
+    if (commands.length !== 2) return Response.json({ result: ["", [], [], [], [], []] });
     return Response.json({ result: ["",
       ["number", "1", "start", String(first.day), "revision", "1", "divisions", JSON.stringify(INITIAL_SEASON.divisions)],
       [String(club), `1:1:${now}`], [],
-      ["day", String(first.day), "club", String(club), "streak", "1", "total", "1"],
+      ["day", String(first.day), "club", String(club), "streak", "1", "total", "1"], ["ESP", "5", "ENG", "4"],
     ] });
   });
   const browser = cookieOf(await get());
@@ -195,9 +238,10 @@ test("Redis identities and keys are isolated across deployments, never sending r
   const body = await saved.json();
   assert.deepEqual(body.support, { ESP: { today: club, streak: 1, total: 1, favorite: club } });
   assert.equal(body.lastCountry, "ESP");
-  assert.equal(commands[1]![16], "ESP");
-  assert.equal(commands[1]![17], 12);
-  assert.ok(commands[1]![18]!.includes(`,${club},`));
+  assert.deepEqual(body.networkLimited, ["ESP"]);
+  assert.equal(commands[1]![17], "ESP");
+  assert.equal(commands[1]![18], 12);
+  assert.ok(commands[1]![19]!.includes(`,${club},`));
   assert.deepEqual(body.season.points, { [club]: 1 });
   assert.deepEqual(body.season.last, { [club]: now });
   process.env.VERCEL_ENV = "preview";
@@ -207,14 +251,50 @@ test("Redis identities and keys are isolated across deployments, never sending r
   assert.equal(net.mock.callCount(), 3);
   for (const [i, command] of commands.entries()) {
     assert.equal(command[0], "EVAL");
-    assert.equal(command[2], 5);
+    assert.equal(command[2], 6);
     const prefix = i === 2 ? "footsimu:uat:" : "footsimu:prod:";
-    assert.ok(command.slice(3, 8).every(key => key.startsWith(prefix + "{polls}:fan-leagues:")));
+    assert.ok(command.slice(3, 9).every(key => key.startsWith(prefix + "{polls}:fan-leagues:")));
     assert.ok(!JSON.stringify(command).includes(ip));
     assert.ok(!JSON.stringify(command).includes(browser.split("=")[1]!));
   }
   assert.equal(commands[0]![6], commands[1]![6]);
   assert.notEqual(commands[1]![6], commands[2]![6]);
+});
+
+test("only Vercel's address sets the daily Redis key, which rotates at midnight", async t => {
+  Object.assign(process.env, remote);
+  let now = (first.day + 1) * dayMs - 1;
+  t.mock.method(Date, "now", () => now);
+  const keys: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const command = JSON.parse(String(init.body));
+    keys.push(command[8]);
+    const error = command[12] ? "network_limit" : "";
+    return Response.json({ result: [error, [], [], [], [], ["ESP", "5", "BRA", "3"]] });
+  });
+  const ip = { "x-vercel-forwarded-for": "192.0.2.5" };
+  const read = await get("", ip);
+  const browser = cookieOf(read);
+  assert.deepEqual((await read.json()).networkLimited, ["ESP"]);
+  const refused = await post(browser, first, { ...ip, "x-forwarded-for": "192.0.2.9" });
+  assert.equal(refused.status, 429);
+  assert.equal(refused.headers.get("retry-after"), "1");
+  assert.equal((await refused.json()).error, "network_limit");
+  assert.equal((await post(browser, first, { "x-forwarded-for": "192.0.2.9" })).status, 503);
+  assert.equal((await post(browser, first, { "x-vercel-forwarded-for": "invalid" })).status, 503);
+  for (const value of ["::ffff:192.0.2.5", "192.0.2.6", "2001:db8::1", "2001:0db8:0::1", "2001:db8::2"]) {
+    await get("", { "x-vercel-forwarded-for": value });
+  }
+  now++;
+  await get(browser, ip);
+  assert.equal(keys.length, 8);
+  assert.match(keys[0]!, /:network:[a-f0-9]{64}$/);
+  assert.equal(keys[0], keys[1]);
+  assert.equal(keys[0], keys[2]);
+  assert.notEqual(keys[0], keys[3]);
+  assert.equal(keys[4], keys[5]);
+  assert.notEqual(keys[4], keys[6]);
+  assert.notEqual(keys[0], keys[7]);
 });
 
 test("Redis reads preserve points from legacy browsers and combine country profiles and cup scores", async t => {
@@ -228,7 +308,7 @@ test("Redis reads preserve points from legacy browsers and combine country profi
     ["number", "2", "start", String(second.startDay), "revision", "4",
       "divisions", JSON.stringify(second.divisions), "entries", JSON.stringify(second.entries)],
     [String(club), `2:3:${now}:1:2:0:0:0`, String(brazilian), `2:1:${now}:1:0:0:0`],
-    [], personal,
+    [], personal, [],
   ] }));
   const response = await get();
   const legacy = await response.json();
@@ -254,14 +334,14 @@ test("a contested rollover retries against the latest revision without dropping 
   const next = advance(completed);
   const transitions: string[][] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-    transitions.push(JSON.parse(String(init.body)).slice(19));
+    transitions.push(JSON.parse(String(init.body)).slice(20));
     const rev = transitions.length;
     if (rev < 3) {
       return Response.json({ result: ["", ["number", "1", "start", String(start), "revision", String(rev),
-        "divisions", JSON.stringify(divisions)], [String(club), `1:${rev}:${last}`], [], []] });
+        "divisions", JSON.stringify(divisions)], [String(club), `1:${rev}:${last}`], [], [], []] });
     }
     return Response.json({ result: ["", ["number", "2", "start", String(next.startDay), "revision", "0",
-      "divisions", JSON.stringify(next.divisions), "entries", JSON.stringify(next.entries)], [String(club), `1:2:${last}`], [JSON.stringify(completed)], []] });
+      "divisions", JSON.stringify(next.divisions), "entries", JSON.stringify(next.entries)], [String(club), `1:2:${last}`], [JSON.stringify(completed)], [], []] });
   });
   const response = await get();
   assert.equal(response.status, 200);

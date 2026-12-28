@@ -33,7 +33,8 @@ async function check(browser, conflict) {
     previous.last[top[0]] = previous.last[lower[0]] = now - DAY;
   }
   const season = advance(previous);
-  const state = { season, history: [previous], support: {}, lastCountry: null, now };
+  const state = { season, history: [previous], support: {}, lastCountry: null, networkLimited: [], now };
+  let networkRace = false;
   const claims = [];
   const [top, lower] = previous.divisions.ENG;
   const promoted = lower[0];
@@ -46,8 +47,11 @@ async function check(browser, conflict) {
     if (request.method() === "GET") return route.fulfill({ json: state });
     const claim = request.postDataJSON();
     claims.push(claim);
-    // A different tab wins the English point on mobile. France is still available.
     const code = FAN_LEAGUES.find(l => l.clubs.some(c => c.id === claim.clubId)).country;
+    // Normally we get the fifth spot. A competing browser can take it first.
+    state.networkLimited.push(code);
+    if (networkRace) return route.fulfill({ status: 429, json: { ...state, error: "network_limit" } });
+    // A different tab wins the English point on mobile. France is still available.
     const raced = conflict && code === "ENG";
     const club = raced ? winner : claim.clubId;
     season.points[club] = 1;
@@ -78,6 +82,7 @@ async function check(browser, conflict) {
   };
   const backed = async id => {
     assert.equal(await page.locator(".fl-daily .fl-backed b").innerText(), clubById.get(id).shortName);
+    assert.doesNotMatch(await page.locator(".fl-daily").textContent(), /Daily network limit reached/i);
     assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0, "no second point in this country");
   };
   await rows.first().waitFor();
@@ -216,7 +221,7 @@ async function check(browser, conflict) {
   await country("ENG");
   await backed(winner);
   // Enter the last day directly, without first navigating through the bracket.
-  Object.assign(state, { now: now + (SEASON_DAYS - 1) * DAY, support: {}, lastCountry: null });
+  Object.assign(state, { now: now + (SEASON_DAYS - 1) * DAY, support: {}, lastCountry: null, networkLimited: [] });
   await page.reload();
   await rows.first().waitFor();
   await page.locator(".fl-cup-switch").click();
@@ -272,6 +277,42 @@ async function check(browser, conflict) {
   assert.match(await page.locator('meta[name="robots"]').first().getAttribute("content"), /noindex/);
   assert.equal(claims.length, 2, "opening an invite does not award a point");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+  // The last slot goes to another supporter while our confirmation dialog is open.
+  networkRace = true;
+  const limited = /Daily network limit reached/i;
+  const daily = page.locator(".fl-daily");
+  const dialog = page.locator("dialog[open]");
+  await confirm.click();
+  await dialog.getByText(limited).waitFor();
+  assert.equal(await confirm.count(), 0);
+  assert.equal(await dialog.locator(".fl-error, .fl-sent").count(), 0);
+  assert.equal(await dialog.locator("time").count(), 1);
+  await page.keyboard.press("Escape");
+  await daily.getByText(limited).waitFor();
+  assert.match(await daily.textContent(), /England/);
+  assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0);
+  assert.equal(await page.locator('tbody tr[data-mine="true"]').count(), 0);
+  const initialReset = await daily.locator("time").getAttribute("datetime");
+  const resetSeconds = Number(initialReset.match(/^PT(\d+)S$/)[1]);
+  assert.ok(Math.abs(resetSeconds - (DAY - state.now % DAY) / 1000) < 5, "reset at server midnight UTC");
+  await page.waitForFunction(value => document.querySelector(".fl-daily time")?.dateTime !== value, initialReset, { timeout: 4000 });
+  await tiers.first().click();
+  await daily.getByText(limited).waitFor();
+  assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0);
+  await country("FRA");
+  await daily.locator(".fl-ticket").waitFor();
+  assert.ok(await rows.locator('button[aria-label^="Support"]').count() > 0);
+
+  // A fresh visit already knows the limit, then unlocks automatically at midnight.
+  const midnight = (previous.startDay + 1) * DAY;
+  state.now = midnight - 2000;
+  await page.goto(`${BASE_URL}/en/fan-leagues`, { waitUntil: "domcontentloaded" });
+  await daily.getByText(limited).waitFor();
+  Object.assign(state, { now: midnight, networkLimited: [] });
+  await daily.locator(".fl-ticket").waitFor({ timeout: 6000 });
+  assert.ok(await rows.locator('button[aria-label^="Support"]').count() > 0);
+  assert.equal(claims.length, 3, "the reset never retries the rejected point");
   await page.close();
 }
 
