@@ -13,6 +13,7 @@ export async function renderHomeCard({ first, accent, competitions, action }: Ho
     interFonts(),
     sharp(join(process.cwd(), "public/volley.webp"))
       .resize({ width: OG_SIZE.width })
+      .flatten({ background: "#0c0e11" })
       .jpeg({ quality: 95 }).toBuffer(),
   ]);
   const image = new ImageResponse(
