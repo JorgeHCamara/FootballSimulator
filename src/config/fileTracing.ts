@@ -110,5 +110,9 @@ export function tracingIncludes(): Record<string, string[]> {
  * reads published xG, but the shared reader also traces odds snapshots.
  */
 export function tracingExcludes(): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  const excludes = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  // Pages without their own preview inherit the homepage image metadata.
+  // Only image routes need the renderer's assets, including on otherwise unlisted pages.
+  excludes["/**/page"] = [...TRACED_FILES.cards];
+  return excludes;
 }
