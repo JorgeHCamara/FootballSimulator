@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getTranslations } from "next-intl/server";
 import type { ReactElement } from "react";
-import { BrandMark } from "../components/BrandMark.tsx";
+import { BrandLogo } from "../components/BrandMark.tsx";
 import { Flag } from "../components/Flag.tsx";
 import { CARD_CACHE_HEADERS, cardNotFound } from "./cardCache.ts";
 import type { SiteLocale } from "../config/leagues.ts";
@@ -256,10 +256,7 @@ export function worldCardTree(r: ResolvedSummary, lang: SiteLocale, t: Translate
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: HEADER_H }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 28, fontWeight: 800 }}>
-          <BrandMark size={44} />
-          <span>FootSimu</span>
-        </div>
+        <BrandLogo height={44} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 700 }}>
           <Flag code={COUNTRY_FLAG[r.country]} width={36} />
           <span>{country}</span>

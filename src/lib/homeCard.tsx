@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { BrandMark } from "../components/BrandMark.tsx";
+import { BrandLogo } from "../components/BrandMark.tsx";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
 import { interFonts } from "./cardFonts.ts";
 import { OG_SIZE } from "./ogImage.tsx";
@@ -45,11 +45,7 @@ export async function renderHomeCard({ first, accent, competitions, action }: Ho
 }
 
 export function CardBrand() {
-  return (
-    <div style={{ display: "flex", alignItems: "center", fontSize: 44, letterSpacing: -2 }}>
-      <BrandMark size={56} /><span style={{ marginLeft: 14 }}>Foot</span><span style={{ color: "#c0fa4d" }}>Simu</span>
-    </div>
-  );
+  return <BrandLogo height={56} />;
 }
 
 export function CardAction({ action }: { action: string }) {

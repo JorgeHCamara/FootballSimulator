@@ -84,19 +84,8 @@
   height: var(--header-height);
   gap: clamp(24px, 4.2vw, 72px);
 }
-.wordmark {
-  width: fit-content;
-  gap: 6px;
-  color: white;
-  line-height: 1;
-  text-transform: uppercase;
-}
-.wordmark svg { flex: none; }
-.wordmark span {
-  transform: skewX(-10deg);
-  font: 800 32px/.98 var(--font-sport);
-  letter-spacing: -.025em;
-}
+.wordmark { width: fit-content; flex: none; }
+.wordmark svg { display: block; width: 165px; height: auto; }
 .main-nav-list { gap: clamp(18px, 2vw, 32px); }
 .nav-pill {
   position: relative;
@@ -222,8 +211,7 @@
 @media (max-width: 767px) {
   .masthead-inner { gap: 8px; }
   .masthead-tools { gap: 3px; }
-  .wordmark svg { width: 32px; }
-  .wordmark span { font-size: 27px; }
+  .wordmark svg { width: 134px; }
   .locale-menu summary { font-size: 13px; gap: 4px; }
   .locale-menu summary svg:first-child { display: none; }
   .search-icon, .locale-menu summary { min-height: 44px; }
@@ -231,16 +219,19 @@
   html { scroll-padding-bottom: var(--tabbar-h); }
 }
 @media (max-width: 359px) {
-  .wordmark { gap: 2px; }
-  .wordmark span { font-size: 23px; }
+  .wordmark svg { width: 116px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-scroll-behavior="smooth"] { scroll-behavior: smooth; }
   .main-nav [data-testid="menu-panel"], .locale-menu details[open] > div, #mobile-menu, .search-panel {
     animation: open-panel .2s var(--ease-out);
   }
-  .wordmark svg { transition: transform .25s var(--ease-out); }
-  a.wordmark:hover svg { transform: translateX(3px); }
+  a.wordmark .brand-ball {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform .35s var(--ease-out);
+  }
+  a.wordmark:is(:hover, :focus-visible) .brand-ball { transform: rotate(72deg); }
 }
 @keyframes open-panel { from { opacity: .25; translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) {

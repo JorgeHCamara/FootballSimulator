@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { BrandMark } from "../components/BrandMark.tsx";
+import { BrandLogo } from "../components/BrandMark.tsx";
 import { Flag } from "../components/Flag.tsx";
 import type { FlagCode } from "../config/leagues.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
@@ -22,10 +22,7 @@ export function renderOgImage({ title, subtitle, flag }: { title: string; subtit
           background: "linear-gradient(135deg, #0c0e11 0%, #16191e 65%, #2e3921 100%)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 44, fontWeight: 800 }}>
-          <BrandMark size={72} />
-          <span>FootSimu</span>
-        </div>
+        <BrandLogo height={72} />
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
             {flag && <Flag code={flag} width={120} />}

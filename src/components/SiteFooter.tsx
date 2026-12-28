@@ -5,7 +5,7 @@ import type { SiteLocale } from "../config/leagues.ts";
 import { SITE_CHROME } from "../config/siteChrome.ts";
 import { COMPETITIONS_ANCHOR } from "../lib/homeAnchors.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
-import { BrandMark } from "./BrandMark.tsx";
+import { BrandLogo } from "./BrandMark.tsx";
 import { FooterLeagues, type FooterLeague } from "./FooterLeagues.tsx";
 import { FooterLinks, type FooterColumn } from "./FooterLinks.tsx";
 import { Icon } from "./Icon.tsx";
@@ -62,7 +62,7 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
         <div className="footer-inner">
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_repeat(4,1fr)]">
             <div className="col-span-2 md:col-span-1">
-              <p className="wordmark"><BrandMark size={38} /><span>FootSimu</span></p>
+              <p className="wordmark"><BrandLogo /></p>
               <p className="mt-3 max-w-xs">{t("tagline")}</p>
               <p className="mt-2 max-w-xs">{t("disclaimer")}</p>
             </div>
