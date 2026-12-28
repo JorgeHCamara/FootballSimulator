@@ -15,6 +15,15 @@ main:has(> .home) {
   min-height: clamp(406px, 34vw, 494px);
   padding-block: clamp(38px, 3.5vw, 52px);
 }
+/* Keep the stadium's dark surround attached to the photo as the page scrolls. */
+.kickoff::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw) -160px;
+  z-index: -3;
+  pointer-events: none;
+  background: radial-gradient(ellipse 74% 91% at 74% 18%, #0a0b0d 45%, transparent);
+}
 .kickoff-art {
   position: absolute;
   z-index: -2;
@@ -25,14 +34,6 @@ main:has(> .home) {
   right: max(calc(50% - 50vw), -106px);
   mask-image: linear-gradient(to top, transparent 0%, black 23%), linear-gradient(90deg, transparent, black 38%);
   mask-composite: intersect;
-}
-.kickoff::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(50% - 50vw) -4px;
-  background: linear-gradient(0deg, var(--fs-page) 1%, transparent 26%);
-  pointer-events: none;
 }
 .kickoff-copy h1, .mode-cover h3 {
   font: 800 clamp(76px, 7.9vw, 116px)/.9 var(--font-sport);
@@ -78,6 +79,7 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
 .kickoff-explore:hover { background: #34373d; border-color: #ffffff70; }
 .kickoff-actions a:active, .stadium-play:active { transform: scale(.97); }
 
+.mode-cover, .quick-sim { box-shadow: 0 12px 30px -16px #000b; }
 /* The source covers are portraits except for the wide supporter photographs. */
 .mode-grid {
   display: grid;
@@ -252,6 +254,10 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
 }
 @media (max-width: 740px) {
   .kickoff { display: block; padding-block: 0 22px; }
+  .kickoff::before {
+    height: calc(min(60vw, 340px) + 150px);
+    background: linear-gradient(#0a0b0d 48%, transparent);
+  }
   .kickoff-art {
     top: 0;
     right: calc(-1 * var(--gutter));
@@ -262,7 +268,6 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
     object-position: right top;
     mask-image: linear-gradient(to top, transparent, black 35%);
   }
-  .kickoff::before { content: none; }
   .kickoff-copy { width: 100%; padding-top: min(46vw, 260px); }
   .kickoff-copy h1, html:not([lang="en"]) .kickoff-copy h1 {
     font-size: clamp(52px, 14.2vw, 80px);
@@ -278,7 +283,7 @@ html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
   .mode-cover p { display: none; }
   .mode-cover h3 { font-size: clamp(20px, 5.7vw, 29px); }
   .mode-arrow { width: 25px; height: 25px; margin: 0; }
-  .quick-sim { background: none; padding: 0; border: none; }
+  .quick-sim { background: none; padding: 0; border: none; box-shadow: none; }
   .sim-card { padding: 12px; background: var(--fs-panel); border: 1px solid var(--fs-line); }
   .quick-guide li, .stadium-selector > b { font-size: 12px; gap: 4px; }
   .stadium-selector .cp-trigger { padding: 0 8px; font-size: 13px; gap: 6px; }
