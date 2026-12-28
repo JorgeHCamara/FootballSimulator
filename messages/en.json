@@ -49,8 +49,9 @@
   },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
-    "homeTitle": "Football Simulator – Premier League, La Liga, Brasileirão",
-    "homeDescription": "Free football simulator for {count} competitions: simulate the rest of the Premier League, La Liga or Brasileirão, with title and relegation chances.",
+    "homeTitle": "Football Simulator – Leagues & Cups Worldwide",
+    "homeDescription": "Simulate {count} football leagues and cups for free. Predict scores, watch the league table update and play out every knockout round through to the final.",
+    "homeTagline": "{count} leagues and cups worldwide · Your scores, your champions",
     "leagueTitle": "{simulator} {season} – Predict the Table",
     "leagueDescription": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, Europe and relegation chances.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: enter your scores or simulate the rest, with live conference tables and every club's play-off chances.",
