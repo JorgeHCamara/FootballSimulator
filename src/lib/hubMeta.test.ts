@@ -116,7 +116,7 @@ describe("the other pages' titles and descriptions fit (issue #182)", () => {
       const quiz = tr(locale, "Quiz");
       const club = tr(locale, "Club");
       const over = [
-        ...check("home", meta("homeTitle"), meta("homeDescription", { count: 49 })),
+        ...check("home", meta("homeTitle"), meta("homeDescription", { count: COMPETITIONS.length })),
         ...check("odds hub", odds("hubTitle"), odds("hubDescription")),
         // A report with long values: long league names with the race their reports lead with, a long leader's name.
         ...([["Liga Profesional Argentina", "title"], ["Brasileirão Série B", "promotion"], ["Premier League", "title"]] as const).flatMap(([league, kind]) => {

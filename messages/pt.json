@@ -49,8 +49,9 @@
   },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
-    "homeTitle": "Simulador de Futebol – Brasileirão, Premier League e mais",
-    "homeDescription": "Simulador de futebol grátis com {count} competições: simule o resto do Brasileirão ou da Premier League, com chances de título e rebaixamento.",
+    "homeTitle": "Simulador de Futebol – Ligas e Copas pelo Mundo",
+    "homeDescription": "Simule grátis {count} ligas e copas de futebol. Dê seus palpites, veja como muda a classificação e jogue o mata-mata até descobrir quem levanta a taça.",
+    "homeTagline": "{count} ligas e copas pelo mundo · Seus palpites, seus campeões",
     "leagueTitle": "{simulator} {season} – Tabela, Palpites e Chances",
     "leagueDescription": "{simulator} {season}: dê palpites ou simule o resto, com tabela ao vivo e chances de título, vaga continental e rebaixamento.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: dê palpites ou simule o resto, com as tabelas das conferências ao vivo e as chances de playoffs.",
