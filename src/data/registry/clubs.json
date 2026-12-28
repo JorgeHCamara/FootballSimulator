@@ -1240,5 +1240,13 @@
   {"id":134152,"name":"Saint Sebastien","shortName":"Saint Sebastien","tla":"SEB","country":"France","crest":"/badges/v1/64/134152.webp","colors":{"primary":"#10234A","secondary":"#FFFFFF"},"city":"Saint-Sébastien-sur-Loire","stadium":"Stade René Massé","founded":2017},
   {"id":134153,"name":"Rhone Crussol Foot","shortName":"CRUSSOL","tla":"CRU","country":"France","crest":"/badges/v1/64/134153.webp","colors":{"primary":"#FFFFFF","secondary":"#121212"},"city":"Saint-Péray","stadium":"Stade de la Plaine","founded":2005},
   {"id":134186,"name":"CA Juventus","shortName":"Juventus","tla":"JUV","country":"Brazil","city":"São Paulo","colors":{"primary":"#801B36","secondary":"#FFFFFF"},"crest":"/badges/v1/64/134186.webp"},
-  {"id":900000001,"name":"CD Logroñés (defunct 2009)","shortName":"CD Logroñés","tla":"LOG","country":"Spain","colors":{"primary":"#D71920","secondary":"#FFFFFF"},"city":"Logroño","founded":1940,"stadium":"Estadio Las Gaunas","capacity":16000}
+  {"id":900000001,"name":"CD Logroñés (defunct 2009)","shortName":"CD Logroñés","tla":"LOG","country":"Spain","colors":{"primary":"#D71920","secondary":"#FFFFFF"},"city":"Logroño","founded":1940,"stadium":"Estadio Las Gaunas","capacity":16000},
+  {"id":900000002,"name":"Camboriú","shortName":"Camboriú","tla":"CAM","country":"Brazil","crest":"/badges/v1/64/900000002.webp","city":"Camboriú","colors":{"primary":"#EB5926","secondary":"#131313"}},
+  {"id":900000003,"name":"Hercílio Luz","shortName":"Hercílio Luz","tla":"HER","country":"Brazil","crest":"/badges/v1/64/900000003.webp","city":"Tubarão","colors":{"primary":"#C90810","secondary":"#FFFFFF"}},
+  {"id":900000004,"name":"Concórdia","shortName":"Concórdia","tla":"CON","country":"Brazil","crest":"/badges/v1/64/900000004.webp","city":"Concórdia","colors":{"primary":"#005441","secondary":"#FFFFFF"}},
+  {"id":900000005,"name":"Marcílio Dias","shortName":"Marcílio Dias","tla":"MAR","country":"Brazil","crest":"/badges/v1/64/900000005.webp","city":"Itajaí","colors":{"primary":"#17357B","secondary":"#FFFFFF"}},
+  {"id":900000006,"name":"Sporting FC","shortName":"Sporting FC","tla":"SPO","country":"Brazil","crest":"/badges/v1/64/900000006.webp","city":"Teotônio Vilela","colors":{"primary":"#0063A6","secondary":"#FFFFFF"}},
+  {"id":900000007,"name":"Murici","shortName":"Murici","tla":"MUR","country":"Brazil","crest":"/badges/v1/64/900000007.webp","city":"Murici","colors":{"primary":"#007337","secondary":"#FFFFFF"}},
+  {"id":900000008,"name":"Cruzeiro-AL","shortName":"Cruzeiro-AL","tla":"CRU","country":"Brazil","crest":"/badges/v1/64/900000008.webp","city":"Arapiraca","colors":{"primary":"#005EAE","secondary":"#FFFFFF"}},
+  {"id":900000009,"name":"Coruripe","shortName":"Coruripe","tla":"COR","country":"Brazil","crest":"/badges/v1/64/900000009.webp","city":"Coruripe","colors":{"primary":"#00834A","secondary":"#FFFFFF"}}
 ]

@@ -75,6 +75,7 @@ const TIEBREAK_KEYS: Partial<Record<Tiebreaker, "points" | "goalDifference" | "g
   goalDifference: "goalDifference",
   goalsFor: "goalsFor",
   wins: "won",
+  headToHeadTwoTeams: "headToHead",
   headToHeadPoints: "headToHead",
   headToHeadGoalDifference: "headToHead",
   headToHeadGoalsFor: "headToHead",

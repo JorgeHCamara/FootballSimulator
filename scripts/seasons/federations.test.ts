@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { getLeagueByCode } from "../../src/config/leagues.ts";
+import { publishedSchedule } from "../../src/lib/fixtureRegistry.ts";
+import { alagoano, catarinense, federationFacts, federationImporter } from "./federations.ts";
+import type { DrawImport } from "./importers.ts";
+
+test("FCF distinguishes the title draw, penalties and a separate third-place tie", () => {
+  const game = '<div class="fcf-jogo-card fcf-jogo--realizado">' +
+    '<span class="fcf-jogo-numero">Jogo 46</span><span>Dom, 21/02/2027 – 18:00</span>' +
+    '<span class="fcf-time-nome">BARRA</span><span class="fcf-gol">1</span>' +
+    '<span class="fcf-gol">1</span><span class="fcf-placar-pen">(4×3 pen)</span>' +
+    '<span class="fcf-time-nome">AVAÍ</span></div>';
+  const semi = 'data-fase-nome="SEMIFINAIS" data-rodada-nome="SEMIFINAL"' + game;
+  const matches = catarinense(semi + ' data-fase-nome="TERCEIRO LUGAR" data-rodada-nome="FINAL"' + game);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0]!.phase, "semiFinals");
+  assert.deepEqual(matches[0]!.fact, { id: 550000046, status: "finished", utcDate: "2027-02-21T21:00Z",
+    score: { home: 1, away: 1 }, penalties: { home: 4, away: 3 } });
+  assert.throws(() => catarinense(semi.replace("AVAÍ", "Unregistered")));
+});
+
+test("FAF keeps the same ID across date changes and waits three hours before accepting scores", () => {
+  const match = '<h5>1ª Rodada</h5><article class="match-item reveal-card-info">' +
+    '<span class="team-name">CRB</span><span class="match-vs font-14">3 X 0</span>' +
+    '<span class="team-name">Sporting</span><div>SAB, 09/01/2027 • 16h00 • Rei Pelé</div>' +
+    '<a href="/jogo?id=1895&jogo=61344">detalhes do jogo</a></article>';
+  const time = Date.parse("2027-01-09T19:00Z");
+  const game = alagoano(match, "table", time)[0]!;
+  assert.equal(game.fact.status, "live");
+  assert.equal(game.fact.score, undefined);
+  const completed = alagoano(match, "table", time + 10800000)[0]!;
+  assert.deepEqual(completed.fact.score, { home: 3, away: 0 });
+  const moved = alagoano(match.replace("09/01", "10/01").replace("3 X 0", "-"), "table")[0]!;
+  assert.equal(moved.fact.id, 560061344);
+  assert.equal(moved.fact.id, game.fact.id);
+  assert.equal(moved.fact.utcDate, "2027-01-10T19:00Z");
+  assert.equal(moved.fact.status, "scheduled");
+  assert.throws(() => alagoano(match.replace("3 X 0", "TBD"), "table"));
+});
+
+for (const code of ["BRSC", "BRAL"] as const) test(code + " requires a complete registered first phase", () => {
+  const league = getLeagueByCode(code)!;
+  assert.equal(league.espn, undefined);
+  assert.ok(federationImporter.supports!(league));
+  assert.deepEqual(league.playoff!.rounds.map(r => r.legs), code === "BRSC" ? [1, 2] : [2, 2]);
+  assert.equal(league.playoff!.cumulativeSeeding, code === "BRAL");
+  const games = [...publishedSchedule(code + ":2027")!.byId.values()].map(g => ({
+    ...g, phase: "table" as const, fact: { id: g.id, status: "scheduled" as const, utcDate: g.date + "T20:00Z" },
+  }));
+  assert.equal(federationFacts(code, games).length, code === "BRSC" ? 45 : 28);
+  assert.throws(() => federationFacts(code, games.slice(1)));
+  assert.throws(() => federationFacts(code, [...games, games[0]!]));
+  assert.throws(() => federationFacts(code, [{ ...games[0]!, awayId: games[0]!.homeId }, ...games.slice(1)]));
+  const draw: DrawImport = { registered: [], candidates: [] };
+  federationFacts(code, [...games, { ...games[0]!, phase: "semiFinals", fact: { ...games[0]!.fact, id: 555000111 } }], draw);
+  assert.equal(draw.candidates[0]?.round, "semiFinals");
+});

@@ -10,6 +10,7 @@ import { parseStoredSeason } from "../../src/lib/storedSeason.ts";
 import { dataBranch } from "./dataBranch.ts";
 import { pingIndexNow } from "../../src/lib/indexNow.ts";
 import { espnImporter, footballDataImporter, type Importer } from "./importers.ts";
+import { federationImporter, federationUrls } from "./federations.ts";
 import { updateSeason } from "./update.ts";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -41,7 +42,9 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
         season: JSON.parse(await readFile(directory + "seasons/" + key.replace(":", "/") + ".json", "utf8")),
         overrides: JSON.parse(await readFile(directory + "overrides/" + code + ".json", "utf8")),
       };
-      const result = await updateSeason(league, year, seed, previous, importers,
+      // Both the temporary UAT bridge and the permanent workflow use this dispatch.
+      const sources = Object.hasOwn(federationUrls, league.code) ? [federationImporter] : importers;
+      const result = await updateSeason(league, year, seed, previous, sources,
         now, message => console.warn(key + " " + message));
       if (result.failed) failures.push(key);
       console.log(key, result.changed ? "validated changes" : "unchanged");

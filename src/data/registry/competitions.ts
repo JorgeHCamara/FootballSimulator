@@ -57,4 +57,6 @@ export const competitionIds = {
   BRRJ: 52,
   BRRS: 53,
   BRMG: 54,
+  BRSC: 55,
+  BRAL: 56,
 } as const satisfies Record<CompetitionCode | CupCode, number>;

@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
       })),
       // Keep old state detail links off the dynamic league handlers.
       ...["team/:teamSlug", "match/:matchSlug", "odds", "odds/:round"].map((page) => ({
-        source: `/:locale(en|es|pt)/:league(paulista|carioca|gaucho|mineiro)/${page}`,
+        source: `/:locale(en|es|pt)/:league(paulista|carioca|gaucho|mineiro|catarinense|alagoano)/${page}`,
         destination: "/:locale/:league",
         permanent: false,
       })),

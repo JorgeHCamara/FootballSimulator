@@ -63,7 +63,7 @@ function feed(league: LeagueConfig): ApiMatch[] {
   }));
 }
 
-for (const league of LEAGUES.filter(l => !l.espnOnly && !l.firstParty)) {
+for (const league of LEAGUES.filter(l => !l.estadual && !l.espnOnly && !l.firstParty)) {
   test(league.code + " fallback retains canonical season, club order, URLs, rounds, fixture IDs and xG", () => {
     const matches = feed(league);
     const { data, clubIds, fixtureIds } = reviewFootballData(league, matches);

@@ -50,7 +50,8 @@ export interface Zone {
 }
 
 /** Competition codes (football-data.org codes, plus BSB and BSC for Brasileirão Séries B and C, COLB for Colombia's Primera B, and MLS). */
-export type StateCode = "BRSP" | "BRRJ" | "BRRS" | "BRMG";
+type EspnState = "BRSP" | "BRRJ" | "BRRS" | "BRMG";
+export type StateCode = EspnState | "BRSC" | "BRAL";
 export type CompetitionCode = StateCode | "PL" | "ELC" | "EL1" | "EL2" | "PD" | "SD" | "BL1" | "BL2" | "SA" | "SB" | "FL1" | "FL2" | "DJL" | "PPL" | "DED" | "BSA" | "BSB" | "BSC" | "MLS" | "UCL" | "UEL" | "UECL" | "LIB" | "SUD" | "ARG" | "PN" | "CHI" | "COL" | "COLB" | "URU" | "PAR" | "MX" | "ECU" | "PER" | "SPL" | "J1" | "SPFL" | "TSL" | "BPL" | "GSL" | "ABL";
 
 /** A league on ESPN's public feed. */
@@ -298,7 +299,27 @@ const UEFA_KNOCKOUT = (venue: string, title: string): PlayoffConfig => ({
 /** Leagues with a card on the home page; every league is still in the header menu and footer. */
 export const HOME_LEAGUES: readonly CompetitionCode[] = ["PL", "ELC", "PD", "BL1", "SA", "FL1", "PPL", "BSA", "MLS"];
 
-function estadual(code: StateCode, slug: string, name: string, table: string): LeagueConfig {
+function federationState(code: "BRSC" | "BRAL", slug: string, name: string): LeagueConfig {
+  const sc = code === "BRSC";
+  const teams = sc ? 10 : 8;
+  const title = "Campeonato " + name;
+  return {
+    code, slug, name: title, country: "Brazil", flag: "br", estadual: true,
+    simulatorName: { en: title + " Simulator", pt: "Simulador do " + title, es: "Simulador del " + title },
+    aka: { en: title, pt: name, es: title }, teams, gamesPerTeam: teams - 1,
+    tiebreakers: ["points", "wins", "goalDifference", "goalsFor", "headToHeadTwoTeams"],
+    zones: [{ kind: "titlePlayoffs", from: 1, to: 4 }, { kind: "relegation", from: sc ? 9 : 8, to: teams }],
+    playoff: {
+      title, cumulativeSeeding: !sc,
+      rounds: [
+        { key: "semiFinals", legs: sc ? 1 : 2, levelTie: "penalties", noExtraTime: true, pairs: [[1, 4], [2, 3]] },
+        { key: "final", legs: 2, levelTie: "penalties", noExtraTime: true },
+      ],
+    },
+  };
+}
+
+function estadual(code: EspnState, slug: string, name: string, table: string): LeagueConfig {
   const grouped = code !== "BRSP";
   const rio = code === "BRRJ";
   const title = "Campeonato " + name;
@@ -1091,6 +1112,8 @@ export const LEAGUES: readonly LeagueConfig[] = [
   estadual("BRRJ", "carioca", "Carioca", "taca-guanabara"),
   estadual("BRRS", "gaucho", "Gaúcho", "first-round"),
   estadual("BRMG", "mineiro", "Mineiro", "regular-season"),
+  federationState("BRSC", "catarinense", "Catarinense"),
+  federationState("BRAL", "alagoano", "Alagoano"),
   {
     code: "MLS",
     slug: "mls",

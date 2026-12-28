@@ -62,6 +62,7 @@ export type Tiebreaker =
   | "goalDifference"
   | "goalsFor"
   | "awayGoalsFor"
+  | "headToHeadTwoTeams"
   | "headToHeadPoints"
   | "headToHeadGoalDifference"
   | "headToHeadGoalsFor"

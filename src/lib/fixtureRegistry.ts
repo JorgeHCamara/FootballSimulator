@@ -17,7 +17,7 @@ export interface PublishedGame {
 
 export function seasonKeyFor(code: string, year: number, espnOnly?: boolean) {
   // Keep the original storage namespace even when the source changes.
-  return espnOnly ? code + ":" + year : code + ":espn:" + year;
+  return espnOnly || Object.hasOwn(states, code + ":" + year) ? code + ":" + year : code + ":espn:" + year;
 }
 
 export function schedulesFor(code: string) {
