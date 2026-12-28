@@ -7,6 +7,7 @@ import { IntentLink } from "./IntentLink.tsx";
 type Copy = { title: string; body: string; cta: string };
 
 interface Props {
+  title: string;
   label: string;
   world: (Copy & { facts: string }) | null;
   career: Copy;
@@ -39,7 +40,7 @@ function GameCard({ href, badge, copy, facts }: { href: keyof typeof covers; bad
           <Icon name={icon} size={16} />
           {badge}
         </span>
-        <h2 className="mt-2 font-display text-[28px] font-extrabold leading-tight tracking-tight xl:text-[32px]">{copy.title}</h2>
+        <h3 className="mt-2 font-display text-[28px] font-extrabold leading-tight tracking-tight xl:text-[32px]">{copy.title}</h3>
         <p className="mt-1 max-w-72 text-balance text-sm font-medium leading-snug text-slate-100 min-[540px]:max-lg:max-w-[46%] lg:text-base">{copy.body}</p>
         <span className={`mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 font-bold text-slate-950 transition-colors min-[540px]:max-lg:w-auto ${button}`}>
           <Icon name="play" size={18} />
@@ -52,17 +53,20 @@ function GameCard({ href, badge, copy, facts }: { href: keyof typeof covers; bad
 }
 
 /** Draw below-fold cards after hydration to keep the initial home page small. */
-export function HomeGameModesView({ label, world, career, quiz }: Props) {
+export function HomeGameModesView({ title, label, world, career, quiz }: Props) {
   const [drawn, setDrawn] = useState(false);
   useEffect(() => setDrawn(true), []);
   return (
-    <section className={`grid gap-4 md:gap-5 ${world ? "lg:grid-cols-3" : "lg:grid-cols-2"}`} aria-label={label} data-testid="home-game-modes">
+    <section aria-labelledby="home-game-modes-title" data-testid="home-game-modes">
+      <div className="mb-3 flex min-h-10 items-center">
+        <h2 id="home-game-modes-title" className="font-display text-2xl font-extrabold tracking-tight md:text-[28px]">{title}</h2>
+      </div>
       {drawn && (
-        <>
+        <div className={`grid gap-4 md:gap-5 ${world ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
           {world && <GameCard href="/my-world" badge={label} copy={world} facts={world.facts} />}
           <GameCard href="/career" badge={label} copy={career} />
           <GameCard href="/quiz" badge={quiz.badge} copy={quiz} />
-        </>
+        </div>
       )}
     </section>
   );

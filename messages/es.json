@@ -135,6 +135,7 @@
     "regions": "Regiones"
   },
   "Home": {
+    "gameModesTitle": "Más allá del simulador",
     "subheading": "Elige una liga, escribe tus pronósticos o deja que el simulador juegue los partidos restantes, y mira cómo cambia la clasificación en directo.",
     "teams": "{count} equipos",
     "open": "Simular",
