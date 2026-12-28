@@ -7,7 +7,9 @@
     "community": "Comunidad",
     "intro": "Elige un club por liga y descubre cómo han votado los demás.",
     "seoTitle": "¿Qué club tiene la mejor afición? Encuestas de fútbol 2026/27",
-    "cardTitle": "¿Qué club tiene la mejor afición?",
+    "cardFirst": "¿Qué club tiene",
+    "cardAccent": "la mejor afición?",
+    "cardVote": "Vota ahora",
     "guideTitle": "Cómo funcionan las encuestas de 2026/27",
     "guide": {
       "support": {

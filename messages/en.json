@@ -7,7 +7,9 @@
     "community": "Community",
     "intro": "Pick one club per league and see how other supporters voted.",
     "seoTitle": "Which clubs have the best fans? Football polls 2026/27",
-    "cardTitle": "Which club has the best fans?",
+    "cardFirst": "Which club has",
+    "cardAccent": "the best fans?",
+    "cardVote": "Vote now",
     "guideTitle": "How the 2026/27 fan polls work",
     "guide": {
       "support": {

@@ -112,6 +112,7 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
   [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("HomeHero.tsx"), C("NextUpHub.tsx"), C("HomePolls.tsx")] }],
   [`${APP}/polls/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/page.tsx`] }],
+  [`${APP}/polls/share/[id]/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/share/[id]/page.tsx`] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
   [`${APP}/career/page.tsx`]: [{ scope: CAREER_SCOPE, name: "CAREER_SCOPE", roots: [C("career/CareerGame.tsx")] }],
 };

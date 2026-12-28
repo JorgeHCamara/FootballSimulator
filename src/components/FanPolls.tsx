@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { IntentLink } from "./IntentLink.tsx";
 import { useEffect, useRef, useState } from "react";
 import { COUNTRY_NAMES } from "../config/pollList.ts";
 import type { Poll, PollState, PollStates } from "../config/polls.ts";
@@ -58,7 +59,9 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
           </h1>
           <p className="mt-2 text-sm text-slate-100 sm:text-lg">{t("intro")}</p>
         </div>
-        <label className="relative flex items-center">
+        {polls.length === 1 ? (
+          <IntentLink className="py-3 font-bold text-emerald-300" href="/polls">{t("allPolls")} →</IntentLink>
+        ) : <label className="relative flex items-center">
           <Icon name="globe" size={17} className="pointer-events-none absolute left-3" />
           <select aria-label={t("countries")} value={filter} onChange={e => {
             setFilter(e.target.value);
@@ -68,7 +71,7 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
             {polls.map(p => <option key={p.id} value={p.country}>{country(COUNTRY_NAMES[p.country])}</option>)}
           </select>
           <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-3" />
-        </label>
+        </label>}
       </div>
       {failed && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 p-4 text-sm">
@@ -79,7 +82,7 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
           }}>{t("retry")}</button>
         </div>
       )}
-      <div className={filter ? "mx-auto max-w-xl" : "grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3"}>
+      <div className={filter || polls.length === 1 ? "mx-auto max-w-xl" : "grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3"}>
         {polls.map(poll => (
           <PollCard key={poll.id} poll={poll} state={states?.[poll.id]} pending={pending}
             hidden={!!filter && filter !== poll.country} unavailable={failed} vote={vote} />
@@ -206,11 +209,12 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
 }
 
 function SharePoll({ id, question }: { id: string; question: string }) {
+  const locale = useLocale();
   const t = useTranslations("Polls");
   const [copied, setCopied] = useState(false);
   const [link, setLink] = useState("");
   async function share() {
-    const url = location.origin + location.pathname + "#" + id;
+    const url = `${location.origin}/${locale}/polls/share/${id}`;
     try {
       if (navigator.share) return await navigator.share({ title: question, url });
       await navigator.clipboard.writeText(url);
