@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import badgeIds from "../src/data/registry/badges.json" with { type: "json" };
 import { ROUTE_FILES, TRACED_FILES, type TracedGroup } from "../src/config/fileTracing.ts";
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const root = resolve(import.meta.dirname, "..");
 const app = join(root, ".next/server/app");
 const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   squads: /\/public\/career\/career\.[a-f0-9]+\.txt$/,
@@ -22,6 +22,7 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   snapshots: /\/src\/data\/snapshots\//,
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
+  fanArt: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
 };
 /** In no function at all (NEVER_TRACED in src/config/fileTracing.ts): browser badges stay static. */
 const NEVER = /\/public\/(?:crests|badges)\//;
@@ -32,9 +33,9 @@ let failures = 0;
 let total = 0;
 const rows: string[] = [];
 for (const trace of walk(app)) {
-  const entry = `/${trace.slice(app.length + 1).replace(/\.js\.nft\.json$/, "")}`;
+  const entry = "/" + trace.slice(app.length + 1).replaceAll("\\", "/").replace(/\.js\.nft\.json$/, "");
   const { files } = JSON.parse(readFileSync(trace, "utf8")) as { files: string[] };
-  const paths = files.map((f) => resolve(dirname(trace), f));
+  const paths = files.map((f) => resolve(dirname(trace), f).replaceAll("\\", "/"));
   let bytes = 0;
   for (const p of paths) {
     try {
@@ -57,7 +58,7 @@ for (const trace of walk(app)) {
   rows.push(`${failed ? "FAIL" : "ok  "} ${entry.padEnd(62)} ${(bytes / 1048576).toFixed(1).padStart(6)} MB  ${carried.join(",") || "-"}${missing.length ? `  missing: ${missing.join(",")}` : ""}${extra.length ? `  extra: ${extra.join(",")}` : ""}${crests ? `  carries ${crests} of public/crests` : ""}`);
 }
 for (const entry of Object.keys(ROUTE_FILES)) {
-  if (!walk(app).some((t) => t.endsWith(`${entry}.js.nft.json`))) {
+  if (!walk(app).some((t) => t.replaceAll("\\", "/").endsWith(`${entry}.js.nft.json`))) {
     failures++;
     rows.push(`FAIL ${entry}: no such built entry`);
   }

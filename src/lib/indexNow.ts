@@ -17,6 +17,7 @@ import {
 import { getLeagueByCode } from "../config/leagues.ts";
 
 const LOCALES = ["en", "pt", "es"] as const;
+const CORE_PATHS = LOCALES.flatMap((locale) => [`/${locale}`, `/${locale}/career`, `/${locale}/fan-leagues`]);
 
 export interface IndexNowPayload {
   host: string;
@@ -51,9 +52,9 @@ export function isProductionIndexNowEnv(env: NodeJS.Dict<string> = process.env):
   return true;
 }
 
-/** Home and Career in each language: the core pages IndexNow is told about after a refresh. */
+/** Home, Career and Fan Leagues in each language. */
 export function indexNowCoreUrls(): string[] {
-  return LOCALES.flatMap((locale) => [`${INDEXNOW_ORIGIN}/${locale}`, `${INDEXNOW_ORIGIN}/${locale}/career`]);
+  return CORE_PATHS.map((path) => INDEXNOW_ORIGIN + path);
 }
 
 const competitionSlug = (code: string): string | undefined =>
@@ -74,7 +75,7 @@ export function isIndexNowUrl(value: string): boolean {
     const url = new URL(value);
     if (url.origin !== INDEXNOW_ORIGIN || url.search || url.hash) return false;
     const path = url.pathname.replace(/\/$/, "") || "/";
-    if (LOCALES.some((locale) => path === `/${locale}` || path === `/${locale}/career`)) return true;
+    if (CORE_PATHS.includes(path)) return true;
     const match = /^\/(en|pt|es)\/([a-z0-9-]+)$/.exec(path);
     return Boolean(match && getCompetitionBySlug(match[2]!));
   } catch {

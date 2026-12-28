@@ -121,6 +121,7 @@
     "closeMenu": "Fechar menu",
     "latestOdds": "Últimas probabilidades",
     "polls": "Enquetes",
+    "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Carreira",
     "myWorld": "Meu mundo",
@@ -223,6 +224,7 @@
     "quizBrief": "Teste seus conhecimentos",
     "pollMode": "Enquetes",
     "pollBrief": "Vote na melhor torcida",
+    "fanLeaguesBrief": "Seu clube, +1 por dia",
     "quickTitle": "Simulador rápido",
     "quickDesc": "Escolha uma liga e simule os jogos restantes. Repita para comparar resultados ou abra a tabela completa para definir os placares."
   },
@@ -1107,6 +1109,13 @@
           "h": "Enquetes da torcida",
           "p": [
             "Ao abrir as enquetes, você recebe um cookie temporário com um identificador aleatório. Quando você vota, o cookie fica salvo por um ano. Guardamos sua escolha com um identificador codificado diferente por enquete para que você possa mudar o voto sem duplicá-lo. Só os totais são públicos. Para limitar tentativas repetidas, usamos um código temporário gerado a partir do seu endereço IP ou do identificador do navegador."
+          ]
+        },
+        {
+          "h": "Fan Leagues",
+          "p": [
+            "O Fan Leagues usa um cookie com um identificador aleatório para limitar a participação a um ponto por país por dia em cada navegador. Guardamos uma versão codificada desse identificador com o último país que você apoiou e, por país, o último clube que você apoiou, a data do último ponto (UTC), sua sequência de dias e o total de pontos. O cookie e esse registro expiram após 365 dias sem dar um ponto.",
+            "Para limitar tentativas repetidas, usamos por 60 segundos um código gerado a partir do seu endereço IP ou do identificador do navegador. Os resultados públicos incluem os pontos de cada clube, o horário do último ponto, as tabelas das ligas, os classificados para as copas e os placares de cada fase."
           ]
         },
         {

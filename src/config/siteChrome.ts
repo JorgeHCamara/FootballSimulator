@@ -29,6 +29,7 @@ export interface SiteChrome {
   career: string;
   cups: string;
   polls: string;
+  fanLeagues: string;
   quizTitle: string;
   europe: string;
 }
@@ -52,6 +53,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     career: "Career",
     cups: "Cups",
     polls: "Polls",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Daily quiz",
     europe: "Europe",
   },
@@ -73,6 +75,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     career: "Carreira",
     cups: "Copas",
     polls: "Enquetes",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Quiz diário",
     europe: "Europa",
   },
@@ -94,6 +97,7 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     career: "Carrera",
     cups: "Copas",
     polls: "Encuestas",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Quiz diario",
     europe: "Europa",
   },

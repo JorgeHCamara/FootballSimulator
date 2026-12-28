@@ -38,14 +38,22 @@ describe("SEO entity signals and hreflang", () => {
     });
   });
 
-  it("llms.txt is a static summary with Career Mode and the three language homes", () => {
+  it("llms.txt covers Fan Leagues, Career Mode and all three language homes", () => {
     const text = readFileSync(new URL("../../public/llms.txt", import.meta.url), "utf8");
     assert.match(text, /^# FootSimu$/m);
     assert.match(text, /50\+/);
     assert.match(text, /10,000/);
     assert.match(text, /Career Mode/);
-    for (const path of ["/en", "/pt", "/es", "/en/career", "/pt/career", "/es/career"]) {
-      assert.ok(text.includes(`https://footsimu.com${path}`), path);
+    assert.match(text, /^## Fan Leagues$/m);
+    assert.match(text, /one point per country per day/);
+    assert.match(text, /midnight UTC/);
+    assert.match(text, /60 days/);
+    assert.match(text, /Continental cups begin in Season 2/);
+    assert.match(text, /Sudamericana/);
+    for (const locale of ["en", "pt", "es"]) {
+      for (const path of ["", "/career", "/fan-leagues"]) {
+        assert.ok(text.includes(`(https://footsimu.com/${locale}${path})`), `${locale}${path}`);
+      }
     }
     assert.doesNotMatch(text, /[—–]/);
   });

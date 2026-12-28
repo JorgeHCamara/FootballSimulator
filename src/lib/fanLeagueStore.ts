@@ -1,0 +1,331 @@
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { applyFoundingMoves, FAN_LEAGUES, INITIAL_SEASON } from "../config/fanLeagues.ts";
+import { advance, COUNTRIES, roundDays, SEASON_DAYS, type Country, type Season } from "./fanLeagues.ts";
+import type { FanState } from "./fanLeagueState.ts";
+
+export type Claim = { clubId: number; season: number; day: number };
+type Profile = { day: number; club: number; streak: number; total: number };
+type Fan = { lastCountry: Country; byCountry: Partial<Record<Country, Profile>> };
+type Snapshot = { season: Season; history: Season[]; fan?: Fan; error?: FanState["error"] };
+
+const dayMs = 86400000;
+const limit = 30;
+const countries = new Map(FAN_LEAGUES.flatMap(({ country, clubs }) => clubs.map(({ id }) => [id, country] as const)));
+
+/** Attribute the old single daily point and totals to the last club's country. */
+function upgrade(record?: Profile | Fan): Fan | undefined {
+  if (!record || "byCountry" in record) return record;
+  const lastCountry = countries.get(record.club);
+  if (!lastCountry) throw new Error("Unknown fan profile club");
+  return { lastCountry, byCountry: { [lastCountry]: record } };
+}
+
+export class FanLimit extends Error {}
+export class CookieRequired extends Error {}
+
+export function isClaim(value: unknown): value is Claim {
+  if (!value || typeof value !== "object" || !("clubId" in value) || !("season" in value) || !("day" in value)) return false;
+  return typeof value.clubId === "number" && countries.has(value.clubId) &&
+    typeof value.season === "number" && Number.isSafeInteger(value.season) && value.season > 0 &&
+    Number.isSafeInteger(value.day);
+}
+
+function identity(browser: string | undefined, secret: string, claim?: Claim) {
+  const sign = (id: string) => id + "." + createHmac("sha256", secret).update("fan:" + id).digest("base64url");
+  if (browser && /^[\da-f-]{36}\.[\w-]{43}$/.test(browser) &&
+      timingSafeEqual(Buffer.from(browser), Buffer.from(sign(browser.slice(0, 36))))) return browser;
+  // Allow only GET to issue an identity. Browsers blocking cookies cannot post repeatedly.
+  if (claim) throw new CookieRequired();
+  return sign(randomUUID());
+}
+
+function rollover(season: Season, day: number) {
+  season = applyFoundingMoves(season);
+  const archive: Season[] = [];
+  while (season.startDay !== null && day >= season.startDay + SEASON_DAYS) {
+    archive.push(season);
+    season = advance(season);
+  }
+  return { season, archive };
+}
+
+// One atomic snapshot, daily claim and optional rollover. A rollover is computed in
+// TypeScript from the previous snapshot using the same ranking rules as the UI.
+// Check the season AND revision before archiving, so a concurrent last-minute point
+// cannot be lost and two requests at midnight cannot advance the same season twice.
+const script = `
+local meta, counters, history, fan, rate = unpack(KEYS)
+local now, day, duration, club, season, requestedDay, limit, initial, country, roundDays, memberIds = unpack(ARGV)
+local number = redis.call("HGET", meta, "number") or "1"
+local start = redis.call("HGET", meta, "start")
+local revision = redis.call("HGET", meta, "revision") or "0"
+local function expired()
+  return start and tonumber(day) >= tonumber(start) + tonumber(duration)
+end
+if expired() and ARGV[12] == number and ARGV[13] == revision then
+  for i = 18, #ARGV do redis.call("HSET", history, tonumber(number) + i - 18, ARGV[i]) end
+  number, start = ARGV[14], ARGV[15]
+  redis.call("HSET", meta, "number", number, "start", start, "divisions", ARGV[16], "entries", ARGV[17], "revision", 0)
+end
+local conflict = ""
+if club ~= "" and not expired() then
+  local attempts = redis.call("INCR", rate)
+  if attempts == 1 then redis.call("EXPIRE", rate, 60) end
+  if attempts > tonumber(limit) then return "limited" end
+  -- A pre-update profile belongs only to the country of its last club. The
+  -- server supplies that country's IDs so migration and the check stay atomic.
+  local prefix = country .. ":"
+  local source = prefix
+  if not redis.call("HGET", fan, prefix .. "day") then
+    local legacy = redis.call("HGET", fan, "club")
+    if legacy and string.find(memberIds, "," .. legacy .. ",", 1, true) then source = "" end
+  end
+  local previous = tonumber(redis.call("HGET", fan, source .. "day") or "-1")
+  if season ~= number or requestedDay ~= day or previous > tonumber(day) or (start and tonumber(day) < tonumber(start)) then
+    conflict = "stale"
+  elseif previous == tonumber(day) then
+    conflict = "point_already_given"
+  else
+    if not start then
+      redis.call("HSET", meta, "number", number, "start", day, "divisions", initial)
+    end
+    redis.call("HINCRBY", meta, "revision", 1)
+    -- One field per club: season:points:last[:round1:round2:...]. A season
+    -- change resets both the domestic total and the continental round scores.
+    local prior = redis.call("HGET", counters, club) or ""
+    local old = {}
+    if string.match(prior, "^" .. number .. ":") then
+      for v in string.gmatch(prior, ":(%d+)") do table.insert(old, tonumber(v)) end
+    end
+    local counter = {number, (old[1] or 0) + 1, now}
+    if number ~= "1" then
+      local current = math.floor((tonumber(day) - tonumber(start)) / tonumber(roundDays)) + 1
+      for i = 1, tonumber(duration) / tonumber(roundDays) do
+        counter[i + 3] = (old[i + 2] or 0) + (current == i and 1 or 0)
+      end
+    end
+    redis.call("HSET", counters, club, table.concat(counter, ":"))
+    local streak = 1
+    if previous == tonumber(day) - 1 then streak = tonumber(redis.call("HGET", fan, source .. "streak")) + 1 end
+    local total = tonumber(redis.call("HGET", fan, source .. "total") or "0") + 1
+    redis.call("HSET", fan, "lastCountry", country, prefix .. "day", day, prefix .. "club", club,
+      prefix .. "streak", streak, prefix .. "total", total)
+    redis.call("EXPIRE", fan, 31536000)
+  end
+end
+local recent = {}
+for i = 1, math.min(tonumber(number) - 1, 10) do
+  recent[i] = redis.call("HGET", history, tonumber(number) - i)
+end
+return {conflict, redis.call("HGETALL", meta), redis.call("HGETALL", counters), recent, redis.call("HGETALL", fan)}`;
+
+type Redis = { url: string; token: string; prefix: string };
+
+function connection(): Redis | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url && !token && process.env.NODE_ENV === "development" && !process.env.VERCEL) return null;
+  if (!url || !token || new URL(url).protocol !== "https:") throw new Error("Fan Leagues storage unavailable");
+  switch (process.env.VERCEL_ENV) {
+    case "production": return { url, token, prefix: "footsimu:prod:{polls}:fan-leagues:" };
+    case "preview": return { url, token, prefix: "footsimu:uat:{polls}:fan-leagues:" };
+    default: throw new Error("Unknown Fan Leagues environment");
+  }
+}
+
+function fields(pairs: string[]): Record<string, string> {
+  if (!Array.isArray(pairs) || pairs.length % 2 !== 0) throw new Error("Invalid Redis hash");
+  const result: Record<string, string> = Object.create(null);
+  for (let i = 0; i < pairs.length; i += 2) result[pairs[i]!] = pairs[i + 1]!;
+  return result;
+}
+
+function currentSeason(meta: Record<string, string>, counters: string[]): Season {
+  if (!Object.keys(meta).length) {
+    if (counters.length) throw new Error("Missing season");
+    return INITIAL_SEASON;
+  }
+  const number = Number(meta.number);
+  const startDay = Number(meta.start);
+  if (!Number.isSafeInteger(number) || number < 1 || !Number.isSafeInteger(startDay) || !meta.revision) {
+    throw new Error("Invalid season");
+  }
+  const points: Season["points"] = {};
+  const last: Season["last"] = {};
+  const roundPoints: NonNullable<Season["roundPoints"]> = {};
+  for (const [club, value] of Object.entries(fields(counters))) {
+    const [season, score, time, ...rounds] = value.split(":");
+    if (season !== meta.number) continue;
+    if (!score || !time || !Number.isSafeInteger(+score) || !Number.isSafeInteger(+time)) throw new Error("Invalid counter");
+    points[+club] = +score;
+    last[+club] = +time;
+    if (rounds.length) {
+      const country = countries.get(+club);
+      if (!country || rounds.length !== SEASON_DAYS / roundDays(country) ||
+          rounds.some(v => !Number.isSafeInteger(+v) || +v < 0)) throw new Error("Invalid round scores");
+      roundPoints[+club] = rounds.map(Number);
+    }
+  }
+  return {
+    number, startDay, divisions: JSON.parse(meta.divisions!), points, last,
+    ...(meta.entries && { entries: JSON.parse(meta.entries) }),
+    ...(Object.keys(roundPoints).length && { roundPoints }),
+  };
+}
+
+function readFan(personal: string[]): Fan | undefined {
+  if (!personal.length) return;
+  const data = fields(personal);
+  function row(prefix: string): Profile {
+    const profile = {
+      day: Number(data[prefix + "day"]), club: Number(data[prefix + "club"]),
+      streak: Number(data[prefix + "streak"]), total: Number(data[prefix + "total"]),
+    };
+    if (!Object.values(profile).every(Number.isSafeInteger)) throw new Error("Invalid fan profile");
+    return profile;
+  }
+  const legacy = data.club ? upgrade(row("")) : undefined;
+  const byCountry = legacy?.byCountry ?? {};
+  for (const country of COUNTRIES) {
+    if (!data[country + ":day"]) continue;
+    const profile = row(country + ":");
+    if (countries.get(profile.club) !== country) throw new Error("Invalid country");
+    byCountry[country] = profile;
+  }
+  const lastCountry = COUNTRIES.find(c => c === data.lastCountry) ?? legacy?.lastCountry;
+  if (!lastCountry || !byCountry[lastCountry]) throw new Error("Missing fan profile");
+  return { lastCountry, byCountry };
+}
+
+async function shared({ url, token, prefix }: Redis, fanKey: string, now: number, day: number, claim?: Claim, ip?: string): Promise<Snapshot> {
+  const rate = createHmac("sha256", token).update(ip || fanKey).digest("hex");
+  const keys = ["season", "counters", "history", "fan:" + fanKey, "rate:" + rate].map(key => prefix + key);
+  const country = claim && countries.get(claim.clubId)!;
+  const args = [now, day, SEASON_DAYS, claim?.clubId ?? "", claim?.season ?? "", claim?.day ?? "", limit,
+    JSON.stringify(INITIAL_SEASON.divisions), country ?? "", country ? roundDays(country) : 0,
+    country ? "," + INITIAL_SEASON.divisions[country].flat().join(",") + "," : ""];
+  let transition: (string | number)[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["EVAL", script, keys.length, ...keys, ...args, ...transition]),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error("Fan Leagues storage unavailable");
+    const { result } = await response.json();
+    if (result === "limited") throw new FanLimit();
+    if (!Array.isArray(result) || result.length !== 5) throw new Error("Invalid Fan Leagues response");
+    const [error, metadata, counters, history, personal] = result;
+    const meta = fields(metadata);
+    const stored = currentSeason(meta, counters);
+    const next = rollover(stored, day);
+    if (next.archive.length > 0) {
+      transition = [stored.number, meta.revision!, next.season.number, next.season.startDay!,
+        JSON.stringify(next.season.divisions), JSON.stringify(next.season.entries), ...next.archive.map(s => JSON.stringify(s))];
+      continue;
+    }
+    const fan = readFan(personal);
+    const profile = country && fan?.byCountry[country];
+    if (claim && !error && (profile?.day !== day || profile.club !== claim.clubId || !next.season.points[claim.clubId])) {
+      throw new Error("Point was not confirmed");
+    }
+    return { season: next.season, history: history.map((s: string) => JSON.parse(s)), fan, error: error || undefined };
+  }
+  throw new Error("Fan Leagues rollover in progress");
+}
+
+// Only a credential-free local dev server uses this cache. Synchronous read/modify/
+// replace keeps requests serialized on that server and survives a dev restart.
+type Local = { secret: string; season: Season; history: Season[]; profiles: Record<string, Profile | Fan> };
+const path = ".next/cache/fan-leagues.json";
+const limits = new Map<string, { count: number; until: number }>();
+let testCache: string | undefined;
+
+function persist(data: Local) {
+  if (process.env.NODE_TEST_CONTEXT) {
+    testCache = JSON.stringify(data);
+    return;
+  }
+  mkdirSync(".next/cache", { recursive: true });
+  writeFileSync(path + ".tmp", JSON.stringify(data));
+  renameSync(path + ".tmp", path);
+}
+
+function loadLocal(): Local {
+  if (testCache) return JSON.parse(testCache);
+  if (!process.env.NODE_TEST_CONTEXT && existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
+  const data = { secret: randomUUID(), season: INITIAL_SEASON, history: [], profiles: {} };
+  persist(data);
+  return data;
+}
+
+function local(data: Local, fanKey: string, now: number, day: number, claim?: Claim): Snapshot {
+  const { season, archive } = rollover(data.season, day);
+  data.season = season;
+  data.history.unshift(...archive.reverse());
+  let fan = upgrade(data.profiles[fanKey]);
+  if (fan && day - fan.byCountry[fan.lastCountry]!.day >= 365) fan = undefined;
+  let error: FanState["error"];
+  if (claim) {
+    const country = countries.get(claim.clubId)!;
+    const profile = fan?.byCountry[country];
+    const rate = limits.get(fanKey);
+    if (!rate || now >= rate.until) limits.set(fanKey, { count: 1, until: now + 60000 });
+    else if (++rate.count > limit) throw new FanLimit();
+    if (claim.season !== season.number || claim.day !== day || (profile && profile.day > day) ||
+        (season.startDay !== null && day < season.startDay)) error = "stale";
+    else if (profile?.day === day) error = "point_already_given";
+    else {
+      if (season.startDay === null) data.season = structuredClone(season);
+      data.season.startDay ??= day;
+      data.season.points[claim.clubId] = (data.season.points[claim.clubId] ?? 0) + 1;
+      data.season.last[claim.clubId] = now;
+      if (season.number > 1) {
+        const days = roundDays(country);
+        const rounds = data.season.roundPoints ??= {};
+        const scores = rounds[claim.clubId] ??= Array<number>(SEASON_DAYS / days).fill(0);
+        const index = Math.floor((day - data.season.startDay) / days);
+        scores[index] = scores[index]! + 1;
+      }
+      fan ??= { lastCountry: country, byCountry: {} };
+      fan.lastCountry = country;
+      fan.byCountry[country] = {
+        day, club: claim.clubId, total: (profile?.total ?? 0) + 1,
+        streak: profile?.day === day - 1 ? profile.streak + 1 : 1,
+      };
+      data.profiles[fanKey] = fan;
+    }
+  }
+  if (archive.length || (claim && !error)) persist(data);
+  return { season: data.season, history: data.history.slice(0, 10), fan, error };
+}
+
+export async function fanState(browser?: string, claim?: Claim, ip?: string) {
+  if (claim && !isClaim(claim)) throw new Error("Invalid claim");
+  const store = connection();
+  const dev = store ? null : loadLocal();
+  const secret = store ? createHmac("sha256", store.token).update(store.prefix).digest("hex") : dev!.secret;
+  const signed = identity(browser, secret, claim);
+  const fanKey = createHash("sha256").update(signed).digest("hex");
+  const now = Date.now();
+  const day = Math.floor(now / dayMs);
+  const { season, history, fan, error } = store
+    ? await shared(store, fanKey, now, day, claim, ip)
+    : local(dev!, fanKey, now, day, claim);
+  const support: FanState["support"] = {};
+  for (const country of COUNTRIES) {
+    const profile = fan?.byCountry[country];
+    if (profile) support[country] = {
+      today: profile.day === day ? profile.club : null,
+      streak: profile.day >= day - 1 ? profile.streak : 0,
+      total: profile.total,
+      favorite: profile.club,
+    };
+  }
+  const state: FanState = { season, history: history.map(applyFoundingMoves), now, error, support, lastCountry: fan?.lastCountry ?? null };
+  return { state, identity: signed };
+}
