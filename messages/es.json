@@ -1117,7 +1117,8 @@
           "h": "Fan Leagues",
           "p": [
             "Fan Leagues usa una cookie con un identificador aleatorio para limitar la participación a un punto por país y día en cada navegador. Guardamos una versión codificada del identificador junto con el último país que apoyaste y, por país, el último club al que apoyaste, la fecha de tu último punto (UTC), tu racha y el total de puntos. La cookie y este registro caducan tras 365 días sin dar un punto.",
-            "Para limitar intentos repetidos, usamos durante 60 segundos un código generado a partir de tu dirección IP o del identificador del navegador. Los resultados públicos incluyen los puntos de cada club, la hora de su último punto, las tablas de las ligas, los clasificados para las copas y los marcadores de cada ronda."
+            "Los aficionados que comparten una dirección IP pública pueden dar en conjunto hasta cinco puntos por país al día entre las dos divisiones. Contamos los puntos aceptados mediante un código diario generado a partir de tu dirección IP. El contador no almacena la dirección IP y caduca a las 00:00 UTC. Para limitar intentos repetidos, usamos durante 60 segundos un código distinto generado a partir de tu dirección IP o del identificador del navegador.",
+            "Los resultados públicos incluyen los puntos de cada club, la hora de su último punto, las tablas de las ligas, los clasificados para las copas y los marcadores de cada ronda."
           ]
         },
         {

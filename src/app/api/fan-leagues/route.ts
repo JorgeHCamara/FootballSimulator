@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server.js";
+import { DAY } from "../../../lib/fanLeagueState.ts";
 import { CookieRequired, FanLimit, fanState, isClaim, type Claim } from "../../../lib/fanLeagueStore.ts";
 
 const cookie = "footsimu-fan";
@@ -13,6 +14,10 @@ async function respond(request: NextRequest, claim?: Claim) {
   const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") ?? undefined : undefined;
   try {
     const { state, identity } = await fanState(browser, claim, ip);
+    if (state.error === "network_limit") {
+      const seconds = Math.ceil((DAY - state.now % DAY) / 1000);
+      return NextResponse.json(state, { status: 429, headers: { ...headers, "Retry-After": String(seconds) } });
+    }
     const response = NextResponse.json(state, { status: state.error ? 409 : 200, headers });
     if (identity !== browser || (claim && !state.error)) {
       response.cookies.set(cookie, identity, {
