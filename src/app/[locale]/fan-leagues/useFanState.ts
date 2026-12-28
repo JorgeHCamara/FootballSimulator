@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FanState } from "../../../lib/fanLeagueState.ts";
+import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
 
-export const DAY = 86_400_000;
+export { DAY };
 export type LiveState = FanState & { receivedAt: number };
 const endpoint = "/api/fan-leagues";
 type Problem = "cookies" | "limit" | "duplicate" | "stale" | "error";
@@ -35,12 +35,13 @@ export function useFanState() {
       });
       const result = await response.json();
       if (request.current !== controller) return;
-      if (!response.ok && response.status !== 409) {
+      const networkLimited = response.status === 429 && result.error === "network_limit";
+      if (!response.ok && response.status !== 409 && !networkLimited) {
         setProblem(result.error === "cookie_required" ? "cookies" : response.status === 429 ? "limit" : "error");
         return;
       }
       setState({ ...result, receivedAt: Date.now() });
-      setProblem(result.error === "point_already_given" ? "duplicate" : result.error ? "stale" : undefined);
+      setProblem(result.error === "point_already_given" ? "duplicate" : result.error === "stale" ? "stale" : undefined);
       if (claim && response.ok) channel.current?.postMessage("refresh");
       return response.ok;
     } catch {

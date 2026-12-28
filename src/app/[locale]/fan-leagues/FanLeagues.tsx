@@ -63,6 +63,16 @@ function Countdown({ state, season = false }: { state: LiveState; season?: boole
   </time>;
 }
 
+function NetworkLimit({ t, country, state }: { t: FanCopy; country: Country; state: LiveState }) {
+  return <div className="fl-network">
+    <div role="status">
+      <strong><Icon name="shield" size={17} />{t.networkTitle}</strong>
+      <p>{t.networkMessage.replace("{country}", t.countries[country])}</p>
+    </div>
+    <div className="fl-reset"><Icon name="clock" size={15} />{t.networkReset}<Countdown state={state} /></div>
+  </div>;
+}
+
 function Countries({ t, leagues, active, state, select }: Omit<Props, "locale"> & {
   active?: Country; state?: LiveState; select: (country: Country) => void;
 }) {
@@ -72,11 +82,13 @@ function Countries({ t, leagues, active, state, select }: Omit<Props, "locale"> 
       {group.map(country => {
         const league = leagues.find(l => l.country === country)!;
         const used = state?.support[country]?.today != null;
+        const limited = !used && state?.networkLimited?.includes(country);
+        const status = used ? t.pointGiven : limited ? t.networkTitle : undefined;
         return <button key={country} type="button" aria-label={t.countries[country]} aria-pressed={country === active}
-          data-used={used || undefined} aria-description={used ? t.pointGiven : undefined}
-          title={used ? t.pointGiven : undefined} onClick={() => select(country)}>
+          data-used={used || undefined} aria-description={status} title={status} onClick={() => select(country)}>
           <span className="fl-country-flag"><Flag code={league.flag} width={22} />
             {used && <Icon name="check" size={13} />}
+            {limited && <Icon name="clock" size={13} />}
           </span>
           {t.countries[country]}
         </button>;
@@ -114,7 +126,8 @@ function Finder({ t, leagues, season, pick, country }: Omit<Props, "locale"> & {
   </>;
 }
 
-function DailyPoint({ t, state, league, open, find, share }: Pick<Props, "t"> & {
+function DailyPoint({ t, state, league, open, find, share, notice }: Pick<Props, "t"> & {
+  notice: ReactNode;
   league: League; state: LiveState; open: (club: Club) => void; find: () => void; share: (club: Club) => void;
 }) {
   const { today = null, favorite, total = 0, streak = 0 } = state.support[league.country] ?? {};
@@ -123,24 +136,26 @@ function DailyPoint({ t, state, league, open, find, share }: Pick<Props, "t"> & 
     <h2 className="section-title">{t.daily}
       <span title={t.countries[league.country]}><Flag code={league.flag} width={23} /></span>
     </h2>
-    {today !== null && last ?
-      <button type="button" className="fl-backed" onClick={() => open(last)}>
-        <FanBadge team={last} size={44} />
-        <span><small><Icon name="check" size={15} />{t.pointGiven}</small><b>{last.shortName}</b></span>
-        <strong>+1</strong>
-      </button> :
-      <div className="fl-ticket">
-        <div><span>+1</span><strong>{t.available}</strong></div>
-        <div aria-hidden="true"><span /></div>
-      </div>}
-    <div className="fl-buttons">
-      {today !== null && last ? <InviteButton t={t} club={last} open={share} /> :
-        <button type="button" className="fl-primary" onClick={find}>{t.choose} <Icon name="arrow-right" size={18} /></button>}
-      {today === null && last && <button type="button" className="fl-secondary" onClick={() => open(last)}>
-        <FanBadge team={last} size={18} /> {last.shortName} +1
-      </button>}
-    </div>
-    <div className="fl-reset"><Icon name="clock" size={15} />{t.next}<Countdown state={state} /></div>
+    {notice ?? <>
+      {today !== null && last ?
+        <button type="button" className="fl-backed" onClick={() => open(last)}>
+          <FanBadge team={last} size={44} />
+          <span><small><Icon name="check" size={15} />{t.pointGiven}</small><b>{last.shortName}</b></span>
+          <strong>+1</strong>
+        </button> :
+        <div className="fl-ticket">
+          <div><span>+1</span><strong>{t.available}</strong></div>
+          <div aria-hidden="true"><span /></div>
+        </div>}
+      <div className="fl-buttons">
+        {today !== null && last ? <InviteButton t={t} club={last} open={share} /> :
+          <button type="button" className="fl-primary" onClick={find}>{t.choose} <Icon name="arrow-right" size={18} /></button>}
+        {today === null && last && <button type="button" className="fl-secondary" onClick={() => open(last)}>
+          <FanBadge team={last} size={18} /> {last.shortName} +1
+        </button>}
+      </div>
+      <div className="fl-reset"><Icon name="clock" size={15} />{t.next}<Countdown state={state} /></div>
+    </>}
     {total > 0 && <div className="fl-stats"><span>{t.streak}<b>{streak}</b></span><span>{t.total}<b>{total}</b></span></div>}
   </section>;
 }
@@ -182,6 +197,8 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
   const { country, tier } = view;
   const league = leagues.find(l => l.country === country)!;
   const today = state?.support[country]?.today ?? null;
+  const notice = !archive && today === null && state?.networkLimited?.includes(country)
+    ? <NetworkLimit t={t} state={state} country={country} /> : null;
   const supportedClub = league.clubs.find(club => club.id === today);
   const used = Object.values(state?.support ?? {}).filter(profile => profile?.today != null).length;
   const contest = panel === "club" && selected && state && !archive && activeCup(state.season, selected.id, Math.floor(state.now / DAY));
@@ -304,10 +321,10 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
     {season && state && cup && <ContinentalCups key={season.number} t={t} locale={locale} cup={cup} setCup={setCup}
       leagues={leagues} state={state} season={season} archive={!!archive} open={open} />}
     {season && state && !cup && <div className="fl-grid" data-archive={!!archive}>
-      <Standings t={t} locale={locale} season={season} league={league} tier={tier} today={today}
+      <Standings t={t} locale={locale} season={season} league={league} tier={tier} today={today} limited={!!notice}
         archive={!!archive} showClub={open} setTier={tier => setView({ country, tier })} />
       {!archive && <aside>
-        <DailyPoint key={country} share={setInviting} t={t} state={state} league={league} open={open} find={() => setPanel("choose")} />
+        <DailyPoint key={country} notice={notice} share={setInviting} t={t} state={state} league={league} open={open} find={() => setPanel("choose")} />
         <SeasonGuide t={t} locale={locale} season={season} now={state.now} tier={tier} country={country} rules={() => setPanel("rules")} />
       </aside>}
     </div>}
@@ -344,7 +361,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
         {panel === "success" && <div className="fl-sent" role="status"><Icon name="check" size={18} />{t.sent}</div>}
         {stats}
         {issue}
-        {today === null && !archive && panel === "club" ? <>
+        {notice ?? (today === null && !archive && panel === "club" ? <>
           <p>{t.lock.replace("{country}", t.countries[country])}</p>
           {contest && <p className="fl-also">{t.cupNext.replace("{cup}", "Fan " + CUP_NAMES[contest])}</p>}
           <button type="button" className="fl-primary" disabled={sending} onClick={async () => {
@@ -356,7 +373,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
         </> : !archive && <>
           {supportedClub && panel !== "success" && <p>{t.supported.replace("{club}", supportedClub.shortName)}</p>}
           <div className="fl-reset"><Icon name="clock" size={15} />{t.next}<Countdown state={state} /></div>
-        </>}
+        </>)}
         <div className="fl-buttons">
           <button type="button" className="fl-secondary" disabled={sending} onClick={showTable}>{t.table}</button>
           {!archive && <InviteButton t={t} club={selected} open={setInviting} />}

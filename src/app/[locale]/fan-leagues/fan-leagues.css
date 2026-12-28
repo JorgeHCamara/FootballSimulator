@@ -141,7 +141,7 @@ main:has(.fan-leagues) {
   color: var(--fl-sub);
 }
 .fl-country-flag { position: relative; flex: none; }
-.fl-country-flag [data-icon=check] {
+.fl-country-flag :is([data-icon=check], [data-icon=clock]) {
   position: absolute;
   bottom: -5px;
   right: -5px;
@@ -152,6 +152,7 @@ main:has(.fan-leagues) {
   box-shadow: 0 0 0 2px var(--fs-panel);
   stroke-width: 3;
 }
+.fl-country-flag [data-icon=clock] { background: var(--fl-gold); }
 .fl-countries button::after {
   content: "";
   position: absolute;
@@ -320,6 +321,19 @@ main:has(.fan-leagues) {
 .fl-buttons { flex-wrap: wrap; }
 .fl-reset { margin-top: 16px; font-size: 13px; color: var(--fs-muted); }
 .fl-reset time, .fl-guide p b { margin-left: auto; font-weight: 700; color: var(--fs-ink); }
+.fl-network {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #ffce6833;
+  border-radius: 10px;
+  background: #ffce6809;
+  text-align: left;
+}
+.fl-network strong { display: flex; align-items: center; gap: 7px; color: var(--fl-gold); line-height: 1.3; }
+.fl-network strong svg { flex: none; }
+.fl-network p { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--fl-sub); }
+.fl-network .fl-reset { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--fl-border); }
+.fl-network time { font-size: 15px; letter-spacing: .025em; }
 .fl-backed { width: 100%; text-align: left; margin: 18px 0; border-radius: 10px; padding: 14px; background: #c0fa4d0d; gap: 12px; }
 .fl-backed span { min-width: 0; }
 .fl-backed b { display: block; font-size: 16px; }
@@ -488,8 +502,11 @@ html:has(.fl-modal[open]) { overflow: hidden; }
   .fl-ticket { grid-area: 1 / 1 / 3 / 2; margin: 0; padding-left: 10px; height: 56px; width: 83px; }
   .fl-ticket span { font-size: 40px; }
   .fl-ticket strong { display: none; }
-  .fl-daily .fl-reset { grid-area: 2 / 2 / 3 / 3; margin: 0; align-self: start; justify-content: start; gap: 5px; font-size: 12px; }
-  .fl-daily .fl-reset time { margin-left: 0; }
+  .fl-daily > .fl-reset { grid-area: 2 / 2 / 3 / 3; margin: 0; align-self: start; justify-content: start; gap: 5px; font-size: 12px; }
+  .fl-daily > .fl-reset time { margin-left: 0; }
+  .fl-daily:has(.fl-network) { background: var(--fs-panel); border-color: #ffce6833; }
+  .fl-daily:has(.fl-network) .section-title { display: none; }
+  .fl-daily .fl-network { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; background: none; }
   .fl-daily .fl-buttons { grid-area: 1 / 3 / 3 / 4; max-width: 200px; }
   .fl-daily :is(.fl-primary, .fl-secondary) { padding: 0 14px; font-size: 13px; }
   .fl-daily:has(.fl-backed) .section-title { display: none; }
@@ -533,8 +550,8 @@ html:has(.fl-modal[open]) { overflow: hidden; }
   .fl-modal > div { padding: 24px 18px; }
   .fl-daily { gap: 4px 8px; }
   .fl-daily .section-title { font-size: 18px; }
-  .fl-daily .fl-reset { font-size: 11px; flex-wrap: wrap; gap: 2px 5px; }
-  .fl-daily .fl-reset svg { display: none; }
+  .fl-daily > .fl-reset { font-size: 11px; flex-wrap: wrap; gap: 2px 5px; }
+  .fl-daily > .fl-reset svg { display: none; }
   .fl-ticket { width: 61px; height: 46px; padding-left: 7px; }
   .fl-ticket span { font-size: 30px; }
   .fl-daily .fl-buttons { max-width: 124px; }
