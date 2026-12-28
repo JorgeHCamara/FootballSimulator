@@ -29,7 +29,7 @@ interface Setup {
   position: Position;
 }
 
-export function CareerGame({ dataUrl, sprite, countries, children }: { children: ReactNode; dataUrl: string; sprite: string; countries: CareerCountry[] }) {
+export function CareerGame({ dataUrl, sprite, countries, title, children }: { children: ReactNode; dataUrl: string; sprite: string; countries: CareerCountry[]; title: string }) {
   const t = useTranslations("Career");
   const tc = useTranslations("Countries");
   const locale = useLocale();
@@ -135,7 +135,7 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             {children}
             <ShirtPrint name={setup.name.trim() || t("namePlaceholder")} number={shirt} />
             <div data-headline="">
-              <small>FootSimu / Career</small>
+              <small><Icon name="gamepad-2" size={16} />{title}</small>
               <strong>{t("debut")}<br /><em>{t("future")}</em></strong>
             </div>
             <div data-identity="">
@@ -186,8 +186,8 @@ export function CareerGame({ dataUrl, sprite, countries, children }: { children:
             </fieldset>
             <div data-submit="">
               <button type="submit" disabled={saved === undefined} className={BTN} data-testid="career-start">
-                <Icon name="play" size={14} />
                 {saved && !saved.retired ? t("newCareer") : t("start")}
+                <Icon name="arrow-right" size={17} />
               </button>
               <small>{t("localSave")}</small>
             </div>
@@ -317,7 +317,7 @@ function PitchMap({ value, onChange }: { value: Position; onChange: (position: P
           );
         })}
       </div>
-      <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100" data-testid="career-position">
+      <p className="text-sm font-semibold" data-testid="career-position" aria-live="polite">
         {t(`pos.${value}`)}
       </p>
     </div>

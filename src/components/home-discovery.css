@@ -1,0 +1,530 @@
+/* Matchday, directory and learning tools. Keep palette variables local to the
+   homepage because Next can keep this stylesheet mounted between routes. */
+@layer components {
+  :is(.home-matchday, .directory, .cp, .home-odds, .home-guide, .home-answers) {
+    --tint: color-mix(in srgb, var(--fs-lime) 8%, transparent);
+    --blue: #91b5ff;
+    color: #f8f9fb;
+    min-width: 0;
+  }
+
+  .hub-more, .md-round, .md-open {
+    display: inline-flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    color: var(--fs-lime);
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 44px;
+  }
+  .hub-more svg, .md-round svg, .md-open svg { flex: none }
+  .hub-more:hover, .md-round:hover { color: white }
+  .md-head, .md-mhead, .world-banner, .md-summary, .md-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .md-head, .md-mhead, .directory-title, .world-banner { margin-bottom: 16px }
+  .md-mhead p, .directory-title p, .world-banner p, .md-sub {
+    color: var(--fs-muted);
+    font-size: 14px;
+    margin-top: 6px;
+    text-wrap: pretty;
+  }
+
+  /* The score board and the schedule remain side by side until the team
+     names would compete with the kickoff times for space. */
+  .md-summary { margin-bottom: 12px; flex-wrap: wrap; gap: 2px 16px }
+  .md-title { font-size: 16px; font-weight: 700 }
+  .md-sub { font-size: 13px; margin: 0 }
+  .md-board { display: grid; grid-template-columns: .94fr 1.06fr; gap: 16px }
+  .md-stadium, .md-agenda, .md-changes, .nu-none {
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid var(--fs-line);
+    background: var(--fs-panel);
+  }
+  .nu-loading { opacity: .6 }
+  .nu-none { padding: 20px }
+  .md-stadium {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 22px 22px;
+    background:
+      radial-gradient(ellipse at 0 30%, #c0fa4d19, transparent 55%),
+      radial-gradient(ellipse at 100% 30%, #91b5ff20, transparent 55%),
+      var(--fs-panel);
+  }
+  .md-field {
+    position: absolute;
+    z-index: -1;
+    top: 36%;
+    width: 100%;
+    left: 0;
+    transform: translateY(-50%);
+    color: #ffffff1a;
+    mask-image: linear-gradient(transparent, black 25% 75%, transparent);
+  }
+  .md-controls { font-size: 13px; font-weight: 650 }
+  .md-controls button, .demo-score button, .cp-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    color: white;
+    background: #ffffff0d;
+    border: 1px solid #ffffff26;
+  }
+  :is(.md-controls, .demo-score) button:disabled { opacity: .35 }
+  :is(.md-controls, .demo-score) button:enabled:hover, .cp-close:hover { background: #ffffff26 }
+  .md-clash {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .md-side { display: grid; justify-items: center; min-width: 0; gap: 10px }
+  .md-side strong { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.15; overflow-wrap: anywhere; letter-spacing: -.03em }
+  .md-side img, .md-side .team-disc { filter: drop-shadow(0 5px 6px #0006) }
+  .md-clock, .demo-score b { font: 800 42px/1 var(--font-sport); font-variant-numeric: tabular-nums }
+  .md-clock small { display: block; font: 700 12px var(--font-sans); color: var(--fs-muted); margin-top: 5px }
+  .md-ground { display: flex; gap: 6px; align-items: center; justify-content: center; color: var(--fs-muted); font-size: 13px }
+  .md-chances {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    color: var(--fs-muted);
+    font-size: 13px;
+    text-align: center;
+  }
+  .md-chances b { display: block; color: white; font-size: 20px; font-variant-numeric: tabular-nums }
+  .md-chances div:first-child { text-align: left }
+  .md-chances div:nth-child(3) { text-align: right }
+  .md-chances div:first-child b { color: var(--fs-lime) }
+  .md-chances div:nth-child(3) b { color: var(--blue) }
+  .md-meter { display: flex; grid-column: 1/-1; height: 6px; margin: 8px 0 4px; gap: 3px; transform: skewX(-18deg) }
+  .md-meter i { border-radius: 1px; background: #8b919e }
+  .md-meter i:first-child { background: var(--fs-lime) }
+  .md-meter i:last-child { background: var(--blue) }
+  .md-open { background: var(--fs-lime); color: var(--fs-page); border-radius: 9px; padding: 10px; text-align: center }
+  .md-open:hover { background: #d3ff84 }
+  .md-agenda { display: flex; flex-direction: column; padding: 10px 10px 0 }
+  .md-tabs { display: flex; overflow: auto; gap: 6px; padding-bottom: 10px }
+  .md-tabs button {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    white-space: nowrap;
+    height: 44px;
+    border-radius: 8px;
+    gap: 8px;
+    color: var(--fs-muted);
+    font-size: 13px;
+    font-weight: 650;
+    padding: 0 10px;
+  }
+  .md-tabs b { border-radius: 5px; padding: 1px 6px; background: #ffffff10; font-size: 11px }
+  .md-games, .md-tabs, .cp-list { scrollbar-width: thin; scrollbar-color: #575e6b transparent }
+  .md-games { max-height: 335px; overflow: auto; flex: 1 }
+  .md-games button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 14px;
+    align-items: center;
+    min-height: 56px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .md-games button:hover, .md-tabs button:hover { background: var(--fs-raised) }
+  .md-games button[aria-pressed=true] { background: var(--tint); box-shadow: inset 3px 0 var(--fs-lime) }
+  .md-tabs button[aria-pressed=true] { background: var(--fs-raised); color: var(--fs-lime) }
+  .md-games button:focus-visible, .md-tabs button:focus-visible { outline-offset: -2px }
+  .md-games button > span { display: flex; gap: 8px; align-items: center; text-align: left; overflow-wrap: anywhere; min-width: 0 }
+  .md-games button > span:first-child { justify-content: end; text-align: right }
+  .md-games time { background: var(--fs-raised); color: #dfe2ea; border-radius: 6px; padding: 5px 0; font-variant-numeric: tabular-nums; font-size: 13px }
+  .md-games [aria-pressed=true] time { background: var(--fs-lime); color: var(--fs-page) }
+  .md-round { border-top: 1px solid var(--fs-line); min-height: 48px; margin-top: 6px }
+
+  .md-movers { margin-top: 36px }
+  .md-changes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .md-changes li { --signal: var(--fs-lime); padding: 18px }
+  .md-changes li + li { border-left: 1px solid var(--fs-line) }
+  .md-changes li[data-tone="-1"] { --signal: #ff8d97 }
+  .md-identity { display: flex; align-items: center; gap: 12px; line-height: 1.3; overflow-wrap: anywhere }
+  .md-identity small { display: block; color: var(--fs-muted); margin-top: 3px; font-size: 12px }
+  .md-shift, .md-shift span { display: flex; align-items: center; gap: 7px; font-weight: 650 }
+  .md-shift { margin-top: 14px; color: var(--fs-muted); font-size: 15px; flex-wrap: wrap }
+  .md-shift b { color: var(--signal); font-size: 24px; letter-spacing: -.04em }
+  .md-shift span { margin-left: auto; background: color-mix(in srgb, var(--signal) 10%, transparent); color: var(--signal); font-size: 13px; border-radius: 6px; padding: 4px 7px; gap: 4px }
+  @media (max-width: 960px) {
+    .md-board { grid-template-columns: minmax(0, 1fr) }
+    .md-changes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .md-changes li:nth-child(odd) { border-left: 0 }
+    .md-changes li:nth-child(n+3) { border-top: 1px solid var(--fs-line) }
+    .md-games button { min-height: 51px }
+  }
+  @media (max-width: 640px) {
+    .md-board, .md-head { gap: 10px }
+    .md-head { flex-wrap: wrap; margin-bottom: 12px }
+    .md-head .cp { flex: 1; min-width: min(155px, 100%) }
+    .md-head .cp-trigger { padding: 0 10px; font-size: 13px; gap: 7px }
+    .md-stadium { padding: 12px 14px 14px; gap: 10px }
+    .md-side { gap: 7px }
+    .md-side img { max-width: 54px; max-height: 54px }
+    .md-clock { font-size: 32px }
+    .md-side strong { font-size: 16px }
+    .md-sub { font-size: 12px }
+    .md-agenda { padding: 6px 6px 0 }
+    .md-tabs { padding-bottom: 4px }
+    .md-tabs button { padding: 0 5px; font-size: 12px; gap: 4px }
+    .md-games button { gap: 6px; grid-template-columns: 1fr 48px 1fr; font-size: 12px; padding: 5px }
+    .md-games time { font-size: 12px }
+    .md-games button > span { gap: 5px }
+    .md-games img { width: 20px; height: 20px }
+    .md-mhead, .world-banner { display: block; margin-bottom: 4px }
+    .md-changes li { padding: 12px }
+    .md-identity { font-size: 13px; gap: 7px; align-items: start }
+    .md-identity img { width: 24px; height: 24px }
+    .md-identity small { font-size: 11px }
+    .md-shift { font-size: 12px; gap: 4px }
+    .md-shift b { font-size: 17px }
+    .md-shift span { font-size: 11px; padding: 3px 5px }
+    .md-shift span svg { display: none }
+  }
+
+  /* Directory. The same list becomes a set of disclosures on phones. */
+  .directory { position: relative }
+  .directory-title { padding-right: 34% }
+  .comp-browser {
+    display: grid;
+    grid-template-columns: minmax(220px, 25%) minmax(0, 1fr);
+    background: var(--fs-panel);
+    border: 1px solid var(--fs-line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .atlas-tools { padding: 12px; border-right: 1px solid var(--fs-line); background: #ffffff03 }
+  .atlas-nav { display: grid; gap: 6px }
+  .region-tab, .atlas-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 650;
+    text-align: left;
+    line-height: 1.3;
+  }
+  .region-tab small, .atlas-summary small {
+    margin-left: auto;
+    color: var(--fs-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .atlas-marks { display: flex; justify-content: center; flex: none; width: 46px; color: #f9c15e }
+  .atlas-marks .sflag { width: 24px; height: 24px; border: 2px solid var(--fs-panel); border-radius: 50% }
+  .atlas-marks .sflag + .sflag { margin-left: -13px }
+  .region-tab:hover, .cp-filters button:hover { background: var(--fs-raised) }
+  .comp-browser:not([data-filtering]) .region-tab[aria-selected=true] {
+    background: var(--tint);
+    color: var(--fs-lime);
+    box-shadow: inset 3px 0 var(--fs-lime);
+  }
+  .atlas-search, .cp-search, .cp-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #383e48;
+    background: var(--fs-panel);
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .atlas-search { position: absolute; right: 0; top: 7px; width: 32% }
+  .atlas-search input, .cp-search input { min-width: 0; flex: 1; height: 100%; outline: none }
+  .atlas-search input::placeholder, .cp-search input::placeholder, .atlas-search > svg { color: var(--fs-muted) }
+  .atlas-search:focus-within, .cp-search:focus-within { border-color: var(--fs-lime); box-shadow: 0 0 0 3px var(--tint) }
+  .atlas-results { padding: 4px 20px }
+  .atlas-summary { display: none }
+  .atlas-row { display: grid; grid-template-columns: 21% 1fr; align-items: center; gap: 12px; padding: 12px 0 }
+  .atlas-row + .atlas-row, .comp-browser[data-filtering] .comp-region + .comp-region .atlas-row:first-child { border-top: 1px solid var(--fs-line) }
+  .atlas-row h3, .comp-card { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; overflow-wrap: anywhere }
+  .atlas-row > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .atlas-empty { margin: 20px 0; align-self: center; text-align: center; font-size: 14px; overflow-wrap: anywhere; color: var(--fs-muted) }
+  .atlas-empty + .atlas-results { display: none }
+  .comp-card {
+    border: 1px solid transparent;
+    background: var(--fs-raised);
+    padding: 9px 10px;
+    font-size: 13px;
+    line-height: 1.25;
+    border-radius: 9px;
+    gap: 6px;
+    min-height: 54px;
+  }
+  .comp-card:only-child { grid-column: 1/-1 }
+  .comp-card small, .cp-option small { display: block; margin-top: 3px; color: var(--fs-muted); font-weight: 500; font-size: 12px }
+  .comp-card svg:first-child, .cp-trophy { color: #f9c15e; flex: none }
+  .comp-card svg:last-child { margin-left: auto; flex: none; color: var(--fs-muted) }
+  .comp-card:hover, .comp-card:focus-visible { background: var(--tint); border-color: #c0fa4d77 }
+  .comp-card:hover svg:last-child { color: var(--fs-lime) }
+  .comp-more {
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 48px;
+    color: var(--fs-lime);
+    border-top: 1px solid var(--fs-line);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .comp-more:hover { color: white }
+  @media (min-width: 1061px) {
+    .atlas-row > div:has(:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    .atlas-row > div:has(:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  }
+  @media (min-width: 768px) {
+    .comp-browser:not([data-filtering]) .comp-region:not([data-selected]),
+    .comp-browser:not([data-filtering]) .comp-region:not([data-expanded]) .comp-extra { display: none }
+  }
+  @media (min-width: 768px) and (max-width: 1060px) {
+    .atlas-row { grid-template-columns: 26% 1fr }
+    .atlas-tools { padding: 8px }
+    .region-tab { gap: 6px; font-size: 13px }
+    .region-tab .atlas-marks { width: 26px }
+    .region-tab .sflag:not(:first-child) { display: none }
+  }
+  @media (max-width: 767px) {
+    .directory-title { padding: 0; margin-bottom: 12px }
+    .comp-browser { display: block; background: transparent; border: 0; border-radius: 0 }
+    .atlas-tools { padding: 0; background: none; border: 0 }
+    .atlas-search { position: static; width: 100%; font-size: 16px }
+    .atlas-nav, .comp-browser:not([data-filtering]) .comp-region:not([data-expanded]) .comp-extra-phone { display: none }
+    .atlas-results { padding: 0 }
+    .comp-region { margin-top: 8px; background: var(--fs-panel); border-radius: 12px; padding: 0 12px; border: 1px solid var(--fs-line) }
+    .atlas-summary { display: flex; min-height: 50px; cursor: pointer; padding: 8px 0 }
+    .atlas-summary::-webkit-details-marker { display: none }
+    .comp-region[open] .atlas-summary { color: var(--fs-lime) }
+    .atlas-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0 }
+    .atlas-row > div { gap: 6px }
+    .comp-card { min-height: 46px; padding: 8px; font-size: 12px }
+  }
+
+  /* Competition chooser used by both the matchday and the simulator. */
+  .cp-trigger { width: 260px; max-width: 100%; font-weight: 650 }
+  .cp-trigger:hover { border-color: var(--fs-lime) }
+  .cp-trigger svg:last-child { margin-left: auto }
+  body:has(.cp-panel[open]) { overflow: hidden }
+  .cp-panel {
+    color: inherit;
+    background: var(--fs-panel);
+    border: 1px solid #383e48;
+    border-radius: 16px;
+    margin: auto;
+    width: min(760px, 94vw);
+    max-width: none;
+    max-height: none;
+    box-shadow: 0 25px 100px #0006;
+  }
+  .cp-panel::backdrop { background: #08090ccc; backdrop-filter: blur(6px) }
+  .cp-body { display: flex; flex-direction: column; max-height: 90dvh; padding: 22px; gap: 14px }
+  .cp-sheet-head, .cp-option { display: flex; align-items: center; gap: 10px }
+  .cp-sheet-head { justify-content: space-between; font: 800 28px/1.1 var(--font-sport); text-transform: uppercase }
+  .cp-close { flex: none }
+  .cp-search { background: #101216; flex: none }
+  .cp-filters { display: flex; gap: 5px; flex-wrap: wrap }
+  .cp-filters button { padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--fs-muted) }
+  .cp-filters button[aria-pressed=true] { background: var(--fs-lime); color: var(--fs-page) }
+  .cp-list { overflow-y: auto; overscroll-behavior: contain; height: min(400px, 54dvh) }
+  .cp-list [role=group] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 6px 20px 0 }
+  .cp-continent { grid-column: 1/-1; font-size: 11px; letter-spacing: .12em; font-weight: 800; text-transform: uppercase; color: var(--fs-muted); margin-bottom: 3px }
+  .cp-option {
+    cursor: pointer;
+    min-height: 60px;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.2;
+    background: var(--fs-raised);
+  }
+  .cp-option span { flex: 1; overflow-wrap: anywhere }
+  .cp-option > svg { flex: none }
+  .cp-active { border-color: var(--fs-lime) }
+  .cp-option[aria-selected=true] { color: var(--fs-lime); background: var(--tint) }
+  .cp-empty, .cp-foot { color: var(--fs-muted); text-align: center; font-size: 13px; padding-top: 12px; border-top: 1px solid var(--fs-line) }
+  @media (max-width: 767px) {
+    .cp-trigger { width: 100% }
+    .cp-panel { margin: auto 0 0; width: 100%; border-radius: 16px 16px 0 0 }
+    .cp-body { max-height: 88dvh; padding: 16px 14px max(12px, env(safe-area-inset-bottom)); gap: 10px }
+    .cp-list [role=group] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-right: 0 }
+    .cp-option { font-size: 12px; padding: 7px; gap: 6px }
+    .cp-search { font-size: 16px }
+    .cp-filters { justify-content: center }
+    .cp-filters button { padding: 9px 8px; font-size: 12px }
+    .cp-sheet-head { font-size: 24px }
+  }
+
+  /* The reports stay in the server HTML, including the percentage rings. */
+  .world-board { --green: var(--fs-lime); --line: var(--fs-line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .odds-card {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    height: 100%;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--fs-panel);
+    border: 1px solid var(--fs-line);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .odds-card:hover, .odds-card:focus-visible { background: var(--fs-raised); border-color: #525a66 }
+  .odds-card > svg { color: var(--fs-muted) }
+  .odds-card:hover > svg { color: var(--fs-lime) }
+  .world-league { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 9px }
+  .world-league small { grid-column: 2 }
+  .odds-card small { display: block; margin-top: 3px; font-size: 12px; color: var(--fs-muted) }
+  .world-leader { display: flex; align-items: center; gap: 10px }
+  .world-ring { padding: 4px; border-radius: 50%; color: var(--fs-lime); font-variant-numeric: tabular-nums }
+  .world-ring span { display: grid; place-items: center; background: var(--fs-panel); width: 48px; height: 48px; border-radius: 50% }
+  @media (max-width: 1023px) {
+    .odds-card { grid-template-columns: minmax(0, 1fr) auto }
+    .world-ring { grid-column: 2; grid-row: 1/3 }
+    .odds-card > svg { display: none }
+  }
+  @media (max-width: 767px) {
+    .world-board { gap: 8px }
+    .odds-card { font-size: 13px; padding: 12px 8px; gap: 8px; text-align: center }
+    .world-league { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 6px }
+    .world-league small { width: 100%; font-size: 11px; margin: 0 }
+    .world-leader { flex-direction: column; gap: 4px }
+    .world-leader small { font-size: 11px }
+    .world-ring { grid-row: 2; padding: 3px }
+    .world-ring span { width: 42px; height: 42px; font-size: 12px }
+  }
+  @media (max-width: 359px) {
+    .world-leader, .world-ring { grid-column: 1/-1 }
+    .world-ring { grid-row: 3; justify-self: center }
+  }
+
+  /* Try a first leg. The two shirt colours map to the live probabilities. */
+  .home-guide, .home-answers { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6% }
+  .home-guide ol { margin: 20px 0 8px }
+  .home-guide li { display: flex; gap: 15px; align-items: start }
+  .home-guide li + li { margin-top: 18px }
+  .home-guide li > span { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--fs-raised); color: var(--fs-lime) }
+  .home-guide li button, .guide-caption { display: none }
+  .home-guide h3, .home-answers h3 { font-weight: 700 }
+  .home-guide li p, .home-answers p { font-size: 14px; line-height: 1.55; color: var(--fs-muted); margin-top: 3px }
+  .demo-pitch {
+    border: 1px solid var(--fs-line);
+    text-align: center;
+    padding: 24px;
+    border-radius: 16px;
+    background:
+      linear-gradient(160deg, #ffffff08, transparent 45%),
+      radial-gradient(#ffffff0b .7px, transparent 1px) 0 0 / 6px 6px,
+      var(--fs-panel);
+  }
+  .demo-pitch h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--fs-lime) }
+  .demo-pitch p { font-size: 14px; max-width: 340px; margin: 8px auto 0; text-wrap: balance }
+  .demo-score { display: flex; justify-content: space-around; margin: 24px 0; font-size: 16px }
+  .demo-score strong, .demo-score > div > div { display: flex; align-items: center; justify-content: center; gap: 8px }
+  .demo-score strong svg { color: var(--fs-lime) }
+  .demo-score > div + div strong svg { color: var(--blue) }
+  .demo-score b { font-size: 50px; line-height: 1.4; min-width: 58px }
+  .demo-pitch output { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 13px }
+  .demo-pitch output b { color: var(--fs-lime); font-size: 20px; letter-spacing: -.02em }
+  .demo-pitch output b:last-child { color: var(--blue) }
+  .demo-meter { height: 8px; background: var(--blue); border-radius: 2px; transform: skewX(-18deg); overflow: hidden; margin-top: 7px }
+  .demo-meter div { height: 100%; background: var(--fs-lime) }
+  .home-answers {
+    align-items: start;
+    grid-template-columns: 1fr 2.2fr;
+    border-top: 1px solid var(--fs-line);
+    padding-top: 28px;
+  }
+  .home-answers h2 { margin-bottom: 8px; text-wrap: balance }
+  .home-answers details { border-bottom: 1px solid var(--fs-line) }
+  .home-answers summary { gap: 18px; padding: 18px 0 }
+  .home-answers summary svg { flex: none; color: var(--fs-lime) }
+  .home-answers summary:hover, .home-answers details[open] summary { color: var(--fs-lime) }
+  .home-answers details[open] svg { transform: rotate(45deg) }
+  .home-answers p { padding-bottom: 20px; margin-top: -6px; max-width: 70ch }
+  @media (max-width: 960px) {
+    .home-guide, .home-answers { grid-template-columns: minmax(0, 1fr); gap: 12px }
+    .home-answers h2 { margin: 0 }
+  }
+  @media (max-width: 767px) {
+    .home-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 }
+    .home-guide li + li { margin: 0 }
+    .home-guide li > span, .home-guide li > div { display: none }
+    .home-guide li button {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      height: 100%;
+      width: 100%;
+      background: var(--fs-panel);
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.2;
+      padding: 10px 4px;
+      font-weight: 700;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    .home-guide .is-active button { background: var(--tint); color: var(--fs-lime) }
+    .guide-caption { display: block; color: var(--fs-muted); font-size: 14px }
+    .demo-pitch { padding: 16px 12px }
+    .demo-pitch p { font-size: 13px }
+    .demo-score { margin: 16px 0 8px }
+    .demo-score > div > div { gap: 2px }
+    .demo-score b { font-size: 40px; min-width: 44px }
+    .home-answers { padding-top: 20px; gap: 0 }
+    .home-answers summary { font-size: 14px; padding: 14px 0 }
+  }
+  @media (max-width: 359px) {
+    .demo-score { justify-content: space-between }
+    .demo-score button { width: 36px; height: 36px }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .md-side, .demo-score b, .cp-panel[open], .home-answers details[open] p {
+      animation: home-reveal .2s cubic-bezier(.2, .7, .25, 1);
+    }
+    .md-meter i { transition: flex-grow .3s ease-out }
+    .demo-meter div { transition: width .3s ease-out }
+    .home-answers summary svg, .hub-more svg, .md-open svg, .md-round svg, .comp-card svg:last-child {
+      transition: transform .18s ease-out;
+    }
+    :is(.hub-more, .md-open, .md-round):hover svg:last-child, .comp-card:hover svg:last-child { transform: translateX(3px) }
+    .comp-card, .odds-card, .md-open, .md-games button, .region-tab, .cp-trigger {
+      transition: background-color .16s, color .16s, border-color .16s;
+    }
+  }
+  @keyframes home-reveal {
+    from { transform: translateY(5px); opacity: 0 }
+    to { transform: translateY(0); opacity: 1 }
+  }
+}

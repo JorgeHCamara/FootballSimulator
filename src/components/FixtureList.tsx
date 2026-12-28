@@ -1,15 +1,16 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { needsShootout, seriesGames, tieOutcome, type PlayoffSide, type PlayoffTie } from "../engine/playoffs.ts";
-import { isSlotTeamId } from "../engine/split.ts";
+import { GROUP_ROUND_BASE, groupOfRound, isSlotTeamId } from "../engine/split.ts";
 import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
 import { Link } from "../i18n/navigation.ts";
 import { IntentLink } from "./IntentLink.tsx";
 import { LinkPendingIcon } from "./LinkPendingIcon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { Icon } from "./Icon.tsx";
+import "./fixture-board.css";
 
 /** Value of the "Playoff" entry in the matchday selector (after the last matchday). */
 export const PLAYOFF_MATCHDAY = -1;
@@ -32,6 +33,9 @@ export interface PlayoffView {
   cancelled?: { position: number; over: number; points: number };
   /** A continental knockout phase, seeded from a league phase (UEFA) or a group stage (Libertadores): its own wording, and drawn pairings. */
   knockout?: "leaguePhase" | "groupStage" | "groupStageExternal";
+  /** An external tournament navigator can keep the bracket in sync with the matches. */
+  selectedRound?: number | null;
+  onRoundChange?: (round: number) => void;
   /**
    * Seeds interleaved by zone (Argentina: 1A, 1B, 2A…): the zones' letters and
    * names, so a seed reads "1st in Zone A" and a winner "Winner 1A/8B".
@@ -49,7 +53,8 @@ export interface PlayoffView {
 
 interface Props {
   roundAction?: ReactNode;
-  jump?: () => void;
+  /** Fraction of the round with a score, including real results and predictions. */
+  matchdayProgress?: Record<number, number>;
   matchday: number;
   matchdays: number[];
   onMatchdayChange: (matchday: number) => void;
@@ -73,65 +78,39 @@ interface Props {
   kickOff?: boolean;
   /** Results to look at only (a past My World season): no score boxes or dice, nothing to change. */
   readOnly?: boolean;
-  /** A league page's fixtures card (issue #257): one line a game, its buttons beside it, a hint under the list. */
+  /** The fixtures card, with actions beside each game. */
   compact?: boolean;
 }
 
 export function FixtureList(props: Props) {
   // The first game of the matchday shown still to be played, with a preview page (see MatchRow's eagerPreview).
   const nextToPlay = props.matchPage ? props.fixtures.find((f) => !f.result && props.matchPage!(f))?.id : undefined;
-  const { matchday, matchdays, onMatchdayChange, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, roundLabels, matchPage, matchRel, kickOff = true, readOnly = false, compact = false } = props;
+  const { matchday, fixtures, teams, predictions, onScore, onSimulate, playoff, playout, note, matchPage, matchRel, kickOff = true, readOnly = false, compact = false } = props;
   const t = useTranslations("Simulator");
-  const index = matchdays.indexOf(matchday);
   const format = useFormatter();
+  const board = Boolean(props.roundAction);
+  const canRoll = board && !readOnly && fixtures.some((f) => !isSlotTeamId(f.homeId) && (!f.result || predictions[f.id]));
+  const hasPreview = board && (nextToPlay !== undefined || fixtures.some((f) => matchPage?.(f)));
   const [zone, setZone] = useState<string>();
   useEffect(() => {
-    if (props.roundAction && kickOff) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  }, [props.roundAction, kickOff]);
+    if (board && kickOff) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }, [board, kickOff]);
   // Group by the same local calendar day as the kickoff, even around midnight UTC.
   const dates = fixtures.map(f => !f.kickoffTbd && zone && Number.isFinite(Date.parse(f.utcDate))
     ? format.dateTime(new Date(f.utcDate), { weekday: "short", day: "numeric", month: "short", timeZone: zone })
     : "");
-  const navButton =
-    "rounded-lg px-3 py-1.5 text-lg leading-none hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800";
+  const totals = new Map<string, { done: number; total: number }>();
+  dates.forEach((date, i) => {
+    if (!date) return;
+    const counts = totals.get(date) ?? { done: 0, total: 0 };
+    counts.total++;
+    if (fixtures[i]!.result || predictions[fixtures[i]!.id]) counts.done++;
+    totals.set(date, counts);
+  });
 
   return (
-    <section className={compact ? "lp-card" : "rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}>
-      <header className={`flex items-center justify-between border-b px-2 py-2 ${compact ? "border-zinc-200 dark:border-zinc-800" : "border-zinc-100 dark:border-zinc-800"}`}>
-        <button
-          type="button"
-          className={navButton}
-          aria-label={t("previous")}
-          disabled={index <= 0}
-          onClick={() => onMatchdayChange(matchdays[index - 1]!)}
-        >
-          <Icon name="chevron-left" size={20} />
-        </button>
-        <select
-          className="cursor-pointer rounded-md border border-transparent bg-white px-2 py-1 text-sm font-semibold text-zinc-900 hover:border-zinc-300 focus:border-pitch-500 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 dark:[color-scheme:dark] dark:hover:border-zinc-700"
-          value={matchday}
-          onChange={(e) => onMatchdayChange(Number(e.target.value))}
-          data-testid="matchday-select"
-          aria-label={t("fixtures")}
-        >
-          {matchdays.map((md) => (
-            <option key={md} value={md} className="select-option">
-              {md === PLAYOFF_MATCHDAY ? t(playoff?.knockout ? "knockoutPhase" : "playoffs") : md === PLAYOUT_MATCHDAY ? t("playOut") : (roundLabels?.[md] ?? t("matchday", { number: md }))}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className={navButton}
-          aria-label={t("next")}
-          disabled={index >= matchdays.length - 1}
-          onClick={() => onMatchdayChange(matchdays[index + 1]!)}
-        >
-          <Icon name="chevron-right" size={20} />
-        </button>
-        {props.roundAction && <div className="round-play">{props.roundAction}</div>}
-        {props.jump && <button type="button" className="desk-jump" onClick={props.jump}>{t("jumpStandings")} ↑</button>}
-      </header>
+    <section className={board ? "lp-card fixture-board" : compact ? "lp-card" : "rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"}>
+      <MatchdayNavigator {...props} />
       {note && (
         <p className="border-b border-zinc-100 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300" data-testid="fixtures-note">
           {note}
@@ -142,10 +121,16 @@ export function FixtureList(props: Props) {
       ) : matchday === PLAYOUT_MATCHDAY && playout ? (
         <PlayoffTies {...props} playoff={playout} />
       ) : (
-        <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+        <ul className={board ? "fixture-games" : "divide-y divide-zinc-100 dark:divide-zinc-800"} onKeyDown={board ? advanceScore : undefined}>
           {fixtures.map((f, i) => (
             <Fragment key={f.id}>
-            {dates[i] && dates[i] !== dates[i - 1] && <li className="desk-day">{dates[i]}</li>}
+            {dates[i] && dates[i] !== dates[i - 1] && (
+              <li className="fixture-day">
+                <Icon name="calendar-days" size={14} />
+                {dates[i]}
+                <span>{t("scoredGames", totals.get(dates[i]!)!)}</span>
+              </li>
+            )}
             <MatchRow
               // The matchday's next game to be played: its preview, the likeliest next page, is fetched while on screen.
               eagerPreview={f.id === nextToPlay}
@@ -162,18 +147,112 @@ export function FixtureList(props: Props) {
               {...(matchRel?.(f) ? { previewRel: matchRel(f)! } : {})}
               kickOff={kickOff}
               compact={compact}
+              badgeSize={board ? 24 : 18}
             />
             </Fragment>
           ))}
         </ul>
       )}
-      {compact && !readOnly && matchPage && matchday !== PLAYOFF_MATCHDAY && matchday !== PLAYOUT_MATCHDAY && (
-        <p className="border-t border-zinc-100 bg-zinc-50/70 px-4 py-2 text-right text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/30 dark:text-zinc-400" data-testid="fixtures-hint">
-          {t("fixturesHint")}
+      {(hasPreview || canRoll) && matchday >= 0 && (
+        <p data-testid="fixtures-hint">
+          {hasPreview && <span><Icon name="chart-column" size={14} />{t("matchPreview")}</span>}
+          {canRoll && <span><Icon name="dices" size={14} />{t("simulateMatch")}</span>}
         </p>
       )}
     </section>
   );
+}
+
+/** Jump straight to another round or step through a short window, centred where possible. */
+function MatchdayNavigator({ matchdays, matchday, matchdayProgress, onMatchdayChange, roundLabels, playoff, roundAction }: Props) {
+  const t = useTranslations("Simulator");
+  const index = matchdays.indexOf(matchday);
+  const label = (md: number) => md === PLAYOFF_MATCHDAY
+    ? t(playoff?.knockout ? "knockoutPhase" : "playoffs")
+    : md === PLAYOUT_MATCHDAY ? t("playOut") : roundLabels?.[md] ?? t("matchday", { number: md });
+  const arrow = (offset: -1 | 1) => (
+    <button
+      type="button"
+      className={roundAction ? "fixture-step" : "rounded-lg px-3 py-1.5 text-lg leading-none hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800"}
+      aria-label={t(offset < 0 ? "previous" : "next")}
+      disabled={matchdays[index + offset] === undefined}
+      onClick={() => onMatchdayChange(matchdays[index + offset]!)}
+    >
+      <Icon name={offset < 0 ? "chevron-left" : "chevron-right"} size={18} />
+    </button>
+  );
+  const select = (
+    <select
+      className={roundAction ? "fixture-select" : "min-w-0 cursor-pointer rounded-md border border-transparent bg-white px-2 py-1 text-sm font-semibold text-zinc-900 hover:border-zinc-300 focus:border-pitch-500 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 dark:[color-scheme:dark] dark:hover:border-zinc-700"}
+      value={matchday}
+      onChange={(e) => onMatchdayChange(Number(e.target.value))}
+      data-testid="matchday-select"
+      aria-label={t("fixtures")}
+    >
+      {matchdays.map((md) => <option key={md} value={md} className="select-option">{label(md)}</option>)}
+    </select>
+  );
+  // My World has its own simulation actions and uses just the basic picker.
+  if (!roundAction) return (
+    <header className="flex items-center justify-between border-b border-zinc-200 px-2 py-2 dark:border-zinc-800">
+      {arrow(-1)}{select}{arrow(1)}
+    </header>
+  );
+
+  // Split leagues encode the group in the matchday key. Keep the strip within
+  // this group, with the select and arrows still able to cross the split.
+  const days = matchdays.filter((md) => md >= 0 && groupOfRound(md) === groupOfRound(matchday));
+  const position = days.indexOf(matchday);
+  const windowOf = (size: number) => {
+    const start = Math.max(0, Math.min(position - Math.floor(size / 2), days.length - size));
+    return days.slice(start, start + size);
+  };
+  const medium = windowOf(7);
+  const small = windowOf(5);
+  return (
+    <header className="fixture-head">
+      <div className="fixture-toolbar">
+        {matchday < 0 && !playoff?.onRoundChange && <div className="fixture-back">{arrow(-1)}</div>}
+        <div className="fixture-picker">
+          <h2 aria-live="polite">{label(matchday)}</h2>
+          <Icon name="chevron-down" size={17} />
+          {select}
+        </div>
+        <div className="round-play">{roundAction}</div>
+      </div>
+      {matchday >= 0 && <div className="fixture-nav">
+        {arrow(-1)}
+        {windowOf(9).map((md) => {
+          const percent = Math.round((matchdayProgress?.[md] ?? 0) * 100);
+          return (
+            <button
+              key={md}
+              type="button"
+              className="fixture-round"
+              data-size={small.includes(md) ? "sm" : medium.includes(md) ? "md" : "lg"}
+              aria-pressed={md === matchday}
+              aria-label={t("roundProgress", { round: label(md), percent })}
+              onClick={() => onMatchdayChange(md)}
+            >
+              {md % GROUP_ROUND_BASE}
+              {percent === 100 ? <Icon name="check" size={12} /> : percent > 0 && <i><span style={{ width: `${percent}%` }} /></i>}
+            </button>
+          );
+        })}
+        {arrow(1)}
+      </div>}
+    </header>
+  );
+}
+
+/** Enter on a numeric keypad follows the order of the editable scores, skipping real results. */
+function advanceScore(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+  event.preventDefault();
+  const inputs = Array.from(event.currentTarget.querySelectorAll<HTMLInputElement>("input:enabled"));
+  const next = inputs[inputs.indexOf(event.target) + 1];
+  if (next) next.focus();
+  else event.target.blur();
 }
 
 /** Two-legged play-off ties: both legs, the rule and the aggregate once decided. */
@@ -185,7 +264,7 @@ function PlayoffTies({ playoff, teams, predictions, onScore, onSimulate, kickOff
   // at a time: the first one still open, unless another is picked.
   const [picked, setPicked] = useState<number | null>(null);
   const openRound = bracket.findIndex((round) => round.some((tie) => tieOutcome(tie, predictions) === null));
-  const shownRound = picked ?? (openRound >= 0 ? openRound : lastRound);
+  const shownRound = (playoff.onRoundChange ? playoff.selectedRound : picked) ?? (openRound >= 0 ? openRound : lastRound);
   const rounds = playoff.knockout ? bracket.map((round, r) => ({ round, r })).filter(({ r }) => r === shownRound) : bracket.map((round, r) => ({ round, r }));
 
   // A side is a club once known; before that its table position (league not
@@ -291,8 +370,8 @@ function PlayoffTies({ playoff, teams, predictions, onScore, onSimulate, kickOff
           {playoff.cancelledNote}
         </p>
       )}
-      {playoff.knockout && (
-        <div className="flex gap-1 overflow-x-auto px-3 pt-2" role="tablist" data-testid="knockout-rounds">
+      {playoff.knockout && !playoff.onRoundChange && (
+        <div className="flex gap-1 overflow-x-auto px-3 pt-2" role="tablist" aria-label={t("knockoutPhase")} data-testid="knockout-rounds">
           {bracket.map((round, r) => (
             <button
               key={r}
@@ -451,6 +530,8 @@ interface RowProps {
   kickOff?: boolean;
   /** One club a line, its score on the right (a cup page's cards, three a row on a desktop: issue #258). */
   stacked?: boolean;
+  /** The cup card sets this according to its layout. */
+  badgeSize?: number;
   /** One line: the kick-off over the game, the preview and the dice beside it (a league page's card, issue #257). */
   compact?: boolean;
   fixture: Fixture;
@@ -483,7 +564,7 @@ function TeamName({ team }: { team: Team }) {
   );
 }
 
-export function MatchRow({ grouped = false, fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false, compact = false }: RowProps) {
+export function MatchRow({ grouped = false, fixture, home, away, prediction, onScore, onSimulate, disabled = false, label, attached = false, joinsNext = false, tags, winner, inlineDice = false, preview, previewRel, eagerPreview = false, kickOff = true, stacked = false, badgeSize = 20, compact = false }: RowProps) {
   const side = (id: TeamId) => (winner == null ? "" : winner === id ? "font-bold" : "opacity-60");
   const t = useTranslations("Simulator");
   const shown = prediction ?? fixture.result ?? null;
@@ -520,6 +601,8 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
     >
       {compact ? (
         <CompactGame
+          badgeSize={badgeSize}
+          editing={editing}
           grouped={grouped}
           fixture={fixture}
           home={home}
@@ -564,7 +647,7 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
           <span className="grid min-w-0 gap-1 text-sm font-medium">
             {([home, away] as const).map((team, i) => (
               <span key={team.id} className={`flex h-7 min-w-0 items-center gap-2 ${side(team.id)}`}>
-                <TeamBadge team={team} size={20} />
+                <TeamBadge team={team} size={badgeSize} />
                 <TeamName team={team} />
                 {(i === 0 ? tags?.home : tags?.away) && <Tag label={(i === 0 ? tags?.home : tags?.away)!} tier={i === 0 ? tags?.homeTier : tags?.awayTier} />}
               </span>
@@ -576,6 +659,7 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
                 <input
                   key={key}
                   type="number"
+                  placeholder="–"
                   inputMode="numeric"
                   min={0}
                   max={99}
@@ -693,11 +777,10 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
   );
 }
 
-/**
- * A league page's game on one line (issue #257): the kick-off over it, the home club (name, then badge) on the right
- * of the score boxes, the away club on their left.
- */
+/** On narrow boards the two teams stack, with a score beside each name. */
 function CompactGame({
+  badgeSize,
+  editing,
   grouped,
   fixture,
   home,
@@ -712,6 +795,8 @@ function CompactGame({
   kickOff,
   label,
 }: {
+  badgeSize: number;
+  editing: boolean;
   grouped: boolean;
   fixture: Fixture;
   home: Team;
@@ -730,30 +815,45 @@ function CompactGame({
   const box = `score-box ${tone} h-7 w-7 text-xs font-extrabold`;
   const score = shown && (
     <>
-      {shown.home} <span className="text-zinc-400">:</span> {shown.away}
+      <span>{shown.home}</span> <span className="fixture-divider text-zinc-400">:</span> <span>{shown.away}</span>
     </>
   );
   return (
     <div className="desk-game min-w-0 flex-1 max-sm:contents">
       {(kickOff || label) && (
-        <div className="mb-0.5 flex items-center gap-1.5 text-[10px] max-sm:order-1 max-sm:mb-0 max-sm:min-w-0 max-sm:flex-1 text-zinc-500 dark:text-zinc-400">
+        <div className="fixture-time mb-0.5 flex items-center gap-1.5 text-[10px] max-sm:order-1 max-sm:mb-0 max-sm:min-w-0 max-sm:flex-1 text-zinc-500 dark:text-zinc-400">
           {kickOff && <KickOff grouped={grouped} utcDate={fixture.kickoffTbd ? "" : fixture.utcDate} />}
           {label && <span className="font-semibold">{kickOff ? `· ${label}` : label}</span>}
         </div>
       )}
       {/* Phones: under the kick-off line, or (with none, as in My World) on the actions' line. */}
-      <div className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-xs ${kickOff || label ? "max-sm:order-3 max-sm:basis-full" : "max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"} font-bold text-zinc-800 dark:text-zinc-100`}>
+      <div className={`fixture-faceoff grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-xs ${kickOff || label ? "max-sm:order-3 max-sm:basis-full" : "max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"} font-bold text-zinc-800 dark:text-zinc-100`}>
         <span className="flex min-w-0 items-center justify-end gap-1.5 text-right">
           <TeamName team={home} />
-          <TeamBadge team={home} size={18} />
+          <TeamBadge team={home} size={badgeSize} />
         </span>
-        <span className="flex items-center gap-1">
+        <span className="fixture-score flex items-center gap-1">
           {showInputs ? (
-            <>
-              <input type="number" placeholder="–" inputMode="numeric" min={0} max={99} aria-label={t("homeGoals", { team: home.name })} className={box} disabled={disabled} value={draft.home} onChange={(e) => update("home", e.target.value)} />
-              <span className="text-xs font-bold text-zinc-400">:</span>
-              <input type="number" placeholder="–" inputMode="numeric" min={0} max={99} aria-label={t("awayGoals", { team: away.name })} className={box} disabled={disabled} value={draft.away} onChange={(e) => update("away", e.target.value)} />
-            </>
+            (["home", "away"] as const).map((side) => (
+              <Fragment key={side}>
+                {side === "away" && <span className="fixture-divider text-xs font-bold text-zinc-400">:</span>}
+                <input
+                  type="number"
+                  placeholder="–"
+                  autoFocus={side === "home" && grouped && editing}
+                  inputMode="numeric"
+                  enterKeyHint={grouped ? "next" : undefined}
+                  min={0}
+                  max={99}
+                  aria-label={t(side === "home" ? "homeGoals" : "awayGoals", { team: (side === "home" ? home : away).name })}
+                  className={box}
+                  disabled={disabled}
+                  value={draft[side]}
+                  onChange={(e) => update(side, e.target.value)}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              </Fragment>
+            ))
           ) : disabled ? (
             <span className="flex h-7 items-center gap-1 rounded-lg bg-zinc-100 px-2.5 tabular-nums dark:bg-zinc-800" data-testid="match-score">
               {score}
@@ -765,7 +865,7 @@ function CompactGame({
           )}
         </span>
         <span className="flex min-w-0 items-center gap-1.5">
-          <TeamBadge team={away} size={18} />
+          <TeamBadge team={away} size={badgeSize} />
           <TeamName team={away} />
         </span>
       </div>

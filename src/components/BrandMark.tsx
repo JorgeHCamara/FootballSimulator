@@ -1,17 +1,8 @@
-// The FootSimu logo mark: a stylised ball on a pitch-green tile. Also used to
-// render the favicon and social images.
+/** Swept F. Keep the standalone icon.svg and the favicon in sync with this path. */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#15803d" />
-      <circle cx="16" cy="16" r="10" fill="#ffffff" />
-      <polygon points="16,11.2 20.6,14.5 18.8,19.9 13.2,19.9 11.4,14.5" fill="#14532d" />
-      <path
-        d="M16 11.2V6.4M20.6 14.5l4.5-1.5M18.8 19.9l2.8 3.9M13.2 19.9l-2.8 3.9M11.4 14.5l-4.5-1.5"
-        stroke="#14532d"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
+    <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d="M1 4h38l-5.8 7H9L1 4Zm9.2 10H31l-5.6 7h-9.2l-5 14H2.5l7.7-21Z" fill="#c0fa4d" />
     </svg>
   );
 }

@@ -11,6 +11,7 @@ import { Icon } from "./Icon.tsx";
 import { useState } from "react";
 import { useStandings } from "./useStandings.tsx";
 import type { Tiebreaker } from "../engine/types.ts";
+import "./standings-board.css";
 
 const FORM_STYLES: Record<FormResult, string> = {
   W: "bg-pitch-500",
@@ -43,8 +44,7 @@ interface Props {
   note?: string;
   /** Each club's zone, in place of its position's (a split's first phase: the group each club went into). */
   zoneByTeam?: ReadonlyMap<TeamId, Zone>;
-  /** A league page's card (issue #257): a zone filter and a club search over the table, its zones as a stripe on
-   * the left, the legend and the tiebreakers under it, no form column. */
+  /** Live standings with filters, rank movements and expandable details on narrow screens. */
   compact?: boolean;
 }
 
@@ -83,7 +83,10 @@ const TIEBREAK_KEYS: Partial<Record<Tiebreaker, "points" | "goalDifference" | "g
 };
 export function StandingsTable(props: Props) {
   if (props.compact) return <CompactStandings {...props} />;
-  const { league, rows, teams, zonePositions, qualified, qualifiedNote, deductions, carried, note, zoneByTeam } = props;
+  return <SharedStandings {...props} />;
+}
+
+function SharedStandings({ league, rows, teams, zonePositions, qualified, qualifiedNote, deductions, carried, note, zoneByTeam }: Props) {
   const t = useTranslations("Simulator");
   const tz = useTranslations("Zones");
   const cell = "standings-cell";
@@ -116,21 +119,7 @@ export function StandingsTable(props: Props) {
           <tbody>
             {rows.map((row) => {
               const team = teams.get(row.teamId)!;
-              // Relegation follows the real position (reserve sides go down too);
-              // promotion places follow the rank among first teams.
-              const real = zoneForPosition(league, row.position);
-              const zonePosition = zonePositions ? zonePositions.get(row.teamId) : row.position;
-              const isQualified = qualified?.has(row.teamId) ?? false;
-              const reserve = zonePositions !== undefined && zonePosition === null && !isQualified;
-              const zone = zoneByTeam
-                ? zoneByTeam.get(row.teamId)
-                : real && RELEGATION.has(real.kind)
-                  ? real
-                  : isQualified
-                    ? league.zones[0]
-                    : zonePosition != null
-                      ? [zoneForPosition(league, zonePosition)].find((z) => z && !RELEGATION.has(z.kind))
-                      : undefined;
+              const { zone, reserve, isQualified } = zoneOf(league, row, { zonePositions, qualified, zoneByTeam });
               return (
                 <tr
                   key={row.teamId}
@@ -224,36 +213,50 @@ export function StandingsTable(props: Props) {
   );
 }
 
-/** The league page's standings card (issue #257): a zone filter and a club search, then the table and its legend. */
+/** Results are already in kick-off order, most recent on the right. */
+function FormStrip({ form }: { form: readonly FormResult[] }) {
+  const t = useTranslations("Simulator");
+  const letters = { W: t("won"), D: t("drawn"), L: t("lost") };
+  if (!form.length) return <>–</>;
+  return (
+    <span className="board-form" role="img" aria-label={`${t("form")} · ${form.map((f) => letters[f]).join(", ")}`}>
+      {form.map((f, i) => <span key={i} data-result={f}>{letters[f]}</span>)}
+    </span>
+  );
+}
+
 function CompactStandings({ comparison, jump, league, rows, teams, zonePositions, qualified, qualifiedNote, deductions, carried, note, zoneByTeam }: Props) {
   const t = useTranslations("Simulator");
   const tz = useTranslations("Zones");
   const { shown, body, controls } = useStandings(rows, league.zones, (row) => teams.get(row.teamId)!, comparison, jump);
-  const tiebreaks = [...new Set(league.tiebreakers.map((x) => TIEBREAK_KEYS[x]).filter((x) => x !== undefined))].slice(0, 3);
-  const num = "desk-num";
   const [expanded, setExpanded] = useState<TeamId>();
+  const tiebreaks = [...new Set(league.tiebreakers.map((x) => TIEBREAK_KEYS[x]).filter((x) => x !== undefined))].slice(0, 3);
+  const details = ["won", "drawn", "lost", "goalsFor", "goalsAgainst"] as const;
+  const hasForm = rows.some((row) => row.form.length);
+  // Compare with the real standings, never the last rendered row order (which also changes on filtering).
+  const actual = new Map(comparison?.rows.map((row) => [row.teamId, row.position]));
+  const hasMoves = rows.some((row) => actual.has(row.teamId) && actual.get(row.teamId) !== row.position);
+  // A city alone can identify more than one club. Keep their full names on small screens.
+  const shortNames = new Map<string, number>();
+  for (const row of rows) {
+    const short = teams.get(row.teamId)!.shortName;
+    shortNames.set(short, (shortNames.get(short) ?? 0) + 1);
+  }
   return (
-    <div className="lp-card" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
+    <div className="lp-card standings-board" data-testid="standings-card" data-filtered={shown.length !== rows.length || undefined}>
       {controls}
       <div className="overflow-x-auto">
-        <table className="lp-table" data-testid="standings">
+        <table className="board-grid" data-testid="standings" aria-label={t("standingsHeading")} data-moves={hasMoves || undefined}>
           <thead>
             <tr>
-              <th className="w-10 py-1.5 pl-3 pr-1.5 text-left">{t("position")}</th>
-              <th className="px-2 py-1.5 text-left">{t("club")}</th>
-              <th className={num}>{t("played")}</th>
-              <th className={`${num} max-sm:hidden`}>{t("won")}</th>
-              <th className={`${num} max-sm:hidden`}>{t("drawn")}</th>
-              <th className={`${num} max-sm:hidden`}>{t("lost")}</th>
-              <th className={`${num} max-sm:hidden`}>{t("goalsFor")}</th>
-              <th className={`${num} max-sm:hidden`}>{t("goalsAgainst")}</th>
-              <th className={num}>{t("goalDifference")}</th>
-              {carried && (
-                <th className={num} title={t("carriedTitle")}>
-                  {t("carried")}
-                </th>
-              )}
-              <th className="px-2 py-1.5 text-center font-bold text-zinc-700 dark:text-zinc-200">{t("points")}</th>
+              <th scope="col" className="board-place">{t("position")}</th>
+              <th scope="col" className="board-club">{t("club")}</th>
+              <th scope="col">{t("played")}</th>
+              {details.map((stat) => <th scope="col" key={stat} className="board-detail">{t(stat)}</th>)}
+              <th scope="col" className="board-diff">{t("goalDifference")}</th>
+              {carried && <th scope="col" className="board-carry" title={t("carriedTitle")}>{t("carried")}</th>}
+              {hasForm && <th scope="col" className="board-recent">{t("form")}</th>}
+              <th scope="col" className="board-total">{t("points")}</th>
             </tr>
           </thead>
           <tbody ref={body}>
@@ -261,74 +264,86 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
               const team = teams.get(row.teamId)!;
               const { zone, reserve, isQualified } = zoneOf(league, row, { zonePositions, qualified, zoneByTeam });
               const gd = row.goalDifference;
+              const original = actual.get(row.teamId) ?? row.position;
+              const delta = original - row.position;
+              const movement = `${t("actualTable")} #${original} → ${t("mySimulation")} #${row.position}`;
+              const open = expanded === row.teamId;
+              const name = (
+                <>
+                  <TeamBadge team={team} size={26} textless />
+                  <span className="board-name">{team.name}</span>
+                  <span className="board-short">{shortNames.get(team.shortName) === 1 ? team.shortName : team.name}</span>
+                </>
+              );
               return (
                 <tr
                   key={row.teamId}
                   data-testid="standings-row"
                   data-zone={zone?.kind ?? ""}
+                  data-first={row.position === 1 || undefined}
                   title={zone ? tz(zone.kind) : undefined}
-                  className="lp-row desk-standing"
-                  {...(zone ? { style: { borderLeftColor: zoneHex(zone.kind) } } : {})}
                 >
-                  <td className="desk-rank">{row.position}</td>
-                  <td className="max-w-0 px-2 py-1.5 sm:max-w-none">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <TeamBadge team={team} size={22} />
+                  <td className="board-place">
+                    <span className="board-rank" role={zone ? "img" : undefined} aria-label={zone ? `${row.position} · ${tz(zone.kind)}` : undefined}
+                      style={zone ? { backgroundColor: `color-mix(in srgb, ${zoneHex(zone.kind)} 33%, var(--fs-panel))` } : undefined}>
+                      {row.position}
+                    </span>
+                    {delta !== 0 && (
+                      <span role="img" className="board-move" data-direction={delta > 0 ? "up" : "down"} aria-label={movement} title={movement}>
+                        <Icon name={delta > 0 ? "arrow-up" : "arrow-down"} size={12} />
+                        {Math.abs(delta)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="board-club">
+                    <div className="board-team">
                       {team.page ? (
-                        <IntentLink href={team.page} className="truncate font-semibold text-zinc-900 hover:underline dark:text-white" data-testid="club-link">
-                          <span className="sm:hidden">{team.shortName}</span>
-                          <span className="hidden sm:inline">{team.name}</span>
-                        </IntentLink>
+                        <IntentLink href={team.page} aria-label={team.name} title={team.name} data-testid="club-link">{name}</IntentLink>
                       ) : (
-                        <span className="truncate font-semibold text-zinc-900 dark:text-white">
-                          <span className="sm:hidden">{team.shortName}</span>
-                          <span className="hidden sm:inline">{team.name}</span>
-                        </span>
+                        <span title={team.name}>{name}</span>
                       )}
                       {reserve && (
-                        <span className="shrink-0 rounded bg-zinc-200 px-1 text-[10px] font-semibold uppercase text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" title={t("reserveTeam")} data-testid="reserve-tag">
-                          {t("reserveTag")}
-                        </span>
+                        <span className="board-reserve" title={t("reserveTeam")} data-testid="reserve-tag">{t("reserveTag")}</span>
                       )}
                       {isQualified && (
                         <span className="shrink-0 text-yellow-500" title={qualifiedNote} aria-label={qualifiedNote} data-testid="qualified-tag">
-                          <Icon name="trophy" size={12} />
+                          <Icon name="trophy" size={14} />
                         </span>
                       )}
-                      <button type="button" className="desk-expand sm:hidden" aria-label={team.name} aria-expanded={expanded === row.teamId} onClick={() => setExpanded(expanded === row.teamId ? undefined : row.teamId)}>
-                        <Icon name="chevron-down" size={14} />
+                      <button type="button" className="desk-expand" aria-label={team.name} aria-expanded={open} onClick={() => setExpanded(open ? undefined : row.teamId)}>
+                        <Icon name="chevron-down" size={16} />
                       </button>
-                    </span>
-                    {expanded === row.teamId && <span className="desk-stats sm:hidden">
-                      {t("won")} {row.won} · {t("drawn")} {row.drawn} · {t("lost")} {row.lost} · {t("goalsFor")} {row.goalsFor} · {t("goalsAgainst")} {row.goalsAgainst}
-                    </span>}
+                    </div>
+                    {open && (
+                      <div className="desk-stats">
+                        <strong>{team.name}</strong>
+                        {zone && <span>{tz(zone.kind)}</span>}
+                        {delta !== 0 && <span>{movement}</span>}
+                        <dl>
+                          {details.map((stat) => <div key={stat}><dt>{t(stat)}</dt><dd>{row[stat]}</dd></div>)}
+                          {carried && <div title={t("carriedTitle")}><dt>{t("carried")}</dt><dd>{carried[row.teamId] ?? 0}</dd></div>}
+                          {hasForm && <div><dt>{t("form")}</dt><dd><FormStrip form={row.form} /></dd></div>}
+                        </dl>
+                      </div>
+                    )}
                   </td>
-                  <td className="desk-num desk-muted">{row.played}</td>
-                  <td className="desk-num desk-detail">{row.won}</td>
-                  <td className="desk-num desk-detail">{row.drawn}</td>
-                  <td className="desk-num desk-detail">{row.lost}</td>
-                  <td className="desk-num desk-detail desk-muted">{row.goalsFor}</td>
-                  <td className="desk-num desk-detail desk-muted">{row.goalsAgainst}</td>
-                  <td className={`${num} font-medium ${gd > 0 ? "text-pitch-600 dark:text-pitch-500" : gd < 0 ? "text-red-500 dark:text-red-400" : "text-zinc-400"}`}>{gd > 0 ? `+${gd}` : gd}</td>
-                  {carried && (
-                    <td className={`${num} text-zinc-500`} data-testid="carried">
-                      {carried[row.teamId] ?? 0}
-                    </td>
-                  )}
-                  <td className="desk-points">
+                  <td>{row.played}</td>
+                  {details.map((stat) => <td key={stat} className="board-detail">{row[stat]}</td>)}
+                  <td className="board-diff" data-sign={Math.sign(gd)}>{gd > 0 ? `+${gd}` : gd}</td>
+                  {carried && <td className="board-carry" data-testid="carried">{carried[row.teamId] ?? 0}</td>}
+                  {hasForm && <td className="board-recent"><FormStrip form={row.form} /></td>}
+                  <td className="board-total">
                     <span data-testid="points">{row.points}</span>
                     {deductions?.[row.teamId] ? (
-                      <span className="ml-1 text-[10px] font-semibold text-red-600 dark:text-red-400" title={t("pointsDeducted", { points: deductions[row.teamId]! })} data-testid="deduction">
-                        −{deductions[row.teamId]}
-                      </span>
+                      <span title={t("pointsDeducted", { points: deductions[row.teamId]! })} data-testid="deduction">−{deductions[row.teamId]}</span>
                     ) : null}
                   </td>
                 </tr>
               );
             })}
-            {shown.length === 0 && (
+            {!shown.length && (
               <tr>
-                <td colSpan={carried ? 11 : 10} className="py-6 text-center text-xs text-zinc-400" data-testid="no-clubs-match">
+                <td colSpan={10 + Number(!!carried) + Number(hasForm)} data-testid="no-clubs-match">
                   {t("noClubsMatch")}
                 </td>
               </tr>
@@ -336,22 +351,18 @@ function CompactStandings({ comparison, jump, league, rows, teams, zonePositions
           </tbody>
         </table>
       </div>
-      <div className="space-y-1 border-t border-zinc-100 bg-zinc-50/60 px-4 py-2 text-[11px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/30 dark:text-zinc-400">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <ul data-testid="zone-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {league.zones.map((z) => (
-              <li key={z.kind} className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: zoneHex(z.kind) }} />
-                {tz(z.kind)}
-              </li>
-            ))}
-          </ul>
-          {tiebreaks.length > 1 && (
-            <span className="text-[10px]" title={t("tiebreakersTitle")} data-testid="tiebreakers">
-              {tiebreaks.map((k) => t(k)).join(" → ")}
-            </span>
-          )}
-        </div>
+      <div className="board-notes">
+        <ul data-testid="zone-legend">
+          {[...new Set(league.zones.map((z) => z.kind))].map((kind) => (
+            <li key={kind}>
+              <span style={{ backgroundColor: zoneHex(kind) }} />
+              {tz(kind)}
+            </li>
+          ))}
+        </ul>
+        {tiebreaks.length > 1 && (
+          <span title={t("tiebreakersTitle")} data-testid="tiebreakers">{tiebreaks.map((k) => t(k)).join(" → ")}</span>
+        )}
         {note && <p data-testid="table-note">{note}</p>}
         {qualifiedNote ? <p data-testid="qualified-note">{qualifiedNote}</p> : zonePositions && <p>{t("reserveNote")}</p>}
       </div>

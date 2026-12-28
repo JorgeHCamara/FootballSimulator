@@ -50,33 +50,33 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
   }
 
   return (
-    <div className="fan-polls text-white">
-      <div className="flex flex-wrap items-end justify-between gap-3 py-5 md:py-7">
+    <div className="fan-polls">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="stadium-live">{t("community")}</p>
-          <h1 className="mt-2 font-display text-[38px] leading-none font-extrabold tracking-[-0.045em] sm:text-6xl">
-            {t("first")} <span className="text-[#23f58a]">{t("accent")}</span>
+          <p className="poll-community"><Icon name="messages-square" size={16} />{t("community")}</p>
+          <h1>
+            {t("first")} <span>{t("accent")}</span>
           </h1>
-          <p className="mt-2 text-sm text-slate-100 sm:text-lg">{t("intro")}</p>
+          <p className="text-sm sm:text-base">{t("intro")}</p>
         </div>
         {polls.length === 1 ? (
-          <IntentLink className="py-3 font-bold text-emerald-300" href="/polls">{t("allPolls")} →</IntentLink>
-        ) : <label className="relative flex items-center">
+          <IntentLink className="py-3 font-bold" href="/polls">{t("allPolls")} →</IntentLink>
+        ) : <label className="relative flex items-center max-sm:w-full">
           <Icon name="globe" size={17} className="pointer-events-none absolute left-3" />
           <select aria-label={t("countries")} value={filter} onChange={e => {
             setFilter(e.target.value);
             if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-          }} className="min-h-10 cursor-pointer appearance-none rounded-xl border border-white/50 bg-slate-950/60 pr-9 pl-10 text-sm font-semibold">
+          }} className="min-h-11 w-full cursor-pointer appearance-none pr-10 pl-10 text-sm font-semibold">
             <option value="">{t("countries")}</option>
             {polls.map(p => <option key={p.id} value={p.country}>{country(COUNTRY_NAMES[p.country])}</option>)}
           </select>
           <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-3" />
         </label>}
-      </div>
+      </header>
       {failed && (
-        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 p-4 text-sm">
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-100">
           {t("unavailable")}
-          <button className="cursor-pointer font-bold text-emerald-300 underline" onClick={() => {
+          <button className="cursor-pointer font-bold underline" onClick={() => {
             setFailed(false);
             setAttempt(n => n + 1);
           }}>{t("retry")}</button>
@@ -135,17 +135,18 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
 
   return (
     <article hidden={hidden} ref={card} id={poll.id} aria-labelledby={poll.id + "-title"}>
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <Flag code={poll.country} width={23} />
-        {country(COUNTRY_NAMES[poll.country])}
-        <span className="text-slate-400">·</span>
-        <span aria-live="polite">
-          {results ? <span className="flex items-center gap-1 text-emerald-300"><Icon name="check" size={16} />{t("voted")}</span>
-            : <span className="text-slate-300">2026/27</span>}
-        </span>
-        <SharePoll id={poll.id} question={question} />
-      </div>
-      <h2 id={poll.id + "-title"} className="mt-2 mb-4 font-display text-[22px] leading-[1.16] font-extrabold tracking-tight text-balance lg:max-xl:min-h-[3.48em]">{question}</h2>
+      <header className="poll-cover">
+        <img src={`/poll-${poll.country}.webp`} width={880} height={352} alt="" />
+        <div className="flex items-center gap-2 text-sm font-bold">
+          <Flag code={poll.country} width={23} />
+          {country(COUNTRY_NAMES[poll.country])}
+          <span aria-live="polite">
+            {results && <span className="poll-voted"><Icon name="check" size={16} />{t("voted")}</span>}
+          </span>
+          <SharePoll id={poll.id} question={question} />
+        </div>
+        <h2 id={poll.id + "-title"}>{question}</h2>
+      </header>
       {results ? (
         <ul className="space-y-2">
           {visible.map(club => {
@@ -156,11 +157,11 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
                 <div className="grow">
                   <div className="flex items-center gap-1 font-semibold">
                     {club.name}
-                    {club.id === state.vote && <Icon name="check" size={16} title={t("yourVote")} className="shrink-0 text-emerald-300" />}
+                    {club.id === state.vote && <Icon name="check" size={16} title={t("yourVote")} className="shrink-0 text-(--fs-lime)" />}
                     <span className="ml-auto tabular-nums">{format.number(share, { style: "percent", maximumFractionDigits: 1 })}</span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
-                    <div className="h-full rounded-full bg-[#29f592]" style={{ width: `${share * 100}%` }} />
+                    <div className="poll-bar" style={{ width: `${share * 100}%` }} />
                   </div>
                 </div>
               </li>
@@ -170,17 +171,17 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
       ) : (
         <fieldset aria-labelledby={poll.id + "-title"} disabled={!state || pending} className="space-y-2">
           {poll.clubs.map(club => (
-            <label key={club.id} hidden={!visible.includes(club)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-sm font-semibold hover:bg-white/10 has-checked:border-emerald-300 has-checked:bg-emerald-400/15 has-focus-visible:outline-2">
+            <label key={club.id} hidden={!visible.includes(club)} className="flex min-h-12 items-center gap-2.5 px-3 py-2 text-sm font-semibold">
               {visible.includes(club) && <TeamBadge team={club} size={26} />}
               {club.name}
-              <input className="ml-auto size-5 shrink-0 cursor-pointer accent-[#23f58a]" type="radio" name={poll.id} value={club.id}
+              <input className="ml-auto size-5 shrink-0" type="radio" name={poll.id} value={club.id}
                 checked={choice === club.id} onChange={() => setChoice(club.id)} />
             </label>
           ))}
         </fieldset>
       )}
       <div className="mt-1 flex flex-wrap items-center justify-between text-sm font-bold">
-        <button className="flex min-h-11 cursor-pointer items-center gap-1 text-emerald-300" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <button className="flex min-h-11 cursor-pointer items-center gap-1" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? t("less") : results ? t("results") : t("more")}
           <Icon name="chevron-down" className={expanded ? "rotate-180" : ""} size={16} />
         </button>
@@ -193,12 +194,12 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
             {state ? <><Icon name="chart-column" size={16} />{t("votes", { count: state.total })}</> : !unavailable && t("loading")}
           </span>
           {results ? (
-            <button className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/60 px-4 text-sm font-bold hover:bg-white/10" onClick={() => reset(true)}>
+            <button className="poll-change" onClick={() => reset(true)}>
               <Icon name="pencil-line" size={16} />{t("change")}
             </button>
           ) : (
             <button disabled={!state || pending || choice === undefined || choice === state.vote} onClick={submit}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#23f58a] px-5 text-sm font-bold text-slate-950 hover:brightness-110 disabled:cursor-default disabled:opacity-55">
+              className="poll-submit">
               <Icon name={saving ? "loader-circle" : "check"} size={18} />{saving ? t("saving") : t("submit")}
             </button>
           )}
@@ -226,7 +227,7 @@ function SharePoll({ id, question }: { id: string; question: string }) {
   }
   return (
     <div className="relative ml-auto">
-      <button className="grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-white/10" onClick={share} aria-label={t("share")} title={t("share")}>
+      <button className="grid size-11 cursor-pointer place-items-center rounded-full bg-black/65 hover:bg-black/85" onClick={share} aria-label={t("share")} title={t("share")}>
         <Icon name={copied ? "check" : "share"} size={19} />
       </button>
       {copied && <span role="status" className="absolute right-0 z-10 rounded-lg bg-slate-700 p-2 whitespace-nowrap">{t("copied")}</span>}

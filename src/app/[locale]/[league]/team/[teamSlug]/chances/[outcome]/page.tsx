@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ChanceRace } from "../../../../../../../components/ChanceRace.tsx";
+import styles from "../../../../../../../components/CompetitionIntro.module.css";
 import { Faq } from "../../../../../../../components/Faq.tsx";
 import { Flag } from "../../../../../../../components/Flag.tsx";
 import { Icon } from "../../../../../../../components/Icon.tsx";
@@ -126,7 +127,7 @@ export default async function ClubChancePage({ params }: { params: Params }) {
         </IntentLink>
       </nav>
 
-      <header className="space-y-4">
+      <header className={`${styles.intro} space-y-4`}>
         <Link
           href={leaguePath}
           className="inline-flex max-w-full items-center gap-2 rounded-full bg-pitch-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-pitch-700 hover:bg-pitch-100 dark:bg-pitch-900/40 dark:text-pitch-100"
@@ -140,7 +141,7 @@ export default async function ClubChancePage({ params }: { params: Params }) {
           <span className="mt-1 shrink-0">
             <TeamBadge team={team} size={40} />
           </span>
-          <h1 className="min-w-0 text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{text.h1}</h1>
+          <h1 className="min-w-0">{text.h1}</h1>
         </div>
 
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="club-chance-stats">
@@ -174,7 +175,7 @@ export default async function ClubChancePage({ params }: { params: Params }) {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <IntentLink href={team.page!} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700" data-testid="club-chance-club">
+          <IntentLink href={team.page!} className={`${styles.primary} flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center text-sm`} data-testid="club-chance-club">
             <Icon name="shield" size={18} />
             {t("club.fullPage", { club: team.shortName })}
           </IntentLink>

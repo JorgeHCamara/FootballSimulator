@@ -26,7 +26,7 @@ function visibleTrigger(): HTMLElement | null {
 }
 
 /**
- * The header's search: a field-like link from xl up, a search button below it (from 360px). Both open the site-wide
+ * The header's search: a field-like link from xl up, a search button below it. Both open the site-wide
  * search (src/components/SiteSearchDialog.tsx: leagues, cups, clubs and a few pages), as do "/" and Ctrl+K (⌘K) from
  * anywhere outside a text field. The search's code and its club index load when it first opens: the header carries only
  * these links and the shortcuts' listener. Without JavaScript they're links to the home page's competitions (its
@@ -85,9 +85,9 @@ export function HeaderSearch({ variant }: { variant: "field" | "icon" }) {
   if (variant === "field")
     return (
       <>
-        <Link href={href} onClick={onClick} aria-haspopup="dialog" className="search-field hidden xl:flex" data-testid="header-search">
+        <Link href={href} onClick={onClick} aria-haspopup="dialog" aria-label={t("searchLabel")} className="search-field hidden xl:flex" data-testid="header-search">
           <Icon name="search" size={18} className="shrink-0" />
-          <span className="min-w-0 truncate">{t("search")}</span>
+          <span className="min-w-0 truncate">{t("searchShort")}</span>
           <kbd className="ml-auto rounded-md border border-slate-300 bg-white px-1.5 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-800" aria-hidden>
             /
           </kbd>
@@ -101,7 +101,7 @@ export function HeaderSearch({ variant }: { variant: "field" | "icon" }) {
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={t("searchLabel")}
-      className="search-icon hidden min-[360px]:flex xl:hidden"
+      className="search-icon flex xl:hidden"
       data-testid="header-search-icon"
     >
       <Icon name="search" size={20} />

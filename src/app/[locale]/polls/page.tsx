@@ -49,9 +49,9 @@ export default async function PollsPage({ params }: Props) {
       <ClientMessages scope={POLL_SCOPE}>
         <FanPolls polls={POLLS} />
       </ClientMessages>
-      <section aria-labelledby="poll-guide" className="mt-8 border-t border-white/20 pt-6 text-white">
-        <h2 id="poll-guide" className="font-display text-2xl font-extrabold">{t("guideTitle")}</h2>
-        <div className="mt-4 grid gap-5 text-sm leading-relaxed text-slate-300 md:grid-cols-3">
+      <section aria-labelledby="poll-guide" className="poll-guide">
+        <h2 id="poll-guide">{t("guideTitle")}</h2>
+        <div className="mt-5 grid gap-6 text-sm leading-relaxed md:grid-cols-3">
           {(["support", "voting", "results"] as const).map(topic => (
             <div key={topic}>
               <h3 className="mb-1 font-bold text-white">{t(`guide.${topic}.title`)}</h3>
@@ -59,7 +59,7 @@ export default async function PollsPage({ params }: Props) {
             </div>
           ))}
         </div>
-        <ul className="mt-5 flex flex-wrap gap-x-6 text-sm font-semibold text-emerald-300">
+        <ul className="mt-5 flex flex-wrap gap-x-6 text-sm font-semibold">
           {POLLS.map(({ code, league }) => (
             <li key={code}>
               <IntentLink href={`/${getLeagueByCode(code)!.slug}`} className="inline-block py-3 hover:underline">

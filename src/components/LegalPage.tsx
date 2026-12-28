@@ -37,8 +37,8 @@ export function LegalPage({ title, updated, sections }: { title: string; updated
   return (
     <article className="mx-auto max-w-3xl space-y-6 py-2" data-testid="legal-page">
       <header className="space-y-1">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
-        {updated && <p className="text-sm text-zinc-500">{updated}</p>}
+        <h1 className="section-title">{title}</h1>
+        {updated && <p className="text-sm text-zinc-400">{updated}</p>}
       </header>
       {sections.map((section) => (
         <section key={section.h} className="space-y-2">

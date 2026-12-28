@@ -9,7 +9,7 @@ import type { FeaturedChance } from "./clubOutlook.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 import { cardRows, legendKinds, type ScenarioOutcome } from "./scenario.ts";
 
-const PITCH_700 = "#166534";
+const GRAPHITE = "#0c0e11";
 
 /** The card's text, already translated for the link's language. */
 export interface ShareCardText {
@@ -47,7 +47,7 @@ export async function renderShareCard({
   const name = teams.get(featured)?.shortName ?? "";
   const split = name && text.headline.startsWith(name);
   const result = split ? text.headline.slice(name.length).trim() : text.headline;
-  const accent = outcome.headline.kind === "relegated" ? "#ff978d" : "#59f5bb";
+  const accent = outcome.headline.kind === "relegated" ? "#ff978d" : "#c0fa4d";
   const badge = (id: TeamId, size: number) => {
     const team = teams.get(id);
     const image = crests?.get(id);
@@ -56,9 +56,9 @@ export async function renderShareCard({
   const rowHeight = Math.min(48, Math.floor(438 / rows.filter(row => row !== "gap").length));
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(125deg, #083f40, #071624 51%, #0c2934)", fontFamily: "Inter", color: "#fff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "linear-gradient(125deg, #242d1f, #0c0e11 51%, #242d1f)", fontFamily: "Inter", color: "#fff" }}>
         {[420, 350, 280].map(size => (
-          <div key={size} style={{ position: "absolute", left: 115 - size / 2, top: 211 - size / 2, width: size, height: size, borderRadius: size / 2, border: "2px solid rgba(97,255,197,0.08)" }} />
+          <div key={size} style={{ position: "absolute", left: 115 - size / 2, top: 211 - size / 2, width: size, height: size, borderRadius: size / 2, border: "2px solid rgba(192,250,77,0.08)" }} />
         ))}
         <div style={{ display: "flex", flexDirection: "column", width: 560, padding: "42px 24px 42px 48px", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800 }}>
@@ -66,7 +66,7 @@ export async function renderShareCard({
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 16 }}>
-              <div style={{ display: "flex", width: 134, height: 134, borderRadius: 67, background: crests?.has(featured) ? "#fff" : "#154655", alignItems: "center", justifyContent: "center", border: "6px solid #69e8c2" }}>
+              <div style={{ display: "flex", width: 134, height: 134, borderRadius: 67, background: crests?.has(featured) ? "#fff" : "#1b1e24", alignItems: "center", justifyContent: "center", border: "6px solid #c0fa4d" }}>
                 {badge(featured, 98)}
               </div>
               <div style={{ display: "flex", flexDirection: "column", width: 324, gap: 8 }}>
@@ -78,12 +78,12 @@ export async function renderShareCard({
             <span style={{ color: accent, fontSize: result.length > 22 ? 32 : 44, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5 }}>{result}</span>
             {text.badge && <span style={{ color: "#ffce60", fontSize: 20 }}>{text.badge}</span>}
           </div>
-          <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 16, background: "#59f5bb", color: "#052428", padding: "15px 20px", borderRadius: 14, fontWeight: 800, fontSize: text.cta.length > 34 ? 18 : 22 }}>
+          <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 16, background: "#c0fa4d", color: "#0c0e11", padding: "15px 20px", borderRadius: 14, fontWeight: 800, fontSize: text.cta.length > 34 ? 18 : 22 }}>
             <span>{text.cta}</span>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#052428" strokeWidth="3"><path d="M3 12h17M13 5l7 7-7 7" /></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0c0e11" strokeWidth="3"><path d="M3 12h17M13 5l7 7-7 7" /></svg>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", margin: "24px 24px 24px 0", width: 616, borderRadius: 28, background: "#0e1e2d", border: "2px solid #294151", padding: "0 22px" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", margin: "24px 24px 24px 0", width: 616, borderRadius: 28, background: "#1b1e24", border: "2px solid #294151", padding: "0 22px" }}>
           <div style={{ display: "flex", padding: "0 16px 12px", color: "#a4bed0", fontSize: 16, letterSpacing: 1, fontWeight: 800 }}>
             <span style={{ width: 48 }}>{text.columns.position}</span>
             <span style={{ flex: 1 }}>{text.columns.team.toUpperCase()}</span>
@@ -92,7 +92,7 @@ export async function renderShareCard({
           {rows.map(row => row === "gap" ? (
             <div key="gap" style={{ display: "flex", height: 22, justifyContent: "center", alignItems: "center", color: "#7393a6", letterSpacing: 8 }}>•••</div>
           ) : (
-            <div key={row.teamId} style={{ display: "flex", alignItems: "center", height: rowHeight, paddingRight: 16, background: row.teamId === featured ? "#174545" : "transparent", borderBottom: "1px solid #233747", fontSize: 22, fontWeight: 700 }}>
+            <div key={row.teamId} style={{ display: "flex", alignItems: "center", height: rowHeight, paddingRight: 16, background: row.teamId === featured ? "#2a381b" : "transparent", borderBottom: "1px solid #233747", fontSize: 22, fontWeight: 700 }}>
               <span style={{ width: 5, height: rowHeight - 12, borderRadius: 3, marginRight: 11, background: row.zone ? zoneHex(row.zone.kind) : "transparent" }} />
               <span style={{ width: 48, color: "#b5cbd9", fontSize: 19 }}>{row.position}</span>
               {badge(row.teamId, 28)}
@@ -123,7 +123,7 @@ export async function renderShareCard({
 export async function renderGenericShareCard({ title, subtitle, cta }: { title: string; subtitle: string; cta: string }, cache: CardCache = "final") {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: GRAPHITE, fontFamily: "Inter", color: "#ffffff" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <BrandMark size={72} />
           <span style={{ fontSize: 44, fontWeight: 800 }}>FootSimu</span>
@@ -133,7 +133,7 @@ export async function renderGenericShareCard({ title, subtitle, cta }: { title: 
           <span style={{ fontSize: 32, color: "#dcfce7" }}>{subtitle}</span>
         </div>
         <div style={{ display: "flex" }}>
-          <span style={{ fontSize: 28, fontWeight: 700, padding: "16px 28px", borderRadius: 16, background: "#ffffff", color: PITCH_700 }}>{cta}</span>
+          <span style={{ fontSize: 28, fontWeight: 700, padding: "16px 28px", borderRadius: 16, background: "#c0fa4d", color: GRAPHITE }}>{cta}</span>
         </div>
       </div>
     ),
@@ -157,7 +157,7 @@ export interface ClubCardText {
 
 const cardAccents = {
   trophy: { color: "#ffd066", path: "M6 3h12v6a6 6 0 1 1-12 0V3ZM6 5H2v2a5 5 0 0 0 5 5M18 5h4v2a5 5 0 0 1-5 5M12 15v4M7 21h10M9 21l1-2h4l1 2" },
-  up: { color: "#54efb7", path: "M5 11l7-7 7 7M5 20l7-7 7 7" },
+  up: { color: "#c0fa4d", path: "M5 11l7-7 7 7M5 20l7-7 7 7" },
   down: { color: "#ff8999", path: "M5 4l7 7 7-7M5 13l7 7 7-7" },
   ticket: { color: "#8cbcff", path: "M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6V5ZM14 5v3M14 11v2M14 16v3" },
 };
@@ -175,7 +175,7 @@ const outcomeAccent = {
 function chanceTile({ label, value, share, kind }: ClubCardText["chances"][number]) {
   const { color, path } = cardAccents[outcomeAccent[kind]];
   return (
-    <div key={label} style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", padding: "22px 26px 28px", borderRadius: 24, background: "#122435", border: "2px solid #2a4051" }}>
+    <div key={label} style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", padding: "22px 26px 28px", borderRadius: 24, background: "#1b1e24", border: "2px solid #2a4051" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span style={{ fontSize: 72, fontWeight: 800, lineHeight: 1, letterSpacing: -3, color, whiteSpace: "nowrap" }}>{value}</span>
         <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -194,8 +194,8 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
   const nameSize = text.club.length <= 19 ? 56 : text.club.length <= 26 ? 43 : 35;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "38px 48px 32px", backgroundImage: "linear-gradient(150deg, #0c4746 0%, #0a1d2c 48%, #06111f 90%)", fontFamily: "Inter", color: "#fff" }}>
-        <svg width="650" height="360" viewBox="0 0 650 360" style={{ position: "absolute", right: 0, top: 0 }} fill="none" stroke="#51edb4" strokeWidth="3" opacity="0.09">
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "38px 48px 32px", backgroundImage: "linear-gradient(150deg, #242d1f 0%, #0c0e11 48%, #0c0e11 90%)", fontFamily: "Inter", color: "#fff" }}>
+        <svg width="650" height="360" viewBox="0 0 650 360" style={{ position: "absolute", right: 0, top: 0 }} fill="none" stroke="#c0fa4d" strokeWidth="3" opacity="0.09">
           <g transform="rotate(-22 330 180)">
             <path d="M97 -180H657V590H97ZM97 201H657M239 -180V-2H515V-180" />
             <circle cx="377" cy="201" r="82" />
@@ -203,8 +203,8 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
           </g>
         </svg>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 800, fontSize: 25, letterSpacing: 2.5, color: "#64f4c1" }}>
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#64f4c1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 800, fontSize: 25, letterSpacing: 2.5, color: "#c0fa4d" }}>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#c0fa4d" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2 18l7-7 4 4 9-9M15 6h7v7" />
             </svg>
             {text.heading}
@@ -221,9 +221,9 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
             <span style={{ fontSize: nameSize, fontWeight: 800, letterSpacing: -1.6, lineHeight: 1.05 }}>{text.club}</span>
             <span style={{ fontSize: 25, fontWeight: 600, color: "#e0ebf4" }}>{text.standing}</span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 300, gap: 4, padding: "14px 12px", borderRadius: 20, background: "#0b3739", border: "2px solid #227463" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 300, gap: 4, padding: "14px 12px", borderRadius: 20, background: "#2a381b", border: "2px solid #70913c" }}>
             <span style={{ fontSize: 24, color: "#c0f8e6", fontWeight: 600 }}>{text.finishLabel}</span>
-            <span style={{ fontSize: text.finish.length > 9 ? 41 : 54, fontWeight: 800, color: "#60f2bb", letterSpacing: -1.5 }}>{text.finish}</span>
+            <span style={{ fontSize: text.finish.length > 9 ? 41 : 54, fontWeight: 800, color: "#c0fa4d", letterSpacing: -1.5 }}>{text.finish}</span>
           </div>
         </div>
         <div style={{ display: "flex", gap: 18, height: 234 }}>
@@ -231,7 +231,7 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 23, color: "#b6cddd", fontWeight: 600 }}>
           <span>{text.basedOn}</span>
-          <span style={{ color: "#64f4c1", fontWeight: 800 }}>footsimu.com</span>
+          <span style={{ color: "#c0fa4d", fontWeight: 800 }}>footsimu.com</span>
         </div>
       </div>
     ),
@@ -268,7 +268,7 @@ export async function renderMatchCard(text: MatchCardText, cache: CardCache = "l
   const nameSize = (name: string) => (name.length <= 14 ? 46 : name.length <= 20 ? 38 : 32);
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: PITCH_700, fontFamily: "Inter", color: "#ffffff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: GRAPHITE, fontFamily: "Inter", color: "#ffffff" }}>
         <div style={{ width: 600, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "44px 36px 44px 56px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <BrandMark size={48} />
@@ -289,10 +289,10 @@ export async function renderMatchCard(text: MatchCardText, cache: CardCache = "l
                 )}
               </div>
             ))}
-            <span style={{ fontSize: 24, fontWeight: 600, color: "#bbf7d0" }}>{text.result ? `${text.result.label} · ${text.when}` : text.when}</span>
+            <span style={{ fontSize: 24, fontWeight: 600, color: "#c0fa4d" }}>{text.result ? `${text.result.label} · ${text.when}` : text.when}</span>
           </div>
           <div style={{ display: "flex" }}>
-            <span style={{ fontSize: 22, fontWeight: 700, padding: "12px 22px", borderRadius: 14, background: "#ffffff", color: PITCH_700 }}>{text.cta}</span>
+            <span style={{ fontSize: 22, fontWeight: 700, padding: "12px 22px", borderRadius: 14, background: "#c0fa4d", color: GRAPHITE }}>{text.cta}</span>
           </div>
         </div>
         <div style={{ flex: 1, display: "flex", alignItems: "center", padding: "36px 48px 36px 4px" }}>
@@ -350,7 +350,7 @@ function reportFrame(text: OddsCardText | MoversCardText, content: React.ReactNo
   return (
     <div style={{
       width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "30px 44px 24px",
-      background: "linear-gradient(125deg, #092f34, #0a1829 55%, #06101d)", color: "#ffffff", fontFamily: "Inter",
+      background: "linear-gradient(125deg, #242d1f, #0c0e11 55%, #0c0e11)", color: "#ffffff", fontFamily: "Inter",
     }}>
       <div style={{ position: "absolute", top: -340, right: -70, width: 760, height: 760, border: "2px solid #214355", borderRadius: 380 }} />
       <div style={{ position: "absolute", top: -290, right: -20, width: 660, height: 660, border: "2px solid #214355", borderRadius: 330 }} />
@@ -358,7 +358,7 @@ function reportFrame(text: OddsCardText | MoversCardText, content: React.ReactNo
         <div style={{ display: "flex", alignItems: "center", fontSize: 27, fontWeight: 800, gap: 14 }}>
           <BrandMark size={40} />
           <span>FootSimu</span>
-          <span style={{ fontSize: 19, color: "#72f8be", letterSpacing: 1.3, borderLeft: "2px solid #496673", paddingLeft: 18 }}>{truncate(text.pill, 42)}</span>
+          <span style={{ fontSize: 19, color: "#c0fa4d", letterSpacing: 1.3, borderLeft: "2px solid #496673", paddingLeft: 18 }}>{truncate(text.pill, 42)}</span>
         </div>
         <span style={{ color: "#c0d4e4", fontSize: 18, fontWeight: 600 }}>{text.date}</span>
       </div>
@@ -368,17 +368,17 @@ function reportFrame(text: OddsCardText | MoversCardText, content: React.ReactNo
       <div style={{ display: "flex", flexDirection: "column", height: 404, justifyContent: "center", gap: 8 }}>{content}</div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flex: 1, fontSize: 19, fontWeight: 600 }}>
         <span style={{ color: "#b7ccdc" }}>{text.basedOn}</span>
-        <span style={{ color: "#72f8be" }}>{text.cta}</span>
+        <span style={{ color: "#c0fa4d" }}>{text.cta}</span>
       </div>
     </div>
   );
 }
 
 function changeBadge(delta: MoverCardRow["delta"], small = false) {
-  const color = delta.good ? "#6bf7bc" : "#ff9dac";
+  const color = delta.good ? "#c0fa4d" : "#ff9dac";
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 10,
-      width: small ? 120 : 156, height: small ? 35 : 46, background: delta.good ? "#103e37" : "#422232", color,
+      width: small ? 120 : 156, height: small ? 35 : 46, background: delta.good ? "#2a381b" : "#422232", color,
       fontSize: small ? 19 : 23, fontWeight: 800 }}>
       {trend(delta.up, color)}{delta.text}
     </div>
@@ -394,15 +394,15 @@ export async function renderOddsCard(text: OddsCardText, cache: CardCache = "liv
       return (
         <div key={i} style={{
           display: "flex", alignItems: "center", gap: 19, height: first ? 92 : 70, padding: "0 22px",
-          borderRadius: 15, background: first ? "#0c3939" : "#132537", border: first ? "1px solid #39ab87" : "1px solid #294054",
+          borderRadius: 15, background: first ? "#2a381b" : "#1b1e24", border: first ? "1px solid #70913c" : "1px solid #294054",
         }}>
-          <span style={{ width: 30, color: first ? "#68fbbd" : "#9bb4cc", fontWeight: 700, fontSize: 23 }}>{i + 1}</span>
+          <span style={{ width: 30, color: first ? "#c0fa4d" : "#9bb4cc", fontWeight: 700, fontSize: 23 }}>{i + 1}</span>
           {crest(row, first ? 54 : 44)}
           <span style={{ width: first ? 295 : 305, fontSize: row.name.length > 16 ? 22 : first ? 31 : 27, fontWeight: 800 }}>{truncate(row.name, 22)}</span>
           <div style={{ flex: 1, display: "flex", height: 14, borderRadius: 7, background: "#365162", overflow: "hidden" }}>
-            <div style={{ width: `${100 * share}%`, height: 14, background: first ? "#63f5bb" : "#82bfff", borderRadius: 7 }} />
+            <div style={{ width: `${100 * share}%`, height: 14, background: first ? "#c0fa4d" : "#82bfff", borderRadius: 7 }} />
           </div>
-          <div style={{ width: 112, display: "flex", justifyContent: "flex-end", fontSize: first ? 40 : 32, fontWeight: 800, color: first ? "#63f5bb" : "#ffffff" }}>{row.value}</div>
+          <div style={{ width: 112, display: "flex", justifyContent: "flex-end", fontSize: first ? 40 : 32, fontWeight: 800, color: first ? "#c0fa4d" : "#ffffff" }}>{row.value}</div>
           {row.delta ? changeBadge(row.delta) : <div style={{ width: 156 }} />}
         </div>
       );

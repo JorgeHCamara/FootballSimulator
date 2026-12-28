@@ -119,9 +119,17 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
   }, [date, locale, items]);
 
   const feedback = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Move keyboard focus only on an explicit answer or advance, never when restoring a saved quiz.
+  const moveFocus = useRef(false);
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: "nearest" });
-  }, [answers]);
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    const target = feedback.current?.querySelector("button") ?? heading.current;
+    target?.focus({ preventScroll: true });
+    if (!feedback.current) target?.scrollIntoView({ block: "nearest" });
+  }, [answers, index]);
 
   const choose = (option: number) => {
     if (answers[index] !== null || elsewhere) return;
@@ -143,19 +151,19 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
       return <Score marks={marks.map(Boolean)} labels={labels} note={note} copied={copied} setCopied={setCopied} />;
     }
     return (
-      <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900" data-testid="quiz-elsewhere" data-locale={elsewhere.locale}>
-        <Icon name={complete ? "trophy" : "circle-help"} size={36} className="mx-auto text-pitch-600" />
-        <p className="text-zinc-700 dark:text-zinc-300">{fill(complete ? labels.playedElsewhere : labels.startedElsewhere, { language })}</p>
-        <Link href="/quiz" locale={elsewhere.locale} className="mx-auto flex h-11 w-fit items-center justify-center gap-1.5 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700">
+      <div className="quiz-summary" data-testid="quiz-elsewhere" data-locale={elsewhere.locale}>
+        <Icon name={complete ? "trophy" : "circle-help"} size={36} />
+        <p>{fill(complete ? labels.playedElsewhere : labels.startedElsewhere, { language })}</p>
+        <Link href="/quiz" locale={elsewhere.locale} className="quiz-primary">
           {complete ? labels.finish : fill(labels.continueIn, { language })}
           <Icon name="chevron-right" size={18} />
         </Link>
-        <p className="text-sm text-zinc-500">{labels.tomorrow}</p>
+        <p className="quiz-note">{labels.tomorrow}</p>
       </div>
     );
   }
 
-  if (index >= items.length) return <Score marks={items.map((q, i) => answers[i] === q.answer)} labels={labels} copied={copied} setCopied={setCopied} />;
+  if (index >= items.length) return <Score heading={heading} marks={items.map((q, i) => answers[i] === q.answer)} labels={labels} copied={copied} setCopied={setCopied} />;
 
   const q = items[index]!;
   const chosen = answers[index];
@@ -163,9 +171,9 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
   const right = answered && chosen === q.answer;
   return (
     <div className="quiz-play" data-testid="quiz-question" data-index={index}>
-      <div className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-500">
+      <div className="quiz-context">
         <span>{fill(labels.question, { n: index + 1, total: items.length })}</span>
-        <span className="truncate">{q.context}</span>
+        <span>{q.context}</span>
       </div>
       <ol className="quiz-track" aria-hidden>
         {items.map((item, i) => {
@@ -178,24 +186,27 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
           );
         })}
       </ol>
-      <h2 className="text-xl font-bold leading-snug text-balance sm:text-2xl">{q.prompt}</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <h2 key={q.id} tabIndex={-1} ref={heading}>{q.prompt}</h2>
+      <ul key={index} className="grid sm:grid-cols-2">
         {q.options.map((option, i) => {
           const isAnswer = i === q.answer;
           return (
             <li key={option.name}>
               <button
                 type="button"
-                onClick={() => choose(i)}
+                onClick={event => {
+                  moveFocus.current = event.detail === 0;
+                  choose(i);
+                }}
                 disabled={answered}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left"
                 data-testid="quiz-option"
                 data-result={answered ? (isAnswer ? "right" : i === chosen ? "wrong" : "other") : undefined}
               >
                 <span className="quiz-letter" aria-hidden>{String.fromCharCode(65 + i)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{option.name}</span>
-                  {answered && <span className="block text-xs text-zinc-500">{option.detail}</span>}
+                  {answered && <span className="block text-xs">{option.detail}</span>}
                 </span>
                 {answered && isAnswer && <Icon name="check" size={20} strokeWidth={3} className="shrink-0 text-pitch-700 dark:text-pitch-100" />}
                 {answered && !isAnswer && i === chosen && <Icon name="x" size={20} strokeWidth={3} className="shrink-0 text-red-600" />}
@@ -205,14 +216,17 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
         })}
       </ul>
       {answered && (
-        <div className={`flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center ${right ? "bg-pitch-50 dark:bg-pitch-900/30" : "bg-red-50 dark:bg-red-900/20"}`} ref={feedback} role="status" data-testid="quiz-feedback" data-correct={right}>
+        <div className="quiz-feedback flex flex-col gap-3 sm:flex-row sm:items-center" ref={feedback} role="status" data-testid="quiz-feedback" data-correct={right}>
           <p className="min-w-0 flex-1 text-sm leading-relaxed">
             <span className="font-bold">{right ? labels.right : labels.wrong}</span> {q.reveal}
           </p>
           <button
             type="button"
-            onClick={() => setIndex(index + 1)}
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700"
+            onClick={event => {
+              moveFocus.current = event.detail === 0;
+              setIndex(index + 1);
+            }}
+            className="quiz-primary"
             data-testid="quiz-next"
           >
             {index === items.length - 1 ? labels.finish : labels.next}
@@ -225,7 +239,7 @@ export function QuizClient({ date, locale: lang, items, labels }: Props) {
 }
 
 /** The score: how many were right, one mark per question, and the share button. `note` says where it was played, when not here. */
-function Score({ marks, labels, note, copied, setCopied }: { marks: boolean[]; labels: QuizLabels; note?: string; copied: boolean; setCopied: (copied: boolean) => void }) {
+function Score({ marks, labels, note, copied, setCopied, heading }: { marks: boolean[]; labels: QuizLabels; note?: string; copied: boolean; setCopied: (copied: boolean) => void; heading?: React.Ref<HTMLHeadingElement> }) {
   const score = marks.filter(Boolean).length;
   const total = marks.length;
   const verdict = score === total ? labels.perfect : score >= Math.ceil(total * 0.6) ? labels.good : labels.tryAgain;
@@ -243,13 +257,13 @@ function Score({ marks, labels, note, copied, setCopied }: { marks: boolean[]; l
     }
   };
   return (
-    <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900" data-testid="quiz-score">
-      <Icon name="trophy" size={36} className="mx-auto text-pitch-600" />
-      <p className="text-3xl font-extrabold tabular-nums">{fill(labels.score, { score, total })}</p>
-      <p className="text-zinc-700 dark:text-zinc-300">{verdict}</p>
-      <ol className="mx-auto flex max-w-xs justify-center gap-1.5" aria-hidden>
+    <div className="quiz-summary" data-testid="quiz-score">
+      <Icon name="trophy" size={54} />
+      <h2 ref={heading} tabIndex={-1}>{fill(labels.score, { score, total })}</h2>
+      <p>{verdict}</p>
+      <ol className="flex justify-center gap-2" aria-hidden>
         {marks.map((right, i) => (
-          <li key={i} className={`flex h-7 w-7 items-center justify-center rounded-full ${right ? "bg-pitch-600 text-white" : "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"}`}>
+          <li key={i} className="grid size-8 place-items-center rounded-full" data-mark={right ? "right" : "wrong"}>
             <Icon name={right ? "check" : "x"} size={14} strokeWidth={3} />
           </li>
         ))}
@@ -259,13 +273,13 @@ function Score({ marks, labels, note, copied, setCopied }: { marks: boolean[]; l
           {note}
         </p>
       )}
-      <p className="text-sm text-zinc-500">{labels.tomorrow}</p>
-      <div className="flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-        <button type="button" onClick={share} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-pitch-600 px-4 text-sm font-semibold text-white hover:bg-pitch-700" data-testid="quiz-share">
+      <p className="quiz-note">{labels.tomorrow}</p>
+      <div className="flex w-full flex-col justify-center gap-2 sm:flex-row sm:items-center">
+        <button type="button" onClick={share} className="quiz-primary" data-testid="quiz-share">
           <Icon name="share" size={18} />
           {copied ? labels.copied : labels.share}
         </button>
-        <Link href="/" className="flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-4 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
+        <Link href="/" className="quiz-secondary">
           <Icon name="dices" size={18} />
           {labels.simulate}
         </Link>

@@ -1,48 +1,60 @@
 .odds-report {
-  --surface:#fff; --inlay:#f0f5f7; --edge:#dbe3e9; --secondary:#526578;
-  --positive:#006949; --negative:#bc2440; --gold:#965200; --blue:#1d5abc;
-  --mint:#64efbb;
+  --surface:var(--fs-panel);
+  --inlay:var(--fs-raised);
+  --edge:var(--fs-line);
+  --secondary:var(--fs-muted);
+  --positive:var(--fs-lime);
+  --negative:#ff8b9b;
+  --gold:#ffcf70;
+  --blue:#84bbff;
+  --mint:var(--fs-lime);
   font-variant-numeric:tabular-nums;
 }
-@media(prefers-color-scheme:dark) {
-  .odds-report {
-    --surface:#101a25; --inlay:#192735; --edge:#283747; --secondary:#a6b9cc;
-    --positive:#5beab0; --negative:#ff8b9b; --gold:#ffcf70; --blue:#84bbff;
-  }
+.odds-report .race-chart {
+  --s1:var(--positive);
+  --s2:#91b7ff;
+  --s3:#ff9670;
+  --s4:#c49fff;
+  --s5:#58ded9;
+  --grid:#393e47;
+  --axis:var(--secondary);
 }
-.odds-report section {scroll-margin-top:86px;min-width:0}
-.odds-report h2 {font:800 clamp(23px,2.2vw,31px)/1.15 var(--font-display);letter-spacing:-.035em}
+.odds-report section {scroll-margin-top:16px;min-width:0}
+.odds-report h2 {font:800 clamp(26px,2.6vw,36px)/1.1 var(--font-sport);letter-spacing:.005em;text-transform:uppercase}
 .odds-report section>h2 {margin-bottom:16px}
 .odds-report>section,.report-analysis {margin-top:34px}
-.report-panel {border:1px solid var(--edge);border-radius:18px;background:var(--surface);padding:20px;min-width:0}
+.report-panel {border:1px solid var(--edge);border-radius:14px;background:var(--surface);padding:20px;min-width:0}
 .report-hero {
   margin-top:18px;padding:clamp(20px,3vw,40px);color:white;
   display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:6%;align-items:center;
-  background:linear-gradient(100deg,#03131fee,#0217248c 55%,#04162861),#052234 url(/match-night.webp) center 76% / cover;
-  border-radius:24px;box-shadow:inset 0 0 0 1px #b4f3ff24;
+  border:1px solid var(--edge);border-radius:16px;
+  background:
+    linear-gradient(108deg,var(--surface) 22%,#16191eca 55%,#16191e52),
+    url("./tactics.svg") right center / 80% auto no-repeat,
+    linear-gradient(115deg,var(--surface) 46%,#374921);
 }
-.report-hero h1 {font:850 clamp(34px,3.5vw,52px)/1.04 var(--font-display);letter-spacing:-.043em;text-wrap:balance;margin-block:17px 12px}
+.report-hero h1 {font:800 clamp(40px,4.5vw,64px)/1.02 var(--font-sport);text-transform:uppercase;letter-spacing:-.01em;text-wrap:balance;margin-block:17px 12px}
 .report-hero em {color:var(--mint);font-style:normal}
 .report-meta,.report-meta a,.report-date,.report-actions,.report-actions>a,.report-links a {display:flex;align-items:center;gap:9px}
 .report-meta {font-size:14px;font-weight:700;flex-wrap:wrap}
-.report-meta span {background:#00392ee8;color:var(--mint);padding:4px 10px;border-radius:50px;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
-.report-date {font-size:12px;color:#c3d5e4}
-.report-intro [data-testid=odds-summary] {font-size:14px;line-height:1.55;color:#e0edfa;margin-top:13px;max-width:60ch}
+.report-meta span {background:#c0fa4d16;color:var(--mint);padding:4px 10px;border-radius:5px;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.report-date {font-size:12px;color:var(--secondary)}
+.report-intro [data-testid=odds-summary] {font-size:14px;line-height:1.55;color:#d6dae1;margin-top:13px;max-width:60ch}
 .report-actions {margin-top:22px}
-.report-actions>a {min-height:44px;border-radius:11px;background:var(--mint);padding:8px 16px;color:#03201b;font-size:14px;font-weight:800;justify-content:center;text-align:center}
-.report-actions>a:hover {background:#a3ffde}
-.report-actions [data-testid=share-button] {background:#081827d9;color:white;border:1px solid #ffffff55;min-height:44px;padding-inline:16px;border-radius:11px}
+.report-actions>a {min-height:44px;border-radius:9px;background:var(--mint);padding:8px 16px;color:#11150e;font-size:14px;font-weight:800;justify-content:center;text-align:center}
+.report-actions>a:hover {background:#d7ff86}
+.report-actions [data-testid=share-button] {background:var(--inlay);color:white;border:1px solid #ffffff55;min-height:44px;padding-inline:16px;border-radius:9px}
 .report-actions [data-testid=share-menu] {color:var(--secondary)}
-.report-podium {background:linear-gradient(140deg,#0a2635ee,#020e19ee);border:1px solid #b0e7fb42;padding:20px;border-radius:18px;box-shadow:0 14px 36px #00152447}
+.report-podium {background:#0c0e11f0;border:1px solid #ffffff2e;padding:20px;border-radius:14px;box-shadow:0 14px 36px #0002}
 .report-podium>div:first-child {display:flex;gap:8px;align-items:center;color:#ffda8b;font-size:14px;font-weight:800;margin-bottom:6px}
 .report-contender {display:flex;align-items:center;gap:12px;padding-block:13px;border-top:1px solid #ffffff1f}
 .report-contender:nth-child(2) {border:0}
 .report-contender:last-child {padding-bottom:0}
 .report-contender>div {flex:1;min-width:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
-.report-contender strong {font:800 24px var(--font-display);letter-spacing:-.03em}
+.report-contender strong {font:800 30px var(--font-sport)}
 .report-contender:nth-child(2) strong {color:var(--mint)}
-.report-track {display:block;height:5px;border-radius:8px;background:#c6dff22e;overflow:hidden}
-.report-track i {display:block;height:100%;background:#86baff;border-radius:inherit}
+.report-track {display:block;height:5px;border-radius:8px;background:var(--edge);overflow:hidden}
+.report-track i {display:block;height:100%;background:var(--blue);border-radius:inherit}
 .report-contender:nth-child(2) i {background:var(--mint)}
 .report-contender .report-track {margin-top:7px}
 .report-links {display:flex;gap:24px;border-bottom:1px solid var(--edge);padding-block:6px}
@@ -57,7 +69,7 @@
 .report-movements [data-kind=title] {--category:var(--gold)}
 .report-movements [data-kind=relegation] {--category:var(--negative)}
 .report-movements [data-kind=promotion] {--category:var(--positive)}
-.report-category {display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,color-mix(in srgb,var(--category) 13%,transparent),transparent);border-radius:17px 17px 0 0;border-bottom:1px solid var(--edge);font:800 19px var(--font-display);padding:15px 17px;letter-spacing:-.02em}
+.report-category {display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,color-mix(in srgb,var(--category) 13%,transparent),transparent);border-radius:13px 13px 0 0;border-bottom:1px solid var(--edge);font:800 22px var(--font-sport);padding:14px 17px;letter-spacing:.005em;text-transform:uppercase}
 .report-category svg {color:var(--category)}
 .report-lists {padding-inline:16px;display:grid;flex:1}
 .report-direction {padding-block:12px}
@@ -75,8 +87,8 @@
 .report-movements summary:hover {color:var(--positive)}
 .report-movements details[open] svg {transform:rotate(180deg)}
 .report-movements details p {padding-bottom:15px}
-.odds-report [data-testid=odds-movers-share] {margin-top:16px;gap:28px;border:1px solid var(--edge);padding:20px 28px;border-radius:18px;background:linear-gradient(115deg,#22c99217,transparent),var(--surface)}
-.odds-report [data-testid=odds-movers-share] h3 {font:800 23px/1.15 var(--font-display);letter-spacing:-.03em}
+.odds-report [data-testid=odds-movers-share] {margin-top:16px;gap:28px;border:1px solid var(--edge);padding:20px 28px;border-radius:14px;background:linear-gradient(115deg,#c0fa4d17,transparent),var(--surface)}
+.odds-report [data-testid=odds-movers-share] h3 {font:800 26px/1.12 var(--font-sport);letter-spacing:.005em;text-transform:uppercase}
 .odds-report [data-testid=odds-movers-share] h3 svg {display:none}
 .odds-report [data-testid=odds-movers-share] p {color:var(--secondary);max-width:58ch}
 .odds-report [data-testid=odds-movers-share]>a {width:34%;max-width:380px}
@@ -85,10 +97,10 @@
 .report-analysis section {display:flex;flex-direction:column}
 .report-analysis .report-panel {flex:1}
 .report-analysis [data-testid=odds-result] .report-panel {display:flex;flex-direction:column;gap:14px;padding:0 19px 18px}
-.report-score {display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;padding:24px 10px;margin:0 -19px;border-radius:17px 17px 0 0;color:white;background:linear-gradient(#02121b66,#02121bea),url(/stadium-hero.webp) center / cover}
+.report-score {display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;padding:24px 10px;margin:0 -19px;border-radius:13px 13px 0 0;color:white;background:radial-gradient(circle at 50% 50%,transparent 52px,#ffffff12 53px 54px,transparent 55px),linear-gradient(110deg,#c0fa4d1f,transparent 46%,#91b7ff26),var(--surface)}
 .report-score>span:not(:nth-child(2)) {flex-direction:column;align-items:center;text-align:center}
 .report-score>span:first-child {flex-direction:column-reverse}
-.report-score [data-testid=odds-result-score] {font:800 32px var(--font-display);letter-spacing:-.03em;background:#011421c9;color:var(--mint);border:1px solid #ffffff38;white-space:nowrap}
+.report-score [data-testid=odds-result-score] {font:800 38px var(--font-sport);background:var(--fs-page);color:var(--mint);border:1px solid #ffffff38;white-space:nowrap}
 .report-result-text {line-height:1.6;font-size:14px}
 .report-analysis [data-testid=odds-result-link] {margin-top:auto;color:var(--positive)}
 .odds-report #clubs .report-panel {padding:0;overflow:hidden}
@@ -119,15 +131,15 @@
   .report-direction+div {border:0}
 }
 @media(max-width:767px) {
-  .report-hero {grid-template-columns:minmax(0,1fr);background-position:60% 72%;border-radius:18px}
-  .report-hero h1 {font-size:32px}
+  .report-hero {grid-template-columns:minmax(0,1fr);border-radius:14px}
+  .report-hero h1 {font-size:36px}
   .report-links {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
   .report-links a:last-child {margin-left:0}
   .report-links a {padding:8px 0}
   .report-links a svg {display:none}
   .report-podium {padding:12px 14px}
   .report-contender {padding-block:9px}
-  .report-contender strong {font-size:20px}
+  .report-contender strong {font-size:24px}
   .report-actions {flex-direction:column;align-items:stretch;margin-top:15px}
   .report-section-title {margin-bottom:12px}
   .odds-report>section,.report-analysis {margin-top:24px}
@@ -160,4 +172,14 @@
 .report-lists {grid-auto-rows:1fr}
 @media(min-width:768px) and (max-width:1023px) {
   .report-movements {grid-template-columns:minmax(0,1fr)}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .report-contender .report-track i {transform-origin:left;animation:odds-fill .45s cubic-bezier(.2,.8,.2,1)}
+  .report-contender:nth-child(3) .report-track i {animation-delay:.06s;animation-fill-mode:backwards}
+  .report-contender:nth-child(4) .report-track i {animation-delay:.12s;animation-fill-mode:backwards}
+  .odds-report :is(.odds-round,.report-links a,.report-actions a,.report-table tr) {
+    transition:color .15s ease,background-color .15s ease,border-color .15s ease;
+  }
+  @keyframes odds-fill {from {scale:0 1}}
 }
