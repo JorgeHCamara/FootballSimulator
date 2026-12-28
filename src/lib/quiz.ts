@@ -52,7 +52,7 @@ export interface QuizQuestion {
 }
 
 /** How often each league's questions come up, by language (the leagues its visitors follow first). */
-const WEIGHTS: Record<SiteLocale, Partial<Record<HistoryLeague, number>>> = {
+export const WEIGHTS: Record<SiteLocale, Partial<Record<HistoryLeague, number>>> = {
   en: { PL: 4, ELC: 1.5, PD: 1.5, BL1: 1.5, SA: 1.5, FL1: 1, PPL: 0.5, DED: 0.5, BSA: 0.5 },
   pt: { BSA: 4, PPL: 2.5, PL: 1.5, PD: 1, BL1: 1, SA: 1, FL1: 0.5, DED: 0.5, ELC: 0.3 },
   es: { PD: 4, PL: 1.5, BL1: 1, SA: 1.5, FL1: 1, PPL: 1, BSA: 1, DED: 0.5, ELC: 0.3 },
