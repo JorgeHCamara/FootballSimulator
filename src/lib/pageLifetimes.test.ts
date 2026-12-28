@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { LONG_SAFETY_NET_SECONDS, SAFETY_NET_SECONDS, safetyNetSeconds } from "./costChoices.ts";
@@ -172,7 +172,7 @@ describe("every revalidate clock in the source is accounted for (#219)", () => {
     for (const file of sources(SRC)) {
       const text = readFileSync(file, "utf8");
       const clocks = [...text.matchAll(/\brevalidate(?::|\s*=)\s*([^,};\n]+)/g)].map((m) => m[1]!.trim());
-      if (clocks.length) found[relative(SRC, file).replaceAll("\\", "/")] = clocks;
+      if (clocks.length) found[relative(SRC, file).split(sep).join("/")] = clocks;
     }
     assert.deepEqual(found, CLOCKS);
   });
@@ -199,9 +199,9 @@ describe("an unchanged rebuild gives identical output (#219)", () => {
     for (const dir of ["app", "components"]) {
       for (const file of sources(join(SRC, dir))) {
         const text = readFileSync(file, "utf8");
-        if (/^\s*["']use client["']/m.test(text) || /[/\\]route\.ts$/.test(file)) continue;
+        if (/^\s*["']use client["']/m.test(text) || file.endsWith(`${sep}route.ts`)) continue;
         const hit = /Math\.random|randomUUID|Date\.now|new Date\(\)/.exec(text);
-        if (hit) found[relative(SRC, file).replaceAll("\\", "/")] = hit[0];
+        if (hit) found[relative(SRC, file).split(sep).join("/")] = hit[0];
       }
     }
     assert.deepEqual(found, CLOCK_READS);

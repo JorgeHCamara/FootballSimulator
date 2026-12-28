@@ -19,7 +19,7 @@ export function renderOgImage({ title, subtitle, flag }: { title: string; subtit
           justifyContent: "space-between",
           padding: 72,
           color: "#ffffff",
-          background: "linear-gradient(135deg, #14532d 0%, #166534 55%, #15803d 100%)",
+          background: "linear-gradient(135deg, #0c0e11 0%, #16191e 65%, #2e3921 100%)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 44, fontWeight: 800 }}>
@@ -31,9 +31,9 @@ export function renderOgImage({ title, subtitle, flag }: { title: string; subtit
             {flag && <Flag code={flag} width={120} />}
             <span style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05 }}>{title}</span>
           </div>
-          <span style={{ fontSize: 34, color: "#dcfce7" }}>{subtitle}</span>
+          <span style={{ fontSize: 34, color: "#d1d4db" }}>{subtitle}</span>
         </div>
-        <span style={{ fontSize: 28, color: "#bbf7d0" }}>footsimu.com</span>
+        <span style={{ fontSize: 28, color: "#c0fa4d" }}>footsimu.com</span>
       </div>
     ),
     { ...OG_SIZE, headers: CARD_CACHE_HEADERS.final },

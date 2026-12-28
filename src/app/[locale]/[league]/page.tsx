@@ -10,6 +10,7 @@ import { ProjectedSection, projectedSlot } from "../../../components/ProjectedSe
 import { ClampedIntro } from "../../../components/ClampedIntro.tsx";
 import { LeagueFaq } from "../../../components/LeagueFaq.tsx";
 import { Faq } from "../../../components/Faq.tsx";
+import { SimulatorMasthead } from "../../../components/SimulatorMasthead.tsx";
 import { Flag } from "../../../components/Flag.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { LeagueSimulator } from "../../../components/LeagueSimulator.tsx";
@@ -394,16 +395,6 @@ export default async function LeaguePage({ params }: { params: Params }) {
       )}
     </div>
   );
-  const title = (
-    <h1 className="flex items-center gap-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-      <Flag code={config.flag} width={36} />
-      <span>
-        {pageCopy.h1} <span className="font-semibold text-zinc-500 dark:text-zinc-400">{values.season}</span>
-      </span>
-    </h1>
-  );
-  // The league page's title row (issue #257, Jorge's mockup): the flag, the title with its season as a chip, the race
-  // so far in a line (wide desktops), the data's source, and the latest odds and the races' chips on the right.
   const leader = nowLeague?.top?.[0];
   const second = nowLeague?.top?.[1];
   const shortName = (id: number) => nowTeams.find((x) => x.id === id)?.shortName ?? "";
@@ -422,11 +413,12 @@ export default async function LeaguePage({ params }: { params: Params }) {
   const chipTone = (key: string) =>
     key.startsWith("relegation") ? "lp-chip-rose" : key.startsWith("title") ? "lp-chip-amber" : "lp-chip-sky";
   const chips = (latestOdds || chanceLinks.length > 0) && (
-    <div className="no-scrollbar -mx-4 flex scroll-px-4 items-center gap-1.5 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 md:justify-end">
+    <div className="mast-links no-scrollbar">
       {latestOdds && (
         <IntentLink href={latestReportPath(config)} className="lp-chip lp-chip-pitch" data-testid="league-latest-odds">
           <Icon name="sparkles" size={12} className="shrink-0" />
-          {oddsT("leagueLink", { round: oddsT("round", { n: latestOdds }) })}
+          <span className="mast-link-long">{oddsT("leagueLink", { round: oddsT("round", { n: latestOdds }) })}</span>
+          <span className="mast-link-short">{t("shortOdds")}</span>
         </IntentLink>
       )}
       {chanceLinks.length > 0 && (
@@ -437,7 +429,8 @@ export default async function LeaguePage({ params }: { params: Params }) {
             <li key={c.outcome}>
               <a href={`#${chanceAnchor(c.outcome)}`} className={`lp-chip ${chipTone(c.key)}`}>
                 <span className="lp-chip-dot" aria-hidden />
-                {chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}
+                <span className="mast-link-long">{chancesT("chip", { Topic: chancesT(`Topic.${c.key}`, { name: c.name }), topic: chancesT(`topic.${c.key}`, { name: c.name }) })}</span>
+                <span className="mast-link-short">{chancesT(`Topic.${c.key}`, { name: c.name })}</span>
               </a>
             </li>
           ))}
@@ -445,27 +438,6 @@ export default async function LeaguePage({ params }: { params: Params }) {
       )}
     </div>
   );
-  const heading = tabbed ? (
-    <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4" data-testid="league-heading">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Flag code={config.flag} width={30} />
-        <div className="min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-              {pageCopy.h1} <span className="lp-season">{values.season}</span>
-            </h1>
-            {heroSummary && (
-              <span className="hidden text-xs text-zinc-500 xl:inline dark:text-zinc-400" data-testid="hero-summary">
-                {heroSummary}
-              </span>
-            )}
-          </div>
-          {sourceLine && <div className="lp-source">{sourceLine}</div>}
-        </div>
-      </div>
-      {chips}
-    </header>
-  ) : null;
   const nowSection = <CompetitionNow competition={config} {...(nowLeague ? { league: nowLeague } : {})} {...(nowCup ? { cup: nowCup } : {})} teams={nowTeams} lang={lang} />;
   const facts = loaded.kind === "league" ? <LeagueFactsSection league={loaded.config} locale={locale as SiteLocale} /> : null;
   const steps = (
@@ -520,24 +492,22 @@ export default async function LeaguePage({ params }: { params: Params }) {
           ...(loaded.config.rounds.at(-1)?.venue ? [seo("cupSummaryFinal", { venue: loaded.config.rounds.at(-1)!.venue! })] : []),
         ].join(" · ")
       : undefined;
-  // The cup's title row (Jorge's mockup): the flag, the title with its season as a chip, the format in a line (desktops)
-  // and the data's source; the simulator puts its pill on the right.
-  const cupHeading = cupTabbed ? (
-    <header className="flex min-w-0 items-center gap-2.5" data-testid="cup-heading">
-      <Flag code={config.flag} width={30} />
-      <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-            {pageCopy.h1} <span className="lp-season">{values.season}</span>
-          </h1>
-          <span className="hidden text-xs text-zinc-500 lg:inline dark:text-zinc-400" data-testid="cup-summary">
-            {cupSummary}
-          </span>
-        </div>
-        {sourceLine && <div className="lp-source">{sourceLine}</div>}
-      </div>
-    </header>
-  ) : null;
+  // The localized competition title, navigation and source stay in the initial HTML.
+  const tournament = loaded.kind === "cup" || loaded.config.continental;
+  const heading = (
+    <>
+      <nav aria-label={seo("breadcrumb")} data-testid={cupTabbed ? "cup-heading" : "league-heading"}>
+        <Link href="/" aria-label={seo("breadcrumbHome")}><Icon name="house" size={15} /></Link>
+        <Icon name="chevron-right" size={13} />
+        <Flag code={config.flag} width={21} />
+        <span>{t(tournament ? "cupSimulator" : "leagueSimulator")}</span>
+        <span className="mast-season">{values.season}</span>
+      </nav>
+      <h1 aria-label={[pageCopy.h1, values.season].join(" ")}>{config.name}</h1>
+      {cupSummary && <span className="mast-summary" data-testid="cup-summary">{cupSummary}</span>}
+      {!tabbed && sourceLine && <div className="mast-source">{sourceLine}</div>}
+    </>
+  );
   // The Info & FAQ view (Jorge's mockup): the cup right now with the whole intro and how FootSimu models it, the steps
   // and the related competitions on the left; the FAQ on the right (one column on phones). Each a card.
   const cupInfo = cupTabbed ? (
@@ -600,7 +570,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
     ) : null;
 
   return (
-    <div className="space-y-3 sm:space-y-4" data-source={data.source}>
+    <div className="sim-hub space-y-3 sm:space-y-4" data-source={data.source}>
       <JsonLd
         data={[
           {
@@ -628,17 +598,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
         ]}
       />
 
-      <nav aria-label={seo("breadcrumb")} className="text-xs text-zinc-500">
-        <Link href="/" className="hover:underline">
-          {seo("breadcrumbHome")}
-        </Link>
-        <Icon name="chevron-right" size={12} className="mx-1 inline-block align-[-1px]" />
-        <span>{pageCopy.h1}</span>
-      </nav>
-
       {tabbed || cupTabbed ? null : (
         <header className="annual-heading space-y-1.5 sm:space-y-2">
-          {title}
+          <SimulatorMasthead variant="league" heading={heading} />
           {/* One intro block (#232): the league's own intro from the table's data (#225), its leader or champion, where the places
               lead, who goes down, then what to do here (the page's generic text, without the sentences the generated one repeats);
               leagues with no generated intro keep their generic text. Phones: two lines and one Read more (the whole text is
@@ -646,7 +608,6 @@ export default async function LeaguePage({ params }: { params: Params }) {
           <ClampedIntro more={t("introReadMore")} less={t("introReadLess")} testId={introTestId}>
             {introText}
           </ClampedIntro>
-          {sourceLine}
           {pills}
         </header>
       )}
@@ -654,7 +615,7 @@ export default async function LeaguePage({ params }: { params: Params }) {
       {/* The simulator's messages: a cup's or a league's (src/i18n/clientMessages.ts). */}
       <ClientMessages scope={loaded.kind === "cup" ? CUP_SCOPE : LEAGUE_SCOPE}>
         {loaded.kind === "cup" ? (
-          <CupSimulator cup={clientCup(loaded.config)} data={clientCupData(loaded.config, loaded.data)} heading={cupHeading} info={cupInfo} {...(cupWinners ? { winners: cupWinners } : {})} />
+          <CupSimulator cup={clientCup(loaded.config)} data={clientCupData(loaded.config, loaded.data)} heading={heading} info={cupInfo} {...(cupWinners ? { winners: cupWinners } : {})} />
         ) : loaded.data.tournaments && loaded.config.annual ? (
           // Several tournaments a season (Argentina): a switch between them and the annual table.
           <TournamentSwitch
@@ -690,7 +651,9 @@ export default async function LeaguePage({ params }: { params: Params }) {
             {...(pastWinners ? { pastWinners } : {})}
             {...(winners ? { winners } : {})}
             {...(info ? { info } : {})}
-            {...(heading ? { heading } : {})}
+            heading={heading}
+            {...(heroSummary ? { heroSummary } : {})}
+            resources={<>{chips}{sourceLine && <div className="mast-source">{sourceLine}</div>}</>}
             {...(indexedMatches.length ? { indexedMatches } : {})}
             {...(projected ? { projected } : {})}
             {...(chanceRaces ? { chances: chanceRaces.node } : {})}

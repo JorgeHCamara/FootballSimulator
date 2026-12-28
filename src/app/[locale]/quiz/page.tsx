@@ -99,13 +99,13 @@ export default async function Page({ params }: { params: Params }) {
   const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
   return (
     <div className="daily-arena" data-testid="quiz" data-date={date}>
-      <header className="space-y-2">
-        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-pitch-700 dark:text-pitch-100">
+      <header>
+        <p className="quiz-day">
           <Icon name="circle-help" size={16} />
           {t("eyebrow", { date: day })}
         </p>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t("title")}</h1>
-        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("intro", { count: items.length })}</p>
+        <h1>{t("title")}</h1>
+        <p>{t("intro", { count: items.length })}</p>
       </header>
       <QuizClient date={date} locale={lang} items={items} labels={labels} />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import "./league.css";
 import "./cup.css";
 import "./world-simulator.css";
 import { useTranslations } from "next-intl";
@@ -173,7 +174,7 @@ function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) 
   const t = useTranslations("World");
   // As tall as the set-up's first step (the country cards), so nothing below moves when it appears.
   return (
-    <div className="lp-card flex min-h-[520px] items-start gap-2 p-4 text-sm text-zinc-500 sm:min-h-[400px] lg:min-h-[396px]" data-testid="world-loading">
+    <div className="world-loading" data-testid="world-loading" role={failed ? "alert" : "status"}>
       {failed ? (
         <div className="space-y-3" data-testid="world-load-failed">
           <p>{t("loadFailed")}</p>
@@ -184,7 +185,7 @@ function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) 
         </div>
       ) : (
         <>
-          <Icon name="loader-circle" size={18} className="animate-spin" />
+          <Icon name="loader-circle" size={20} className="motion-safe:animate-spin" />
           {t("loading")}
         </>
       )}
@@ -257,7 +258,8 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
   const tag = "inline-flex items-center gap-1";
   const muted = (text: string) => <span className="font-normal text-zinc-500 dark:text-zinc-400">{text}</span>;
   const limit = (
-    <p className="text-sm leading-snug text-slate-200" data-testid="world-limit">
+    <p className="world-limit" data-testid="world-limit">
+      <Icon name="info" size={16} />
       {t("limit", { seasons: WORLD_SEASONS, details: FIXTURE_SEASONS })}
     </p>
   );
@@ -268,7 +270,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
     [t("setup.rowSeason"), season || muted("–")],
   ];
   return (
-    <section data-testid="world-setup">
+    <section className="world-setup" data-testid="world-setup">
       {/* The strip and the steps' numbers say what this is; the heading stays for screen readers. */}
       <h2 className="sr-only">{t("setup.title")}</h2>
       {reset && (
@@ -343,11 +345,11 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                               <Flag code={COUNTRY_FLAG[country]} width={30} />
                               <span className="truncate text-sm font-extrabold text-zinc-900 dark:text-white">{countryName}</span>
                             </span>
-                            <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${picked ? "bg-pitch-600 text-white" : "border border-zinc-300 dark:border-zinc-600"}`} aria-hidden>
-                              {picked && <Icon name="check" size={10} strokeWidth={3} />}
+                            <span className="world-check" aria-hidden>
+                              {picked && <Icon name="check" size={13} strokeWidth={3} />}
                             </span>
                           </span>
-                          <span className="flex flex-wrap gap-1.5 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                          <span className="world-country-facts">
                             <span className={tag}>{t("setup.leaguesCount", { count: facts.leagues })}</span>
                             <span className={tag}>{t("setup.cupsCount", { count: facts.cups })}</span>
                             <span className={tag}>{t("setup.clubs", { count: facts.clubs })}</span>
@@ -438,6 +440,7 @@ function Setup({ pack, locale, reset, onCreate }: { pack: StartPack; locale: Sit
                         >
                           <TeamBadge team={c} size={28} textless />
                           <span className="truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">{c.name}</span>
+                          {club === c.id && <Icon name="check" size={17} className="ml-auto shrink-0 text-(--fs-lime)" />}
                         </button>
                       </li>
                     ))}
@@ -603,6 +606,10 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
     setViewed(opening(c));
     setTab("main");
   };
+  const scrollToSection = (node?: Element | null) => node?.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    block: "start",
+  });
   /** A league's or a cup's games left, tapped: its table and fixtures (its rounds), this season. */
   const showLeague = (code: DivisionCode | WorldCupCode) => {
     setCountry(isWorldCup(code) ? cupCountry(code) : divisionCountry(code));
@@ -611,13 +618,13 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
     setTab("main");
     // The strip into view when the header has pushed it below the screen (phones).
     const strip = stripRef.current;
-    if (strip && strip.getBoundingClientRect().top > window.innerHeight - 120) strip.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (strip && strip.getBoundingClientRect().top > window.innerHeight - 120) scrollToSection(strip);
   };
   /** The next season, from the review: it opens at the top, on the club and its games left. */
   const startNext = () => {
     if (complete) return;
     onSet(startNextSeason(world));
-    requestAnimationFrame(() => document.querySelector('[data-testid="world-club-card"]')?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => scrollToSection(document.querySelector('[data-testid="world-club-card"]')));
   };
   // The fixtures stay on the matchday shown while its scores change (as on the league pages), even once it's complete.
   const shown = state ? (matchdays[state.code] ?? openingMatchday(state)) : 1;
@@ -721,7 +728,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                   {/* The season's end, once every game is played (play-offs and cups included). */}
                   {done && (
                     <button type="button" onClick={endSeason} disabled={playing} className="flex items-center gap-1.5 rounded-lg bg-pitch-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-pitch-700 disabled:opacity-60 max-sm:min-h-9" data-testid="world-end-season">
-                      <Icon name={playing ? "loader-circle" : "trophy"} size={13} className={`shrink-0 ${playing ? "animate-spin" : ""}`} />
+                      <Icon name={playing ? "loader-circle" : "trophy"} size={13} className={`shrink-0 ${playing ? "motion-safe:animate-spin" : ""}`} />
                       {t("endSeason")}
                     </button>
                   )}

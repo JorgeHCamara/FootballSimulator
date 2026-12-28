@@ -1,19 +1,13 @@
-import { Inter, Inter_Tight } from "next/font/google";
+import localFont from "next/font/local";
 
-/*
- * The site's two typefaces, self-hosted by next/font (downloaded at build time:
- * no request to Google from a visitor's browser): Inter for the text, Inter
- * Tight (700 and 800 only) for the headings. Each sets a CSS variable that
- * globals.css's theme reads (--font-sans, --font-display); the layout puts both
- * on <html>. `subsets` is what is preloaded: Latin, which has Portuguese and
- * Spanish accents. Every other subset's file is still served (its @font-face
- * with its unicode-range), so Latin Extended (club names from the rest of
- * Europe) loads when a page has those letters, instead of 170 KB more
- * preloaded on every page.
- */
-export const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+// Self-host both Latin faces. Extended Latin loads on demand for club and player names.
+const inter = localFont({
+  src: "../assets/type/inter-latin-wght-normal.woff2",
+  weight: "100 900", display: "swap", variable: "--font-inter", adjustFontFallback: false,
+});
+const sport = localFont({
+  src: "../assets/type/barlow-condensed-latin-800-normal.woff2",
+  weight: "800", display: "swap", variable: "--font-barlow", adjustFontFallback: false,
+});
 
-export const interTight = Inter_Tight({ subsets: ["latin"], weight: ["700", "800"], display: "swap", variable: "--font-inter-tight" });
-
-/** The class names that define both variables. */
-export const fontVariables = `${inter.variable} ${interTight.variable}`;
+export const fontVariables = `${inter.variable} ${sport.variable}`;

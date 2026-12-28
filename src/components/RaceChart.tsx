@@ -19,19 +19,7 @@ interface Props {
   labels: { round: string; table: string; caption: string; modelChange?: string };
 }
 
-/*
- * Colours: the first five categorical slots of the dataviz reference palette,
- * validated on this chart's surfaces (white, zinc-900): adjacent pairs clear
- * the colour-blind and normal-vision floors in both modes. Three light slots
- * are under 3:1 on white, so every line also has a visible label (or the
- * legend and table on phones).
- */
-const STYLE = `
-.race-chart { --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --grid:#e4e4e7; --axis:#71717a; --surface:#ffffff; }
-@media (prefers-color-scheme: dark) {
-  .race-chart { --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --grid:#3f3f46; --axis:#a1a1aa; --surface:#18181b; }
-}`;
-
+// The five series share the report palette (odds-report.css) and labels in the legend.
 const color = (i: number) => `var(--s${i + 1})`;
 const HEIGHT = 240;
 const PAD = { top: 12, bottom: 28, left: 38 };
@@ -85,7 +73,6 @@ export function RaceChart({ rounds, series, locale, modelChanges = [], labels }:
 
   return (
     <div className="race-chart" data-testid="race-chart">
-      <style>{STYLE}</style>
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-700 dark:text-zinc-300" data-testid="race-legend">
         {series.map((s, i) => (
           <li key={s.name} className="flex items-center gap-1.5">

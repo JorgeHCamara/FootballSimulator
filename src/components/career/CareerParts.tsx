@@ -89,7 +89,7 @@ export function YouthRecap({ view, years, onNext }: {
     <section data-builder="" data-testid="career-youth" aria-labelledby="youth-title">
       <div data-kit="">
         <ShirtPrint name={name} number={number} />
-        <div data-headline=""><small>FootSimu / Career</small></div>
+        <div data-headline=""><small><Icon name="gamepad-2" size={16} />{t("academyLabel")}</small></div>
         <div data-identity="">
           <small>{t("shirt", { number })}</small>
           <strong>{name}</strong>

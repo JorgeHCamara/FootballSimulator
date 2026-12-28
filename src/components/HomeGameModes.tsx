@@ -1,21 +1,46 @@
 import { getTranslations } from "next-intl/server";
-import { QUESTIONS_PER_DAY } from "../lib/quiz.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { worldFacts } from "../lib/worldHero.ts";
-import { HomeGameModesView } from "./HomeGameModesView.tsx";
+import { Icon } from "./Icon.tsx";
+import { IntentLink } from "./IntentLink.tsx";
 
-/** Keep the home page independent of today's quiz and the player's local saves. */
+/** Render the four covers with the page so the links are usable even before hydration. */
 export async function HomeGameModes() {
-  const [t, world, career] = await Promise.all([getTranslations("Home"), getTranslations("World"), getTranslations("CareerPage")]);
+  const [t, world, nav] = await Promise.all([
+    getTranslations("Home"), getTranslations("World"), getTranslations("Nav"),
+  ]);
   const facts = worldFacts();
-  const factsLine = [world("hero.countries", { count: facts.countries }), world("hero.leagues", { count: facts.leagues }), world("hero.cups", { count: facts.cups }), world("hero.saved"), world("hero.noSignup")];
+  const factsLine = [
+    world("hero.countries", { count: facts.countries }), world("hero.leagues", { count: facts.leagues }),
+    world("hero.cups", { count: facts.cups }), world("hero.saved"), world("hero.noSignup"),
+  ];
+  const modes = [
+    ...(MY_WORLD_LISTED ? [{ href: "/my-world", title: nav("myWorld"), brief: t("worldBrief"), image: "my-world-cover" }] : []),
+    { href: "/career", title: nav("career"), brief: t("careerBrief"), image: "career-cover" },
+    { href: "/quiz", title: t("quizTitle"), brief: t("quizBrief"), image: "quiz-cover" },
+    { href: "/polls", title: t("pollMode"), brief: t("pollBrief"), image: "poll-gb-eng" },
+  ];
   return (
-    <HomeGameModesView
-      title={t("gameModesTitle")}
-      label={world("hero.badge")}
-      world={MY_WORLD_LISTED ? { title: world("homeTitle"), body: world("homeBody"), cta: world("hero.start"), facts: factsLine.join(" · ") } : null}
-      career={{ title: career("title"), body: t("careerBody"), cta: career("startButton") }}
-      quiz={{ title: t("quizTitle"), badge: t("quizQuestions", { count: QUESTIONS_PER_DAY }), body: t("quizBody"), cta: t("quizCta") }}
-    />
+    <section aria-labelledby="home-game-modes-title" data-testid="home-game-modes">
+      <h2 id="home-game-modes-title" className="section-title">{t("gameModesTitle")}</h2>
+      <div className="mode-grid">
+        {modes.map(({ href, title, brief, image }) => {
+          const slug = href.slice(1);
+          return (
+            <article key={slug} className="mode-cover" data-mode={slug} data-testid={`home-${slug}${slug === "polls" ? "-mode" : ""}`}>
+              <IntentLink href={href} data-testid={`home-${slug}-cta`} aria-describedby={slug === "my-world" ? "home-my-world-facts" : undefined}>
+                <img src={`/${image}.webp`} alt="" loading="lazy" />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{brief}</p>
+                </div>
+                <span className="mode-arrow"><Icon name="arrow-right" size={21} /></span>
+              </IntentLink>
+              {slug === "my-world" && <span className="sr-only" id="home-my-world-facts" data-testid="home-my-world-facts">{factsLine.join(" · ")}</span>}
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }

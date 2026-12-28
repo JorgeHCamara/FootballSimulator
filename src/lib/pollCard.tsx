@@ -8,7 +8,7 @@ import { CARD_CACHE_HEADERS } from "./cardCache.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 
 type Poll = (typeof POLL_LIST)[number];
-const mint = "#59f4b1";
+const lime = "#c0fa4d";
 
 // Frame each crowd on the right so the left side stays readable at thumbnail size.
 function crowd({ country }: Poll) {
@@ -28,7 +28,7 @@ async function backdrop(poll?: Poll) {
       .composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
     return { input, top: 0, left: 480 + i * 240 };
   }));
-  return sharp({ create: { ...OG_SIZE, channels: 3, background: "#06151b" } })
+  return sharp({ create: { ...OG_SIZE, channels: 3, background: "#0c0e11" } })
     .composite(slices).jpeg({ quality: 95 }).toBuffer();
 }
 
@@ -39,23 +39,23 @@ export async function renderPollCard(copy: { first: string; accent: string; vote
       <img src={`data:image/jpeg;base64,${photo.toString("base64")}`} width={1200} height={630} alt=""
         style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630,
-        background: "linear-gradient(90deg, #051016 0%, #051016fa 24%, #051016e6 43%, #051016aa 55%, #05101600 76%)" }} />
+        background: "linear-gradient(90deg, #0c0e11 0%, #0c0e11fa 24%, #0c0e11e6 43%, #0c0e11aa 55%, #0c0e1100 76%)" }} />
       <div style={{ display: "flex", alignItems: "center", fontSize: 40, letterSpacing: -2 }}>
-        <BrandMark size={54} /><span style={{ marginLeft: 14 }}>Foot</span><span style={{ color: mint }}>Simu</span>
+        <BrandMark size={54} /><span style={{ marginLeft: 14 }}>Foot</span><span style={{ color: lime }}>Simu</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", marginTop: 76, fontSize: 26, letterSpacing: 1.8, textTransform: "uppercase" }}>
         <div style={{ display: "flex", gap: 4, alignItems: "flex-end", marginRight: 14 }}>
-          {[17, 28, 22].map(height => <div key={height} style={{ height, width: 7, backgroundColor: mint, borderRadius: 2 }} />)}
+          {[17, 28, 22].map(height => <div key={height} style={{ height, width: 7, backgroundColor: lime, borderRadius: 2 }} />)}
         </div>
         {poll?.league ?? copy.title}
         <span style={{ marginLeft: 18, paddingLeft: 18, borderLeft: "2px solid #8ba4ad", color: "#dbecf0", fontWeight: 600 }}>2026/27</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26, fontSize: 84, letterSpacing: -4, lineHeight: 1.04 }}>
         <span>{copy.first}</span>
-        <span style={{ color: mint }}>{copy.accent}</span>
+        <span style={{ color: lime }}>{copy.accent}</span>
       </div>
       <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", marginTop: "auto", padding: "18px 30px",
-        backgroundColor: mint, borderRadius: 14, color: "#04161a", fontSize: 28, letterSpacing: -0.8, gap: 22 }}>
+        backgroundColor: lime, borderRadius: 14, color: "#04161a", fontSize: 28, letterSpacing: -0.8, gap: 22 }}>
         {copy.vote}
         <svg width="30" height="30" viewBox="0 0 30 30"><path d="M3 15h23M16 5l10 10-10 10" stroke="#04161a" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </div>

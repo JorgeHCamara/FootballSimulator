@@ -57,7 +57,7 @@ export async function renderCompetitionCard(competition: CompetitionConfig, copy
           {copy.country}
         </div>
         <div style={{ fontSize, lineHeight: 1.02, letterSpacing: "-0.05em" }}>{name}</div>
-        <div style={{ color: "#23f58a", fontSize: 55, letterSpacing: "-0.045em", marginTop: 8 }}>{copy.prompt}</div>
+        <div style={{ color: "#c0fa4d", fontSize: 55, letterSpacing: "-0.045em", marginTop: 8 }}>{copy.prompt}</div>
       </div>
       <CardAction action={copy.action} />
     </div>,

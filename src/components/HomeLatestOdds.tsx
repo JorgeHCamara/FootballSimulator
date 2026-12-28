@@ -22,15 +22,15 @@ export async function HomeLatestOdds({ cards, total, locale }: { cards: OddsCard
   const [t, odds, zones] = await Promise.all([getTranslations("Home"), getTranslations("Odds"), getTranslations("Zones")]);
   const day = (date: string) => new Intl.DateTimeFormat(dateLocale(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)).replace(".", "");
   return (
-    <section aria-labelledby="latest-odds-title" data-testid="home-latest-odds">
+    <section aria-labelledby="latest-odds-title" className="home-odds" data-testid="home-latest-odds">
       <div className="world-banner">
-        <div className="min-w-0 md:flex-1">
-          <h2 id="latest-odds-title" className="font-display text-xl md:text-3xl font-extrabold tracking-tight">
+        <div>
+          <h2 id="latest-odds-title" className="section-title">
             {t("oddsTitle")}
           </h2>
-          <p className="mt-1 text-xs md:text-sm text-emerald-50/85">{t("oddsSub")}</p>
+          <p>{t("oddsSub")}</p>
         </div>
-        <IntentLink href="/odds" className="world-link" data-testid="all-reports">
+        <IntentLink href="/odds" className="hub-more" data-testid="all-reports">
           {t("allReports", { count: total })}
           <Icon name="arrow-right" size={16} />
         </IntentLink>

@@ -99,26 +99,26 @@ export function NextUpHub({ initial, defaultSlug, rail }: { initial: NextUpView 
 
   const view = loaded && "view" in loaded ? loaded.view : null;
   return (
-    <div className="match-hub">
-      <section aria-labelledby="next-up-title" className="min-w-0" data-testid="home-next-up" data-slug={slug} aria-busy={loading}>
+    <div className="home-matchday">
+      <section aria-labelledby="next-up-label next-up-title" data-testid="home-next-up" data-slug={slug} aria-busy={loading}>
         <div className="md-head">
-          <div className="min-w-0">
-            <p className="md-kicker">{t("label")}</p>
-            <h2 id="next-up-title" className="md-title" aria-live="polite" data-testid="next-up-title">
-              {view ? `${view.name} · ${view.round}` : loaded && "none" in loaded ? loaded.name : ""}
-            </h2>
-            {view && <RoundSub view={view} />}
-          </div>
+          <h2 id="next-up-label" className="section-title">{t("label")}</h2>
           <CompetitionPicker value={slug} onPick={(s) => pick(s)} />
+        </div>
+        <div className="md-summary">
+          <p id="next-up-title" className="md-title" aria-live="polite" data-testid="next-up-title">
+            {view ? `${view.name} · ${view.round}` : loaded && "none" in loaded ? loaded.name : ""}
+          </p>
+          {view && <RoundSub view={view} />}
         </div>
         <div className={loading ? "nu-loading" : undefined}>
           {view ? (
             <RoundList key={view.slug} view={view} />
           ) : (
-            <div className="nu-card nu-none" data-testid="next-up-fallback">
+            <div className="nu-none" data-testid="next-up-fallback">
               <p>{loading || !loaded ? t("loading") : t("noData", { competition: "none" in loaded ? loaded.name : "" })}</p>
               {loaded && "none" in loaded && !loading && (
-                <IntentLink href={loaded.page} className="hub-more ml-0">
+                <IntentLink href={loaded.page} className="hub-more">
                   {t("goTo", { competition: loaded.name })}
                   <Icon name="arrow-right" size={16} />
                 </IntentLink>
@@ -178,16 +178,22 @@ function RoundList({ view }: { view: NextUpView }) {
   const clock = (fixture: RoundGameData) => (
     <LocalKickoff iso={fixture[1]} locale={locale} timeZone={view.tz} yourTime="" timeOnly initial={view.initial?.times[fixture[0]]} />
   );
-  const side = (club: RoundClub) => <div className="md-side"><TeamBadge team={team(club)} size={72} /><strong>{club[1]}</strong></div>;
+  const side = (club: RoundClub) => <div className="md-side" key={club[0]}><TeamBadge team={team(club)} size={72} /><strong>{club[1]}</strong></div>;
   return (
     <div className="md-board">
       <div className="md-stadium">
+        <svg className="md-field" viewBox="0 0 560 300" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <path d="M280 0v300M0 56h82v188H0m0-55h29v-78H0M560 56h-82v188h82m0-55h-29v-78h29" />
+          <path d="M82 109a51 51 0 0 1 0 82m396 0a51 51 0 0 1 0-82" />
+          <circle cx="280" cy="150" r="52" />
+          <path d="M52 150h.1m228 0h.1m228 0h.1" strokeLinecap="round" strokeWidth="5" />
+        </svg>
         <div className="md-controls">
           <button type="button" disabled={view.games.length < 2} aria-label={t("prevGame")} onClick={() => move(-1)}><Icon name="chevron-left" size={18} /></button>
           <span>{initial?.days[day.day] ?? dayHeading(kickoff, locale, zone)}</span>
           <button type="button" disabled={view.games.length < 2} aria-label={t("nextGame")} onClick={() => move(1)}><Icon name="chevron-right" size={18} /></button>
         </div>
-        <div className="md-clash" aria-live="polite">
+        <div className="md-clash" aria-live="polite" aria-atomic="true">
           {side(home)}
           <div className="md-clock">{clock(game)}<small>{t("vs")}</small></div>
           {side(away)}
@@ -234,13 +240,13 @@ function MoversCard({ view }: { view: NextUpView }) {
   return (
     <section className="md-movers" data-testid="home-movers" aria-labelledby="movers-title">
       <div className="md-mhead">
-        <div><h2 id="movers-title">{t(view.cup ? "cupMoversTitle" : "moversTitle")}</h2>
+        <div><h2 id="movers-title" className="section-title">{t(view.cup ? "cupMoversTitle" : "moversTitle")}</h2>
           <p>{movers?.rows.length ? (view.cup ? movers.legend[0] : movers.sub) : t("moversNone", { competition: view.name })}</p>
         </div>
-        {movers?.link && <IntentLink href={movers.link[0]} data-testid="movers-report">{movers.link[1]} <Icon name="arrow-right" size={16} /></IntentLink>}
+        {movers?.link && <IntentLink className="hub-more" href={movers.link[0]} data-testid="movers-report">{movers.link[1]} <Icon name="arrow-right" size={16} /></IntentLink>}
       </div>
-      <ul className="md-changes">
-        {movers?.rows.map(([club, line, chip, tone, title, now, before]) => (
+      {movers?.rows.length ? <ul className="md-changes">
+        {movers.rows.map(([club, line, chip, tone, title, now, before]) => (
           <li key={club[0]} data-testid="mover-row" data-tone={tone}>
             <div className="md-identity">
               <TeamBadge team={team(club)} size={32} />
@@ -253,7 +259,7 @@ function MoversCard({ view }: { view: NextUpView }) {
             </div>
           </li>
         ))}
-      </ul>
+      </ul> : null}
     </section>
   );
 }

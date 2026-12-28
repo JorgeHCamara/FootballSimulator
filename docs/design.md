@@ -1,0 +1,59 @@
+# FootSimu
+
+The homepage puts the simulator and four ways to play within easy reach. The full competition browser, match previews, and polls stay available for deeper exploration.
+
+## Identity
+
+The forward slant in the F, headings and section marks comes from the motion of a shot. The logo uses a solid lime mark and white wordmark on graphite. Keep the mark readable at 16px. The editable mark lives in `src/components/BrandMark.tsx`, with matching icons in `src/app/icon.svg` and `public/favicon.ico`.
+
+Use Barlow Condensed at 800 for short display type. Use Inter for navigation, text, controls and scores. Use tabular numerals where values change, and allow names and translations to wrap. Both families are self-hosted under `src/assets/type`, with their licenses.
+
+| Token | Color | Purpose |
+| --- | --- | --- |
+| `--fs-page` | #0C0E11 | Page |
+| `--fs-panel` | #16191E | Cards and menus |
+| `--fs-raised` | #1E2229 | Hover surfaces and controls |
+| `--fs-line` | #2B3038 | Dividers |
+| `--fs-ink` | #FFFFFF | Headings |
+| `--fs-muted` | #ACB2BE | Supporting copy |
+| `--fs-lime` | #C0FA4D | Primary actions, active states and focus |
+
+Reserve the brightest lime for interactive elements and a few accents. Set dark text on lime buttons. Give data a second way to convey meaning, such as movement arrows, signed values or placement labels. Keep competition colors and club badges recognizable.
+
+## Interaction
+
+Use the shared header height for sticky offsets. Keep native links for destinations and buttons for in-place actions. Make image tiles one focus target each. Keep score changes readable while animating the ranking movement. With reduced motion, switch to the final state immediately. Artwork must never carry essential instructions.
+
+The original My World, Career, Quiz and three supporter photographs remain in `public`. The main page uses `public/volley.webp` (2098 × 749, encoded from the built-in image generation tool). The image is decorative, with a separate HTML headline.
+
+<details>
+<summary>Hero artwork generation prompt</summary>
+
+Create a professional sportswear campaign key visual, an ultra-wide 2.8:1 landscape panoramic photographic collage, no typography. Football (European soccer). On RIGHT HALF: a single original male adult athletic professional footballer in spectacular action suspended midair striking a white and black soccer ball with his right instep in a high dynamic sideways volley towards the LEFT. Powerfully extended leg going left, other leg bent, arms out, upper body leaning toward right, short curly dark hair, expressive concentrated downturned face. Ball fully visible just in front of the player's extended boot at x=53%, y=57%. Dramatic low-angle full-body monochrome sports action photography, glistening skin, crisp white jersey with black edges and subtle fabric textures billowing, black shorts, white knee socks, fluorescent acid-lime soccer boots. No branding, no logos, no numbers. Strong stadium rim lighting. Behind the airborne player a bold fluorescent yellow-green (#c0fa4d) dry brush paint slash sweeps diagonally upward to the right, distressed ink spatters, torn halftone fragments, dynamic fine speed lines like a premium art-directed street football print poster. Background is a very dark gritty monochrome packed football stadium at night with white floodlights, stands and fans visible along bottom, atmospheric smoke and grain, dramatic shadows. Entire LEFT 42% empty charcoal-black space with faint grain and shadowy stadium ambience for a headline to be added later. Keep ALL anatomy, head, both boots and ball in frame concentrated on the right half; some breathing room above and below. Restricted palette BLACK AND WHITE sports photograph with only ELECTRIC LIME ink & shoes. No text, no illustration, no graphics interfaces, no words, no watermarks, no other visible players, no border. Visually striking, photorealistic, authentic athletic pose and proportions, detailed editorial finish.
+
+</details>
+
+## Competition simulators
+
+The header identifies the competition, season and current progress. Keep the photo decorative and allow it to scroll away. The tab row stays within reach below the site header. On phones the simulation controls sit above the bottom navigation.
+
+- **Leagues** pair the standings and matchday editor on desktop. On phones, switch between Table and Matches without losing scores. Up and down arrows show position changes against real results. Select a club's chevron on a narrow screen to see its full record.
+- **Knockout cups** show the draw and stage order before the scorecards. Use the round markers to revisit results, filter undecided ties or follow the winning path through the final. A new draw and undo remain available.
+- **Continental tournaments** start with a table or groups. The stage selector links these to the knockout rounds. A visit to a later stage can show a provisional draw. Finish the opening stage to confirm the teams in your simulation. The final view includes an overview of recent rounds and the score editor for the selected round.
+- **Motion** helps locate changed results, rank movements and completed rounds. Respect reduced motion. Navigating stages pans the stage selector within its own row so the document keeps its position.
+
+The two decorative banners are WebP files encoded at 1,400 × 467 pixels from original artwork created with the built-in image generator.
+
+<details>
+<summary>League banner prompt for <code>public/league-banner.webp</code></summary>
+
+Ultra-wide 3:1 horizontal panoramic sports campaign photograph collage, for a premium football website banner, no writing or type. Two anonymous adult male soccer players sprinting in a fierce physical duel shoulder to shoulder, one a Black professional athlete with close-cropped curls in a bright white football jersey in front on the left, the other a white opponent with dark cropped hair wearing black on the right. Fierce concentration, looking down to the left. Strong forward leaning dynamic bodies moving left. Focus closely on their faces, shoulders, and upper torso. BOTH faces and shoulders fit comfortably at the center of the image, in the MIDDLE THIRD of the frame. Leave a gap of dark backdrop above their heads. Cut off their bodies at chest height at the bottom. No ball. Raw photorealistic editorial BLACK AND WHITE sports photography with dramatic stadium rim light, sharp highlights, sweaty skin and fluttering fabric details. Behind them a SINGLE explosive electric lime #c0fa4d wide diagonal paint brush stroke slashes from bottom left to top right with halftone and dry ink splatter, limited to center 60 percent of image. Grungy monochrome dark stadium and stands, with faint lights and atmosphere behind the players, fading into BLACK ON BOTH SIDES. No other colors. No branding, team logos, readable text, letters, numbers or watermarks, no interface elements, no border. Bold impactful, hyper realistic, athletic, cinematic. Finish the image like a sophisticated sports poster.
+
+</details>
+
+<details>
+<summary>Cup banner prompt for <code>public/cup-banner.webp</code></summary>
+
+A very wide 3:1 panoramic photographic collage, premium European football cup competition campaign key art with no text. A single large original polished silver football trophy with high sweeping curved handles to each side, turned slightly diagonally, bursting up into the air, fluttering long black and white ribbons, dramatic glints and detailed metallic reflections, a handful of white and neon lime rectangular confetti pieces flying in space all around it. Photorealistic. Entire top lip and handles of cup with some air above visible within the frame, lower stem cropped by bottom. Cup concentrated at center 30 percent of image. One explosive fluorescent electric lime #c0fa4d diagonal dry brush stroke and halftone ink splatters coming from bottom left to top right BEHIND the trophy. Monochrome deep black football stadium at night, faint stadium lights, soft atmospheric haze. Stadium fades to plain black on both left and right edges. Black and white photograph with only the bright lime paint slash and confetti in color. Rich high contrast and sophisticated graphic design, striking stadium backlighting. No people, no type, no engraving, no words, no logos, no numbers, no watermarks, no border, no UI. Premium athletic campaign editorial photography.
+
+</details>

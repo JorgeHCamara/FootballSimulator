@@ -5,10 +5,8 @@
 //   JavaScript get everything; the FAQ's JSON-LD is unchanged.
 // - In the browser one pane shows at a time: each tab shows its own, its hash opens it on load, and the chances
 //   chart's metric switch and the table's sort work.
-// - The approved mockup (issue #257): a command bar (the title row with its summary and chips, the views and the
-//   labelled actions) stuck under the site header on a desktop; the table's zone filter and club search (no Form
-//   column, no Matches tab: the fixtures under the table on phones); the whole Past Winners history in the browser,
-//   filtered by era, by search or by a "most titles" card; desktop views stay within a height budget.
+// - The toolbar sticks below the site header. On phones Matches and Table switch
+//   without losing scores. Continental competitions keep the draw after reload.
 //
 // Usage: with a sample build running (FOOTSIMU_SAMPLE_DATA=1 npm run build && npm start):
 //   BASE_URL=http://localhost:3000 node e2e/league-tabs.cjs
@@ -62,10 +60,10 @@ const pane = (html, view) => {
         // Nothing of it left below the simulator.
         assert.equal(count(html, /data-testid="league-facts"/g), 1, `${where}: the facts once`);
         assert.equal(count(html, /data-pane=/g) >= 6, true, `${where}: every pane`);
-        // The mockup's table: no Form column, a zone filter, a club search and the zones' legend.
+        // Wide tables show recent form in addition to filters, club search and the legend.
         for (const id of ["league-heading", "zone-filter", "club-filter", "zone-legend", "tiebreakers"]) assert.equal(count(html, new RegExp(`data-testid="${id}"`, "g")), 1, `${where}: ${id}`);
         const table = html.slice(html.indexOf('data-testid="standings"'), html.indexOf("</table>", html.indexOf('data-testid="standings"')));
-        assert.equal(count(table, /form-dot/g), 0, `${where}: no Form column`);
+        assert.equal(count(table, /class="board-form"/g), 20, `${where}: recent form for every club`);
       }
     });
 
@@ -106,16 +104,18 @@ const pane = (html, view) => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(BASE_URL + "/en/premier-league", { waitUntil: "networkidle" });
       // The sample schedule has only one day. Reproduce a weekend split across three dates.
-      await page.locator("#fixtures .desk-day").first().waitFor();
+      await page.locator("#fixtures .fixture-day").first().waitFor();
       await page.locator("#fixtures").evaluate((rail) => {
         const games = rail.querySelectorAll("[data-fixture]");
-        for (const n of [5, 9]) games[n].before(rail.querySelector(".desk-day").cloneNode(true));
+        for (const n of [5, 9]) games[n].before(rail.querySelector(".fixture-day").cloneNode(true));
       });
       for (const width of [1440, 1024]) {
         await page.setViewportSize({ width, height: 900 });
         const table = await page.getByTestId("standings-card").boundingBox();
         const fixtures = await page.locator("#fixtures > .lp-card").boundingBox();
-        assert.ok(Math.abs(table.height - fixtures.height) < 1, JSON.stringify({ width, table, fixtures }));
+        assert.ok(Math.abs(table.y - fixtures.y) < 1 && fixtures.x >= table.x + table.width, JSON.stringify({ width, table, fixtures }));
+        assert.equal(await page.locator("#fixtures .fixture-day").count(), 3);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       }
       await page.locator("#tab-projected").click();
       const focus = page.locator(".projection-focus");
@@ -176,7 +176,7 @@ const pane = (html, view) => {
       await page.close();
     });
 
-    await step("the table's zone filter and club search; no Matches tab, the fixtures under the table on phones", async () => {
+    await step("the table's zone filter and club search; the Matches tab on phones", async () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(`${BASE_URL}/en/premier-league`);
       const rows = page.getByTestId("standings-row");
@@ -197,9 +197,12 @@ const pane = (html, view) => {
       const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const p = await phone.newPage();
       await p.goto(`${BASE_URL}/en/premier-league`);
-      assert.equal(await p.getByRole("tab", { name: "Matches", exact: true }).count(), 0, "no Matches tab");
-      const [table, fixture] = await Promise.all([p.getByTestId("standings").boundingBox(), p.getByTestId("match-row").first().boundingBox()]);
-      assert.ok(fixture.y > table.y + table.height, "the fixtures under the table");
+      assert.ok(await p.getByTestId("standings").isVisible());
+      assert.ok(await p.getByTestId("fixtures").isHidden());
+      await p.getByRole("tab", { name: "Matches", exact: true }).click();
+      await p.getByTestId("match-row").first().waitFor();
+      assert.ok(await p.getByTestId("standings").isHidden());
+      assert.equal(new URL(p.url()).hash, "#matches");
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, "no sideways scroll");
       await phone.close();
     });
@@ -265,6 +268,28 @@ const pane = (html, view) => {
       await p.close();
     });
 
+    await step("continental draws retain all the new pairings and support undo and reload", async () => {
+      const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await p.goto(BASE_URL + "/en/champions-league", { waitUntil: "networkidle" });
+      const stages = p.getByTestId("knockout-rounds");
+      await stages.getByRole("button", { name: "Knockout play-off" }).click();
+      await p.getByRole("button", { name: "Finish league phase" }).click();
+      const play = p.getByRole("button", { name: "Simulate knockouts" });
+      await play.click();
+      const winner = p.getByTestId("champion-team");
+      await winner.waitFor();
+      assert.match(await p.getByTestId("season-progress").innerText(), /23 \/ 23 ties/);
+      await p.getByRole("button", { name: "Undo" }).click();
+      await winner.waitFor({ state: "hidden" });
+      assert.match(await p.getByTestId("season-progress").innerText(), /0 \/ 23 ties/);
+      await play.click();
+      const name = await winner.innerText();
+      await p.reload({ waitUntil: "networkidle" });
+      await stages.getByRole("button", { name: "Final", exact: true }).click();
+      assert.equal(await winner.innerText(), name);
+      await p.close();
+    });
+
     await step("playoff results remain visible on mobile", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       for (const [slug, result] of [["mls", "champion-team"], ["championship", "promoted-team"]]) {
@@ -273,27 +298,29 @@ const pane = (html, view) => {
         await p.getByTestId(result).first().waitFor();
         await p.locator(".desk-expand").first().click();
         await p.locator(".desk-stats").waitFor();
-        await p.locator(".desk-table-head .desk-jump").click();
-        await p.locator("#fixtures .desk-jump").click();
+        await p.locator("#tab-matches").click();
+        await p.getByTestId("fixtures").waitFor();
+        await p.locator("#tab-table").click();
+        await p.getByTestId(result).first().waitFor();
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
       }
       await p.close();
     });
 
-    await step("the command bar: the title row, the views and the labelled actions, stuck on a desktop; each desktop view stays short", async () => {
+    await step("the toolbar stays visible on desktop while the title scrolls away", async () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(`${BASE_URL}/en/premier-league`);
       const [h1, odds] = await Promise.all([page.locator("h1").boundingBox(), page.getByTestId("league-latest-odds").boundingBox()]);
-      assert.ok(odds.x > h1.x + h1.width - 1 && Math.abs(odds.y - h1.y) < 60, "the chips beside the title");
-      assert.ok(await page.getByTestId("hero-summary").isVisible(), "the summary beside the title");
+      assert.ok(odds.y >= h1.y + h1.height && odds.y < h1.y + h1.height + 100, "odds below the title");
+      assert.ok(await page.getByTestId("hero-summary").isVisible(), "the summary below the title");
       const bar = await page.locator(".lp-bar").innerText();
       assert.ok(await page.getByTestId("fixtures").getByRole("button", { name: "Simulate matchday" }).isVisible());
       for (const name of ["Rest of season", "Undo", "Reset", "Share"]) assert.ok(bar.includes(name), `${name}, labelled: ${bar}`);
       await page.evaluate(() => window.scrollTo(0, 1200));
       await page.waitForTimeout(200);
-      const top = await page.locator(".lp-top").boundingBox();
+      const top = await page.locator(".lp-bar").boundingBox();
       assert.ok(top.y >= 0 && top.y < 80, `the bar stuck under the site header (${top.y})`);
-      assert.ok(await page.locator("h1").isVisible(), "the title with it");
+      assert.ok((await page.locator("h1").boundingBox()).y < 0, "the masthead scrolls away");
       await page.evaluate(() => window.scrollTo(0, 0));
       const heights = {};
       for (const name of TABS.en) {

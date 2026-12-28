@@ -73,7 +73,7 @@ function LucideIcon({ name, size, color, strokeWidth = 2 }: { name: keyof typeof
 }
 
 const GOLD = "#fcd34d";
-const GREEN = "#86efac";
+const GREEN = "#c0fa4d";
 const RED = "#fca5a5";
 const MUTED = "#bbf7d0";
 
@@ -252,7 +252,7 @@ export function worldCardTree(r: ResolvedSummary, lang: SiteLocale, t: Translate
         padding: `${PAD.top}px ${PAD.side}px ${PAD.bottom}px`,
         color: "#ffffff",
         fontFamily: "Inter",
-        background: "linear-gradient(135deg, #14532d 0%, #166534 55%, #15803d 100%)",
+        background: "linear-gradient(135deg, #0c0e11 0%, #16191e 65%, #2e3921 100%)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: HEADER_H }}>
