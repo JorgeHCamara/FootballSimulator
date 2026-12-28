@@ -27,7 +27,7 @@
     },
     "simulator": "Simulate the {league}",
     "description": "Vote for the clubs with the best fans in the 2026/27 Premier League, Bundesliga and LaLiga. See the results and change your vote at any time.",
-    "question": "Which {league} club has the best fans in 2026/27?",
+    "question": "Which {league} 2026/27 club has the best fans?",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
     "next": "Next poll",
