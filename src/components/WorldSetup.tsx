@@ -85,7 +85,6 @@ export function WorldSetup({ pack, locale, reset, onCreate }: { pack: StartPack;
   const preview = clubs.find(c => c.id === hoverClub) ?? chosen;
   const spotlight = focus ?? countries.at(-1);
   const clubCount = countries.reduce((n, country) => n + countryFacts(country).clubs, 0);
-  const badges = spotlight && pack.leagues.find(l => l.code === COUNTRY_LEAGUES[spotlight][0])?.teams;
   const rows = [
     [t("setup.rowCountries"), countries.length ? countries.map(c => t(`countries.${c}`)).join(", ") : t("setup.noneYet")],
     [t("competitions"), counts || "–"],
@@ -230,10 +229,6 @@ export function WorldSetup({ pack, locale, reset, onCreate }: { pack: StartPack;
                     {spotlight ? (
                       <>
                         <strong><Flag code={COUNTRY_FLAG[spotlight]} width={28} />{t(`countries.${spotlight}`)}</strong>
-                        <span className="atlas-sample">
-                          {badges?.slice(0, 4).map(team => <TeamBadge team={team} key={team.id} size={24} textless />)}
-                          {t("setup.clubs", { count: countryFacts(spotlight).clubs })}
-                        </span>
                         <p>{[...COUNTRY_LEAGUES[spotlight], ...COUNTRY_CUPS[spotlight]].map(name).join(" · ")}</p>
                       </>
                     ) : (

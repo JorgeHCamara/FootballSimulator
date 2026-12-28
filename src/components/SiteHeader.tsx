@@ -3,7 +3,7 @@
 import type { SiteLocale } from "../config/leagues.ts";
 import { SITE_CHROME } from "../config/siteChrome.ts";
 import { Link } from "../i18n/navigation.ts";
-import { BrandMark } from "./BrandMark.tsx";
+import { BrandLogo } from "./BrandMark.tsx";
 import { HeaderSearch } from "./HeaderSearch.tsx";
 import { LanguageSwitcher } from "./LanguageSwitcher.tsx";
 import { LeagueMenu } from "./LeagueMenu.tsx";
@@ -17,8 +17,7 @@ export function SiteHeader({ locale }: { locale: SiteLocale }) {
       <a href="#main" className="skip-link">{skip[locale]}</a>
       <div className="masthead-inner">
         <Link href="/" className="wordmark" aria-label={`FootSimu – ${SITE_CHROME[locale].home}`}>
-          <BrandMark size={39} />
-          <span>FootSimu</span>
+          <BrandLogo />
         </Link>
         <LeagueMenu />
         <div className="masthead-tools">

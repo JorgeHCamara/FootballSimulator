@@ -12,7 +12,7 @@ import {
   careerShareXHref,
 } from "../../lib/career/careerShare.ts";
 import { summary } from "../../lib/career/game.ts";
-import { BrandMark } from "../BrandMark.tsx";
+import { BrandLogo } from "../BrandMark.tsx";
 import { Flag } from "../Flag.tsx";
 import { Icon } from "../Icon.tsx";
 import type { CareerView } from "./CareerParts.tsx";
@@ -130,7 +130,7 @@ export function CareerCard(props: CareerCardProps) {
       <dialog ref={dialog} data-testid="career-card" className={styles.dialog} aria-labelledby={titleId}
         onClose={() => { request.current++; setImage(undefined); setCopied(false); }}>
         <div ref={art} hidden>
-          <BrandMark size={64} />
+          <BrandLogo height={44} />
           {flag && <Flag code={flag as FlagCode} width={72} />}
         </div>
         <div className={styles.heading}>

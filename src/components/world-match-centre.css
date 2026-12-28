@@ -28,8 +28,8 @@
 }
 .centre-pitch::before {
   background:
-    linear-gradient(180deg,#080b13bf, #080f185c 31%, #060c1496 64%, #10151b 102%),
-    url("/my-world-cover.webp") center 51% / cover;
+    linear-gradient(180deg, #080b134d, #080f1814 24%, #060c1480 68%, #10151bb3),
+    url("/my-world-match.webp") center / 100% 100% no-repeat;
 }
 .centre-pitch::after {
   background: repeating-linear-gradient(114deg, #ffffff06 0 2px, transparent 2px 10px);

@@ -28,7 +28,7 @@ main:has(.world-screen) {
 .atlas-intro > span, .atlas-title, .atlas-tools, .atlas-selection,
 .atlas-steps, .atlas-steps button, .atlas-grid button, .atlas-tools button,
 .atlas-dock, .atlas-actions, .atlas-actions button, .atlas-caption strong,
-.atlas-sample, .atlas-signing > span, .atlas-search {
+.atlas-signing > span, .atlas-search {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -187,14 +187,12 @@ main:has(.world-screen) {
   text-shadow: 0 2px 8px #000, 0 1px 14px #000;
   text-align: center;
   max-width: 400px;
-  min-height: 116px;
+  min-height: 84px;
   align-content: start;
   z-index: 1;
 }
 .atlas-caption strong { justify-content: center; font-size: 30px; }
 .atlas-caption p { color: white; font-weight: 550; text-wrap: balance; }
-.atlas-sample { font-size: 13px; gap: 6px; font-weight: 650; }
-.atlas-sample > :last-child { margin-right: 5px; }
 .atlas-signing { text-align: center; display: grid; justify-items: center; gap: 14px; }
 .atlas-badge {
   width: 230px;

@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { BrandMark } from "../components/BrandMark.tsx";
+import { BrandLogo } from "../components/BrandMark.tsx";
 import { zoneHex } from "../components/zones.ts";
 import type { LeagueConfig, ZoneKind } from "../config/leagues.ts";
 import type { Team, TeamId } from "../engine/types.ts";
@@ -61,9 +61,7 @@ export async function renderShareCard({
           <div key={size} style={{ position: "absolute", left: 115 - size / 2, top: 211 - size / 2, width: size, height: size, borderRadius: size / 2, border: "2px solid rgba(192,250,77,0.08)" }} />
         ))}
         <div style={{ display: "flex", flexDirection: "column", width: 560, padding: "42px 24px 42px 48px", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800 }}>
-            <BrandMark size={44} />FootSimu
-          </div>
+          <BrandLogo height={44} />
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 16 }}>
               <div style={{ display: "flex", width: 134, height: 134, borderRadius: 67, background: crests?.has(featured) ? "#fff" : "#1b1e24", alignItems: "center", justifyContent: "center", border: "6px solid #c0fa4d" }}>
@@ -124,10 +122,7 @@ export async function renderGenericShareCard({ title, subtitle, cta }: { title: 
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: GRAPHITE, fontFamily: "Inter", color: "#ffffff" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <BrandMark size={72} />
-          <span style={{ fontSize: 44, fontWeight: 800 }}>FootSimu</span>
-        </div>
+        <BrandLogo height={72} />
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <span style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2 }}>{title}</span>
           <span style={{ fontSize: 32, color: "#dcfce7" }}>{subtitle}</span>
@@ -209,10 +204,7 @@ export async function renderClubCard(text: ClubCardText, cache: CardCache = "liv
             </svg>
             {text.heading}
           </div>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 32, fontWeight: 800, letterSpacing: -1 }}>
-            <BrandMark size={42} />
-            FootSimu
-          </div>
+          <BrandLogo height={42} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 28, height: 170 }}>
           {crest({ name: text.club, tla: text.tla, ...(text.crest ? { crest: text.crest } : {}) }, 126)}
@@ -270,10 +262,7 @@ export async function renderMatchCard(text: MatchCardText, cache: CardCache = "l
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: GRAPHITE, fontFamily: "Inter", color: "#ffffff" }}>
         <div style={{ width: 600, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "44px 36px 44px 56px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <BrandMark size={48} />
-            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>FootSimu</span>
-          </div>
+          <BrandLogo height={48} />
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex" }}>
               <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: 1.5, padding: "8px 16px", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#dcfce7" }}>
@@ -356,8 +345,7 @@ function reportFrame(text: OddsCardText | MoversCardText, content: React.ReactNo
       <div style={{ position: "absolute", top: -290, right: -20, width: 660, height: 660, border: "2px solid #214355", borderRadius: 330 }} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 42 }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 27, fontWeight: 800, gap: 14 }}>
-          <BrandMark size={40} />
-          <span>FootSimu</span>
+          <BrandLogo height={40} />
           <span style={{ fontSize: 19, color: "#c0fa4d", letterSpacing: 1.3, borderLeft: "2px solid #496673", paddingLeft: 18 }}>{truncate(text.pill, 42)}</span>
         </div>
         <span style={{ color: "#c0d4e4", fontSize: 18, fontWeight: 600 }}>{text.date}</span>

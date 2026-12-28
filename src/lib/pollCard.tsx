@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { BrandMark } from "../components/BrandMark.tsx";
+import { BrandLogo } from "../components/BrandMark.tsx";
 import { POLL_LIST } from "../config/pollList.ts";
 import { interFonts } from "./cardFonts.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
@@ -40,9 +40,7 @@ export async function renderPollCard(copy: { first: string; accent: string; vote
         style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630,
         background: "linear-gradient(90deg, #0c0e11 0%, #0c0e11fa 24%, #0c0e11e6 43%, #0c0e11aa 55%, #0c0e1100 76%)" }} />
-      <div style={{ display: "flex", alignItems: "center", fontSize: 40, letterSpacing: -2 }}>
-        <BrandMark size={54} /><span style={{ marginLeft: 14 }}>Foot</span><span style={{ color: lime }}>Simu</span>
-      </div>
+      <BrandLogo height={54} />
       <div style={{ display: "flex", alignItems: "center", marginTop: 76, fontSize: 26, letterSpacing: 1.8, textTransform: "uppercase" }}>
         <div style={{ display: "flex", gap: 4, alignItems: "flex-end", marginRight: 14 }}>
           {[17, 28, 22].map(height => <div key={height} style={{ height, width: 7, backgroundColor: lime, borderRadius: 2 }} />)}
