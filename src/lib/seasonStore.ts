@@ -24,7 +24,7 @@ export function usesSeasonBranch(code: string, year: number, env: Record<string,
 
 // The local review path reads the checkout. Published deployments use the
 // remote source and should not carry backup seasons in every function.
-async function localFiles(code: string, year: number) {
+export async function localFiles(code: string, year: number) {
   const root = process.cwd() + "/src/data/";
   const [season, overrides] = await Promise.all([
     readFile(/* turbopackIgnore: true */ root + "seasons/" + code + "/" + year + ".json", "utf8"),

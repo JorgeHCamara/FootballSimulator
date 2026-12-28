@@ -330,7 +330,7 @@ export function LeagueSimulator({
     // The round of the earliest unplayed kick-off (a postponed game with its old matchday doesn't hold the links back).
     const nextRound = [...unplayed].sort((x, y) => Date.parse(x.utcDate) - Date.parse(y.utcDate) || x.id - y.id)[0]?.matchday;
     return (f: Fixture) => {
-      if (!real.has(f.id) || f.matchday !== nextRound) return undefined;
+      if (league.estadual || !real.has(f.id) || f.matchday !== nextRound) return undefined;
       const slug = matchSlug(league, f, teamMap.get(f.homeId), teamMap.get(f.awayId));
       return slug ? matchPath(league, slug) : undefined;
     };

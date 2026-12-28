@@ -70,5 +70,9 @@ export function shareFixtureList(league: ClientLeague, fixtures: readonly Fixtur
  * share their league page with the scenario instead (?r=).
  */
 export function shareCardSupported(league: ClientLeague): boolean {
+  return !league.estadual && singleTableScenario(league);
+}
+
+export function singleTableScenario(league: ClientLeague): boolean {
   return !league.continental && !league.annual && (!league.groups || Boolean(league.split));
 }

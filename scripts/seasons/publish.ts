@@ -47,10 +47,8 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
       console.log(key, result.changed ? "validated changes" : "unchanged");
       if (!result.changed) continue;
       branch.stage(league.code, year, result.text);
-      // The temporary main-branch bridge accepts only 2026 cache notices.
-      // Preview still reads published state updates on normal cache expiry.
-      const legacyBridge = process.env.UAT_SHA && year !== 2026;
-      if (result.scope && !legacyBridge) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
+      // Static Estaduais read the publication in the browser. No Vercel invalidation or IndexNow ping.
+      if (result.scope && !stateKeys.includes(key) && !(process.env.UAT_SHA && year !== 2026)) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
     } catch (error) {
       failures.push(key);
       console.error(key + " publication blocked:", error);

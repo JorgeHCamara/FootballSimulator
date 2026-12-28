@@ -2,7 +2,9 @@
 
 ## Brazilian state championships, 2027
 
-The four title competitions use ESPN only at import time. Select `estaduais:2027` for these four or `all:2026,estaduais:2027` for the complete store. A deployment with an explicit 2026-only selection will keep serving the reviewed 2027 seeds. Preview bootstrap can add these four missing publications alongside an existing store. It verifies existing publications without replacing them. The temporary bridge on main accepts only 2026 cache notices, so UAT state updates take effect on normal cache expiry.
+The four title competitions use ESPN only at import time. Select `estaduais:2027` for these four or `all:2026,estaduais:2027` for the complete store. A deployment with an explicit 2026-only selection will keep serving the reviewed 2027 seeds. Preview bootstrap can add these four missing publications alongside an existing store. It verifies existing publications without replacing them. The four simulators are prerendered in three languages. The UAT build checks all 12 routes before deployment with `node scripts/check-static-estaduais.mjs`. Each page contains a reviewed schedule. On opening the simulator the browser requests the public season bundle once, using normal HTTP caching. Reload for later changes. An unavailable or invalid bundle leaves the reviewed schedule playable and displays a warning. No state publication sends a Vercel cache notice or triggers a build.
+
+The static routes reuse the normal simulator, starting ratings, club badges and local scenario storage. They share scenarios with ?r= links. No state club, match or odds pages are advertised. Existing detail links redirect to the simulator. To add a competition, register its literal route, extend the redirect and build checks, and test that the browser accepts the same season and playoff fixtures as the importer. The scheduled importer runs from the default branch. A UAT deployment bootstraps missing seasons but does not update existing results.
 
 | Code | Route | ESPN competition | First stage | Rules |
 | --- | --- | --- | --- | --- |

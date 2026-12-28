@@ -58,6 +58,12 @@ const nextConfig: NextConfig = {
         destination: `/:locale/:league/${page}/opengraph-image`,
         permanent: true,
       })),
+      // Keep old state detail links off the dynamic league handlers.
+      ...["team/:teamSlug", "match/:matchSlug", "odds", "odds/:round"].map((page) => ({
+        source: `/:locale(en|es|pt)/:league(paulista|carioca|gaucho|mineiro)/${page}`,
+        destination: "/:locale/:league",
+        permanent: false,
+      })),
       ...clubRedirects(),
       LEGACY_CHANCE_REDIRECT,
     ];

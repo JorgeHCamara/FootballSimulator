@@ -103,6 +103,9 @@ jobs:
           VERCEL_ENV: preview
         run: vercel build --token="${{ secrets.VERCEL_TOKEN }}"
 
+      - name: Check static state championships
+        run: node scripts/check-static-estaduais.mjs
+
       # A preview deployment (never --prod), then uat's address pointed at it: a prebuilt deployment isn't given the
       # branch's domain the way a Git build is.
       - name: Deploy

@@ -83,6 +83,7 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
       <li key={league.code}>
         <Link
           href={`/${league.slug}`}
+          prefetch={"estadual" in league && league.estadual ? false : undefined}
           aria-current={current ? "page" : undefined}
           onClick={onPick}
           className={`block rounded-lg px-2 ${states.includes(league) ? "" : "whitespace-nowrap"} ${large ? "py-2 text-base" : "py-1.5 text-sm"} hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${current ? "bg-pitch-50 font-semibold text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : ""}`}

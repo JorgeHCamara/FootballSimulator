@@ -11,6 +11,11 @@ import { parseStoredSeason } from "./storedSeason.ts";
 import { selectedSeasons } from "./seasonFiles.ts";
 import { resolveClubId } from "./providerIds.ts";
 
+import { statePublication } from "./statePublication.ts";
+import { clientLeague } from "./clientConfig.ts";
+import { hasClubPages } from "./clubs.ts";
+import { shareCardSupported } from "./splitSetup.ts";
+
 const states = LEAGUES.filter(l => l.estadual);
 const read = (path: string) => JSON.parse(readFileSync("src/data/" + path + ".json", "utf8"));
 
@@ -26,6 +31,12 @@ for (const league of states) test(league.code + " plays from the official schedu
   const overrides = read("overrides/" + league.code);
   const { data } = parseStoredSeason(league, 2027, seed, overrides);
   const { teams, fixtures, groups } = data;
+  const browser = (season: unknown) => statePublication(clientLeague(league), data, JSON.stringify({ season, overrides }));
+  assert.equal(hasClubPages(league), false);
+  assert.equal(shareCardSupported(league), false);
+  assert.deepEqual(browser(seed), data);
+  assert.throws(() => browser({ ...seed, code: "PL" }));
+  assert.throws(() => browser({ ...seed, fixtures: seed.fixtures.slice(1) }));
   assert.equal(data.seasonKey, league.code + ":2027");
   assert.equal(teams.length, league.teams);
   for (const team of teams) assert.ok(team.crest?.startsWith("/badges/"), team.name);
@@ -75,6 +86,8 @@ for (const league of states) test(league.code + " plays from the official schedu
   }
   const raw = { ...seed, draw };
   assert.equal(parseStoredSeason(league, 2027, raw, overrides).data.postseason?.length, draw.length);
+  assert.deepEqual(browser(raw), parseStoredSeason(league, 2027, raw, overrides).data);
   draw[0]!.homeId = rows.at(-1)!.teamId;
+  assert.throws(() => browser(raw));
   assert.throws(() => parseStoredSeason(league, 2027, raw, overrides));
 });
