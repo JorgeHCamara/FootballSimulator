@@ -556,6 +556,15 @@ async function step(name, fn) {
       const menu = p.locator('[data-testid="league-menu"]');
       await openContinent(menu, "América do Sul");
       assert.deepEqual((await menu.locator("#menu-br a").allInnerTexts()).map((x) => x.trim()), ["Brasileirão Série A", "Brasileirão Série B", "Brasileirão Série C"]);
+      const states = menu.getByRole("button", { name: "Estaduais", exact: true });
+      assert.equal(await states.getAttribute("aria-expanded"), "false");
+      await states.click();
+      assert.equal(await states.getAttribute("aria-expanded"), "true");
+      assert.deepEqual(await menu.locator("#menu-br ul a").allInnerTexts(), [
+        "Campeonato Paulista", "Campeonato Carioca", "Campeonato Gaúcho", "Campeonato Mineiro",
+      ]);
+      await states.press("Enter");
+      assert.equal(await menu.locator("#menu-br ul a").count(), 0);
       await p.close();
     });
 

@@ -32,6 +32,27 @@ export function useContinentGroups(): ContinentGroup[] {
 export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" }: { group: CountryGroup; onPick: () => void; large?: boolean; idPrefix?: string }) {
   const t = useTranslations("Countries");
   const pathname = usePathname();
+  const nav = useTranslations("Nav");
+  const [expanded, setExpanded] = useState(false);
+  const states = group.leagues.filter(l => "estadual" in l && l.estadual);
+  const active = states.some(l => pathname === `/${l.slug}` || pathname.startsWith(`/${l.slug}/`));
+
+  function competitionLink(league: CountryGroup["leagues"][number]) {
+    const current = pathname === `/${league.slug}`;
+    return (
+      <li key={league.code}>
+        <Link
+          href={`/${league.slug}`}
+          aria-current={current ? "page" : undefined}
+          onClick={onPick}
+          className={`block rounded-lg px-2 ${states.includes(league) ? "" : "whitespace-nowrap"} ${large ? "py-2 text-base" : "py-1.5 text-sm"} hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${current ? "bg-pitch-50 font-semibold text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : ""}`}
+        >
+          {league.name}
+        </Link>
+      </li>
+    );
+  }
+
   return (
     <div>
       <p className="flex items-center gap-2 px-2 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
@@ -40,17 +61,24 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
       </p>
       <ul id={`${idPrefix}-${group.flag}`}>
         {group.leagues.map((league) => {
-          const current = pathname === `/${league.slug}`;
+          if (!states.includes(league)) return competitionLink(league);
+          if (league !== states[0]) return null;
           return (
-            <li key={league.code}>
-              <Link
-                href={`/${league.slug}`}
-                aria-current={current ? "page" : undefined}
-                onClick={onPick}
-                className={`block whitespace-nowrap rounded-lg px-2 ${large ? "py-2 text-base" : "py-1.5 text-sm"} hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${current ? "bg-pitch-50 font-semibold text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : ""}`}
+            <li key="estaduais">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+                className={`flex w-full items-center justify-between gap-1 rounded-lg px-2 text-left hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${large ? "py-2 text-base" : "py-1.5 text-sm"} ${active ? "font-semibold text-pitch-700 dark:text-pitch-100" : ""}`}
               >
-                {league.name}
-              </Link>
+                {nav("stateChampionships")}
+                <Icon name="chevron-down" size={14} className={`shrink-0 transition ${expanded ? "rotate-180" : ""}`} />
+              </button>
+              {expanded && (
+                <ul className="ml-3 border-l border-slate-200 pl-1 dark:border-zinc-700">
+                  {states.map(competitionLink)}
+                </ul>
+              )}
             </li>
           );
         })}

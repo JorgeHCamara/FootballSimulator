@@ -57,6 +57,7 @@
     }
   },
   "Nav": {
+    "stateChampionships": "Estaduais",
     "home": "Início",
     "language": "Idioma",
     "leagues": "Campeonatos",

@@ -57,6 +57,7 @@
     }
   },
   "Nav": {
+    "stateChampionships": "State Championships",
     "home": "Home",
     "language": "Language",
     "leagues": "Leagues",
