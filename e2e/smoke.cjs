@@ -3213,6 +3213,19 @@ async function step(name, fn) {
           assert.equal(await card.locator("input:visible").count(), 5);
         }
         assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 58);
+        for (const item of data.mainEntity.itemListElement) {
+          const id = new URL(item.url).hash.slice(1);
+          const sharePath = `${path}/share/${id}`;
+          const shared = await p.goto(BASE_URL + sharePath);
+          assert.equal(shared.status(), 200);
+          assert.equal(await p.locator(".fan-polls article").count(), 1);
+          assert.equal(await p.locator(".fan-polls article h2").innerText(), item.name);
+          assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
+          assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com" + path);
+          const image = await p.locator('meta[property="og:image"]').getAttribute("content");
+          assert.equal(new URL(image).pathname, sharePath + "/opengraph-image");
+          assert.equal(await p.locator('meta[name="twitter:image"]').getAttribute("content"), image);
+        }
       }
       await p.close();
     });

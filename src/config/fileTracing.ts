@@ -45,6 +45,10 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
+  "/[locale]/polls/page": [],
+  "/[locale]/polls/opengraph-image/route": ["cards"],
+  "/[locale]/polls/share/[id]/page": [],
+  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
   "/[locale]/page": ["snapshots", "xg"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
   "/api/next-round/[locale]/[slug]/route": ["snapshots", "xg"],

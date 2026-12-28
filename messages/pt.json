@@ -7,7 +7,9 @@
     "community": "Comunidade",
     "intro": "Escolha um clube por liga e veja como os outros torcedores votaram.",
     "seoTitle": "Qual clube tem a melhor torcida? Enquetes de futebol 2026/27",
-    "cardTitle": "Qual clube tem a melhor torcida?",
+    "cardFirst": "Qual clube tem",
+    "cardAccent": "a melhor torcida?",
+    "cardVote": "Vote agora",
     "guideTitle": "Como funcionam as enquetes de 2026/27",
     "guide": {
       "support": {
