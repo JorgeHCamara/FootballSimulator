@@ -22,6 +22,7 @@ beforeEach(() => {
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
   Object.assign(process.env, { NODE_ENV: "development" });
 });
 
@@ -82,7 +83,7 @@ test("a burst of repeated submissions is limited", async () => {
 
 test("missing production credentials or a Redis outage never produce local votes", async t => {
   const browser = await newBrowser();
-  Object.assign(process.env, { NODE_ENV: "production" });
+  Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "production" });
   assert.equal((await get()).status, 503);
   assert.equal((await post(browser, first)).status, 503);
   process.env.UPSTASH_REDIS_REST_URL = "https://example.invalid";
@@ -96,6 +97,7 @@ test("the Redis request uses one script, opaque voter fields and no raw IP", asy
   const browser = await newBrowser();
   Object.assign(process.env, {
     VERCEL: "1",
+    VERCEL_ENV: "production",
     UPSTASH_REDIS_REST_URL: "https://example.invalid",
     UPSTASH_REDIS_REST_TOKEN: "test",
   });
@@ -115,4 +117,56 @@ test("the Redis request uses one script, opaque voter fields and no raw IP", asy
   assert.equal(saved.status, 200);
   assert.equal(net.mock.callCount(), 1);
   assert.deepEqual((await saved.json())[pollId], { total: 1, vote: first.clubId, counts: { [first.clubId]: 1 } });
+});
+
+test("UAT and production use disjoint keys for totals, personal results, votes and limits", async t => {
+  const browser = await newBrowser();
+  Object.assign(process.env, {
+    NODE_ENV: "production", VERCEL: "1", UPSTASH_REDIS_REST_URL: "https://example.invalid",
+  });
+  const net = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ result: POLLS.map(() => [0]) }));
+
+  for (const [environment, scope] of [["preview", "uat"], ["production", "prod"]] as const) {
+    process.env.VERCEL_ENV = environment;
+    process.env.UPSTASH_REDIS_REST_TOKEN = scope + "-test-token";
+    const prefix = "footsimu:" + scope + ":{polls}:";
+    const hashes = POLLS.flatMap(({ id }) => [prefix + id + ":votes", prefix + id + ":counts"]);
+    assert.equal((await get("", "?totals=1")).status, 200);
+    assert.equal((await get(browser)).status, 200);
+    assert.equal((await post(browser, first)).status, 200);
+    assert.equal(net.mock.callCount(), 3);
+    for (const [index, call] of net.mock.calls.entries()) {
+      const [endpoint, init] = call.arguments;
+      assert.equal(endpoint, "https://example.invalid");
+      assert.ok(init);
+      assert.equal(new Headers(init.headers).get("authorization"), "Bearer " + scope + "-test-token");
+      const [command, , size, rateKey, ...args] = JSON.parse(String(init.body));
+      assert.equal(command, "EVAL");
+      assert.equal(size, hashes.length + 1);
+      assert.deepEqual(args.slice(0, hashes.length), hashes);
+      const ratePrefix = prefix + "rate:";
+      assert.ok(rateKey.startsWith(ratePrefix));
+      if (index === 2) assert.match(rateKey.slice(ratePrefix.length), /^[0-9a-f]{64}$/);
+      else assert.equal(rateKey, ratePrefix);
+    }
+    net.mock.resetCalls();
+  }
+});
+
+test("unknown or missing deployment environments never access Redis", async t => {
+  const browser = await newBrowser();
+  Object.assign(process.env, {
+    NODE_ENV: "production", VERCEL: "1",
+    UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  const net = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  for (const environment of [undefined, "", "development", "prod", "other"]) {
+    if (environment === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = environment;
+    assert.equal((await get("", "?totals=1")).status, 503);
+    assert.equal((await get(browser)).status, 503);
+    assert.equal((await post(browser, first)).status, 503);
+  }
+  assert.equal(net.mock.callCount(), 0);
 });

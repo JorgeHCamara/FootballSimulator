@@ -5,6 +5,8 @@
 #    build machines get its value). It's set in the pulled file to https://footsimu.com, the value uat has always been
 #    built with (docs/DEPLOY.md), in the file itself: `vercel build` loads it, and its empty value would win over a
 #    step's env.
+#    Remove the runtime-only Redis settings from the build file, including empty Secret placeholders.
+#    Vercel supplies them to the polls API on the uat deployment.
 # 2. Then every project variable left empty fails the job, named (never its value), so a variable that pulls empty can't
 #    build a wrong site quietly. Vercel's own system variables (VERCEL_*, TURBO_*, NX_*) are left out: some are empty
 #    by design (no pull request). FOOTBALL_DATA_API_KEY must be there and not empty.
@@ -18,8 +20,8 @@ if [ ! -f "$file" ]; then
   exit 1
 fi
 
-# 1. The site's address.
-grep -v '^NEXT_PUBLIC_SITE_URL=' "$file" > "$file.tmp" || true
+# 1. The site's address and runtime-only poll settings.
+sed -E '/^(NEXT_PUBLIC_SITE_URL|UPSTASH_REDIS_REST_URL|UPSTASH_REDIS_REST_TOKEN)=/d' "$file" > "$file.tmp"
 echo 'NEXT_PUBLIC_SITE_URL="https://footsimu.com"' >> "$file.tmp"
 mv "$file.tmp" "$file"
 echo "NEXT_PUBLIC_SITE_URL set to https://footsimu.com in $file"

@@ -11,7 +11,7 @@ Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl and Zustand, host
 
 ### Fan polls
 
-The homepage links to three 2026/27 supporter polls at `/{locale}/polls`. Each browser can submit and change one vote per league. Votes are shared across languages. Local development works with temporary in-memory votes. For production, set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as described in [Fan polls](docs/POLLS.md). Missing settings leave voting unavailable and the rest of the site usable.
+The homepage links to three 2026/27 supporter polls at `/{locale}/polls`. Each browser can submit and change one vote per league. Votes are shared across languages. Local development works with temporary in-memory votes. UAT and production share an Upstash Redis URL with separate access tokens and key prefixes. See [Fan polls](docs/POLLS.md) for setup. Missing settings leave voting unavailable and the rest of the site usable.
 
 ### First-party league: Brasileirão Série C
 
