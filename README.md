@@ -9,6 +9,10 @@
 
 Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl and Zustand, hosted on Vercel. Pages, regeneration and refresh routes read FootSimu’s [stored competitions](docs/stored-seasons.md). A scheduled GitHub Actions importer checks external feeds against the reviewed club and fixture registries. The simulator computes standings and projections from FootSimu’s own records.
 
+### Fan polls
+
+The homepage links to three 2026/27 supporter polls at `/{locale}/polls`. Each browser can submit and change one vote per league. Votes are shared across languages. Local development works with temporary in-memory votes. For production, set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as described in [Fan polls](docs/POLLS.md). Missing settings leave voting unavailable and the rest of the site usable.
+
 ### First-party league: Brasileirão Série C
 
 ESPN has no 2026 Série C (`bra.3` stops at 2025) and football-data.org doesn't carry it, so Série C (`BSC`, `/brasileirao-serie-c`) is the site's own data: `firstParty` in its config, no `espn` feed. `scripts/import-serie-c.ts` imported it once from the CBF (cbf.com.br: the phase pages' official tables, the games API those pages load every round's games from, and each club's crest) into `src/data/serie-c/2026.json` and `public/crests/serie-c/{CBF club id}.png`, both committed (the crests cut out of the CBF's square JPEGs as transparent PNGs by `scripts/crest-backgrounds.ts`, see Crests with a background; the originals are in `scripts/data/serie-c-crests`); `src/lib/firstParty.ts` turns the file into the league's data. Loading the league, its pages or its crests never calls the CBF, ESPN or anyone else, sample data or not (`FOOTSIMU_SAMPLE_DATA=1` still shows the real Série C), and the revalidation route, the odds snapshots and the priors script have no feed to ask for it. Clubs carry the names the CBF's regulation (REC 2026) gives them ("Maringá", "Ituano", "Botafogo-PB"), not the company names some listings use ("Maringá FC SAF"); `cbfName` in the file keeps those.

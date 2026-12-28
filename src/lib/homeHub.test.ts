@@ -295,7 +295,8 @@ describe("home hub: the tab bar and the crests", () => {
     assert.equal(tabOf("/premier-league/odds"), "leagues");
     assert.equal(tabOf("/premier-league/odds/matchday-12"), "leagues");
     assert.equal(tabOf("/my-world"), "myWorld");
-    assert.equal(tabOf("/quiz"), "quiz");
+    assert.equal(tabOf("/polls"), "polls");
+    assert.equal(tabOf("/quiz"), undefined);
     assert.equal(tabOf("/about"), undefined);
     assert.equal(tabOf("/privacy"), undefined);
   });

@@ -5,7 +5,7 @@ export const COMPETITIONS_ANCHOR = "competitions";
 export const FILTER_INPUT_ID = "competition-filter";
 
 /** The mobile tab bar's sections (src/components/MobileTabBar.tsx). */
-export type Tab = "home" | "leagues" | "career" | "myWorld" | "quiz";
+export type Tab = "home" | "leagues" | "career" | "myWorld" | "polls";
 
 const SLUGS = new Set(COMPETITIONS.map((c) => c.slug));
 
@@ -14,7 +14,7 @@ export function tabOf(pathname: string): Tab | undefined {
   if (pathname === "/") return "home";
   if (pathname === "/career") return "career";
   if (pathname === "/my-world") return "myWorld";
-  if (pathname === "/quiz") return "quiz";
+  if (pathname === "/polls") return "polls";
   if (SLUGS.has(pathname.split("/")[1] ?? "")) return "leagues";
   return undefined;
 }

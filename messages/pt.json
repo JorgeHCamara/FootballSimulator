@@ -1,4 +1,34 @@
 {
+  "Polls": {
+    "title": "Enquetes da torcida",
+    "first": "Enquetes",
+    "accent": "da torcida",
+    "allPolls": "Ver todas",
+    "community": "Comunidade",
+    "intro": "Vote e veja como os outros torcedores votaram.",
+    "description": "Escolha as melhores torcidas da Premier League, da Bundesliga e da LaLiga de 2026/27. Veja os resultados e mude seu voto quando quiser.",
+    "countries": "Todos os países",
+    "question": "Qual clube da {league} 2026/27 tem a melhor torcida?",
+    "votes": "{count, plural, =0 {0 votos} one {# voto} other {# votos}}",
+    "voted": "Votou",
+    "yourVote": "Seu voto",
+    "more": "Ver todos os clubes",
+    "less": "Ver menos",
+    "results": "Ver todos os resultados",
+    "submit": "Votar",
+    "change": "Mudar voto",
+    "cancel": "Cancelar",
+    "share": "Compartilhar enquete",
+    "copied": "Link copiado",
+    "copy": "Copie este link",
+    "unavailable": "A votação está temporariamente indisponível.",
+    "retry": "Tentar novamente",
+    "failed": "Não foi possível salvar seu voto. Tente novamente.",
+    "limit": "Muitas tentativas. Tente de novo em um minuto.",
+    "cookies": "Permita cookies do FootSimu e recarregue a página para votar.",
+    "saving": "Salvando…",
+    "loading": "Carregando votos…"
+  },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
     "homeTitle": "Simulador de Futebol – Brasileirão, Premier League e mais",
@@ -64,6 +94,7 @@
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
     "latestOdds": "Últimas probabilidades",
+    "polls": "Enquetes",
     "quiz": "Quiz",
     "career": "Carreira",
     "myWorld": "Meu mundo",
@@ -1017,8 +1048,14 @@
     "privacy": {
       "title": "Política de privacidade",
       "description": "Como o FootSimu trata seus dados: palpites salvos no seu navegador, estatísticas sem cookies e, quando houver, anúncios do Google.",
-      "updated": "Última atualização: 4 de novembro de 2026",
+      "updated": "Última atualização: 28 de dezembro de 2026",
       "sections": [
+        {
+          "h": "Enquetes da torcida",
+          "p": [
+            "Ao abrir as enquetes, você recebe um cookie temporário com um identificador aleatório. Quando você vota, o cookie fica salvo por um ano. Guardamos sua escolha com um identificador codificado diferente por enquete para que você possa mudar o voto sem duplicá-lo. Só os totais são públicos. Para limitar tentativas repetidas, usamos um código temporário gerado a partir do seu endereço IP ou do identificador do navegador."
+          ]
+        },
         {
           "h": "Quem somos",
           "p": [

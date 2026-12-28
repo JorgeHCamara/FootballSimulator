@@ -122,12 +122,14 @@ describe("the sitemap", () => {
     assert.ok(!entries.some((e) => e.url.endsWith("/en/primeira-liga/past-winners")), "no page for a league without a history file");
   });
 
-  it("lists the daily quiz in every language", async () => {
+  it("lists fan polls and the daily quiz in every language", async () => {
     const entries = await sitemap();
     for (const locale of ["en", "pt", "es"]) {
-      const quiz = entries.find((e) => e.url.endsWith(`/${locale}/quiz`));
-      assert.ok(quiz, `${locale}/quiz`);
-      assert.equal(quiz.changeFrequency, "daily");
+      for (const page of ["polls", "quiz"]) {
+        const entry = entries.find((e) => e.url.endsWith(`/${locale}/${page}`));
+        assert.ok(entry, `${locale}/${page}`);
+        assert.equal(entry.changeFrequency, "daily");
+      }
     }
   });
 

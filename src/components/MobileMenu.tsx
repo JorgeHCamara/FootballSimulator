@@ -103,15 +103,15 @@ export function MobileMenu() {
                 {nav("myWorld")}
               </Link>
             )}
-            {/* The daily quiz. */}
             <Link
-              href="/quiz"
+              href="/polls"
+              aria-current={pathname === "/polls" ? "page" : undefined}
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-lg border-b border-zinc-100 px-2 py-3 text-base font-extrabold text-zinc-800 hover:bg-pitch-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-pitch-900/40"
-              data-testid="mobile-quiz"
+              data-testid="mobile-polls"
             >
-              <Icon name="circle-help" size={18} className="shrink-0 text-pitch-600" />
-              {nav("quiz")}
+              <Icon name="chart-column" size={18} className="shrink-0 text-pitch-600" />
+              {nav("polls")}
             </Link>
             {groups.map((group) => {
               const isOpen = expanded === group.continent;

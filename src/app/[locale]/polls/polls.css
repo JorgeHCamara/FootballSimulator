@@ -1,0 +1,48 @@
+/* Keep the stadium flush with the shared header, as on the home page. */
+main:has(.fan-polls) {
+  max-width: none;
+  padding: 0 max(16px, calc((100% - 1120px) / 2)) 36px;
+  background:
+    linear-gradient(to bottom, transparent 110px, #071015 490px),
+    linear-gradient(95deg, #02080de0, #04202944 60%, #051a2460),
+    #071015 url(/stadium-hero.webp) center -135px / max(100%, 1940px) 645px no-repeat;
+  color-scheme: dark;
+}
+
+.fan-polls article {
+  scroll-margin-top: 78px;
+  border: 1px solid #ffffff42;
+  border-radius: 20px;
+  padding: 12px 16px 16px;
+  background: #080f15f5;
+}
+
+.fan-polls article:target {
+  border-color: #46f2a0;
+}
+
+.fan-polls .poll-action {
+  padding: 12px 0;
+  margin-bottom: -12px;
+}
+
+.fan-polls .poll-action.sticky {
+  bottom: calc(var(--tabbar-h) + var(--ad-anchor));
+  background: #090f15;
+  box-shadow: 0 -12px 12px -6px #090f15;
+}
+
+.fan-polls label:has(input) { scroll-margin-block: 85px 145px; }
+
+@media (min-width: 768px) {
+  .fan-polls .poll-action.sticky { bottom: 0; }
+}
+
+@media (max-width: 767px) {
+  main:has(.fan-polls) {
+    background:
+      linear-gradient(to bottom, transparent, #071015 330px),
+      linear-gradient(90deg, #02080df5, #041b2060),
+      #071015 url(/stadium-hero.webp) 42% -102px / auto 455px no-repeat;
+  }
+}
