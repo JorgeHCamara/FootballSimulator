@@ -166,9 +166,9 @@ function PollCard({ poll, state, hidden, pending, unavailable, vote }: {
         </ul>
       ) : (
         <fieldset aria-labelledby={poll.id + "-title"} disabled={!state || pending} className="space-y-2">
-          {visible.map(club => (
-            <label key={club.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-sm font-semibold hover:bg-white/10 has-checked:border-emerald-300 has-checked:bg-emerald-400/15 has-focus-visible:outline-2">
-              <TeamBadge team={club} size={26} />
+          {poll.clubs.map(club => (
+            <label key={club.id} hidden={!visible.includes(club)} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-sm font-semibold hover:bg-white/10 has-checked:border-emerald-300 has-checked:bg-emerald-400/15 has-focus-visible:outline-2">
+              {visible.includes(club) && <TeamBadge team={club} size={26} />}
               {club.name}
               <input className="ml-auto size-5 shrink-0 cursor-pointer accent-[#23f58a]" type="radio" name={poll.id} value={club.id}
                 checked={choice === club.id} onChange={() => setChoice(club.id)} />

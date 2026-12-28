@@ -5,7 +5,25 @@
     "accent": "da torcida",
     "allPolls": "Ver todas",
     "community": "Comunidade",
-    "intro": "Vote e veja como os outros torcedores votaram.",
+    "intro": "Escolha um clube por liga e veja como os outros torcedores votaram.",
+    "seoTitle": "Qual clube tem a melhor torcida? Enquetes de futebol 2026/27",
+    "cardTitle": "Qual clube tem a melhor torcida?",
+    "guideTitle": "Como funcionam as enquetes de 2026/27",
+    "guide": {
+      "support": {
+        "title": "O que faz uma torcida se destacar?",
+        "text": "Pense em quem viaja no meio da semana para ver o time jogar fora ou canta ainda mais alto depois de sofrer um gol. Qual torcida você gostaria de ter ao lado do seu time?"
+      },
+      "voting": {
+        "title": "Como meu voto é contado?",
+        "text": "Escolha um clube por liga. O FootSimu guarda sua escolha neste navegador. Se mudar de ideia, seu voto passa para o novo clube e o total continua igual."
+      },
+      "results": {
+        "title": "O que significam as porcentagens?",
+        "text": "Depois de votar, você vê a parcela dos votos que cada clube recebeu na liga, somando os três idiomas. O resultado reflete a opinião de quem participou. Não mede o público nem o volume da torcida."
+      }
+    },
+    "simulator": "Simular a {league}",
     "description": "Escolha as melhores torcidas da Premier League, da Bundesliga e da LaLiga de 2026/27. Veja os resultados e mude seu voto quando quiser.",
     "countries": "Todos os países",
     "question": "Qual clube da {league} 2026/27 tem a melhor torcida?",
