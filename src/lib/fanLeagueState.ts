@@ -15,7 +15,9 @@ export type FanState = {
   season: Season;
   history: Season[];
   support: Partial<Record<Country, CountrySupport>>;
-  /** Only countries at capacity, never individual supporters or counts. */
+  /** True only for a browser outside the five supporters on today's IP. */
+  networkFull: boolean;
+  /** Compatibility for open tabs running the previous per-country UI. */
   networkLimited: Country[];
   lastCountry: Country | null;
   now: number;

@@ -1111,7 +1111,8 @@
           "h": "Fan Leagues",
           "p": [
             "Fan Leagues uses a cookie with a random identifier to give each browser one point per country per day. We store a coded version of that identifier with the last country you supported and, for each country, the last club you backed, the date of your last point (UTC), your streak and your total points. The cookie and this record expire after 365 days without giving a point.",
-            "Supporters who share a public IP address can give a combined total of five points per country each day across both divisions. We count accepted points using a daily code derived from your IP address. The counter stores no IP address and expires at 00:00 UTC. To limit repeated requests, we use a separate code derived from your IP address or browser identifier for 60 seconds.",
+            "Each public IP address has five supporter spots per day across all countries. Your browser takes one spot when we accept its first point. You can then give one point in each remaining country, choosing a club in either division. Opening a page or making an unsuccessful attempt uses no spot.",
+            "To enforce this limit, we store a code for each participating browser alongside a code derived from your IP address. This record contains no IP address. The codes expire and the spots reset at 00:00 UTC. To limit repeated requests, we use a separate code derived from your IP address or browser identifier for 60 seconds.",
             "Public results include club totals, the time each club last scored, league tables, cup qualifiers and round scores."
           ]
         },

@@ -92,6 +92,22 @@ async function step(name, fn) {
       await p.close();
     });
 
+    await step("language menu survives a WebKit-style blur before a mobile tap", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await p.goto(BASE_URL + "/pt/about", { waitUntil: "networkidle" });
+      const summary = p.locator(".locale-menu summary");
+      const english = p.locator('.locale-menu a[lang="en"]');
+      await summary.tap();
+      await summary.focus();
+      // Safari drops focus without focusing the link between pointerdown and click.
+      await english.evaluate(link => link.addEventListener("pointerdown", () => document.activeElement.blur(), { once: true }));
+      await english.tap();
+      await p.waitForURL(BASE_URL + "/en/about");
+      await p.locator('html[lang="en"] .locale-menu a[lang="en"][aria-current="true"]').waitFor({ state: "attached" });
+      assert.equal(await summary.innerText(), "EN");
+      await p.close();
+    });
+
     await step("league table renders 18 teams", async () => {
       await page.goto(LEAGUE);
       await page.waitForLoadState("networkidle");
