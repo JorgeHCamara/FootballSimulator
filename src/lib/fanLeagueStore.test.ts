@@ -46,7 +46,7 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.notEqual(alice, bob);
   assert.equal((await post(alice, { ...first, day: first.day - 1 })).status, 409);
   assert.deepEqual(await state(alice), {
-    now, season: INITIAL_SEASON, history: [], support: {}, networkLimited: [], lastCountry: null,
+    now, season: INITIAL_SEASON, history: [], support: {}, networkFull: false, networkLimited: [], lastCountry: null,
   });
 
   const [support, duplicate] = await Promise.all([post(alice, first), post(alice, { ...first, clubId: rival })]);
@@ -133,7 +133,7 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.deepEqual(skipped.support, {});
 });
 
-test("five accepted supporters share both divisions, with separate countries, IPs and UTC days", async t => {
+test("the sixth browser cannot join a full IP, even through a different league, until midnight UTC", async t => {
   const { season } = await state("");
   const day = (season.startDay ?? first.day) + 1;
   let now = (day + 1) * dayMs - 1500;
@@ -155,24 +155,66 @@ test("five accepted supporters share both divisions, with separate countries, IP
   assert.match(response.headers.get("cache-control")!, /private, no-store/);
   const body: FanState = await response.json();
   assert.equal(body.error, "network_limit");
-  assert.deepEqual(body.networkLimited, ["ESP"]);
+  assert.equal(body.networkFull, true);
+  assert.deepEqual(body.networkLimited, COUNTRIES);
   assert.deepEqual(body.support, {});
   assert.equal(body.lastCountry, null);
   const points = (id: number) => (body.season.points[id] ?? 0) - (before[id] ?? 0);
   assert.equal(points(club) + points(rival), 5);
-  assert.deepEqual((await state("")).networkLimited, ["ESP"]);
+  assert.equal((await state("")).networkFull, true);
   assert.equal((await (await post(browsers[0]!, claim)).json()).error, "point_already_given");
   const guest = browsers[blocked + 1]!;
   assert.equal((await post(guest, claim, { "x-forwarded-for": "192.0.2.100", "x-vercel-forwarded-for": "192.0.2.100" })).status, 429);
-  assert.equal((await post(guest, { ...claim, clubId: english })).status, 200);
+  assert.equal((await post(guest, { ...claim, clubId: english })).status, 429);
   assert.deepEqual((await state(guest)).season.points[club], body.season.points[club]);
   const another = await fanState(undefined, undefined, "192.0.2.100");
-  assert.deepEqual(another.state.networkLimited, []);
+  assert.equal(another.state.networkFull, false);
   assert.equal((await fanState(another.identity, claim, "192.0.2.100")).state.support.ESP?.today, club);
   now += 1500;
-  assert.deepEqual((await state(guest)).networkLimited, []);
+  assert.equal((await state(guest)).networkFull, false);
   assert.equal((await post(guest, { ...claim, day: day + 1 })).status, 200);
   assert.equal((await state(guest)).support.ESP?.total, 1);
+});
+
+test("five different first countries share one roster and every admitted browser gets all 12 points", async t => {
+  const { season } = await state("");
+  const day = (season.startDay ?? first.day) + 3;
+  let now = day * dayMs;
+  t.mock.method(Date, "now", () => now);
+  const claim = (country: typeof COUNTRIES[number]) => ({
+    clubId: INITIAL_SEASON.divisions[country][0][0]!, season: season.number, day,
+  });
+  // Issuing cookies and a stale submission must not reserve spots.
+  const visitors = await Promise.all(Array.from({ length: 6 }, async () => cookieOf(await get())));
+  const sixth = visitors[5]!;
+  assert.equal((await post(sixth, { ...claim("ENG"), day: day - 1 })).status, 409);
+  const five = visitors.slice(0, 5);
+  const opening = ["ENG", "ESP", "BRA", "GER", "URU"] as const;
+  for (const [i, browser] of five.entries()) {
+    const result = await post(browser, claim(opening[i]!));
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).networkFull, false);
+  }
+  const blocked = await state(sixth);
+  assert.equal(blocked.networkFull, true);
+  for (const country of COUNTRIES) {
+    const response = await post(sixth, claim(country));
+    assert.equal(response.status, 429);
+    assert.equal((await response.json()).error, "network_limit");
+  }
+  assert.deepEqual((await state(sixth)).season, blocked.season);
+  for (const [i, browser] of five.entries()) {
+    now += 60001; // Stay clear of the separate per-minute attempt limit.
+    assert.equal((await state(browser)).networkFull, false);
+    for (const country of COUNTRIES) {
+      const response = await post(browser, claim(country));
+      assert.equal(response.status, country === opening[i] ? 409 : 200);
+    }
+    const snapshot = await state(browser);
+    assert.equal(snapshot.networkFull, false);
+    for (const country of COUNTRIES) assert.equal(snapshot.support[country]?.today, claim(country).clubId);
+  }
+  assert.equal((await state("")).networkFull, true);
 });
 
 test("rejects cross-site, unsigned, malformed, oversized and unknown-club claims", async () => {
@@ -225,11 +267,11 @@ test("Redis identities and keys are isolated across deployments, never sending r
   const net = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     assert.equal(init.cache, "no-store");
     commands.push(JSON.parse(String(init.body)));
-    if (commands.length !== 2) return Response.json({ result: ["", [], [], [], [], []] });
+    if (commands.length !== 2) return Response.json({ result: ["", [], [], [], [], 0] });
     return Response.json({ result: ["",
       ["number", "1", "start", String(first.day), "revision", "1", "divisions", JSON.stringify(INITIAL_SEASON.divisions)],
       [String(club), `1:1:${now}`], [],
-      ["day", String(first.day), "club", String(club), "streak", "1", "total", "1"], ["ESP", "5", "ENG", "4"],
+      ["day", String(first.day), "club", String(club), "streak", "1", "total", "1"], 0,
     ] });
   });
   const browser = cookieOf(await get());
@@ -238,7 +280,8 @@ test("Redis identities and keys are isolated across deployments, never sending r
   const body = await saved.json();
   assert.deepEqual(body.support, { ESP: { today: club, streak: 1, total: 1, favorite: club } });
   assert.equal(body.lastCountry, "ESP");
-  assert.deepEqual(body.networkLimited, ["ESP"]);
+  assert.equal(body.networkFull, false);
+  assert.deepEqual(body.networkLimited, []);
   assert.equal(commands[1]![17], "ESP");
   assert.equal(commands[1]![18], 12);
   assert.ok(commands[1]![19]!.includes(`,${club},`));
@@ -266,16 +309,18 @@ test("only Vercel's address sets the daily Redis key, which rotates at midnight"
   let now = (first.day + 1) * dayMs - 1;
   t.mock.method(Date, "now", () => now);
   const keys: string[] = [];
+  const supporters: string[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     const command = JSON.parse(String(init.body));
     keys.push(command[8]);
+    supporters.push(command[20]);
     const error = command[12] ? "network_limit" : "";
-    return Response.json({ result: [error, [], [], [], [], ["ESP", "5", "BRA", "3"]] });
+    return Response.json({ result: [error, [], [], [], [], 1] });
   });
   const ip = { "x-vercel-forwarded-for": "192.0.2.5" };
   const read = await get("", ip);
   const browser = cookieOf(read);
-  assert.deepEqual((await read.json()).networkLimited, ["ESP"]);
+  assert.equal((await read.json()).networkFull, true);
   const refused = await post(browser, first, { ...ip, "x-forwarded-for": "192.0.2.9" });
   assert.equal(refused.status, 429);
   assert.equal(refused.headers.get("retry-after"), "1");
@@ -288,7 +333,11 @@ test("only Vercel's address sets the daily Redis key, which rotates at midnight"
   now++;
   await get(browser, ip);
   assert.equal(keys.length, 8);
-  assert.match(keys[0]!, /:network:[a-f0-9]{64}$/);
+  assert.match(keys[0]!, /:supporters:[a-f0-9]{64}$/);
+  assert.match(supporters[0]!, /^[a-f0-9]{64}$/);
+  assert.equal(supporters[0], supporters[1], "GET and POST use the same identity");
+  assert.notEqual(supporters[0], supporters[2], "fresh browser on the same IP");
+  assert.notEqual(supporters[0], supporters[7], "same browser on a new UTC day");
   assert.equal(keys[0], keys[1]);
   assert.equal(keys[0], keys[2]);
   assert.notEqual(keys[0], keys[3]);
@@ -308,7 +357,7 @@ test("Redis reads preserve points from legacy browsers and combine country profi
     ["number", "2", "start", String(second.startDay), "revision", "4",
       "divisions", JSON.stringify(second.divisions), "entries", JSON.stringify(second.entries)],
     [String(club), `2:3:${now}:1:2:0:0:0`, String(brazilian), `2:1:${now}:1:0:0:0`],
-    [], personal, [],
+    [], personal, 0,
   ] }));
   const response = await get();
   const legacy = await response.json();
@@ -334,14 +383,14 @@ test("a contested rollover retries against the latest revision without dropping 
   const next = advance(completed);
   const transitions: string[][] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-    transitions.push(JSON.parse(String(init.body)).slice(20));
+    transitions.push(JSON.parse(String(init.body)).slice(21));
     const rev = transitions.length;
     if (rev < 3) {
       return Response.json({ result: ["", ["number", "1", "start", String(start), "revision", String(rev),
-        "divisions", JSON.stringify(divisions)], [String(club), `1:${rev}:${last}`], [], [], []] });
+        "divisions", JSON.stringify(divisions)], [String(club), `1:${rev}:${last}`], [], [], 0] });
     }
     return Response.json({ result: ["", ["number", "2", "start", String(next.startDay), "revision", "0",
-      "divisions", JSON.stringify(next.divisions), "entries", JSON.stringify(next.entries)], [String(club), `1:2:${last}`], [JSON.stringify(completed)], [], []] });
+      "divisions", JSON.stringify(next.divisions), "entries", JSON.stringify(next.entries)], [String(club), `1:2:${last}`], [JSON.stringify(completed)], [], 0] });
   });
   const response = await get();
   assert.equal(response.status, 200);
