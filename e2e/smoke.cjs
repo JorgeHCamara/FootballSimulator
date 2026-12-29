@@ -4707,15 +4707,14 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("odds-card").count(), 8);
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
-      // The game modes side by side.
+      // Four game cards and a full-height polls panel.
       const [mw, career, fanLeagues, quiz, pollsMode, polls, competitions, oddsSection] = await Promise.all(
         ["home-my-world", "home-career", "home-fan-leagues", "home-quiz", "home-polls-mode", "home-polls", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
       );
-      const modeCards = [mw, career, fanLeagues, quiz, pollsMode];
-      for (let i = 1; i < modeCards.length; i++) {
-        const prev = modeCards[i - 1], card = modeCards[i];
-        assert.ok(Math.abs(mw.y - card.y) < 2 && card.x > prev.x + prev.width, "desktop: the mode cards side by side in menu order");
-      }
+      assert.ok(mw.x < career.x && career.x < pollsMode.x && mw.y === career.y && career.y === pollsMode.y);
+      assert.ok(fanLeagues.x === mw.x && quiz.x === career.x && quiz.y === fanLeagues.y && quiz.y > career.y);
+      assert.ok(Math.abs(pollsMode.y + pollsMode.height - quiz.y - quiz.height) < 2);
+      assert.equal(await d.getByTestId("home-league-polls-cta").getAttribute("href"), "/en/polls#premier-league-2026-27-best-fans");
       assert.equal(await d.getByTestId("home-polls-cta").getAttribute("href"), "/en/polls");
       assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
       assert.ok(quiz.y + quiz.height < cb.y && cb.y < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "simulator and three polls follow the mode links before competitions");
@@ -4752,7 +4751,7 @@ async function step(name, fn) {
       const mobileCover = await d.getByTestId("home-fan-leagues").boundingBox();
       assert.equal(mobileCover.width, (await d.getByTestId("home-game-modes").boundingBox()).width, "Fan Leagues fills its row");
       assert.equal(await d.getByTestId("home-fan-leagues").locator("p").evaluate(el =>
-        Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))), 1, "Fan Leagues caption fits one line");
+        Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))), 2, "Fan Leagues caption fits two lines");
       assert.ok((await d.getByTestId("home-career").boundingBox()).y < mobileCover.y && mobileCover.y < (await d.getByTestId("home-quiz").boundingBox()).y, "Fan Leagues is the middle row");
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
