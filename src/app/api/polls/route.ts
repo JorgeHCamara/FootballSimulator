@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server.js";
-import { isBallot, pollStates, VoteLimit, type Ballot } from "../../../lib/pollStore.ts";
+import { battleWeek } from "../../../config/battles.ts";
+import { isBallot, pollStates, VoteLimit, WeekChanged, type Ballot } from "../../../lib/pollStore.ts";
 
 const cookie = "footsimu-polls";
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -9,7 +10,11 @@ function error(status: number, error: string) {
   return Response.json({ error }, { status, headers: privateHeaders });
 }
 
-async function personal(request: NextRequest, ballot?: Ballot) {
+function currentWeek(request: NextRequest) {
+  return request.nextUrl.searchParams.get("battles") === "1" ? battleWeek() : undefined;
+}
+
+async function personal(request: NextRequest, week: number | undefined, ballot?: Ballot) {
   const id = request.cookies.get(cookie)?.value;
   const known = id && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
   // Refuse a submission without the cookie issued by the poll page. Otherwise a
@@ -18,8 +23,8 @@ async function personal(request: NextRequest, ballot?: Ballot) {
   const voter = known ? id : randomUUID();
   const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") ?? undefined : undefined;
   try {
-    const states = await pollStates(voter, ballot, ip);
-    const response = NextResponse.json(states, { headers: privateHeaders });
+    const states = await pollStates({ voter, ballot, ip, week });
+    const response = NextResponse.json(week === undefined ? states : { states, week }, { headers: privateHeaders });
     if (!known || ballot) {
       response.cookies.set(cookie, voter, {
         path: "/api/polls",
@@ -33,16 +38,19 @@ async function personal(request: NextRequest, ballot?: Ballot) {
     return response;
   } catch (cause) {
     if (cause instanceof VoteLimit) return error(429, "rate_limited");
+    if (cause instanceof WeekChanged) return error(409, "week_changed");
     return error(503, "unavailable");
   }
 }
 
 export async function GET(request: NextRequest) {
-  if (request.nextUrl.searchParams.get("totals") !== "1") return personal(request);
+  const week = currentWeek(request);
+  if (request.nextUrl.searchParams.get("totals") !== "1") return personal(request, week);
   // The homepage never needs the browser id, personal selections or breakdowns.
   try {
-    return Response.json(await pollStates(), {
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=30" },
+    const states = await pollStates({ week });
+    return Response.json(week === undefined ? states : { states, week }, {
+      headers: week === undefined ? { "Cache-Control": "public, max-age=0, s-maxage=30" } : privateHeaders,
     });
   } catch {
     return error(503, "unavailable");
@@ -64,6 +72,9 @@ export async function POST(request: NextRequest) {
   } catch {
     return error(400, "invalid_ballot");
   }
-  if (!isBallot(ballot)) return error(400, "invalid_ballot");
-  return personal(request, ballot);
+  const week = currentWeek(request);
+  if (!isBallot(ballot, week !== undefined)) return error(400, "invalid_ballot");
+  // A tab left open across the weekly boundary cannot vote in the next round by accident.
+  if (ballot.week !== week) return error(409, "week_changed");
+  return personal(request, week, ballot);
 }

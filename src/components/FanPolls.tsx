@@ -10,8 +10,11 @@ import { ModeHeader } from "./ModeHeader.tsx";
 import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
+import { selectPoll } from "./usePollHash.ts";
 
-export function FanPolls({ polls }: { polls: Poll[] }) {
+export function FanPolls({ polls, embedded = false, standby = false }: {
+  polls: Poll[]; embedded?: boolean; standby?: boolean;
+}) {
   const t = useTranslations("Polls");
   const country = useTranslations("Countries");
   const [current, setCurrent] = useState<Poll["id"]>();
@@ -36,7 +39,7 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
 
   function select(poll: Poll) {
     setCurrent(poll.id);
-    history.replaceState(history.state, "", "#" + poll.id);
+    selectPoll(poll.id);
     const nav = menu.current;
     if (nav && nav.getBoundingClientRect().top < 80) nav.scrollIntoView({ block: "start" });
     nav?.querySelector<HTMLButtonElement>('[aria-controls="' + poll.id + '"]')?.focus({ preventScroll: true });
@@ -44,6 +47,7 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
 
   // The page is static in every language. Only this request reads the voter's cookie.
   useEffect(() => {
+    if (standby) return;
     const controller = new AbortController();
     fetch("/api/polls", { cache: "no-store", signal: controller.signal })
       .then(async response => {
@@ -52,7 +56,7 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, standby]);
 
   async function vote(pollId: string, clubId: number) {
     setPending(true);
@@ -75,10 +79,10 @@ export function FanPolls({ polls }: { polls: Poll[] }) {
   const next = polls.find(poll => poll.id !== active.id && states?.[poll.id]?.vote === undefined);
   return (
     <div className="fan-polls">
-      <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
+      {!embedded && <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
         eyebrow={<><Icon name="messages-square" size={16} />{t("community")}</>}
         title={<>{t("first")} <span>{t("accent")}</span></>}
-        description={t("intro")} />
+        description={t("intro")} />}
       <div className="poll-toolbar">
         {single ? (
           <>

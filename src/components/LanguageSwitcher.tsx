@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Link, usePathname } from "../i18n/navigation.ts";
 import { routing } from "../i18n/routing.ts";
 import { Icon } from "./Icon.tsx";
+import { usePollHash } from "./usePollHash.ts";
 
 const names = { en: "English", pt: "Português", es: "Español" };
 
@@ -12,6 +13,7 @@ export function LanguageSwitcher() {
   const t = useTranslations("Nav");
   const locale = useLocale();
   const pathname = usePathname();
+  const pollHash = usePollHash();
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     // WebKit blurs the summary with no relatedTarget before a link's click.
@@ -37,7 +39,7 @@ export function LanguageSwitcher() {
         <summary><Icon name="globe" size={17} />{locale.toUpperCase()}<Icon name="chevron-down" size={14} /></summary>
         <div>
           {routing.locales.map(l => (
-            <Link key={l} href={pathname} locale={l} hrefLang={l} lang={l}
+            <Link key={l} href={pathname === "/polls" && pollHash ? pathname + "#" + pollHash : pathname} locale={l} hrefLang={l} lang={l}
               onClick={() => { if (menu.current) menu.current.open = false; }}
               aria-current={l === locale ? "true" : undefined}>
               {names[l]}{l === locale && <Icon name="check" size={15} />}

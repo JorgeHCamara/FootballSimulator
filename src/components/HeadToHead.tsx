@@ -1,0 +1,249 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { BATTLES, battleShares, featuredBattle, weekDeadline, type Battle } from "../config/battles.ts";
+import type { PollState, PollStates } from "../config/polls.ts";
+import { localCrest } from "../lib/crestImage.ts";
+import { BattleShare } from "./BattleShare.tsx";
+import { Flag } from "./Flag.tsx";
+import { Icon } from "./Icon.tsx";
+import { selectPoll } from "./usePollHash.ts";
+
+const api = "/api/polls?battles=1";
+type Round = { week: number; states: PollStates };
+const symbols = {
+  swords: "M3 3l4.4.8L19 15.5l-3.5 3.4L3.9 7.3Z M14 21l7-7m-3.8 3.8 4 4 M14 7l3-3 4-.8-.8 4-3 3 M9.5 15l-3.8 3.8L3 16m0-2 7 7m-3.5-3.5-4 4",
+  bolt: "M13 2 3 14h8l-1 8 11-13h-9z",
+  box: "m9 9 2 2 4-4M5 14l-3 5v2h20v-2l-3-5H5Zm1 0V3h12v11",
+  users: "M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 3.4a4 4 0 0 1 0 7.2 M22 21v-2a4 4 0 0 0-3-3.9",
+};
+
+export function BattleIcon({ name, size = 18 }: { name: keyof typeof symbols; size?: number }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} className="icon" strokeWidth={2}>
+    <path d={symbols[name]} />
+  </svg>;
+}
+
+function colors({ clubs }: Battle) {
+  return { "--a": clubs[0].color, "--b": clubs[1].color } as CSSProperties;
+}
+
+function Crest({ club }: { club: Battle["clubs"][number] }) {
+  const src = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && localCrest(String(club.id), 160);
+  return src ? <img src={src} width={160} height={160} alt="" draggable={false} /> :
+    <span aria-hidden="true" className="block font-bold" style={{ color: club.color }}>{club.name.slice(0, 3).toUpperCase()}</span>;
+}
+
+function Country({ battle }: { battle: Battle }) {
+  return <span className="flag"><Flag code={battle.country} width={21} /></span>;
+}
+
+export function HeadToHead({ hash }: { hash: string | null }) {
+  const t = useTranslations("Battles");
+  const p = useTranslations("Polls");
+  const [round, setRound] = useState<Round>();
+  const [minutes, setMinutes] = useState<number>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState(false);
+  const ready = hash !== null;
+  const featured = featuredBattle(round?.week ?? 0);
+  const battle = BATTLES.find(b => b.id === hash) ?? featured;
+  const title = useRef<HTMLHeadingElement>(null);
+  const deck = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const response = await fetch(api, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const data: Round = await response.json();
+        if (controller.signal.aborted) return;
+        setRound(data);
+        const date = Date.parse(response.headers.get("Date") ?? "");
+        const offset = Number.isFinite(date) ? date - Date.now() : 0;
+        function tick() {
+          const ms = weekDeadline(data.week) - Date.now() - offset;
+          if (ms <= 0) {
+            setNotice(true);
+            setAttempt(n => n + 1);
+            return;
+          }
+          setMinutes(Math.ceil(ms / 60000));
+          timer = setTimeout(tick, ms % 60000 || 60000);
+        }
+        tick();
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    setFailed(false);
+    setMinutes(undefined);
+    setRound(undefined);
+    void load();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [ready, attempt]);
+
+  async function vote(clubId: number) {
+    if (!round || pending) return;
+    setPending(true);
+    setNotice(false);
+    try {
+      const r = await fetch(api, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pollId: battle.id, clubId, week: round.week }),
+      });
+      if (r.status === 409) {
+        setNotice(true);
+        setAttempt(n => n + 1);
+        return;
+      }
+      if (!r.ok) return p(r.status === 403 ? "cookies" : r.status === 429 ? "limit" : "failed");
+      const next: Round = await r.json();
+      setRound(prev => prev?.week === next.week ? next : prev);
+    } catch {
+      return p("failed");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function select(id: string) {
+    selectPoll(id);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() => {
+      title.current?.focus({ preventScroll: true });
+      if (deck.current) deck.current.scrollLeft = 0;
+    });
+  }
+
+  function scroll(direction: number) {
+    const row = deck.current;
+    if (!row || !row.firstElementChild) return;
+    const step = row.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap);
+    const end = row.scrollWidth - row.clientWidth;
+    const left = direction > 0 && row.scrollLeft >= end - 2 ? 0 :
+      direction < 0 && row.scrollLeft < 2 ? end : row.scrollLeft + direction * step;
+    row.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
+  return <div className="area">
+    {failed ? <div className="mb-4 flex items-center gap-3 text-amber-100" role="alert">
+      {p("unavailable")}<button className="underline" onClick={() => setAttempt(n => n + 1)}>{p("retry")}</button>
+    </div> : notice && <p className="mb-4" role="status">{t("reset")}</p>}
+    <BattleStage key={battle.id + ":" + round?.week} battle={battle} state={round?.states[battle.id]}
+      featured={battle === featured} back={() => select("head-to-head")} title={title}
+      time={minutes === undefined ? "…" : t("time", {
+        days: Math.floor(minutes / 1440), hours: Math.floor(minutes / 60) % 24, mins: String(minutes % 60).padStart(2, "0"),
+      })}
+      pending={pending} vote={vote} />
+    <section className="more" aria-labelledby="more-battles">
+      <div className="more-head">
+        <h2 id="more-battles" className="section">{t("more")}</h2>
+        <div>
+          <button aria-label={t("prev")} onClick={() => scroll(-1)}><Icon name="chevron-left" /></button>
+          <button aria-label={t("next")} onClick={() => scroll(1)}><Icon name="chevron-right" /></button>
+        </div>
+      </div>
+      <div className="deck" ref={deck}>
+        {BATTLES.filter(b => b !== battle).map(b => {
+          const state = round?.states[b.id];
+          const [a, z] = b.clubs;
+          return <button className="card" data-battle={b.id} key={b.id} style={colors(b)} onClick={() => select(b.id)}>
+            <span className="meta">
+              <Country battle={b} /><span>{t("names." + b.id)}</span>
+              {state && <small>{state.vote !== undefined ? <><Icon name="check" size={14} />{p("voted")}</> :
+                <><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</>}</small>}
+            </span>
+            <span className="pair">
+              <span><Crest club={a} /><b>{a.name}</b></span><i>VS</i>
+              <span><Crest club={z} /><b>{z.name}</b></span>
+            </span>
+            <span className="topic">{t("questions." + b.id)}<Icon name="arrow-right" /></span>
+          </button>;
+        })}
+      </div>
+    </section>
+  </div>;
+}
+
+function BattleStage({ battle, state, featured, back, title, time, pending, vote }: {
+  battle: Battle; state?: PollState; featured: boolean; back: () => void;
+  title: React.RefObject<HTMLHeadingElement | null>; time: string; pending: boolean;
+  vote: (id: number) => Promise<string | undefined>;
+}) {
+  const t = useTranslations("Battles");
+  const p = useTranslations("Polls");
+  const format = useFormatter();
+  const [editing, setEditing] = useState(false);
+  const [share, setShare] = useState(false);
+  const [error, setError] = useState<string>();
+  const results = state?.vote !== undefined && !editing;
+  const shares = results ? battleShares(battle, state) : undefined;
+  const count = (i: 0 | 1) => state?.counts?.[battle.clubs[i].id] ?? 0;
+  const margin = count(0) - count(1);
+
+  async function submit(id: number) {
+    setError(undefined);
+    const message = await vote(id);
+    if (message) setError(message);
+    else setEditing(false);
+  }
+
+  function team(i: 0 | 1) {
+    const club = battle.clubs[i];
+    const label = <><Crest club={club} /><b className="name">{club.name}</b></>;
+    return shares ? <div className="team">
+      {label}
+      <div className="score">{format.number(shares[i], { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</div>
+      <div className="count">
+        {p("votes", { count: count(i) })}
+        {club.id === state?.vote && <span><Icon name="check" size={14} /><small>{t("mine")}</small></span>}
+      </div>
+    </div> : <button className="team" disabled={!state || pending} aria-label={t("voteFor", { club: club.name })}
+      onClick={() => submit(club.id)}>
+      {label}<span className="pick"><BattleIcon name="box" size={19} />{t("vote")}</span>
+    </button>;
+  }
+
+  return <section className={`stage ${battle.id === "el-clasico" ? "clasico" : "ordinary"}${results ? " result" : ""}`}
+    data-battle={battle.id} style={colors(battle)} aria-labelledby="battle-question" aria-busy={pending}>
+    <div className="backdrop" />
+    <div className="crestline">
+      {featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
+        <button className="back" onClick={back}><Icon name="chevron-left" />{t("featured")}</button>}
+      <div className="clock"><Icon name="clock" size={15} /><span>{t("ends")}</span><strong>{time}</strong></div>
+      {!results && <button className="share" onClick={() => setShare(true)} aria-label={t("shareBattle")}><Icon name="share-2" /></button>}
+    </div>
+    <div className="battle-title">
+      <div className="derby"><Country battle={battle} />{t("names." + battle.id)}</div>
+      <h2 id="battle-question" tabIndex={-1} ref={title}>{t("questions." + battle.id)}</h2>
+    </div>
+    <div className="face">
+      {team(0)}
+      <div className="middle">
+        <span className="vs"><i /><b>VS</b></span>
+        {state && <div className="totals"><BattleIcon name="users" size={17} /><span>{p("votes", { count: state.total })}</span></div>}
+      </div>
+      {team(1)}
+    </div>
+    {error && <p role="alert" className="mt-3">{error}</p>}
+    {shares && <>
+      <div className="results">
+        <div className="bar"><div className={shares[0] === 1 ? "full" : undefined} style={{ width: shares[0] * 100 + "%" }} /></div>
+        <div className="lead" role="status">{margin === 0 ? t("tie") :
+          t("lead", { club: battle.clubs[margin > 0 ? 0 : 1].name, count: Math.abs(margin) })}</div>
+      </div>
+      <div className="after">
+        <button className="change" onClick={() => setEditing(true)}><Icon name="rotate-ccw" size={16} />{p("change")}</button>
+        <button className="lime" onClick={() => setShare(true)}><Icon name="share-2" size={16} />{t("shareResult")}</button>
+      </div>
+    </>}
+    {share && <BattleShare battle={battle} state={results ? state : undefined} onClose={() => setShare(false)} />}
+  </section>;
+}

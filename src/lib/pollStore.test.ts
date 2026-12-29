@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
+import { BATTLES, weekDeadline } from "../config/battles.ts";
 import { POLLS } from "../config/polls.ts";
 
 const origin = "https://footsimu.com";
@@ -10,12 +11,15 @@ const pollId = POLLS[0]!.id;
 const first = { pollId, clubId: POLLS[0]!.clubs[0]!.id };
 const second = { pollId, clubId: POLLS[0]!.clubs[1]!.id };
 const get = (cookie = "", query = "") => GET(new NextRequest(url + query, { headers: { cookie } }));
-const post = (cookie: string, ballot: unknown, headers = {}) => POST(new NextRequest(url, {
+const post = (cookie: string, ballot: unknown, headers = {}, query = "") => POST(new NextRequest(url + query, {
   method: "POST",
   headers: { cookie, origin, "content-type": "application/json", ...headers },
   body: JSON.stringify(ballot),
 }));
 const newBrowser = async () => (await get()).headers.get("set-cookie")!.split(";")[0]!;
+const weekly = "?battles=1";
+const duel = BATTLES[0]!;
+const vote = (cookie: string, ballot: unknown) => post(cookie, ballot, {}, weekly);
 
 beforeEach(() => {
   // This test file runs in its own Node process. Never touch a real deployment.
@@ -72,6 +76,59 @@ test("invalid submissions and cross-site writes are rejected before storage", as
     assert.equal((await post(browser, invalid)).status, 400);
   }
   assert.equal((await (await get(browser)).json())[pollId].vote, undefined);
+});
+
+test("head-to-head votes are private, changeable and isolated by rivalry and UTC week", async t => {
+  let now = weekDeadline(0) - 1;
+  t.mock.method(Date, "now", () => now);
+  const session = await get("", weekly);
+  const alice = session.headers.get("set-cookie")!.split(";")[0]!;
+  const { states, week } = await session.json();
+  assert.equal(week, 0);
+  assert.deepEqual(Object.keys(states), BATTLES.map(b => b.id));
+  const bob = await newBrowser();
+  const left = { pollId: duel.id, clubId: duel.clubs[0].id, week };
+  const right = { ...left, clubId: duel.clubs[1].id };
+  const saved = await vote(alice, left);
+  assert.equal(saved.status, 200);
+  assert.match(saved.headers.get("cache-control")!, /private, no-store/);
+  assert.equal((await saved.json()).week, week);
+  assert.deepEqual((await (await get(bob, weekly)).json()).states[duel.id], { total: 1 });
+  assert.equal((await vote(bob, left)).status, 200);
+  for (const choice of [right, right]) {
+    const { states } = await (await vote(alice, choice)).json();
+    assert.deepEqual(states[duel.id], {
+      total: 2, vote: right.clubId, counts: { [left.clubId]: 1, [right.clubId]: 1 },
+    });
+  }
+  for (const other of BATTLES.slice(1)) {
+    const result = await vote(alice, { pollId: other.id, clubId: other.clubs[0].id, week });
+    const { states } = await result.json();
+    assert.equal(states[other.id].total, 1);
+    assert.equal(states[duel.id].vote, right.clubId);
+  }
+  const totals = await get(alice, weekly + "&totals=1");
+  assert.equal(totals.headers.get("set-cookie"), null);
+  assert.deepEqual((await totals.json()).states[duel.id], { total: 2 });
+  assert.equal((await (await get(alice)).json())[duel.id], undefined);
+  now++;
+  assert.equal((await vote(alice, left)).status, 409);
+  const fresh = await (await get(alice, weekly)).json();
+  assert.equal(fresh.week, 1);
+  assert.deepEqual(fresh.states[duel.id], { total: 0 });
+  assert.equal((await vote(alice, { ...left, week: 1 })).status, 200);
+});
+
+test("head-to-head rejects wrong clubs, missing weeks and votes sent to the wrong ballot type", async () => {
+  const cookie = await newBrowser();
+  const { week } = await (await get(cookie, weekly)).json();
+  const pick = { pollId: duel.id, clubId: duel.clubs[0].id };
+  assert.equal((await vote(cookie, pick)).status, 400);
+  assert.equal((await vote(cookie, { ...pick, week: String(week) })).status, 400);
+  assert.equal((await vote(cookie, { ...pick, week, clubId: BATTLES[1]!.clubs[0].id })).status, 400);
+  assert.equal((await vote(cookie, { ...first, week })).status, 400);
+  assert.equal((await post(cookie, pick)).status, 400);
+  assert.equal((await vote("", { ...pick, week })).status, 403);
 });
 
 test("a burst of repeated submissions is limited", async () => {
@@ -152,6 +209,89 @@ test("UAT and production use disjoint keys for totals, personal results, votes a
     }
     net.mock.resetCalls();
   }
+});
+
+test("weekly Redis keys separate deployments and rounds, sharing the existing rate limiter", async t => {
+  const browser = await newBrowser();
+  Object.assign(process.env, {
+    VERCEL: "1", UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  let week = 0;
+  t.mock.method(Date, "now", () => weekDeadline(week) - 1);
+  const net = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const [cmd, , size, rateKey, ...args] = JSON.parse(String(init.body));
+    const env = process.env.VERCEL_ENV === "preview" ? "uat" : "prod";
+    const prefix = "footsimu:" + env + ":{polls}:";
+    const scope = prefix + "battles:" + week + ":";
+    assert.equal(cmd, "EVAL");
+    assert.equal(size, 2 + 2 * BATTLES.length);
+    assert.ok(rateKey.startsWith(prefix + "rate:"));
+    assert.deepEqual(args.slice(0, size - 2), BATTLES.flatMap(({ id }) => [scope + id + ":votes", scope + id + ":counts"]));
+    assert.equal(args[size - 2], prefix + "battles:history");
+    assert.deepEqual(args.slice(size - 1, size + 1), [1, duel.clubs[0].id]);
+    assert.deepEqual(args.slice(size + 2, size + 5), [week, "", duel.id]);
+    return Response.json({ result: BATTLES.map(() => [0]) });
+  });
+  for (const env of ["preview", "production"]) {
+    process.env.VERCEL_ENV = env;
+    for (week = 0; week < 2; week++) {
+      assert.equal((await vote(browser, { pollId: duel.id, clubId: duel.clubs[0].id, week })).status, 200);
+    }
+  }
+  assert.equal(net.mock.callCount(), 4);
+});
+
+test("the first request can seed the archive from pre-existing votes without exposing the record", async t => {
+  Object.assign(process.env, {
+    VERCEL: "1", VERCEL_ENV: "preview", UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  t.mock.method(Date, "now", () => weekDeadline(0) - 1);
+  const calls: unknown[][] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const [, , size, ...args] = JSON.parse(String(init.body));
+    calls.push(args.slice(size));
+    return Response.json({ result: calls.length === 1 ? "manifest" : BATTLES.map(() => [7]) });
+  });
+  const response = await get("", weekly + "&totals=1");
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls[0], [0, "", 30, 0, "", ""]);
+  const manifest = JSON.parse(calls[1]![4] as string);
+  assert.equal(manifest.week, 0);
+  assert.equal(manifest.opensAt, "2026-12-28T00:00:00.000Z");
+  assert.equal(manifest.closesAt, "2027-01-04T00:00:00.000Z");
+  assert.deepEqual(manifest.battles.filter((b: { featured: boolean }) => b.featured), [manifest.battles[0]]);
+  assert.equal(manifest.battles.length, BATTLES.length);
+  for (const [i, battle] of BATTLES.entries()) {
+    const saved = manifest.battles[i];
+    assert.equal(saved.id, battle.id);
+    assert.deepEqual(saved.clubs, battle.clubs.map(({ id, name }) => ({ id, name })));
+    for (const lang of ["en", "pt", "es"]) {
+      assert.ok(saved.labels[lang].question && saved.labels[lang].name);
+    }
+  }
+  assert.deepEqual(await response.json(), { week: 0, states: Object.fromEntries(BATTLES.map(b => [b.id, { total: 7 }])) });
+});
+
+test("a delayed request cannot reopen a round or submit into a different week", async t => {
+  const browser = await newBrowser();
+  Object.assign(process.env, {
+    VERCEL: "1", VERCEL_ENV: "preview", UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  let now = weekDeadline(0) - 1;
+  t.mock.method(Date, "now", () => now);
+  const net = t.mock.method(globalThis, "fetch", async () => {
+    if (now === weekDeadline(0) - 1) {
+      now++;
+      return Response.json({ result: "manifest" });
+    }
+    return Response.json({ result: "closed" });
+  });
+  for (const week of [0, 1]) {
+    const response = await vote(browser, { pollId: duel.id, clubId: duel.clubs[0].id, week });
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: "week_changed" });
+  }
+  assert.equal(net.mock.callCount(), 2);
 });
 
 test("unknown or missing deployment environments never access Redis", async t => {

@@ -6,7 +6,8 @@ import { Icon } from "../../../components/Icon.tsx";
 import { JsonLd } from "../../../components/JsonLd.tsx";
 import { IntentLink } from "../../../components/IntentLink.tsx";
 import { getLeagueByCode } from "../../../config/leagues.ts";
-import { FanPolls } from "../../../components/FanPolls.tsx";
+import { PollHub } from "../../../components/PollHub.tsx";
+import { BATTLES } from "../../../config/battles.ts";
 import { POLLS } from "../../../config/polls.ts";
 import { POLL_SCOPE } from "../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../lib/localeGuard.ts";
@@ -34,6 +35,7 @@ export default async function PollsPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Polls" });
   const url = `${SITE_URL}/${locale}/polls`;
+  const b = await getTranslations({ locale, namespace: "Battles" });
   return (
     <>
       <JsonLd data={{
@@ -42,39 +44,42 @@ export default async function PollsPage({ params }: Props) {
         mainEntity: {
           "@type": "ItemList",
           itemListOrder: "https://schema.org/ItemListUnordered",
-          itemListElement: POLLS.map(({ id, league }, i) => ({
-            "@type": "ListItem", position: i + 1, url: `${url}#${id}`,
-            name: t("question", { league }),
-          })),
+          itemListElement: [
+            ...BATTLES.map(({ id, clubs }) => ({
+              id, name: `${clubs[0].name} vs ${clubs[1].name} · ${b(`questions.${id}`)}`,
+            })),
+            ...POLLS.map(({ id, league }) => ({ id, name: t("question", { league }) })),
+          ].map(({ id, name }, i) => ({ "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name })),
         },
       }} />
       <ClientMessages scope={POLL_SCOPE}>
-        <FanPolls polls={POLLS} />
+        <PollHub polls={POLLS}>
+          <section aria-labelledby="poll-guide" className="poll-guide">
+            <h2 id="poll-guide">{t("guideTitle")}</h2>
+            <div className="poll-guide-body">
+              <div>
+                {(["support", "voting", "results"] as const).map(topic => (
+                  <details key={topic}>
+                    <summary>{t(`guide.${topic}.title`)}<Icon name="chevron-down" size={17} /></summary>
+                    <p>{t(`guide.${topic}.text`)}</p>
+                  </details>
+                ))}
+              </div>
+              <ul>
+                {POLLS.map(({ code, league, country }) => (
+                  <li key={code}>
+                    <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
+                      <Flag code={country} width={21} />
+                      {t("simulator", { league })}
+                      <Icon name="arrow-right" size={17} />
+                    </IntentLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        </PollHub>
       </ClientMessages>
-      <section aria-labelledby="poll-guide" className="poll-guide">
-        <h2 id="poll-guide">{t("guideTitle")}</h2>
-        <div className="poll-guide-body">
-          <div>
-            {(["support", "voting", "results"] as const).map(topic => (
-              <details key={topic}>
-                <summary>{t(`guide.${topic}.title`)}<Icon name="chevron-down" size={17} /></summary>
-                <p>{t(`guide.${topic}.text`)}</p>
-              </details>
-            ))}
-          </div>
-          <ul>
-            {POLLS.map(({ code, league, country }) => (
-              <li key={code}>
-                <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
-                  <Flag code={country} width={21} />
-                  {t("simulator", { league })}
-                  <Icon name="arrow-right" size={17} />
-                </IntentLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </>
   );
 }
