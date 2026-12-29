@@ -164,7 +164,7 @@
     {"id":401885349,"utcDate":"2027-01-03T20:30Z","status":"scheduled","venue":"Estádio D. Afonso Henriques"},
     {"id":401885350,"utcDate":"2026-12-29T20:45Z","status":"scheduled","venue":"Estádio da Luz"},
     {"id":401885351,"utcDate":"2026-12-27T15:30Z","status":"finished","venue":"Estádio de São Miguel","score":{"home":4,"away":0}},
-    {"id":401885352,"utcDate":"2026-12-28T20:45Z","status":"scheduled","venue":"Estádio do Dragão"},
+    {"id":401885352,"utcDate":"2026-12-28T20:45Z","status":"finished","venue":"Estádio do Dragão","score":{"home":3,"away":1}},
     {"id":401885353,"utcDate":"2027-01-03T15:30Z","status":"scheduled","venue":"Estádio Comendador Joaquim de Almeida Freitas"},
     {"id":401885354,"utcDate":"2026-12-28T18:00Z","status":"finished","venue":"Estádio do Marítimo","score":{"home":0,"away":2}},
     {"id":401885355,"utcDate":"2026-12-28T18:45Z","status":"finished","venue":"Estádio Cidade de Barcelos","score":{"home":1,"away":1}},
