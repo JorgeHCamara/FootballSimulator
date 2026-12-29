@@ -63,11 +63,11 @@ function Countdown({ state, season = false }: { state: LiveState; season?: boole
   </time>;
 }
 
-function NetworkLimit({ t, country, state }: { t: FanCopy; country: Country; state: LiveState }) {
+function NetworkLimit({ t, state }: { t: FanCopy; state: LiveState }) {
   return <div className="fl-network">
     <div role="status">
       <strong><Icon name="shield" size={17} />{t.networkTitle}</strong>
-      <p>{t.networkMessage.replace("{country}", t.countries[country])}</p>
+      <p>{t.networkMessage}</p>
     </div>
     <div className="fl-reset"><Icon name="clock" size={15} />{t.networkReset}<Countdown state={state} /></div>
   </div>;
@@ -82,13 +82,11 @@ function Countries({ t, leagues, active, state, select }: Omit<Props, "locale"> 
       {group.map(country => {
         const league = leagues.find(l => l.country === country)!;
         const used = state?.support[country]?.today != null;
-        const limited = !used && state?.networkLimited?.includes(country);
-        const status = used ? t.pointGiven : limited ? t.networkTitle : undefined;
+        const status = used ? t.pointGiven : state?.networkFull ? t.networkTitle : undefined;
         return <button key={country} type="button" aria-label={t.countries[country]} aria-pressed={country === active}
           data-used={used || undefined} aria-description={status} title={status} onClick={() => select(country)}>
           <span className="fl-country-flag"><Flag code={league.flag} width={22} />
             {used && <Icon name="check" size={13} />}
-            {limited && <Icon name="clock" size={13} />}
           </span>
           {t.countries[country]}
         </button>;
@@ -197,8 +195,8 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
   const { country, tier } = view;
   const league = leagues.find(l => l.country === country)!;
   const today = state?.support[country]?.today ?? null;
-  const notice = !archive && today === null && state?.networkLimited?.includes(country)
-    ? <NetworkLimit t={t} state={state} country={country} /> : null;
+  const notice = !archive && today === null && state?.networkFull
+    ? <NetworkLimit t={t} state={state} /> : null;
   const supportedClub = league.clubs.find(club => club.id === today);
   const used = Object.values(state?.support ?? {}).filter(profile => profile?.today != null).length;
   const contest = panel === "club" && selected && state && !archive && activeCup(state.season, selected.id, Math.floor(state.now / DAY));

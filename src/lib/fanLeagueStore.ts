@@ -8,8 +8,8 @@ import { DAILY_NETWORK_LIMIT, DAY, type FanState } from "./fanLeagueState.ts";
 export type Claim = { clubId: number; season: number; day: number };
 type Profile = { day: number; club: number; streak: number; total: number };
 type Fan = { lastCountry: Country; byCountry: Partial<Record<Country, Profile>> };
-type Counts = Partial<Record<Country, number>>;
-type Snapshot = { season: Season; history: Season[]; fan?: Fan; networkLimited: Country[]; error?: FanState["error"] };
+type Network = { key: string; supporter: string };
+type Snapshot = { season: Season; history: Season[]; fan?: Fan; networkFull: boolean; error?: FanState["error"] };
 
 const limit = 30;
 const countries = new Map(FAN_LEAGUES.flatMap(({ country, clubs }) => clubs.map(({ id }) => [id, country] as const)));
@@ -32,8 +32,12 @@ function address(ip?: string) {
   if (isIP(ip) === 6) return new SocketAddress({ address: ip, family: "ipv6" }).address.replace(/^::ffff:/, "");
 }
 
-function atCapacity(counts: Counts | Record<string, string>) {
-  return COUNTRIES.filter(country => Number(counts[country] ?? 0) >= DAILY_NETWORK_LIMIT);
+// The daily roster holds at most five opaque fields. Neither the network nor
+// its member IDs can be matched across days using just the stored values.
+function dailyNetwork(secret: string, day: number, ip: string, fanKey: string): Network {
+  const key = createHmac("sha256", secret).update(`network:${day}:${ip}`).digest("hex");
+  const supporter = createHmac("sha256", secret).update(`supporter:${key}:${fanKey}`).digest("hex");
+  return { key, supporter };
 }
 
 export function isClaim(value: unknown): value is Claim {
@@ -68,17 +72,19 @@ function rollover(season: Season, day: number) {
 // cannot be lost and two requests at midnight cannot advance the same season twice.
 const script = `
 local meta, counters, history, fan, rate, network = unpack(KEYS)
-local now, day, duration, club, season, requestedDay, limit, initial, country, roundDays, memberIds = unpack(ARGV)
+local now, day, duration, club, season, requestedDay, limit, initial, country, roundDays, memberIds, supporter = unpack(ARGV)
+local admitted = redis.call("HGET", network, supporter)
+local networkFull = not admitted and redis.call("HLEN", network) >= ${DAILY_NETWORK_LIMIT}
 local number = redis.call("HGET", meta, "number") or "1"
 local start = redis.call("HGET", meta, "start")
 local revision = redis.call("HGET", meta, "revision") or "0"
 local function expired()
   return start and tonumber(day) >= tonumber(start) + tonumber(duration)
 end
-if expired() and ARGV[12] == number and ARGV[13] == revision then
-  for i = 18, #ARGV do redis.call("HSET", history, tonumber(number) + i - 18, ARGV[i]) end
-  number, start = ARGV[14], ARGV[15]
-  redis.call("HSET", meta, "number", number, "start", start, "divisions", ARGV[16], "entries", ARGV[17], "revision", 0)
+if expired() and ARGV[13] == number and ARGV[14] == revision then
+  for i = 19, #ARGV do redis.call("HSET", history, tonumber(number) + i - 19, ARGV[i]) end
+  number, start = ARGV[15], ARGV[16]
+  redis.call("HSET", meta, "number", number, "start", start, "divisions", ARGV[17], "entries", ARGV[18], "revision", 0)
 end
 local conflict = ""
 if club ~= "" and not expired() then
@@ -98,7 +104,7 @@ if club ~= "" and not expired() then
     conflict = "stale"
   elseif previous == tonumber(day) then
     conflict = "point_already_given"
-  elseif tonumber(redis.call("HGET", network, country) or "0") >= ${DAILY_NETWORK_LIMIT} then
+  elseif networkFull then
     conflict = "network_limit"
   else
     if not start then
@@ -126,10 +132,11 @@ if club ~= "" and not expired() then
     redis.call("HSET", fan, "lastCountry", country, prefix .. "day", day, prefix .. "club", club,
       prefix .. "streak", streak, prefix .. "total", total)
     redis.call("EXPIRE", fan, 31536000)
-    -- Only successful claims consume a spot. The key changes at midnight
-    -- even if expiry is delayed by the trip to Redis.
-    redis.call("HINCRBY", network, country, 1)
-    redis.call("EXPIRE", network, math.ceil((${DAY} - tonumber(now) % ${DAY}) / 1000))
+    -- The first successful point admits this browser across every country.
+    if not admitted then
+      redis.call("HSET", network, supporter, 1)
+      redis.call("EXPIRE", network, math.ceil((${DAY} - tonumber(now) % ${DAY}) / 1000))
+    end
   end
 end
 local recent = {}
@@ -137,7 +144,7 @@ for i = 1, math.min(tonumber(number) - 1, 10) do
   recent[i] = redis.call("HGET", history, tonumber(number) - i)
 end
 return {conflict, redis.call("HGETALL", meta), redis.call("HGETALL", counters), recent,
-  redis.call("HGETALL", fan), redis.call("HGETALL", network)}`;
+  redis.call("HGETALL", fan), networkFull and 1 or 0}`;
 
 type Redis = { url: string; token: string; prefix: string };
 
@@ -217,13 +224,14 @@ function readFan(personal: string[]): Fan | undefined {
   return { lastCountry, byCountry };
 }
 
-async function shared({ url, token, prefix }: Redis, fanKey: string, networkKey: string, now: number, day: number, claim?: Claim, ip?: string): Promise<Snapshot> {
+async function shared({ url, token, prefix }: Redis, fanKey: string, network: Network, now: number, day: number, claim?: Claim, ip?: string): Promise<Snapshot> {
   const rate = createHmac("sha256", token).update(ip || fanKey).digest("hex");
-  const keys = ["season", "counters", "history", "fan:" + fanKey, "rate:" + rate, "network:" + networkKey].map(key => prefix + key);
+  // Keep the old per-country counters out of the roster until they expire.
+  const keys = ["season", "counters", "history", "fan:" + fanKey, "rate:" + rate, "supporters:" + network.key].map(key => prefix + key);
   const country = claim && countries.get(claim.clubId)!;
   const args = [now, day, SEASON_DAYS, claim?.clubId ?? "", claim?.season ?? "", claim?.day ?? "", limit,
     JSON.stringify(INITIAL_SEASON.divisions), country ?? "", country ? roundDays(country) : 0,
-    country ? "," + INITIAL_SEASON.divisions[country].flat().join(",") + "," : ""];
+    country ? "," + INITIAL_SEASON.divisions[country].flat().join(",") + "," : "", network.supporter];
   let transition: (string | number)[] = [];
   for (let attempt = 0; attempt < 3; attempt++) {
     const response = await fetch(url, {
@@ -238,7 +246,8 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, networkKey:
     const { result } = await response.json();
     if (result === "limited") throw new FanLimit();
     if (!Array.isArray(result) || result.length !== 6) throw new Error("Invalid Fan Leagues response");
-    const [error, metadata, counters, history, personal, counts] = result;
+    const [error, metadata, counters, history, personal, full] = result;
+    if (full !== 0 && full !== 1) throw new Error("Invalid network status");
     const meta = fields(metadata);
     const stored = currentSeason(meta, counters);
     const next = rollover(stored, day);
@@ -253,7 +262,7 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, networkKey:
       throw new Error("Point was not confirmed");
     }
     return { season: next.season, history: history.map((s: string) => JSON.parse(s)), fan,
-      networkLimited: atCapacity(fields(counts)), error: error || undefined };
+      networkFull: full === 1, error: error || undefined };
   }
   throw new Error("Fan Leagues rollover in progress");
 }
@@ -262,7 +271,7 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, networkKey:
 // replace keeps requests serialized on that server and survives a dev restart.
 type Local = {
   secret: string; season: Season; history: Season[]; profiles: Record<string, Profile | Fan>;
-  networks?: { day: number; counts: Record<string, Counts> };
+  networks?: { day: number; supporters: Record<string, string[]> };
 };
 const path = ".next/cache/fan-leagues.json";
 const limits = new Map<string, { count: number; until: number }>();
@@ -286,13 +295,15 @@ function loadLocal(): Local {
   return data;
 }
 
-function local(data: Local, fanKey: string, networkKey: string, now: number, day: number, claim?: Claim): Snapshot {
+function local(data: Local, fanKey: string, network: Network, now: number, day: number, claim?: Claim): Snapshot {
   const { season, archive } = rollover(data.season, day);
   data.season = season;
   data.history.unshift(...archive.reverse());
   const newDay = data.networks && data.networks.day !== day;
-  if (!data.networks || newDay) data.networks = { day, counts: {} };
-  const counts = data.networks.counts[networkKey] ?? {};
+  if (!data.networks?.supporters || newDay) data.networks = { day, supporters: {} };
+  const supporters = data.networks.supporters[network.key] ?? [];
+  const admitted = supporters.includes(network.supporter);
+  const networkFull = !admitted && supporters.length >= DAILY_NETWORK_LIMIT;
   let fan = upgrade(data.profiles[fanKey]);
   if (fan && day - fan.byCountry[fan.lastCountry]!.day >= 365) fan = undefined;
   let error: FanState["error"];
@@ -305,7 +316,7 @@ function local(data: Local, fanKey: string, networkKey: string, now: number, day
     if (claim.season !== season.number || claim.day !== day || (profile && profile.day > day) ||
         (season.startDay !== null && day < season.startDay)) error = "stale";
     else if (profile?.day === day) error = "point_already_given";
-    else if ((counts[country] ?? 0) >= DAILY_NETWORK_LIMIT) error = "network_limit";
+    else if (networkFull) error = "network_limit";
     else {
       if (season.startDay === null) data.season = structuredClone(season);
       data.season.startDay ??= day;
@@ -325,12 +336,11 @@ function local(data: Local, fanKey: string, networkKey: string, now: number, day
         streak: profile?.day === day - 1 ? profile.streak + 1 : 1,
       };
       data.profiles[fanKey] = fan;
-      counts[country] = (counts[country] ?? 0) + 1;
-      data.networks.counts[networkKey] = counts;
+      if (!admitted) data.networks.supporters[network.key] = [...supporters, network.supporter];
     }
   }
   if (newDay || archive.length || (claim && !error)) persist(data);
-  return { season: data.season, history: data.history.slice(0, 10), fan, networkLimited: atCapacity(counts), error };
+  return { season: data.season, history: data.history.slice(0, 10), fan, networkFull, error };
 }
 
 export async function fanState(browser?: string, claim?: Claim, ip?: string) {
@@ -346,10 +356,10 @@ export async function fanState(browser?: string, claim?: Claim, ip?: string) {
   // trusted address, even if the browser presents a valid signed cookie.
   const client = address(ip) ?? (dev ? "127.0.0.1" : undefined);
   if (claim && !client) throw new Error("Missing client address");
-  const networkKey = createHmac("sha256", secret).update(`network:${day}:${client ?? "unknown"}`).digest("hex");
-  const { season, history, fan, networkLimited, error } = store
-    ? await shared(store, fanKey, networkKey, now, day, claim, client)
-    : local(dev!, fanKey, networkKey, now, day, claim);
+  const network = dailyNetwork(secret, day, client ?? "unknown", fanKey);
+  const { season, history, fan, networkFull, error } = store
+    ? await shared(store, fanKey, network, now, day, claim, client)
+    : local(dev!, fanKey, network, now, day, claim);
   const support: FanState["support"] = {};
   for (const country of COUNTRIES) {
     const profile = fan?.byCountry[country];
@@ -360,6 +370,9 @@ export async function fanState(browser?: string, claim?: Claim, ip?: string) {
       favorite: profile.club,
     };
   }
-  const state: FanState = { season, history: history.map(applyFoundingMoves), now, error, support, networkLimited, lastCountry: fan?.lastCountry ?? null };
+  const state: FanState = {
+    season, history: history.map(applyFoundingMoves), now, error, support, lastCountry: fan?.lastCountry ?? null,
+    networkFull, networkLimited: networkFull ? [...COUNTRIES] : [],
+  };
   return { state, identity: signed };
 }
