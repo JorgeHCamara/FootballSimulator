@@ -3234,14 +3234,20 @@ async function step(name, fn) {
         assert.equal(await p.locator('meta[name="twitter:image"]').count(), 1);
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
-        assert.equal(data.mainEntity.itemListElement.length, 3);
-        for (const item of data.mainEntity.itemListElement) {
+        const items = data.mainEntity.itemListElement;
+        assert.equal(items.length, 13);
+        assert.equal(await p.locator(".battles [data-battle]").count(), 10);
+        for (const item of items.slice(0, 10)) {
+          assert.equal(await p.locator(`.battles [data-battle="${new URL(item.url).hash.slice(1)}"]`).count(), 1);
+        }
+        const leagues = items.slice(10);
+        for (const item of leagues) {
           const card = p.locator("article" + new URL(item.url).hash);
           assert.equal(await card.locator("h2").innerText(), item.name);
           assert.equal(await card.locator("input:visible").count(), 5);
         }
         assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 58);
-        for (const item of data.mainEntity.itemListElement) {
+        for (const item of leagues) {
           const id = new URL(item.url).hash.slice(1);
           const sharePath = `${path}/share/${id}`;
           const shared = await p.goto(BASE_URL + sharePath);
@@ -3255,6 +3261,38 @@ async function step(name, fn) {
           assert.equal(await p.locator('meta[name="twitter:image"]').getAttribute("content"), image);
         }
       }
+      await p.close();
+    });
+
+    await step("weekly battles hide scores, allow changes and share a personalized card", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      let state = { total: 1 };
+      await p.route("**/api/polls?battles=1", async route => {
+        const request = route.request();
+        if (request.method() === "POST") {
+          const body = request.postDataJSON();
+          assert.equal(body.week, week);
+          assert.equal(body.pollId, "grenal");
+          state = { total: 2, vote: body.clubId, counts: { 6273: Number(body.clubId === 6273), 1936: 1 + Number(body.clubId === 1936) } };
+        }
+        await route.fulfill({ json: { week, states: { grenal: state } } });
+      });
+      await p.goto(BASE_URL + "/pt/polls#grenal");
+      const stage = p.locator('.stage[data-battle="grenal"]');
+      await stage.waitFor();
+      assert.equal(await stage.locator(".score").count(), 0);
+      await stage.locator("button.team").first().tap();
+      await stage.locator(".lead").waitFor();
+      assert.equal(await stage.locator(".lead").textContent(), "Tudo empatado!");
+      await stage.locator(".change").tap();
+      await stage.locator("button.team").last().tap();
+      await stage.locator(".after .lime").tap();
+      await stage.locator("a[download][href]").waitFor();
+      await stage.locator("dialog .close").tap();
+      await p.reload();
+      await stage.locator(".score").first().waitFor();
+      assert.match(await stage.locator(".lead").textContent(), /Internacional/);
       await p.close();
     });
 

@@ -17,5 +17,5 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Polls" });
   return timedCard("polls", locale, "polls", () =>
-    renderPollCard({ title: t("title"), first: t("cardFirst"), accent: t("cardAccent"), vote: t("cardVote") }));
+    renderPollCard({ title: t("title"), first: t("hubFirst"), accent: t("hubAccent"), vote: t("cardVote") }));
 }
