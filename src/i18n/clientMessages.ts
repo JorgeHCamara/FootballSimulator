@@ -49,7 +49,7 @@ export const HOME_NEXT_UP_SCOPE = [
   { namespace: "Polls", keys: ["title", "allPolls", "question", "votes"] },
 ] as const satisfies MessageScope;
 
-export const POLL_SCOPE = ["Polls", "Countries"] as const satisfies MessageScope;
+export const POLL_SCOPE = ["Polls", "Countries", "Battles"] as const satisfies MessageScope;
 
 /** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path, and its recent past winners). */
 export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion", "PastWinners"] as const satisfies MessageScope;
