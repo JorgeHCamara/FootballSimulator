@@ -224,10 +224,12 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
     const prefix = "footsimu:" + env + ":{polls}:";
     const scope = prefix + "battles:" + week + ":";
     assert.equal(cmd, "EVAL");
-    assert.equal(size, 1 + 2 * BATTLES.length);
+    assert.equal(size, 2 + 2 * BATTLES.length);
     assert.ok(rateKey.startsWith(prefix + "rate:"));
-    assert.deepEqual(args.slice(0, size - 1), BATTLES.flatMap(({ id }) => [scope + id + ":votes", scope + id + ":counts"]));
+    assert.deepEqual(args.slice(0, size - 2), BATTLES.flatMap(({ id }) => [scope + id + ":votes", scope + id + ":counts"]));
+    assert.equal(args[size - 2], prefix + "battles:history");
     assert.deepEqual(args.slice(size - 1, size + 1), [1, duel.clubs[0].id]);
+    assert.deepEqual(args.slice(size + 2, size + 5), [week, "", duel.id]);
     return Response.json({ result: BATTLES.map(() => [0]) });
   });
   for (const env of ["preview", "production"]) {
@@ -237,6 +239,59 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
     }
   }
   assert.equal(net.mock.callCount(), 4);
+});
+
+test("the first request can seed the archive from pre-existing votes without exposing the record", async t => {
+  Object.assign(process.env, {
+    VERCEL: "1", VERCEL_ENV: "preview", UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  t.mock.method(Date, "now", () => weekDeadline(0) - 1);
+  const calls: unknown[][] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const [, , size, ...args] = JSON.parse(String(init.body));
+    calls.push(args.slice(size));
+    return Response.json({ result: calls.length === 1 ? "manifest" : BATTLES.map(() => [7]) });
+  });
+  const response = await get("", weekly + "&totals=1");
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls[0], [0, "", 30, 0, "", ""]);
+  const manifest = JSON.parse(calls[1]![4] as string);
+  assert.equal(manifest.week, 0);
+  assert.equal(manifest.opensAt, "2026-12-28T00:00:00.000Z");
+  assert.equal(manifest.closesAt, "2027-01-04T00:00:00.000Z");
+  assert.deepEqual(manifest.battles.filter((b: { featured: boolean }) => b.featured), [manifest.battles[0]]);
+  assert.equal(manifest.battles.length, BATTLES.length);
+  for (const [i, battle] of BATTLES.entries()) {
+    const saved = manifest.battles[i];
+    assert.equal(saved.id, battle.id);
+    assert.deepEqual(saved.clubs, battle.clubs.map(({ id, name }) => ({ id, name })));
+    for (const lang of ["en", "pt", "es"]) {
+      assert.ok(saved.labels[lang].question && saved.labels[lang].name);
+    }
+  }
+  assert.deepEqual(await response.json(), { week: 0, states: Object.fromEntries(BATTLES.map(b => [b.id, { total: 7 }])) });
+});
+
+test("a delayed request cannot reopen a round or submit into a different week", async t => {
+  const browser = await newBrowser();
+  Object.assign(process.env, {
+    VERCEL: "1", VERCEL_ENV: "preview", UPSTASH_REDIS_REST_URL: "https://example.invalid", UPSTASH_REDIS_REST_TOKEN: "test",
+  });
+  let now = weekDeadline(0) - 1;
+  t.mock.method(Date, "now", () => now);
+  const net = t.mock.method(globalThis, "fetch", async () => {
+    if (now === weekDeadline(0) - 1) {
+      now++;
+      return Response.json({ result: "manifest" });
+    }
+    return Response.json({ result: "closed" });
+  });
+  for (const week of [0, 1]) {
+    const response = await vote(browser, { pollId: duel.id, clubId: duel.clubs[0].id, week });
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: "week_changed" });
+  }
+  assert.equal(net.mock.callCount(), 2);
 });
 
 test("unknown or missing deployment environments never access Redis", async t => {
