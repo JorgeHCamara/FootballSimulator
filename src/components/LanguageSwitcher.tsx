@@ -14,11 +14,17 @@ export function LanguageSwitcher() {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    function dismiss(event: PointerEvent) {
+    // WebKit blurs the summary with no relatedTarget before a link's click.
+    // Dismiss only when a pointer or focus actually moves outside the menu.
+    function dismiss(event: PointerEvent | FocusEvent) {
       if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
     }
     document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
   }, []);
   return (
     <nav aria-label={t("language")} className="locale-menu">
@@ -27,8 +33,6 @@ export function LanguageSwitcher() {
           event.currentTarget.open = false;
           event.currentTarget.querySelector("summary")?.focus();
         }
-      }} onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}>
         <summary><Icon name="globe" size={17} />{locale.toUpperCase()}<Icon name="chevron-down" size={14} /></summary>
         <div>
