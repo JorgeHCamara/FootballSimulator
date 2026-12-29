@@ -141,7 +141,7 @@ main:has(.fan-leagues) {
   color: var(--fl-sub);
 }
 .fl-country-flag { position: relative; flex: none; }
-.fl-country-flag :is([data-icon=check], [data-icon=clock]) {
+.fl-country-flag [data-icon=check] {
   position: absolute;
   bottom: -5px;
   right: -5px;
@@ -152,7 +152,6 @@ main:has(.fan-leagues) {
   box-shadow: 0 0 0 2px var(--fs-panel);
   stroke-width: 3;
 }
-.fl-country-flag [data-icon=clock] { background: var(--fl-gold); }
 .fl-countries button::after {
   content: "";
   position: absolute;
