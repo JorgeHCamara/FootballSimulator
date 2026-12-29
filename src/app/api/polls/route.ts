@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server.js";
 import { battleWeek } from "../../../config/battles.ts";
-import { isBallot, pollStates, VoteLimit, type Ballot } from "../../../lib/pollStore.ts";
+import { isBallot, pollStates, VoteLimit, WeekChanged, type Ballot } from "../../../lib/pollStore.ts";
 
 const cookie = "footsimu-polls";
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -38,6 +38,7 @@ async function personal(request: NextRequest, week: number | undefined, ballot?:
     return response;
   } catch (cause) {
     if (cause instanceof VoteLimit) return error(429, "rate_limited");
+    if (cause instanceof WeekChanged) return error(409, "week_changed");
     return error(503, "unavailable");
   }
 }

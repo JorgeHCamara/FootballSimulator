@@ -100,4 +100,31 @@ of the [Vercel client IP](https://vercel.com/docs/headers/request-headers#x-verc
 when available, otherwise the browser identifier. The app sends neither the raw
 IP nor the cookie to Redis.
 
+## Weekly head-to-head records
+
+With Redis configured, the head-to-head API writes to one permanent hash per
+environment, `footsimu:uat:{polls}:battles:history` or
+`footsimu:prod:{polls}:battles:history`. The existing ACLs cover these keys.
+The `latest` field is the highest week opened. Each numeric field is the
+versioned JSON record for that week, starting with week 0 on 28 December 2026.
+
+On the first request in a round, the voting script requests the localized
+manifest from the server and seeds every matchup from the existing weekly
+counters. This includes votes cast earlier in the launch week. The script
+checks the week again on initialization, so concurrent requests cannot
+reset a score. The same Redis script updates the record with each accepted
+vote or change. It stores no browser identifiers or individual voting log.
+
+Each record includes the UTC opening and closing times, rivalry IDs, country,
+featured status, original names and questions in all three languages, both
+clubs and their votes, total, margin and outcome. A win has a `winnerId`.
+A positive tie is a `draw`, and an empty ballot is `no_votes`.
+
+The current record is provisional until its exclusive `closesAt` on Monday
+at 00:00 UTC. The server only admits votes for its current week. Redis
+rejects older requests after a newer round opens. No scheduled task or
+visitor at the cutoff is required. A whole week with no requests has no
+record. The original hashes remain intact. Keep eviction disabled.
+The in-memory development fallback is temporary and has no persistent archive.
+
 Run `node --test src/lib/pollStore.test.ts src/config/polls.test.ts` for offline checks.
