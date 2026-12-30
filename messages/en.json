@@ -2434,8 +2434,9 @@
     "gamesContinental": "{played} of {total, plural, one {# game} other {# games}} played, {left} left."
   },
   "OgCards": {
-    "myWorldTitle": "My World",
-    "myWorldTagline": "Take your club up the football pyramid, season after season",
+    "careerTitle": "Your career.",
+    "careerSlogan": "Your legacy.",
+    "myWorldTitle": "Your world",
     "oddsTitle": "Latest odds",
     "oddsTagline": "Who rose and who fell after each round, in every league",
     "quizTitle": "Daily football quiz",

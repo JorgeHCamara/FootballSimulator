@@ -1,9 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { routing } from "../../../i18n/routing.ts";
-import { OG_SIZE, renderOgImage } from "../../../lib/ogImage.tsx";
+import { OG_SIZE } from "../../../lib/ogImage.tsx";
+import { renderWorldCover } from "../../../lib/worldCover.tsx";
 import { timedCard } from "../../../lib/cardPerf.ts";
 
-export const alt = "FootSimu – My World";
+export const alt = "FootSimu – Your World. Your Rules.";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
@@ -17,8 +18,8 @@ export const dynamicParams = false;
 
 async function drawImage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "OgCards" });
-  return renderOgImage({ title: t("myWorldTitle"), subtitle: t("myWorldTagline") });
+  const t = await getTranslations({ locale });
+  return renderWorldCover({ title: t("OgCards.myWorldTitle"), slogan: t("World.slogan") });
 }
 
 /** The card, with its [perf] line (src/lib/cardPerf.ts). */

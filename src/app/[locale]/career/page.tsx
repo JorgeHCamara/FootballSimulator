@@ -32,8 +32,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: alternates(locale, "/career"),
     robots: { index: true, follow: true, "max-image-preview": "large" },
-    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/career`, locale: OG_LOCALE[locale], images: [{ url: image, width: 768, height: 1152, alt: t("title") }] },
-    twitter: twitterCard({ title, description, images: [image] }),
+    openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/career`, locale: OG_LOCALE[locale] },
+    twitter: twitterCard({ title, description }),
   };
 }
 
