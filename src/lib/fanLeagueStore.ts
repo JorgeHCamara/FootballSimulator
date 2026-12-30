@@ -305,7 +305,7 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, network: Ne
     if (full !== 0 && full !== 1) throw new Error("Invalid network status");
     const meta = fields(metadata);
     const stored = currentSeason(meta, counters);
-    const recent: Season[] = history.map(([season, scores]: [string, string | null]) => ({
+    const recent: Season[] = history.map(([season, scores]: [string, string | null]) => applyFoundingMoves({
       ...JSON.parse(season), ...(scores && { weeks: JSON.parse(scores) }),
     }));
     const next = rollover(stored, day, recent[0]);
@@ -357,6 +357,8 @@ function loadLocal(): Local {
 }
 
 function local(data: Local, fanKey: string, network: Network, now: number, day: number, claim?: Claim): Snapshot {
+  // A split week can still use the archived season’s opening divisions.
+  data.history = data.history.map(applyFoundingMoves);
   const { season, archive } = rollover(data.season, day, data.history[0]);
   data.season = season;
   data.history.unshift(...archive.reverse());
@@ -431,7 +433,7 @@ export async function fanCardState(week?: number): Promise<Pick<FanState, "seaso
   if (week !== undefined && oldest.number > 1 && oldest.startDay !== null && oldest.startDay > week - TARGET_WEEKS * 7) {
     return { season: { ...season, weeks: undefined }, history: [], now };
   }
-  return { season, history: history.map(applyFoundingMoves), now };
+  return { season, history, now };
 }
 
 /** Include the live week, the last completed one, and all weeks needed for both targets. */
@@ -476,7 +478,7 @@ export async function fanState(browser?: string, claim?: Claim, ip?: string) {
   }
   const current = monday(day);
   const state: FanState = {
-    season: recentWeeks(season, current), history: history.map(s => recentWeeks(applyFoundingMoves(s), current)),
+    season: recentWeeks(season, current), history: history.map(s => recentWeeks(s, current)),
     now, error, support, lastCountry: fan?.lastCountry ?? null,
     networkFull, networkLimited: networkFull ? [...COUNTRIES] : [],
   };

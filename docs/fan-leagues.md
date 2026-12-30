@@ -3,7 +3,7 @@
 Each public IP address has five supporter spots per UTC day across all countries.
 The first five distinct browser identities to give a point take those spots.
 Each of the five can give one point per country that day, up to 12 points.
-Both divisions share each country's point. The limits apply across all languages.
+All divisions share each country's point. The limits apply across all languages.
 
 The first accepted point starts season one on its UTC date.
 Each season lasts 60 UTC dates. The first request after a deadline archives
@@ -17,20 +17,25 @@ The changes follow [CBF's promotions](https://www.cbf.com.br/futebol-brasileiro/
 [Brazil's relegations](https://ge.globo.com/pe/futebol/brasileirao-serie-b/noticia/2026/12/02/serie-b-de-2027-tem-todos-os-seus-20-clubes-participantes-definidos-veja-lista.ghtml),
 [AFA's 2027 top division](https://www.afa.com.ar/es/posts/sorteo-de-la-liga-profesional-2027)
 and [Argentina's relegations](https://eleconomista.com.ar/deportes/que-equipos-descendieron-primera-nacional-2027-n98882).
-The 24 divisions contain 482 clubs. Portugal, Turkey and Uruguay use
+The 26 divisions contain 530 clubs. Portugal, Turkey and Uruguay use
 [additional second-tier rosters and local badges](../src/config/fanLeagueTeams.ts)
-for Fan Leagues. There are no exchanges with third divisions.
+for Fan Leagues. England adds 24 League One clubs and Brazil adds the
+[24 clubs in Série C for 2027](https://ge.globo.com/mg/triangulo-mineiro/futebol/brasileirao-serie-c/noticia/2026/11/15/serie-c-2027-define-todos-os-24-participantes-veja-lista.ghtml).
+The Brazilian tables include the exchanges between Série B and Série C,
+the six clubs promoted from Série D and the two relegated to Série D.
+Existing saves gain the new divisions without losing supporter points.
 
 Keep those club IDs stable after launch. Subsequent tables use only
-[Fan Leagues results](../src/lib/fanLeagues.ts). Up to four second-division
-clubs in Brazil and three in each other country replace the same number of
-bottom clubs. A club needs at least one point to earn promotion.
+[Fan Leagues results](../src/lib/fanLeagues.ts). At each division boundary, up to four clubs in
+Brazil and three elsewhere replace the same number of bottom clubs from
+the division above. Division 2 can send clubs both up and down in England
+and Brazil. Each club moves at most one division per season. A club needs at least one point to earn promotion.
 Ties go to the earliest time reaching the current total, then starting order.
 An inactive country keeps its divisions.
 
 ## Weekly standings and Club of the Week
 
-All 24 divisions start a new week at 00:00 UTC every Monday. Each public
+All 26 divisions start a new week at 00:00 UTC every Monday. Each public
 IP address can contribute **one weekly point per club per UTC day**. If
 five supporters on one IP back the same club today, the club gets one
 weekly point, five season points and five points in any active cup tie.
@@ -250,10 +255,10 @@ token changes the signing and hashing keys. Club points and archives survive.
    a private, uncached snapshot. Reading before the first point leaves
    `season.startDay` null.
 2. To test an actual point on UAT, confirm a club and reload in another
-   language in the same browser. Both divisions should show that country's
+   language in the same browser. All divisions should show that country's
    choice. Confirm a different country's point and switch back to check both.
    These actions count toward the UAT tables.
-3. A repeat POST in either division of a used country returns the latest
+3. A repeat POST in any division of a used country returns the latest
    snapshot with HTTP 409 and `point_already_given`. A previous UTC day or season returns
    HTTP 409 with `stale`. Neither changes the standings.
 4. Check that only the UAT Fan Leagues keys changed. In an isolated test,

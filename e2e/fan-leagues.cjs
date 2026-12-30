@@ -127,6 +127,12 @@ async function check(browser, conflict) {
   const tiers = page.getByRole("group", { name: "Division" }).getByRole("button");
   await tiers.nth(1).click();
   assert.deepEqual(await order(), [top.at(-1), ...lower.slice(1)], "the relegated club starts in division two");
+  assert.deepEqual(await places("down"), [22, 23, 24]);
+  await tiers.nth(2).click();
+  await heading("League One", 2);
+  assert.deepEqual(await order(), season.divisions.ENG[2]);
+  assert.deepEqual(await places("up"), [1, 2, 3]);
+  assert.deepEqual(await places("down"), []);
   await tiers.first().click();
 
   const weekly = page.getByRole("button", { name: "This week", exact: true });
@@ -229,7 +235,13 @@ async function check(browser, conflict) {
   await backed(winner);
   await rows.first().getByRole("button").first().click();
   await page.locator("dialog[open]").waitFor();
-  assert.equal(await confirm.count(), 0, "the daily point covers both divisions");
+  assert.equal(await confirm.count(), 0, "the daily point covers Division 2");
+  await page.keyboard.press("Escape");
+  await tiers.nth(2).click();
+  await backed(winner);
+  await rows.first().getByRole("button").first().click();
+  await page.locator("dialog[open]").waitFor();
+  assert.equal(await confirm.count(), 0, "the daily point also covers Division 3");
   await page.keyboard.press("Escape");
   await tiers.first().click();
   await page.getByRole("button", { name: "Past seasons", exact: true }).click();
@@ -273,6 +285,14 @@ async function check(browser, conflict) {
   await tiers.nth(1).click();
   await heading("Brasileirão Série B", 2);
   assert.deepEqual(await places("up"), [1, 2, 3, 4]);
+  assert.deepEqual(await places("down"), [17, 18, 19, 20]);
+  await tiers.nth(2).click();
+  await heading("Brasileirão Série C", 2);
+  assert.deepEqual(await places("up"), [1, 2, 3, 4]);
+  assert.deepEqual(await places("down"), []);
+  await weekly.click();
+  assert.deepEqual(await order(), season.divisions.BRA[2]);
+  await seasonTab.click();
   assert.equal(claims.length, 1);
   await tiers.first().click();
   await country("FRA");
