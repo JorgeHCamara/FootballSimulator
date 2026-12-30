@@ -2434,6 +2434,8 @@
     "gamesContinental": "{played} of {total, plural, one {# game} other {# games}} played, {left} left."
   },
   "OgCards": {
+    "fanTitle": "Your club.",
+    "fanSlogan": "Your passion.",
     "careerTitle": "Your career.",
     "careerSlogan": "Your legacy.",
     "myWorldTitle": "Your world",
