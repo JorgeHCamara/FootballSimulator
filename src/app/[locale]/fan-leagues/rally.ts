@@ -143,7 +143,6 @@ function tableTag(locale: Locale, league: League, tier: number, rows: ReturnType
     if (locale === "es") return `A ${amount} de ${name} esta semana`;
     return `${amount} behind ${name} this week`;
   }
-  if (!row.points) return { en: "Get the first point this week", pt: "Marque o primeiro ponto da semana", es: "Suma el primer punto de la semana" }[locale];
   const place = index + 1;
   const country = fanCopy[locale].countries[league.country];
   const table = tier ? league.names[tier] : country;

@@ -56,14 +56,24 @@ test("all current clubs have a crowd colour and a readable headline", () => {
   assert.equal(clubColours(86)?.accent, "#c0fa4d");
 });
 
-test("plain club cards use weekly performance and reset without inventing a position", () => {
+test("plain club cards use the new table position after a weekly reset", () => {
   const state = sample();
   const invite = (team: typeof sporting) => fanCard("en", state, FAN_LEAGUES, team)!;
   assert.equal(invite(sporting).status, "5 points behind Benfica this week");
   assert.match(invite(sporting).period, /24 points/);
   assert.equal(invite(benfica).status, "1st in Portugal’s fan table");
   state.now += DAY;
-  assert.equal(invite(sporting).status, "Get the first point this week");
+  assert.match(invite(sporting).status!, /^\d+(st|nd|rd|th) in Portugal’s fan table$/);
+  assert.match(invite(sporting).period, /0 points/);
+});
+
+test("zero-point Sunderland shows its position unless Newcastle is ahead", () => {
+  const state = sample();
+  const status = () => fanCard("en", state, FAN_LEAGUES, club(366))!.status!;
+  state.season.weeks![start] = { points: {}, last: {} };
+  assert.match(status(), /^\d+(st|nd|rd|th) in England’s fan table$/);
+  state.season.weeks![start] = { points: { 361: 4 }, last: { 361: 1 } };
+  assert.equal(status(), "4 points behind Newcastle this week");
 });
 
 test("a named rival must be above the club with strictly more points in the same week", () => {
