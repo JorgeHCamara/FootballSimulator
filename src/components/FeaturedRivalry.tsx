@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
-import { battleSides, battleWeek, featuredBattle, weekDeadline, type BattleSection } from "../config/battles.ts";
+import { useEffect, useState } from "react";
+import { battleArtwork, battleSides, battleWeek, featuredBattle, weekDeadline, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import { Icon } from "./Icon.tsx";
@@ -64,11 +64,8 @@ function WeeklyCard({ week, section, label }: { week: number; section: BattleSec
     ? ((80 - right.left) / right.size - (left.right - 80) / left.size) * targetSize / 2
     : 0;
   return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured.id}
-    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}
-    style={{ "--a": a.color, "--b": b.color } as CSSProperties}>
-    {featured.kind === "players" ? <img className={styles.art} src={featured.artwork} alt="" loading="lazy" /> :
-      featured.id === "el-clasico" ? <img className={styles.art} src="/battles/clasico.webp" alt="" loading="lazy" /> :
-      <img className={styles.stadium} src="/my-world-match.webp" alt="" loading="lazy" />}
+    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
+    <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />
     <h4>{label}</h4>
     <div className={styles.match}>
       <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>

@@ -97,14 +97,8 @@
 .battles .players .results { max-width: none; margin-inline: 10%; }
 .battles .players .after, .battles .players [role="alert"] { margin-inline: 12px; }
 
-/* Keep the same pair visible when another matchup is open. */
-.battles .players.card::before {
-  background: linear-gradient(#091619ed, transparent 28%, #0b171a33 43%, #0c171dea 67%, #10191c 78%);
-}
-.battles .players.card .kits { height: 77%; top: 6%; mask-image: linear-gradient(transparent, black 18%); }
-.battles .players.card .pair { flex: 1; align-items: end; }
-.battles .players.card .pair i { align-self: center; font-size: 34px; color: var(--a); }
-.battles .players.card .pair b { display: block; transform: skew(-7deg); text-shadow: 0 2px 5px #000; }
+.battles .players.card .pair { min-height: 22cqw; align-items: end; }
+.battles .players.card .pair i::before { --fs-lime: #ffda31; }
 .battles .players.card .meta > span:nth-child(2) { text-transform: uppercase; letter-spacing: .09em; }
 
 @media (prefers-reduced-motion: no-preference) {

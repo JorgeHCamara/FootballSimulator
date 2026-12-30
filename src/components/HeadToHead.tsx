@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BATTLES, BATTLE_SECTIONS, PLAYER_PREVIEW, battleName, battleShares, battleSides, featuredBattle, weekDeadline, type Battle, type Side } from "../config/battles.ts";
+import { BATTLES, BATTLE_SECTIONS, PLAYER_PREVIEW, battleArtwork, battleName, battleShares, battleSides, featuredBattle, weekDeadline, type Battle, type Side } from "../config/battles.ts";
 import type { PollState, PollStates } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BattleShare } from "./BattleShare.tsx";
@@ -78,7 +78,6 @@ export function HeadToHead() {
   const battle = selected ?? featured;
   const more = BATTLE_SECTIONS[section].filter(b => b !== battle);
   const title = useRef<HTMLHeadingElement>(null);
-  const deck = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -146,30 +145,18 @@ export function HeadToHead() {
   function select(id: string) {
     selectPoll(id);
     window.scrollTo({ top: 0, behavior: "instant" });
-    requestAnimationFrame(() => {
-      title.current?.focus({ preventScroll: true });
-      if (deck.current) deck.current.scrollLeft = 0;
-    });
-  }
-
-  function scroll(direction: number) {
-    const row = deck.current;
-    if (!row || !row.firstElementChild) return;
-    const step = row.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap);
-    const end = row.scrollWidth - row.clientWidth;
-    const left = direction > 0 && row.scrollLeft >= end - 2 ? 0 :
-      direction < 0 && row.scrollLeft < 2 ? end : row.scrollLeft + direction * step;
-    row.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
   }
 
   return <div className="battles">
     <div className="pagehead">
       <h1><span><Icon name="swords" size={32} /></span>{t("tab")}</h1>
+      {/* Both Home fragments must resolve before the weekly vote data loads. */}
       <div className="tabs" role="group" aria-label={t("tab")}>
-        <button aria-pressed={section === "players"} onClick={() => select("players")}>
+        <button id="players" aria-pressed={section === "players"} onClick={() => select("players")}>
           <BattleIcon name="shirt" size={20} />{t("players")}
         </button>
-        <button aria-pressed={section === "clubs"} onClick={() => select("clubs")}>
+        <button id="clubs" aria-pressed={section === "clubs"} onClick={() => select("clubs")}>
           <Icon name="shield" size={20} />{t("clubs")}
         </button>
       </div>
@@ -197,36 +184,35 @@ export function HeadToHead() {
     {more.length > 0 && <section className="more" aria-labelledby="more-battles">
       <div className="more-head">
         <h2 id="more-battles" className="section">{t(section === "clubs" ? "moreClubs" : "morePlayers")}</h2>
-        {more.length > 1 && <div>
-          <button aria-label={t("prev")} onClick={() => scroll(-1)}><Icon name="chevron-left" /></button>
-          <button aria-label={t("next")} onClick={() => scroll(1)}><Icon name="chevron-right" /></button>
-        </div>}
+        <span>{more.length}</span>
       </div>
-      <div className="deck" ref={deck}>
+      <div className="battle-grid">
         {more.map(b => {
           const state = round?.states[b.id];
           const [a, z] = battleSides(b);
           const players = b.kind === "players";
-          return <button className={players ? "card players" : "card"} data-battle={b.id} key={b.id} style={colors(b)} onClick={() => select(b.id)}>
-            {players && <img className="kits" src={b.artwork} alt="" loading="lazy" />}
+          const voted = state?.vote !== undefined;
+          return <button className={players ? "card players" : "card"} data-battle={b.id} key={b.id}
+            data-voted={voted} onClick={() => select(b.id)}>
+            <img className="poster" src={battleArtwork(b)} alt="" loading="lazy" draggable={false} />
             <span className="meta">
               <Category battle={b} />
-              {state && <small>{state.vote !== undefined ? <><Icon name="check" size={14} />{p("voted")}</> :
-                <><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</>}</small>}
+              {voted ? <small><Icon name="check" strokeWidth={3} size={14} />{p("voted")}</small> :
+                state && state.total > 0 && <small><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</small>}
             </span>
             <span className="pair">
               <span>{!players && <Crest club={a} />}<b>{a.name}</b></span><i>VS</i>
               <span>{!players && <Crest club={z} />}<b>{z.name}</b></span>
             </span>
-            <span className="topic">{t("questions." + b.id)}<Icon name="arrow-right" /></span>
+            <span className="topic">{t("questions." + b.id)}</span>
           </button>;
         })}
       </div>
     </section>}
-    <button className="switch-section" style={colors(opposite)} onClick={() => select(other)}>
+    <button className="switch-section" onClick={() => select(other)}>
       <span className="switch-art">
-        {opposite.kind === "players" ? <img className="shirts" src={opposite.artwork} alt="" loading="lazy" /> :
-          <><Crest club={opposite.clubs[0]} /><Crest club={opposite.clubs[1]} /></>}
+        <img className="switch-poster" src={battleArtwork(opposite)} alt="" loading="lazy" />
+        {opposite.kind !== "players" && <><Crest club={opposite.clubs[0]} /><Crest club={opposite.clubs[1]} /></>}
         <i>VS</i>
       </span>
       <span className="switch-copy">
@@ -297,7 +283,7 @@ function BattleStage({ battle, state, preview, featured, back, title, time, pend
       <source media="(max-width: 767px)" srcSet={battle.mobileArtwork} />
       <img className="kits" src={battle.artwork} alt="" fetchPriority="high" />
     </picture>}
-    <div className="backdrop" />
+    <div className="backdrop" style={theme === "ordinary" ? { "--stadium": `url("${battleArtwork(battle)}")` } as CSSProperties : undefined} />
     <div className="crestline">
       {captainYears ? <div className="ribbon"><Icon name="trophy" size={16} />{t("captains")}</div> :
         featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
