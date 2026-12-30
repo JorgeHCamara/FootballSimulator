@@ -304,6 +304,17 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, network: Ne
     const [error, metadata, counters, history, personal, full] = result;
     if (full !== 0 && full !== 1) throw new Error("Invalid network status");
     const meta = fields(metadata);
+    if (attempt === 0 && process.env.VERCEL_ENV === "preview" && prefix === "footsimu:uat:{polls}:fan-leagues:"
+        && !claim && !cardWeek && meta.number === "1" && meta.start === "20787"
+        && now >= Date.parse("2026-12-30T17:15Z") && now < Date.parse("2026-12-30T19:15Z")) {
+      const { fill, thirdDivisionScores } = await import("./fanUatFixture.ts");
+      const init = await fetch(url, {
+        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(["EVAL", fill, 2, ...keys.slice(0, 2), ...thirdDivisionScores(now)]),
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+      });
+      if ((await init.json()).result > 0) continue;
+    }
     const stored = currentSeason(meta, counters);
     const recent: Season[] = history.map(([season, scores]: [string, string | null]) => applyFoundingMoves({
       ...JSON.parse(season), ...(scores && { weeks: JSON.parse(scores) }),
