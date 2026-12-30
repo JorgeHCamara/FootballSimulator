@@ -18,7 +18,7 @@ export async function renderFanCover(copy: CoverCopy) {
       fontSize: 60, letterSpacing: 2, color: "#091808", opacity: 0.9 }}>
       FAN LEAGUES
     </div>,
-    { maxSize: 112, gap: 117 });
+    { maxSize: 88, gap: 82, width: 635 });
 
   // Fade both horizontal edges of the panoramic photo into the navy background.
   const shade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
@@ -28,7 +28,13 @@ export async function renderFanCover(copy: CoverCopy) {
       <stop offset=".82" stop-color="#020b19" stop-opacity="0"/>
       <stop offset="1" stop-color="#020b19"/>
     </linearGradient>
+    <radialGradient id="headline" gradientUnits="userSpaceOnUse" cx="575" cy="357" r="180">
+      <stop stop-color="#020b19" stop-opacity=".85"/>
+      <stop offset=".55" stop-color="#020b19" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#020b19" stop-opacity="0"/>
+    </radialGradient>
     <rect width="1200" height="630" fill="url(#v)"/>
+    <rect width="1200" height="630" fill="url(#headline)"/>
   </svg>`);
   const jpg = await sharp(join(process.cwd(), "public/fan-leagues.webp"))
     .resize(width)

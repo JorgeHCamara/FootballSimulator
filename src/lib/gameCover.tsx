@@ -6,10 +6,10 @@ import { OG_SIZE } from "./ogImage.tsx";
 
 const lime = "#c0fa4d";
 
-type HeadlineLayout = { maxSize: number; gap: number };
+type HeadlineLayout = { maxSize: number; gap: number; width?: number };
 
-function headline(text: string, { maxSize, gap }: HeadlineLayout, accent = false) {
-  const fontSize = Math.min(maxSize, Math.floor(550 * 1000 / displayUnits(text)));
+function headline(text: string, { maxSize, gap, width = 550 }: HeadlineLayout, accent = false) {
+  const fontSize = Math.min(maxSize, Math.floor(width * 1000 / displayUnits(text)));
   return (
     <span style={{ position: "absolute", left: text.startsWith("Y") ? 62 : 69, top: 361 + (accent ? gap : -gap) / 2 - fontSize / 2,
       fontSize, lineHeight: 1, letterSpacing: -0.018 * fontSize, transform: "skewX(-9deg)",

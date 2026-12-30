@@ -2436,8 +2436,8 @@
     "gamesContinental": "{played} de {total, plural, one {# partido} other {# partidos}} jugados, {left, plural, one {queda #} other {quedan #}}."
   },
   "OgCards": {
-    "fanTitle": "Tu club.",
-    "fanSlogan": "Tu pasión.",
+    "fanTitle": "Tu club te necesita.",
+    "fanSlogan": "Apóyalo cada día.",
     "careerTitle": "Tu carrera.",
     "careerSlogan": "Tu legado.",
     "myWorldTitle": "Tu mundo",
