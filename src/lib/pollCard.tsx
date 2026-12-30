@@ -23,10 +23,10 @@ async function backdrop(poll?: Poll) {
   const slices = await Promise.all(POLL_LIST.map(async (entry, i) => {
     const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="630">
       <path fill="white" d="M110 0 H360 L250 630 H0 Z"/></svg>`);
-    const left = { "gb-eng": 940, de: 1100, es: 980 }[entry.country];
+    const left = { "gb-eng": 940, de: 1100, es: 980, br: 1300 }[entry.country];
     const input = await crowd(entry).extract({ left, top: 0, width: 360, height: 630 })
       .composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
-    return { input, top: 0, left: 480 + i * 240 };
+    return { input, top: 0, left: 360 + i * 180 };
   }));
   return sharp({ create: { ...OG_SIZE, channels: 3, background: "#0c0e11" } })
     .composite(slices).jpeg({ quality: 95 }).toBuffer();
@@ -46,7 +46,7 @@ export async function renderPollCard(copy: { first: string; accent: string; vote
           {[17, 28, 22].map(height => <div key={height} style={{ height, width: 7, backgroundColor: lime, borderRadius: 2 }} />)}
         </div>
         {poll?.league ?? copy.title}
-        <span style={{ marginLeft: 18, paddingLeft: 18, borderLeft: "2px solid #8ba4ad", color: "#dbecf0", fontWeight: 600 }}>2026/27</span>
+        <span style={{ marginLeft: 18, paddingLeft: 18, borderLeft: "2px solid #8ba4ad", color: "#dbecf0", fontWeight: 600 }}>{poll?.season ?? "2026/27 · 2027"}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 26, fontSize: 84, letterSpacing: -4, lineHeight: 1.04 }}>
         <span>{copy.first}</span>

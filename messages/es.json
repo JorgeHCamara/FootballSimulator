@@ -66,7 +66,7 @@
     "cardFirst": "¿Qué club tiene",
     "cardAccent": "la mejor afición?",
     "cardVote": "Vota ahora",
-    "guideTitle": "Cómo funcionan las encuestas de 2026/27",
+    "guideTitle": "Cómo funcionan las encuestas",
     "guide": {
       "support": {
         "title": "¿Qué distingue a una gran afición?",
@@ -82,8 +82,8 @@
       }
     },
     "simulator": "Simular {league}",
-    "description": "Elige tu favorito en 10 duelos semanales, desde El Clásico hasta el Superclásico. Vota por la mejor afición de tres ligas y comparte el resultado.",
-    "question": "¿Qué club de {league} 2026/27 tiene la mejor afición?",
+    "description": "Elige tu favorito en 10 duelos semanales, desde El Clásico hasta el Superclásico. Vota por la mejor afición de cuatro ligas y comparte el resultado.",
+    "question": "¿Qué club {code, select, BSA {del} other {de}} {league} {season} tiene la mejor afición?",
     "pick": "Elige un club",
     "hint": "Vota para ver todos los resultados.",
     "next": "Siguiente encuesta",

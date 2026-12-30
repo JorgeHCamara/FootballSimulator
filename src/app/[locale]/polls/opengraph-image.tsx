@@ -4,7 +4,7 @@ import { timedCard } from "../../../lib/cardPerf.ts";
 import { OG_SIZE } from "../../../lib/ogImage.tsx";
 import { renderPollCard } from "../../../lib/pollCard.tsx";
 
-export const alt = "FootSimu · Premier League · Bundesliga · LaLiga · 2026/27";
+export const alt = "FootSimu · Premier League · Bundesliga · LaLiga · Brasileirão";
 export const size = OG_SIZE;
 export const contentType = "image/jpeg";
 export const dynamicParams = false;

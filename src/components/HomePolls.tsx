@@ -42,8 +42,8 @@ export function HomePolls() {
             {t("allPolls")} <Icon name="arrow-right" size={18} />
           </IntentLink>
         </div>
-        <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
-          {POLL_LIST.map(({ id, league, country: flag }) => (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 lg:gap-5">
+          {POLL_LIST.map(({ id, league, season, code, country: flag }) => (
             <IntentLink key={id} href={`/polls#${id}`} className="group relative isolate flex min-h-28 flex-col justify-center gap-1.5 overflow-hidden rounded-2xl border border-zinc-800 bg-slate-950 px-4 py-3 text-white hover:border-pitch-500 focus-visible:outline-pitch-500 lg:min-h-44 lg:justify-between lg:py-4">
               <img src={`/poll-${flag}.webp`} loading="lazy" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[72%_center] motion-safe:transition-transform motion-safe:group-hover:scale-105" />
               <span className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#101215_0%,#101215ed_28%,#101215a8_55%,transparent_93%)]" />
@@ -54,7 +54,7 @@ export function HomePolls() {
                 </span>
               </span>
               <h3 className="max-w-[72%] font-display text-[19px] leading-tight font-extrabold tracking-tight text-balance lg:text-xl">
-                {t("question", { league })}
+                {t("question", { league, season, code })}
               </h3>
               <span className="absolute right-3 bottom-3 rounded-full bg-slate-950/70 p-1 text-pitch-500"><Icon name="chevron-right" size={18} /></span>
             </IntentLink>

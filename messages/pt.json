@@ -66,7 +66,7 @@
     "cardFirst": "Qual clube tem",
     "cardAccent": "a melhor torcida?",
     "cardVote": "Vote agora",
-    "guideTitle": "Como funcionam as enquetes de 2026/27",
+    "guideTitle": "Como funcionam as enquetes",
     "guide": {
       "support": {
         "title": "O que faz uma torcida se destacar?",
@@ -81,9 +81,9 @@
         "text": "Depois de votar, você vê a parcela dos votos que cada clube recebeu na liga, somando os três idiomas. O resultado reflete a opinião de quem participou. Não mede o público nem o volume da torcida."
       }
     },
-    "simulator": "Simular a {league}",
-    "description": "Escolha seu lado em 10 duelos semanais, do Gre-Nal ao El Clásico. Vote nas melhores torcidas de três ligas e compartilhe o resultado.",
-    "question": "Qual clube da {league} 2026/27 tem a melhor torcida?",
+    "simulator": "Simular {code, select, BSA {o} other {a}} {league}",
+    "description": "Escolha seu lado em 10 duelos semanais, do Gre-Nal ao El Clásico. Vote nas melhores torcidas de quatro ligas e compartilhe o resultado.",
+    "question": "Qual clube {code, select, BSA {do} other {da}} {league} {season} tem a melhor torcida?",
     "pick": "Escolha um clube",
     "hint": "Vote para ver todos os resultados.",
     "next": "Próxima enquete",

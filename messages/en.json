@@ -66,7 +66,7 @@
     "cardFirst": "Which club has",
     "cardAccent": "the best fans?",
     "cardVote": "Vote now",
-    "guideTitle": "How the 2026/27 fan polls work",
+    "guideTitle": "How the fan polls work",
     "guide": {
       "support": {
         "title": "What makes a great fan base?",
@@ -82,8 +82,8 @@
       }
     },
     "simulator": "Simulate the {league}",
-    "description": "Pick a side in 10 weekly football rivalries, from El Clásico to Gre-Nal. Vote for the best fans in three leagues and share your results.",
-    "question": "Which {league} club has the best fans in 2026/27?",
+    "description": "Pick a side in 10 weekly football rivalries, from El Clásico to Gre-Nal. Vote for the best fans in four leagues and share your results.",
+    "question": "{code, select, BSA {Which {league} {season} club has the best fans?} other {Which {league} club has the best fans in {season}?}}",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
     "next": "Next poll",
