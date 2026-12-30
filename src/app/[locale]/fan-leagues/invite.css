@@ -1,5 +1,11 @@
 .fl-modal:has(.fl-invitation) { width: min(94vw, 558px); max-height: 92dvh; }
 .fl-invitation .section-title { margin-bottom: 18px; }
+.fl-invitation .fl-caption { white-space: pre-line; font-size: 13px; margin: -4px 0 15px; }
+.fl-rally { margin: -3px auto 16px; font-size: 13px; color: var(--fl-sub); text-wrap: balance; }
+.fl-rally strong { display: block; font-size: 16px; color: var(--fs-lime); margin-bottom: 3px; }
+.fl-rally-prize { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 5px; font-weight: 750; color: var(--fl-gold); }
+.fl-club-stats .fl-bonus-split { color: var(--fl-gold); font-size: 12px; font-weight: 650; margin: 4px 6px 0; text-wrap: balance; }
+.fl-selection .fl-celebrate { color: #ffcf70; flex-basis: 100%; white-space: normal; padding: 8px; }
 .fl-size, .fl-share-actions, .fl-export, .fl-size button, .fl-export :is(button,a) {
   display: flex;
   justify-content: center;

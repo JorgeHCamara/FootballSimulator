@@ -389,6 +389,18 @@ html:has(.fl-modal[open]) { overflow: hidden; }
 .fl-modal > div:has(.fl-selection) { background: radial-gradient(ellipse at 50% 30%, #c0fa4d0d, transparent 70%); }
 .fl-selection { text-align: center; }
 .fl-sent, .fl-club-league { justify-content: center; }
+.fl-weekly-notice {
+  padding: 10px 12px;
+  background: #c0fa4d0d;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.fl-weekly-notice svg { flex: none; }
 .fl-club-crest { position: relative; width: fit-content; margin: 12px auto; }
 .fl-club-crest b { position: absolute; bottom: 0; right: -18px; background: var(--fs-lime); color: var(--fs-page); border-radius: 7px; padding: 4px 10px; transform: rotate(-9deg); font-size: 18px; }
 .fl-selection h2 { font: 800 36px/1.12 var(--font-sport); text-transform: uppercase; }

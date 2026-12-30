@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const { FAN_LEAGUES, INITIAL_SEASON } = require("../src/config/fanLeagues.ts");
 const { advance, EUROPE, SEASON_DAYS } = require("../src/lib/fanLeagues.ts");
+const { monday, withWeeklyBonuses } = require("../src/lib/fanWeeks.ts");
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const DAY = 86_400_000;
@@ -35,10 +36,28 @@ async function check(browser, conflict) {
   const season = advance(previous);
   const state = { season, history: [previous], support: {}, lastCountry: null, networkFull: false, now };
   let networkRace = false;
+  let weeklyAlreadyCounted = false;
   const claims = [];
   const [top, lower] = previous.divisions.ENG;
   const promoted = lower[0];
   const winner = conflict ? top[1] : promoted;
+  // It is Thursday. The new season has changed the divisions since Monday.
+  const start = monday(day);
+  const scores = (when, ...points) => ({
+    points: Object.fromEntries(points.map((n, i) => [top[i + 1], n])),
+    last: Object.fromEntries(points.map((_, i) => [top[i + 1], when])),
+  });
+  // This week's 10/6 beats 63/50. Last week's champion hit 65/45, and
+  // the rolling four-week window has since moved that club's target to 48.
+  previous.weeks = {
+    [start]: scores(now - DAY, 55, 63, 52, 12, 10, 7),
+    [start - 7]: scores((start - 1) * DAY, 65, 50, 35, 9, 5, 4),
+    [start - 14]: scores((start - 8) * DAY, 47, 50, 35, 9, 5, 4),
+    [start - 21]: scores((start - 15) * DAY, 49, 50, 35, 9, 5, 4),
+    [start - 28]: scores((start - 22) * DAY, 43, 50, 35, 9, 5, 4),
+    [start - 35]: scores((start - 29) * DAY, 39, 50, 35, 9, 5, 4),
+  };
+  season.weeks = { [start]: { points: {}, last: {} } };
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", { value: async payload => { window.fanInvite = payload; } });
   });
@@ -54,13 +73,18 @@ async function check(browser, conflict) {
       return route.fulfill({ status: 429, json: { ...state, error: "network_limit" } });
     }
     // A different tab wins the English point on mobile. France is still available.
-    const raced = conflict && code === "ENG";
+    const raced = conflict && code === "ENG" && !weeklyAlreadyCounted;
     const club = raced ? winner : claim.clubId;
     season.points[club] = 1;
     season.last[club] = now;
+    if (!weeklyAlreadyCounted) {
+      season.weeks[start].points[club] = 1;
+      season.weeks[start].last[club] = now;
+    }
     season.roundPoints ??= {};
     season.roundPoints[club] = [1];
     state.support[code] = { today: club, favorite: club, total: 1, streak: 1 };
+    if (weeklyAlreadyCounted) state.support[code].weeklyCounted = false;
     state.lastCountry = code;
     if (raced) return route.fulfill({ status: 409, json: { ...state, error: "point_already_given" } });
     return route.fulfill({ json: state });
@@ -105,6 +129,65 @@ async function check(browser, conflict) {
   assert.deepEqual(await order(), [top.at(-1), ...lower.slice(1)], "the relegated club starts in division two");
   await tiers.first().click();
 
+  const weekly = page.getByRole("button", { name: "This week", exact: true });
+  const seasonTab = page.getByRole("button", { name: "Season", exact: true });
+  assert.match(await page.locator(".fl-week-link").textContent(), /Top 5/);
+  await weekly.click();
+  assert.match(await page.locator(".fl-week-prize").textContent(), /\+10 season points/);
+  assert.match(await page.locator(".fl-week-minimum").textContent(), /Minimum target · 6 Pts/);
+  assert.deepEqual((await order()).slice(0, 6), [top[5], top[3], top[4], top[2], top[6], top[1]]);
+  assert.equal(await rows.first().locator("strong").innerText(), "10");
+  assert.equal(await rows.first().locator(".fl-performance").innerText(), "166.7%");
+  assert.deepEqual((await rows.locator(".fl-target").allTextContents()).slice(0, 6), ["6", "35", "9", "50", "6", "48"]);
+  assert.deepEqual(await rows.locator(".fl-projection b").allTextContents(), ["+10", "+7", "+5", "+3", "+2"]);
+  assert.equal(await rows.locator(".fl-position[data-zone]").count(), 1);
+  assert.deepEqual(await places("leader"), [1]);
+  const weekTime = await page.locator(".fl-week-clock time").getAttribute("datetime");
+  const seasonTime = await clock.getAttribute("datetime");
+  const seconds = value => Number(value.match(/^PT(\d+)S$/)[1]);
+  assert.ok(Math.abs(seconds(seasonTime) - seconds(weekTime) - (day + SEASON_DAYS - start - 7) * 86400) < 3);
+  const award = page.locator(".fl-week-winner");
+  assert.equal(await award.locator("strong").textContent(), clubById.get(top[1]).shortName);
+  assert.match(await award.textContent(), /65 Pts/);
+  assert.match(await award.textContent(), /144\.4%/);
+  assert.match(await award.textContent(), /\+22 season points/);
+  await award.getByRole("button", { name: "Share celebration" }).click();
+  const celebration = page.locator(".fl-invitation");
+  const caption = await celebration.locator(".fl-caption").innerText();
+  assert.match(caption, /Club of the Week[\s\S]*Bonus earned · \+22 season points/);
+  assert.doesNotMatch(caption, /#\d|\d\/\d|%/);
+  await celebration.getByRole("button", { name: "Share celebration" }).click();
+  const victory = await page.evaluate(() => window.fanInvite);
+  assert.equal(victory.url, `${BASE_URL}/en/fan-leagues/club/${top[1]}?winner=${start - 7}`);
+  assert.ok(victory.text.includes(clubById.get(top[1]).shortName));
+  assert.match(victory.text, /\+22 season points/);
+  await page.keyboard.press("Escape");
+  await rows.first().locator(".fl-name").click();
+  assert.match(await page.locator(".fl-rally").innerText(), /stay on top/i);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /\+10 season points/);
+  assert.equal(await page.locator(".fl-celebrate").count(), 0, "only last week's winner can celebrate");
+  await page.keyboard.press("Escape");
+  await rows.nth(1).locator(".fl-name").click();
+  assert.match(await page.locator(".fl-club-stats").innerText(), /#2\b/);
+  assert.match(await page.locator(".fl-rally").innerText(), /7 more points could put us in first place/i);
+  assert.doesNotMatch(await page.locator(".fl-rally").innerText(), /#\d|\d\/\d|%/);
+  assert.match(await page.locator(".fl-rally").innerText(), /2nd this week, 52 of 35 target/);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /Win the week.*\+34 season points/);
+  await page.keyboard.press("Escape");
+  await rows.nth(5).locator(".fl-name").click();
+  assert.match(await page.locator(".fl-rally").innerText(), /2 more points could put us in the Top 5/i);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /Reach the Top 5.*\+2 season points/);
+  assert.equal(await page.locator(".fl-celebrate").count(), 1, "last week's winner keeps the celebration");
+  await page.keyboard.press("Escape");
+  await tiers.nth(1).click();
+  assert.equal(await award.count(), 0);
+  assert.match(await page.locator(".fl-week-prize").textContent(), /Top 5 bonuses.*first point of the week/);
+  assert.equal(await rows.locator(".fl-projection b").count(), 0);
+  assert.ok((await order()).includes(promoted), "weekly table retains the Monday divisions");
+  assert.deepEqual(await places("leader"), []);
+  await tiers.first().click();
+  await seasonTab.click();
+  assert.deepEqual(await order(), before);
   const target = page.locator(`tbody tr[data-club="${promoted}"]`);
   assert.equal(await target.locator("strong").innerText(), "0");
   await target.getByRole("button").first().click();
@@ -120,6 +203,12 @@ async function check(browser, conflict) {
   if (conflict) assert.equal(await target.locator("strong").innerText(), "0", "no phantom point on conflict");
   await page.keyboard.press("Escape");
   await backed(winner);
+  await weekly.click();
+  if (!conflict) await tiers.nth(1).click();
+  const weeklyPoints = await page.locator(`tbody tr[data-club="${winner}"] strong`).innerText();
+  assert.equal(weeklyPoints, conflict ? "56" : "1", "same daily point in the weekly and season standings");
+  await tiers.first().click();
+  await seasonTab.click();
   if (!conflict) {
     const club = clubById.get(winner);
     await page.locator(".fl-daily .fl-invite").click();
@@ -129,7 +218,8 @@ async function check(browser, conflict) {
     const invite = await page.evaluate(() => window.fanInvite);
     assert.ok(invite.text.includes(club.shortName));
     assert.match(invite.text, /Fan Leagues/);
-    assert.equal(invite.url, `${BASE_URL}/en/fan-leagues/club/${winner}`);
+    assert.equal(invite.url, `${BASE_URL}/en/fan-leagues/club/${winner}?rally=auto&v=${Math.floor(now / 60000)}`);
+    assert.equal(invite.text, await share.locator(".fl-caption").textContent());
     await share.getByRole("button", { name: "Story" }).click();
     await page.waitForFunction(() => document.querySelector(".fl-preview img")?.naturalHeight === 1920);
     assert.ok((await share.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).includes(encodeURIComponent(invite.url)));
@@ -145,6 +235,7 @@ async function check(browser, conflict) {
   await page.getByRole("button", { name: "Past seasons", exact: true }).click();
   await page.getByRole("button", { name: "Season 1 · Final table" }).click();
   await heading("Premier League", 1);
+  assert.equal(await weekly.count(), 0);
   assert.equal(await clock.count(), 0, "completed seasons do not have a countdown");
   assert.deepEqual(await order(), top, "the original table remains available after relegation");
   await tiers.nth(1).click();
@@ -325,6 +416,51 @@ async function check(browser, conflict) {
   await daily.locator(".fl-ticket").waitFor({ timeout: 6000 });
   assert.ok(await rows.locator('button[aria-label^="Support"]').count() > 0);
   assert.equal(claims.length, 3, "the reset never retries the rejected point");
+
+  // A second browser can help the season after its network's weekly point was counted.
+  networkRace = false;
+  weeklyAlreadyCounted = true;
+  Object.assign(state, { now, season, history: [previous], support: {}, lastCountry: "ENG" });
+  await page.reload();
+  await weekly.click();
+  const leader = page.locator(`tr[data-club="${top[5]}"]`);
+  await leader.locator(".fl-name").click();
+  await confirm.click();
+  const notice = dialog.locator(".fl-weekly-notice");
+  await notice.waitFor();
+  assert.match(await notice.textContent(), /\+1 season point.*network already gave this club/);
+  assert.equal(await dialog.locator(".fl-club-crest b").count(), 0);
+  assert.equal(await leader.locator("strong").innerText(), "10");
+  await page.keyboard.press("Escape");
+  await seasonTab.click();
+  assert.equal(await leader.locator("strong").innerText(), "1");
+  await page.reload();
+  await leader.locator(".fl-name").click();
+  await notice.waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(`tr[data-club="${top[4]}"] .fl-name`).click();
+  assert.equal(await notice.count(), 0);
+  await page.keyboard.press("Escape");
+
+  // A completed award appears in the domestic total, never in the new race or supporter share.
+  const paid = structuredClone(INITIAL_SEASON);
+  paid.startDay = start - 14;
+  paid.points = { [top[0]]: 6, [top[1]]: 4 };
+  paid.last = { [top[0]]: (start - 8) * DAY, [top[1]]: (start - 1) * DAY };
+  paid.weeks = { [start - 7]: { points: { [top[1]]: 4 }, last: { [top[1]]: paid.last[top[1]] } } };
+  Object.assign(state, { now, season: withWeeklyBonuses(paid, undefined, day), history: [], support: {} });
+  await page.reload();
+  const champion = page.locator(`tr[data-club="${top[1]}"]`);
+  await champion.locator(".fl-season-bonus").waitFor();
+  assert.equal(await champion.locator("strong").innerText(), "8");
+  assert.equal(await champion.locator(".fl-share").textContent(), "40%");
+  await champion.locator(".fl-name").click();
+  assert.equal(await page.locator(".fl-bonus-split").textContent(), "4 from fans + 4 bonus");
+  await page.keyboard.press("Escape");
+  await weekly.click();
+  assert.equal(await champion.locator("strong").innerText(), "0");
+  assert.equal(await page.locator(".fl-season-bonus").count(), 0);
+  assert.equal(await award.locator("strong").textContent(), clubById.get(top[1]).shortName);
   await page.close();
 }
 

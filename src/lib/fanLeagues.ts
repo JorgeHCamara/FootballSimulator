@@ -10,15 +10,23 @@ export type Club = { id: number; name: string; shortName: string; tla: string; c
 export type League = { country: Country; flag: FlagCode; names: [string, string]; clubs: Club[] };
 
 export const SEASON_DAYS = 60;
-export type Season = {
+type Scores = {
+  points: Record<number, number>;
+  /** UTC milliseconds at which each club reached its current points total. */
+  last: Record<number, number>;
+};
+export type Season = Scores & {
   number: number;
+  /** Portion of the domestic points total earned as weekly prizes. */
+  bonusPoints?: Record<number, number>;
   /** UTC days since the Unix epoch. Season one starts with the first point. */
   startDay: number | null;
   /** Starting order for each division, also the final tie-breaker. */
   divisions: Record<Country, [number[], number[]]>;
-  points: Record<number, number>;
-  /** UTC milliseconds at which each club reached its current points total. */
-  last: Record<number, number>;
+  /** Monday when weekly scoring first became available, possibly mid-season. */
+  weeklyStart?: number;
+  /** Only points earned in this season, grouped by the UTC day of each Monday. */
+  weeks?: Record<number, Scores>;
   /** Qualified clubs in seed order, fixed by the previous season's final tables. */
   entries?: Record<Cup, number[]>;
   /** Domestic points split by knockout round, starting at index zero. */
@@ -92,7 +100,10 @@ export function advance(season: Season): Season {
   for (const cup of CUPS) {
     entries[cup].sort((a, b) => positions.get(a)! - positions.get(b)! || comparePoints(season, a, b));
   }
-  return { number: season.number + 1, startDay: season.startDay + SEASON_DAYS, divisions, points: {}, last: {}, entries };
+  return {
+    number: season.number + 1, startDay: season.startDay + SEASON_DAYS, divisions, points: {}, last: {}, entries,
+    ...(season.weeklyStart !== undefined && { weeklyStart: season.weeklyStart }),
+  };
 }
 
 export type CupTie = {

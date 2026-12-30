@@ -5,6 +5,8 @@ export const DAILY_NETWORK_LIMIT = 5;
 
 export type CountrySupport = {
   today: number | null;
+  /** False only when this network had already given today's weekly point to this club. */
+  weeklyCounted?: boolean;
   streak: number;
   total: number;
   favorite: number;

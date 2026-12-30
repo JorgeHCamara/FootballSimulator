@@ -7,12 +7,15 @@ import { Flag } from "../../../components/Flag.tsx";
 import { foldText } from "../../../lib/competitionSearch.ts";
 import { EUROPE, SOUTH_AMERICA, SEASON_DAYS, promotionLimit, rank, type Club, type Country, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { DAY, useFanState, type LiveState } from "./useFanState.ts";
+import { monday, weeklyRanking, weekTable, weekWinner } from "../../../lib/fanWeeks.ts";
 import { Standings } from "./Standings.tsx";
 import { ContinentalCups, CUP_NAMES, CUP_ZONE, activeCup, places } from "./ContinentalCups.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
 import type { FanCopy } from "./copy.ts";
 import { InviteButton, ShareInvite } from "./ShareInvite.tsx";
-import { invites } from "./invite.ts";
+import { invites, type CardIntent } from "./invite.ts";
+import { fanCard } from "./rally.ts";
+import { weeklyCopy } from "./weeklyCopy.ts";
 
 type Props = { t: FanCopy; locale: Locale; leagues: League[] };
 type Panel = "rules" | "history" | "find" | "choose" | "countries" | "club" | "success";
@@ -42,12 +45,10 @@ function Modal({ close, label, dismiss, children, busy }: { close: () => void; l
   </dialog>;
 }
 
-function Countdown({ state, season = false }: { state: LiveState; season?: boolean }) {
+function Countdown({ state, endDay }: { state: LiveState; endDay?: number }) {
   const { now, receivedAt } = state;
-  const remaining = season && state.season.startDay !== null
-    ? (state.season.startDay + SEASON_DAYS) * DAY - now
-    : DAY - now % DAY;
-  // Anchor both clocks to the same server response, even if a dialog opens later.
+  const remaining = endDay !== undefined ? endDay * DAY - now : DAY - now % DAY;
+  // Anchor all clocks to the same server response, even if a dialog opens later.
   const end = receivedAt + remaining;
   const [seconds, setSeconds] = useState(Math.ceil(remaining / 1000));
   useEffect(() => {
@@ -56,9 +57,9 @@ function Countdown({ state, season = false }: { state: LiveState; season?: boole
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [end]);
-  const days = season ? Math.floor(seconds / 86400) : 0;
+  const days = endDay !== undefined ? Math.floor(seconds / 86400) : 0;
   const hours = Math.floor(seconds / 3600) - days * 24;
-  return <time role="timer" dateTime={`PT${seconds}S`} data-final-day={season && days === 0 || undefined}>
+  return <time role="timer" dateTime={`PT${seconds}S`} data-final-day={endDay !== undefined && days === 0 || undefined}>
     {days > 0 && `${days}d `}{[hours, Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, "0")).join(":")}
   </time>;
 }
@@ -179,8 +180,11 @@ function SeasonGuide({ t, locale, season, now, tier, country, rules }: Pick<Prop
   </section>;
 }
 
-export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { initialClubId?: number }) {
-  const [inviting, setInviting] = useState<Club>();
+export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props & { initialClubId?: number; intent?: CardIntent }) {
+  const [inviting, setInviting] = useState<{ club: Club; intent: CardIntent }>();
+  const [weekly, setWeekly] = useState(!!intent && "rally" in intent && intent.rally === "week");
+  const [cupInvite, setCupInvite] = useState(!!intent && "rally" in intent && intent.rally === "cup");
+  const w = weeklyCopy[locale];
   const { state, problem, retry, sending, givePoint } = useFanState();
   const [view, setView] = useState<View>({ country: "ENG", tier: 0 });
   const [past, setPast] = useState<number>();
@@ -192,15 +196,39 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
   const initialized = useRef(false);
   const archive = state?.history.find(s => s.number === past);
   const season = archive ?? state?.season;
+  const weekStart = state ? monday(Math.floor(state.now / DAY)) : 0;
+  const week = useMemo(() => state && weekTable(state, weekStart), [state, weekStart]);
+  const previousWeek = useMemo(() => state && weekTable(state, weekStart - 7), [state, weekStart]);
+  const showWeek = weekly && !archive && !cup;
+  const table = showWeek ? week : season;
   const { country, tier } = view;
   const league = leagues.find(l => l.country === country)!;
   const today = state?.support[country]?.today ?? null;
+  const weeklyAlreadyCounted = !archive && selected?.id === today && state?.support[country]?.weeklyCounted === false;
+  const showPointGain = panel === "success" && !(showWeek && weeklyAlreadyCounted);
   const notice = !archive && today === null && state?.networkFull
     ? <NetworkLimit t={t} state={state} /> : null;
   const supportedClub = league.clubs.find(club => club.id === today);
   const used = Object.values(state?.support ?? {}).filter(profile => profile?.today != null).length;
   const contest = panel === "club" && selected && state && !archive && activeCup(state.season, selected.id, Math.floor(state.now / DAY));
-  const selection = useMemo(() => selected && season && locate(selected.id, leagues, season), [selected, leagues, season]);
+  const selection = useMemo(() => selected && table && locate(selected.id, leagues, table), [selected, leagues, table]);
+  const rally: CardIntent = {
+    rally: showWeek ? "week" : cup || cupInvite ? "cup" : "auto",
+    v: Math.floor((state?.now ?? 0) / 60000),
+  };
+  const selectedRally = !archive && state && selected && (panel === "club" || panel === "success")
+    ? fanCard(locale, state, leagues, selected, rally)
+    : undefined;
+  const champion = selected && selection && previousWeek && !archive
+    && ([0, 1] as const).some(i => weekWinner(previousWeek, selection.league.country, i) === selected.id);
+  const card = inviting && state && fanCard(locale, state, leagues, inviting.club, inviting.intent);
+
+  function share(club: Club) {
+    setInviting({ club, intent: rally });
+  }
+  function celebrate(club: Club) {
+    setInviting({ club, intent: { winner: weekStart - 7 } });
+  }
 
   useEffect(() => {
     if (!state) return;
@@ -210,7 +238,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
       const id = linked || (!initialized.current && state.lastCountry && state.support[state.lastCountry]?.favorite);
       initialized.current = true;
       if (!id || !leagues.some(l => l.clubs.some(c => c.id === id))) return;
-      const { club, tier, league } = locate(id, leagues, state.season);
+      const { club, tier, league } = locate(id, leagues, linked && weekly && week ? week : state.season);
       setView({ country: league.country, tier });
       if (linked) {
         setCup(undefined);
@@ -223,29 +251,31 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
     if (!initialized.current) followLink();
     window.addEventListener("hashchange", followLink);
     return () => window.removeEventListener("hashchange", followLink);
-  }, [leagues, state, initialClubId]);
+  }, [leagues, state, initialClubId, weekly, week]);
 
   function selectCountry(next: Country) {
     const favorite = state?.support[next]?.favorite;
-    const tier = favorite != null && season?.divisions[next][1].includes(favorite) ? 1 : 0;
+    const tier = favorite != null && (weekly && !archive ? week : season)?.divisions[next][1].includes(favorite) ? 1 : 0;
     setView({ country: next, tier });
     setCup(undefined);
     setPanel(undefined);
   }
 
   function open(club: Club) {
-    if (!season) return;
-    const { league, tier } = locate(club.id, leagues, season);
+    if (!table) return;
+    const { league, tier } = locate(club.id, leagues, table);
     setView({ country: league.country, tier });
     setFromSearch(panel === "find" || panel === "choose" ? panel : undefined);
     setSelected(club);
     setPanel("club");
   }
   function close() {
+    setCupInvite(false);
     setPanel(undefined);
     if (/^#club-\d+$/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search);
   }
   function showTable() {
+    if (cup) setWeekly(false);
     setCup(undefined);
     close();
     requestAnimationFrame(() => {
@@ -261,22 +291,34 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
     <Icon name="search" size={17} /><span>{t.search}</span>
   </button>;
   const seasonName = `${t.season} ${season?.number ?? "–"}`;
-  const position = selected && season && selection
-    ? rank(season, selection.league.country, selection.tier).indexOf(selected.id) + 1
+  const position = selected && table && selection
+    ? showWeek && week
+      ? weeklyRanking(week, selection.league.country, selection.tier).findIndex(row => row.id === selected.id) + 1
+      : rank(table, selection.league.country, selection.tier).indexOf(selected.id) + 1
     : undefined;
-  const stats = selected && season && selection && <>
+  const earnedBonus = selected && table?.bonusPoints?.[selected.id];
+  const stats = selected && table && selection && <>
     <div className="fl-club-crest"><FanBadge team={selected} size={84} eager />
-      {panel === "success" && <b aria-hidden="true">+1</b>}
+      {showPointGain && <b aria-hidden="true">+1</b>}
     </div>
     <h2>{selected.shortName}</h2>
-    <div className="fl-club-league"><Flag code={selection.league.flag} width={18} />{selection.league.names[selection.tier]} – {seasonName}</div>
+    <div className="fl-club-league"><Flag code={selection.league.flag} width={18} />{selection.league.names[selection.tier]} – {showWeek ? w.thisWeek : seasonName}</div>
     <div className="fl-club-stats">
       <span>{t.place}<b>
-        {panel === "success" && priorPlace && priorPlace !== position && <small>#{priorPlace} <Icon name="arrow-right" size={15} /></small>}
+        {showPointGain && priorPlace && priorPlace !== position && <small>#{priorPlace} <Icon name="arrow-right" size={15} /></small>}
         #{position}
       </b></span>
-      <span>{t.points}<b>{(season.points[selected.id] ?? 0).toLocaleString(locale)}</b></span>
+      <span>{t.points}<b>{(table.points[selected.id] ?? 0).toLocaleString(locale)}</b>
+        {!!earnedBonus && <small className="fl-bonus-split">{w.breakdown(table.points[selected.id]! - earnedBonus, earnedBonus)}</small>}
+      </span>
     </div>
+    {selectedRally && <div className="fl-rally">
+      <strong>{selectedRally.headline}</strong>
+      <span>{selectedRally.detail && selectedRally.detail + " · "}{selectedRally.period}</span>
+      {selectedRally.bonus && <div className="fl-rally-prize">
+        <Icon name="trophy" size={14} /> {selectedRally.bonus.label} · {selectedRally.bonus.amount} {selectedRally.bonus.unit}
+      </div>}
+    </div>}
   </>;
 
   return <div className="fan-leagues">
@@ -288,7 +330,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
           <Icon name="clock" size={14} />
           {state.season.startDay === null
             ? <>{t.duration} <b>{SEASON_DAYS} {t.days}</b></>
-            : <>{t.countdown} <Countdown state={state} season /></>}
+            : <>{t.countdown} <Countdown state={state} endDay={state.season.startDay + SEASON_DAYS} /></>}
         </div>}
       </div>
       <h1>Fan <span>Leagues</span></h1>
@@ -318,11 +360,13 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
     {!state && !problem && <div className="fl-loading fl-panel" role="status">{t.loading}</div>}
     {season && state && cup && <ContinentalCups key={season.number} t={t} locale={locale} cup={cup} setCup={setCup}
       leagues={leagues} state={state} season={season} archive={!!archive} open={open} />}
-    {season && state && !cup && <div className="fl-grid" data-archive={!!archive}>
+    {season && state && week && previousWeek && !cup && <div className="fl-grid" data-archive={!!archive}>
       <Standings t={t} locale={locale} season={season} league={league} tier={tier} today={today} limited={!!notice}
+        weekly={weekly} setWeekly={setWeekly} week={week} previousWeek={previousWeek} weekStart={weekStart}
+        countdown={<Countdown state={state} endDay={weekStart + 7} />} celebrate={celebrate}
         archive={!!archive} showClub={open} setTier={tier => setView({ country, tier })} />
       {!archive && <aside>
-        <DailyPoint key={country} notice={notice} share={setInviting} t={t} state={state} league={league} open={open} find={() => setPanel("choose")} />
+        <DailyPoint key={country} notice={notice} share={share} t={t} state={state} league={league} open={open} find={() => setPanel("choose")} />
         <SeasonGuide t={t} locale={locale} season={season} now={state.now} tier={tier} country={country} rules={() => setPanel("rules")} />
       </aside>}
     </div>}
@@ -337,6 +381,8 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
       {panel === "rules" && <div className="fl-rules">
         <h2 className="section-title">{t.how}</h2>
         <h3>{t.daily}</h3><p>{t.ruleDaily}</p>
+        <h3>{w.clubOfWeek}</h3>
+        {w.rule.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         <h3>{t.rules}</h3><p>{t.ruleSeason.replace("{days}", String(SEASON_DAYS))}</p>
         <h3>{t.continental}</h3><p>{t.cupRule} {t.cupScoring}</p>
         <h3>{t.up} / {t.down}</h3><p>{t.ruleMoves}</p>
@@ -352,12 +398,13 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
           </button>)}
         </div>
       </>}
-      {(panel === "find" || panel === "choose") && season &&
-        <Finder t={t} leagues={panel === "choose" ? [league] : leagues} season={season} country={country} pick={open} />}
+      {(panel === "find" || panel === "choose") && table &&
+        <Finder t={t} leagues={panel === "choose" ? [league] : leagues} season={table} country={country} pick={open} />}
       {(panel === "club" || panel === "success") && selected && state && <div className="fl-selection" data-success={panel === "success"}>
         {fromSearch && panel === "club" && <button type="button" className="fl-back" disabled={sending} onClick={() => setPanel(fromSearch)}><Icon name="chevron-left" size={15} />{t.back}</button>}
-        {panel === "success" && <div className="fl-sent" role="status"><Icon name="check" size={18} />{t.sent}</div>}
+        {panel === "success" && !weeklyAlreadyCounted && <div className="fl-sent" role="status"><Icon name="check" size={18} />{t.sent}</div>}
         {stats}
+        {weeklyAlreadyCounted && <div className="fl-sent fl-weekly-notice" role="status"><Icon name="check" size={18} />{w.networkCounted}</div>}
         {issue}
         {notice ?? (today === null && !archive && panel === "club" ? <>
           <p>{t.lock.replace("{country}", t.countries[country])}</p>
@@ -369,17 +416,20 @@ export function FanLeagues({ t, leagues, locale, initialClubId }: Props & { init
             }
           }}>{sending ? t.sending : t.confirm}</button>
         </> : !archive && <>
-          {supportedClub && panel !== "success" && <p>{t.supported.replace("{club}", supportedClub.shortName)}</p>}
+          {supportedClub && panel !== "success" && !weeklyAlreadyCounted && <p>{t.supported.replace("{club}", supportedClub.shortName)}</p>}
           <div className="fl-reset"><Icon name="clock" size={15} />{t.next}<Countdown state={state} /></div>
         </>)}
         <div className="fl-buttons">
           <button type="button" className="fl-secondary" disabled={sending} onClick={showTable}>{t.table}</button>
-          {!archive && <InviteButton t={t} club={selected} open={setInviting} />}
+          {!archive && <InviteButton t={t} club={selected} open={share} />}
+          {champion && <button className="fl-secondary fl-celebrate" type="button" onClick={() => celebrate(selected)}>
+            <Icon name="trophy" size={16} />{w.clubOfWeek} · {w.celebrate}
+          </button>}
         </div>
       </div>}
     </Modal>}
-    {inviting && <Modal close={() => setInviting(undefined)} busy={false} label={invites[locale].card} dismiss={t.close}>
-      <ShareInvite t={t} locale={locale} club={inviting} />
+    {inviting && card && <Modal close={() => setInviting(undefined)} busy={false} label={card.kind === "winner" ? w.celebrate : invites[locale].card} dismiss={t.close}>
+      <ShareInvite key={card.message} t={t} locale={locale} club={inviting.club} card={card} intent={inviting.intent} />
     </Modal>}
   </div>;
 }

@@ -5,15 +5,17 @@ import type { Locale } from "../../../i18n/routing.ts";
 import { fanCopy } from "./copy.ts";
 import { fanLeagueGuide } from "./discovery.ts";
 import { FanLeagues } from "./FanLeagues.tsx";
+import type { CardIntent } from "./invite.ts";
 import "./fan-leagues.css";
 import "./cups.css";
 import "./invite.css";
+import "./weekly.css";
 
-export function FanLeaguePage({ locale, initialClubId }: { locale: Locale; initialClubId?: number }) {
+export function FanLeaguePage({ locale, initialClubId, intent }: { locale: Locale; initialClubId?: number; intent?: CardIntent }) {
   const guide = fanLeagueGuide(locale);
   return <>
     <JsonLd data={[...guide.data]} />
-    <FanLeagues leagues={FAN_LEAGUES} locale={locale} t={fanCopy[locale]} initialClubId={initialClubId} />
+    <FanLeagues leagues={FAN_LEAGUES} locale={locale} t={fanCopy[locale]} initialClubId={initialClubId} intent={intent} />
     <div className="mt-8 grid items-start gap-7 border-t border-zinc-800 pt-7 lg:grid-cols-[2fr_3fr] lg:gap-12">
       <section aria-labelledby="fan-leagues-guide">
         <h2 id="fan-leagues-guide" className="hub-h2 font-display font-extrabold">{guide.heading}</h2>
