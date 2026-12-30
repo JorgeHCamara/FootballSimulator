@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from "react-dom";
 import type { SiteLocale } from "../config/leagues.ts";
 import { Link, usePathname, useRouter } from "../i18n/navigation.ts";
-import { BATTLES } from "../config/battles.ts";
+import { BATTLES, battleName } from "../config/battles.ts";
 import { selectPoll } from "./usePollHash.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { clubItems, competitionItems, defaultItems, pageItem, searchSite, type SearchGroup, type SearchItem } from "../lib/siteSearch.ts";
@@ -46,12 +46,14 @@ const GROUP_LABEL: Record<SearchGroup, "leagues" | "cups" | "searchClubs" | "sea
   pages: "searchPages",
 };
 
+const BATTLE_LINK = "/head-to-head#";
+
 export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: boolean) => void }) {
   const t = useTranslations("Nav");
   const countries = useTranslations("Countries");
   const locale = useLocale() as SiteLocale;
   const router = useRouter();
-  const inPolls = usePathname() === "/polls";
+  const inBattles = usePathname() === "/head-to-head";
   const id = useId();
   const [query, setQuery] = useState("");
   const [clubList, setClubList] = useState<SearchItem[]>([]);
@@ -89,13 +91,15 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
       pageItem("/fan-leagues", t("fanLeagues")),
       pageItem("/quiz", t("quiz")),
       pageItem("/polls", t("polls")),
-      ...(inPolls ? BATTLES.map(({ id, clubs, country }) => ({
-        ...pageItem("/polls#" + id, clubs[0].name + " vs " + clubs[1].name),
-        flag: country, league: t("polls"),
-      })) : []),
+      pageItem("/head-to-head", t("headToHead")),
+      ...BATTLES.map(battle => ({
+        ...pageItem(BATTLE_LINK + battle.id, battle.kind === "players"
+          ? `${battleName(battle)} · ${countries(battle.nation)}` : battleName(battle)),
+        flag: battle.country, league: t("headToHead"),
+      })),
     ];
     return [...competitionItems(locale), ...pages];
-  }, [locale, t, inPolls]);
+  }, [locale, t, countries]);
   const typed = query.trim().length > 0;
   const groups = useMemo(
     () => (typed ? searchSite([...items, ...clubList], query) : [{ group: "leagues" as const, items: defaultItems(locale) }]),
@@ -114,8 +118,8 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
 
   const open = (item: SearchItem) => {
     onClose(false);
-    if (inPolls && item.href.startsWith("/polls#")) {
-      selectPoll(item.href.slice(7));
+    if (inBattles && item.href.startsWith(BATTLE_LINK)) {
+      selectPoll(item.href.slice(BATTLE_LINK.length));
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
@@ -220,7 +224,7 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
                     tabIndex={-1}
                     onMouseMove={() => i !== current && setActive(i)}
                     onClick={event => {
-                      if (inPolls && item.href.startsWith("/polls#") && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                      if (inBattles && item.href.startsWith(BATTLE_LINK) && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
                         event.preventDefault();
                         open(item);
                       } else onClose(false);

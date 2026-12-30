@@ -88,9 +88,13 @@ async function openFrom(page, testId) {
       assert.deepEqual([after.x, after.y, after.width], [before.x, before.y, before.width], `${lang}: nothing moves when it opens`);
 
       // Every game mode can be found by its menu label in the active language.
-      for (const slug of ["my-world", "career", "fan-leagues", "quiz", "polls"]) {
+      for (const slug of ["my-world", "career", "fan-leagues", "quiz", "polls", "head-to-head"]) {
         await search(page, (await page.getByTestId(`nav-${slug}`).textContent()).trim());
         assert.equal(await options(page).first().getAttribute("href"), `/${lang}/${slug}`);
+      }
+      for (const [term, id] of [["Ronaldinho", "ronaldinho-vs-ronaldo"], ["Madrid Barcelona", "el-clasico"]]) {
+        await search(page, term);
+        assert.equal(await options(page).first().getAttribute("href"), `/${lang}/head-to-head#${id}`);
       }
 
       // A club (Série C's clubs are real in every build): its page, in this language.

@@ -1,8 +1,8 @@
-# Fan polls
+# Fan Polls and Head-to-Head
 
-The three 2026/27 ballots share votes across languages. The IDs in
-[`pollList.ts`](../src/config/pollList.ts) identify polls in links and Redis.
-Keep the IDs and their club rosters stable after launch. Give a new season its own IDs.
+Votes are shared across languages. The IDs in [`pollList.ts`](../src/config/pollList.ts)
+and [`battles.ts`](../src/config/battles.ts) identify polls in links and Redis.
+Keep the IDs and their options stable after launch. Give a new season its own IDs.
 
 ## Storage
 
@@ -92,8 +92,8 @@ containing a string `pollId` and numeric `clubId`. A browser can change its vote
 Clearing cookies or using another browser permits a fresh vote.
 
 Each poll uses two Redis hashes under its environment prefix. The votes hash maps
-a poll-specific digest of the random cookie to a club ID. Its size is the total.
-The counts hash holds each club's tally. A single [Lua script](https://upstash.com/docs/redis/sdks/ts/commands/scripts/eval)
+a poll-specific digest of the random cookie to a choice ID. Its size is the total.
+The counts hash holds each choice's tally. A single [Lua script](https://upstash.com/docs/redis/sdks/ts/commands/scripts/eval)
 updates both together, including changes and retries. A separate one-minute key
 limits submissions to 30 per minute across the polls. The key uses a keyed digest
 of the [Vercel client IP](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for)
@@ -101,6 +101,21 @@ when available, otherwise the browser identifier. The app sends neither the raw
 IP nor the cookie to Redis.
 
 ## Weekly head-to-head records
+
+Fan Polls lives at `/{locale}/polls` and lists the league ballots.
+Head-to-Head lives at `/{locale}/head-to-head`. Links ending in `#players`
+or `#clubs` open the current Battle of the Week for that section. A link
+ending in a battle ID always opens that matchup. Old links to a matchup
+on the polls page forward to the new page.
+
+Players and Clubs have independent rotations on the same UTC clock. The
+home cards and the voting page use the same selection function. A section
+with one matchup starts each week with that matchup and fresh counters.
+
+Club and player ballots use `/api/polls?battles=1`. The browser submits the
+current `week`, `pollId` and numeric `clubId`. That last field identifies one
+of the two options in the selected matchup, including when both are players.
+The API validates the choice against that matchup before recording it.
 
 With Redis configured, the head-to-head API writes to one permanent hash per
 environment, `footsimu:uat:{polls}:battles:history` or
@@ -115,10 +130,25 @@ checks the week again on initialization, so concurrent requests cannot
 reset a score. The same Redis script updates the record with each accepted
 vote or change. It stores no browser identifiers or individual voting log.
 
-Each record includes the UTC opening and closing times, rivalry IDs, country,
+Each record includes the UTC opening and closing times, matchup IDs, country,
 featured status, original names and questions in all three languages, both
-clubs and their votes, total, margin and outcome. A win has a `winnerId`.
+choices and their votes, total, margin and outcome. A win has a `winnerId`.
 A positive tie is a `draw`, and an empty ballot is `no_votes`.
+
+Club entries retain their `clubs` array. Player entries have `kind: "players"`,
+a `players` array and a `nation` category. For example, `ronaldinho-vs-ronaldo`
+uses `country: "br"` and `nation: "Brazil"`. The translated category comes from
+`Countries` in the messages. Passing `gb-eng` to `playerBattle` assigns England.
+Each new player matchup needs a question and a phrase to emphasize in each
+language, plus `public/battles/<id>.webp` and `public/battles/<id>-mobile.webp`.
+All translations share the same matchup ID and counters.
+
+Append new matchups to [the battle list](../src/config/battles.ts) without
+reordering existing entries or changing their IDs or options midweek. On
+first access the script extends an open record with only the new ballots.
+It keeps the original featured matchup for each existing section, wording
+and scores. New weekly records mark one matchup per section as featured.
+Closed weeks remain untouched.
 
 The current record is provisional until its exclusive `closesAt` on Monday
 at 00:00 UTC. The server only admits votes for its current week. Redis
@@ -127,4 +157,4 @@ visitor at the cutoff is required. A whole week with no requests has no
 record. The original hashes remain intact. Keep eviction disabled.
 The in-memory development fallback is temporary and has no persistent archive.
 
-Run `node --test src/lib/pollStore.test.ts src/config/polls.test.ts` for offline checks.
+Run `node --test src/lib/pollStore.test.ts src/config/polls.test.ts src/config/battles.test.ts` for offline checks.

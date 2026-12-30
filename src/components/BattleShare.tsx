@@ -2,14 +2,15 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { battleShares, type Battle } from "../config/battles.ts";
+import { battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
 import type { PollState } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BrandLogo } from "./BrandMark.tsx";
 import { Icon } from "./Icon.tsx";
 
-type Props = { battle: Battle; state?: PollState; onClose: () => void };
-type CardCopy = { title: string; name: string; question: string; invitation: string; locale: string };
+type Props = { battle: Battle; state?: PollState; preview: boolean; onClose: () => void };
+type CardCopy = { title: string; name: string; question: string; emphasis?: string; invitation: string; locale: string };
+const ink = "#040b18";
 
 async function image(src?: string) {
   if (!src) return;
@@ -19,42 +20,42 @@ async function image(src?: string) {
   return img;
 }
 
-async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle: Battle, state: PollState | undefined, copy: CardCopy) {
-  const svg = new XMLSerializer().serializeToString(logo);
-  const [background, brand, crests] = await Promise.all([
-    image(battle.id === "el-clasico" ? "/battles/clasico.webp" : "/poll-es.webp"),
-    image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
-    Promise.all(battle.clubs.map(club =>
-      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
-    document.fonts.ready,
-  ]);
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !background || !brand) throw new Error("Card unavailable");
-
-  const style = getComputedStyle(canvas);
-  const display = style.getPropertyValue("--font-sport");
-  const body = style.getPropertyValue("--font-inter-tight");
-  const lime = "#c0fa4d";
-  const text = (value: string, x: number, y: number, size: number, width: number, color = "white", heading = true) => {
-    const label = heading ? value.toUpperCase() : value;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = color;
-    ctx.textAlign = "center";
-    if (heading) ctx.transform(1, 0, -.14, 1, 0, 0);
-    const font = (px: number) => heading ? `800 ${px}px ${display}` : `700 ${px}px ${body}`;
-    ctx.font = font(size);
-    const measured = ctx.measureText(label).width;
-    if (measured > width) ctx.font = font(Math.floor(size * width / measured));
-    ctx.fillText(label, 0, 0, width);
-    ctx.restore();
-  };
-
-  const ink = "#040b18";
-  const shares = state?.vote && state.counts && state.total ? battleShares(battle, state) : undefined;
-  const percent = new Intl.NumberFormat(copy.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
+function drawBackdrop(ctx: CanvasRenderingContext2D, background: HTMLImageElement, battle: Battle, results: boolean) {
   ctx.imageSmoothingQuality = "high";
+  if (battle.kind === "players") {
+    // Keep the engraved years or shirt numbers legible above the names.
+    const height = 1200 * background.height / background.width;
+    if (battle.captainYears) {
+      ctx.fillStyle = "#050403";
+      ctx.fillRect(0, 0, 1200, 630);
+      ctx.drawImage(background, 0, results ? -70 : -30, 1200, height);
+      const shade = ctx.createLinearGradient(0, results ? 336 : 376, 0, results ? 438 : 478);
+      shade.addColorStop(0, "#05040300");
+      shade.addColorStop(1, "#050403");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 1200, 630);
+      return;
+    }
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, 1200, 630);
+    ctx.drawImage(background, 0, results ? -28 : 0, 1200, height);
+    // The shirt sleeves can extend into the headline on longer translations.
+    const center = ctx.createLinearGradient(320, 0, 880, 0);
+    center.addColorStop(0, "#02160f00");
+    center.addColorStop(.18, "#02160fd9");
+    center.addColorStop(.82, "#02160fd9");
+    center.addColorStop(1, "#02160f00");
+    ctx.fillStyle = center;
+    ctx.fillRect(0, 0, 1200, 630);
+    const shade = ctx.createLinearGradient(0, results ? 285 : 320, 0, results ? 500 : 530);
+    shade.addColorStop(0, ink + "00");
+    shade.addColorStop(.7, ink + "cf");
+    shade.addColorStop(1, ink);
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 1200, 630);
+    return;
+  }
+
   // Give each end of the ground its own colours.
   if (battle.id === "el-clasico") {
     ctx.drawImage(background, 0, 0, 1200, 630);
@@ -116,36 +117,101 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   ctx.restore();
 
   // Fade the paper into the score caption.
-  if (shares) {
+  if (results) {
     const fade = ctx.createLinearGradient(0, 425, 0, 540);
     fade.addColorStop(0, ink + "00");
     fade.addColorStop(1, ink);
     ctx.fillStyle = fade;
     ctx.fillRect(0, 425, 1200, 205);
   }
+}
 
-  ctx.drawImage(brand, 482, 37, 236, 58);
-  text(copy.name.toUpperCase(), 600, 176, 29, 386, lime, false);
-  ctx.fillStyle = lime;
+async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle: Battle, state: PollState | undefined, copy: CardCopy) {
+  const svg = new XMLSerializer().serializeToString(logo);
+  const players = battle.kind === "players";
+  const sides = battleSides(battle);
+  const [background, brand, crests] = await Promise.all([
+    image(players ? battle.artwork : battle.id === "el-clasico" ? "/battles/clasico.webp" : "/poll-es.webp"),
+    image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
+    players ? [] : Promise.all(battle.clubs.map(club =>
+      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
+    document.fonts.ready,
+  ]);
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !background || !brand) throw new Error("Card unavailable");
+
+  const style = getComputedStyle(canvas);
+  const display = style.getPropertyValue("--font-sport");
+  const body = style.getPropertyValue("--font-inter-tight");
+  const accent = players ? sides[0].color : "#c0fa4d";
+  const text = (value: string, x: number, y: number, size: number, width: number, color = "white", heading = true) => {
+    const label = heading ? value.toUpperCase() : value;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    if (heading) ctx.transform(1, 0, -.14, 1, 0, 0);
+    const font = (px: number) => heading ? `800 ${px}px ${display}` : `700 ${px}px ${body}`;
+    ctx.font = font(size);
+    const measured = ctx.measureText(label).width;
+    if (measured > width) ctx.font = font(Math.floor(size * width / measured));
+    ctx.fillText(label, 0, 0, width);
+    ctx.restore();
+  };
+
+  const shares = state?.vote !== undefined && state.counts && state.total ? battleShares(battle, state) : undefined;
+  const percent = new Intl.NumberFormat(copy.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  drawBackdrop(ctx, background, battle, !!shares);
+
+  if (players) ctx.drawImage(brand, 492, 21, 216, 53);
+  else ctx.drawImage(brand, 482, 37, 236, 58);
+  const nameY = players ? 131 : 176;
+  text(copy.name.toUpperCase(), 600, nameY, 29, 386, accent, false);
+  ctx.fillStyle = accent;
   ctx.font = `700 29px ${body}`;
   const rule = 212 - Math.min(193, ctx.measureText(copy.name.toUpperCase()).width / 2) - 15;
-  ctx.fillRect(388, 164, rule, 3);
-  ctx.fillRect(812 - rule, 164, rule, 3);
-  // Balance the translated question at a word boundary.
-  const words = copy.question.split(" ");
-  ctx.font = `800 100px ${display}`;
-  const measure = (value: string) => ctx.measureText(value.toUpperCase()).width;
-  const [first, last] = words.slice(1).map((_, i) =>
-    [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")] as const
-  ).sort(([a, b], [c, d]) => Math.abs(measure(a) - measure(b)) - Math.abs(measure(c) - measure(d)))[0]!;
+  ctx.fillRect(388, nameY - 12, rule, 3);
+  ctx.fillRect(812 - rule, nameY - 12, rule, 3);
+
   ctx.save();
-  ctx.translate(600, 310);
-  ctx.rotate(-.055);
-  text(first, 0, -11, 116, 454);
-  text(last, -12, 83, 119, 454, lime);
+  const focus = copy.emphasis ? copy.question.indexOf(copy.emphasis) : -1;
+  if (copy.emphasis && focus >= 0) {
+    // Keep the comparison together, including multiword translations.
+    ctx.translate(600, 250);
+    ctx.rotate(-.045);
+    text(copy.question.slice(0, focus).trim(), -2, -49, 64, 398);
+    text(copy.emphasis, -9, 43, 104, 396, accent);
+    text(copy.question.slice(focus + copy.emphasis.length).trim(), -9, 117, 69, 412);
+  } else {
+    // Balance the translated question at a word boundary.
+    const words = copy.question.split(" ");
+    ctx.font = `800 100px ${display}`;
+    const measure = (value: string) => ctx.measureText(value.toUpperCase()).width;
+    const [first, last] = words.slice(1).map((_, i) =>
+      [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")] as const
+    ).sort(([a, b], [c, d]) => Math.abs(measure(a) - measure(b)) - Math.abs(measure(c) - measure(d)))[0]!;
+    ctx.translate(600, 310);
+    ctx.rotate(-.055);
+    text(first, 0, -11, 116, 454);
+    text(last, -12, 83, 119, 454, accent);
+  }
   ctx.restore();
 
-  battle.clubs.forEach((club, i) => {
+  sides.forEach((side, i) => {
+    if (players) {
+      const x = i ? 964 : 226;
+      if (battle.captainYears) {
+        const [first, ...surname] = side.name.split(" ");
+        const baseline = shares ? 433 : 502;
+        ctx.save();
+        ctx.letterSpacing = "5px";
+        text(first!.toUpperCase(), x, baseline - (shares ? 63 : 80), 22, 350, accent, false);
+        ctx.restore();
+        text(surname.join(" "), x - 4, baseline, shares ? 56 : 73, 386);
+      } else text(side.name, x, shares ? 432 : 474, shares ? 56 : 76, 374);
+      if (shares) text(percent.format(shares[i]!), x, 510, 91, 330, side.color);
+      return;
+    }
     const x = i ? 1018 : 182;
     const crest = crests[i];
     const size = shares ? 246 : 266;
@@ -171,7 +237,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
       layer.globalCompositeOperation = "source-over";
       layer.drawImage(crest, 10, 10, size, size);
       ctx.drawImage(sticker, -sticker.width / 2, -sticker.height / 2);
-    } else text(club.name.slice(0, 3), 0, 45, 130, 245);
+    } else text(side.name.slice(0, 3), 0, 45, 130, 245);
     ctx.restore();
     const labelY = shares ? 396 : 454;
     ctx.save();
@@ -179,23 +245,34 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
     ctx.rotate(i ? .045 : -.045);
     ctx.fillStyle = "#fffdf5";
     ctx.fillRect(-154, -33, 308, 66);
-    text(club.name, -3, 19, 54, 286, ink);
+    text(side.name, -3, 19, 54, 286, ink);
     ctx.restore();
-    if (shares) text(percent.format(shares[i]!), x - 4, 510, 90, 285, club.id === state?.vote ? lime : "white");
+    if (shares) text(percent.format(shares[i]!), x - 4, 510, 90, 285, side.id === state?.vote ? accent : "white");
   });
-  ctx.save();
-  ctx.letterSpacing = "3px";
-  text(copy.title.toUpperCase(), 600, 475, 22, 388, "#d2d6de", false);
-  ctx.restore();
+  if (players) {
+    ctx.fillStyle = accent;
+    ctx.fill(new Path2D("M624 392H642L587 510H569ZM604 410H610L570 496H564Z"));
+    ctx.save();
+    ctx.shadowColor = "#000c";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    text("VS", 596, 476, 90, 110);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.letterSpacing = "3px";
+    text(copy.title.toUpperCase(), 600, 475, 22, 388, "#d2d6de", false);
+    ctx.restore();
+  }
   if (shares) {
     const split = Math.round(1080 * shares[0]);
-    ctx.fillStyle = battle.clubs[1].color;
+    ctx.fillStyle = sides[1].color;
     ctx.fillRect(60, 535, 1080, 12);
-    ctx.fillStyle = battle.clubs[0].color;
+    ctx.fillStyle = sides[0].color;
     ctx.fillRect(60, 535, split, 12);
     text(copy.invitation, 600, 602, 34, 1080, "white", false);
   } else {
-    ctx.fillStyle = lime;
+    ctx.fillStyle = accent;
     ctx.fillRect(0, 536, 1200, 94);
     for (const side of [-1, 1]) {
       ctx.save();
@@ -215,10 +292,11 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   });
 }
 
-export function BattleShare({ battle, state: currentState, onClose }: Props) {
+export function BattleShare({ battle, state: currentState, preview, onClose }: Props) {
   const locale = useLocale();
   const t = useTranslations("Battles");
   const polls = useTranslations("Polls");
+  const country = useTranslations("Countries");
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   // The downloaded card must match the preview even if votes refresh while it is open.
@@ -228,11 +306,13 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState("");
   const [native, setNative] = useState(false);
-  const picked = battle.clubs.find(c => c.id === state?.vote);
-  const name = t(`names.${battle.id}`);
+  const picked = battleSides(battle).find(c => c.id === state?.vote);
+  const name = battle.kind === "players" ? country(battle.nation) : t(`names.${battle.id}`);
+  const matchup = battle.kind === "players" ? `${battleName(battle)} · ${name}` : name;
   const question = t(`questions.${battle.id}`);
+  const emphasis = battle.kind === "players" ? t(`emphasis.${battle.id}`) : undefined;
   const invitation = picked ? t("picked", { club: picked.name }) : t("challenge");
-  const title = polls("title");
+  const title = t("tab");
 
   useEffect(() => {
     const modal = dialog.current!;
@@ -245,7 +325,7 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
     let stale = false;
     let link: string | undefined;
     const logo = dialog.current!.querySelector<SVGSVGElement>("[hidden] svg")!;
-    renderCard(canvas.current!, logo, battle, state, { name, title, question, invitation, locale })
+    renderCard(canvas.current!, logo, battle, state, { name, title, question, emphasis, invitation, locale })
       .then(blob => {
         if (stale) return;
         link = URL.createObjectURL(blob);
@@ -256,12 +336,12 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
       stale = true;
       if (link) URL.revokeObjectURL(link);
     };
-  }, [battle, state, name, title, question, invitation, locale]);
+  }, [battle, state, name, title, question, emphasis, invitation, locale]);
 
   async function share() {
-    const url = `${location.origin}/${locale}/polls#${battle.id}`;
+    const url = `${location.origin}/${locale}/head-to-head#${battle.id}`;
     try {
-      if (native) return await navigator.share({ title: name, text: `${question} ${invitation}`, url });
+      if (native) return await navigator.share({ title: matchup, text: `${question} ${invitation}`, url });
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch (error) {
@@ -286,16 +366,16 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
           <Icon name="x" size={18} />
         </button>
       </div>
-      <canvas ref={canvas} hidden={failed} width={1200} height={630} aria-label={`${name}. ${question} ${invitation}`} />
-      {failed ? <p role="alert">{t("cardError")}</p> : (
+      <canvas ref={canvas} hidden={failed} width={1200} height={630} aria-label={`${matchup}. ${question} ${invitation}`} />
+      {failed ? <p role="alert">{preview ? t("previewError") : t("cardError")}</p> : (
         <a className="lime" href={download || undefined} aria-disabled={!download} download={`FootSimu-${battle.id}.png`}>
           <Icon name="download" size={17} />{t("download")}
         </a>
       )}
-      <button type="button" className="change" onClick={share} aria-live="polite">
+      {!preview && <button type="button" className="change" onClick={share} aria-live="polite">
         <Icon name={copied ? "check" : native ? "share-2" : "link"} size={16} />
         {copied ? polls("copied") : t(native ? "shareLink" : "copyLink")}
-      </button>
+      </button>}
       {manual && <input aria-label={t("copyLink")} readOnly value={manual} autoFocus onFocus={e => e.target.select()} />}
     </dialog>
   );

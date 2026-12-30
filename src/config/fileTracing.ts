@@ -42,6 +42,7 @@ export const TRACED_FILES = {
   homeArt: ["./public/volley.webp"],
   careerArt: ["./public/career-cover.webp"],
   worldArt: ["./public/mode-world.webp"],
+  battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
   matchArt: ["./src/assets/match-terraces.webp"],
   fanArt: ["./src/assets/fan-stand.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
@@ -65,6 +66,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
+  "/[locale]/head-to-head/page": [],
+  "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/opengraph-image/route": ["barlow", "homeArt"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
@@ -131,6 +134,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt, ...TRACED_FILES.fanLeader, ...TRACED_FILES.fanBadges];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt, ...TRACED_FILES.fanLeader, ...TRACED_FILES.fanBadges];
   return excludes;
 }

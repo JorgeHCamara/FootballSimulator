@@ -7,7 +7,6 @@ import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero, QuickSimulator } from "../../components/HomeHero.tsx";
 import { HomeHow } from "../../components/HomeHow.tsx";
 import { HomeLatestOdds } from "../../components/HomeLatestOdds.tsx";
-import { HomePolls } from "../../components/HomePolls.tsx";
 import { NextUpHub } from "../../components/NextUpHub.tsx";
 import { JsonLd } from "../../components/JsonLd.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
@@ -108,7 +107,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <QuickSimulator locale={lang} tabs={tabs} />
         <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
         <AdSlot kind="inContent" />
-        <HomePolls />
       </ClientMessages>
 
       <HomeCompetitions locale={lang} />

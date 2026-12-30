@@ -110,11 +110,15 @@ export function rank(item: SearchItem, query: string): number {
   return 3;
 }
 
-/** The results for what was typed, by group (in SEARCH_GROUPS' order), best first, at most `limit` a group. */
+/** Results in SEARCH_GROUPS' order, except an exact page title comes before partial matches in other groups. */
 export function searchSite(items: readonly SearchItem[], query: string, limit = 5): { group: SearchGroup; items: SearchItem[] }[] {
   const ranked = items
     .map((item, order) => ({ item, order, rank: rank(item, query) }))
     .filter((r) => r.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.order - b.order);
-  return SEARCH_GROUPS.map((group) => ({ group, items: ranked.filter((r) => r.item.group === group).slice(0, limit).map((r) => r.item) })).filter((g) => g.items.length);
+  // “Cara a cara” is the Spanish mode name and also matches “Carabao Cup”.
+  const groups = ranked[0]?.rank === 0 && ranked[0].item.group === "pages"
+    ? ["pages" as const, ...SEARCH_GROUPS.filter(group => group !== "pages")]
+    : SEARCH_GROUPS;
+  return groups.map((group) => ({ group, items: ranked.filter((r) => r.item.group === group).slice(0, limit).map((r) => r.item) })).filter((g) => g.items.length);
 }

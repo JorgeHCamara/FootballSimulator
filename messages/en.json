@@ -1,7 +1,10 @@
 {
   "Battles": {
-    "tab": "Head-to-head",
-    "league": "League polls",
+    "seoTitle": "Head-to-Head – Football legends and club rivalries",
+    "description": "Ronaldinho or Ronaldo? Real Madrid or Barcelona? Vote in weekly player and club battles, see how other fans voted and share your pick.",
+    "tab": "Head-to-Head",
+    "players": "Players",
+    "clubs": "Clubs",
     "help": "How it works",
     "weekly": "Battle of the week",
     "featured": "Featured battle",
@@ -12,7 +15,8 @@
     "mine": "Your pick",
     "lead": "{club} leads by {count, plural, one {# vote} other {# votes}}",
     "tie": "It’s a tie!",
-    "more": "More battles",
+    "moreClubs": "More club battles",
+    "morePlayers": "More player battles",
     "next": "Next battles",
     "prev": "Previous battles",
     "shareBattle": "Share battle",
@@ -24,10 +28,17 @@
     "cardError": "Couldn’t create the image. You can still share the link.",
     "shareLink": "Share link",
     "copyLink": "Copy link",
-    "howVote": "Pick a club to reveal the results. You have one vote per battle in this browser. Change sides at any time before voting closes.",
-    "howWeek": "Every Monday at 00:00 UTC, voting starts over for all ten battles and a new rivalry takes the spotlight. Votes in all languages count together.",
+    "howVote": "Pick a player or club to reveal the results. You have one vote per battle in this browser. Change sides at any time before voting closes.",
+    "howWeek": "Each round starts on Monday at 00:00 UTC, with one featured matchup for players and one for clubs. Votes in all languages count together.",
     "howShare": "Share the link or download a card with your pick and the current score.",
-    "reset": "A new round has started. Pick a club to vote again.",
+    "reset": "A new round has started. Pick a side to vote again.",
+    "preview": "Preview",
+    "previewError": "Couldn’t create the preview image.",
+    "captains": "World Cup captains",
+    "emphasis": {
+      "beckenbauer-vs-matthaus": "bigger",
+      "ronaldinho-vs-ronaldo": "bigger"
+    },
     "names": {
       "el-clasico": "El Clásico",
       "north-west-derby": "North West Derby",
@@ -41,6 +52,8 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "beckenbauer-vs-matthaus": "Who’s the bigger German legend?",
+      "ronaldinho-vs-ronaldo": "Who’s the bigger Brazil legend?",
       "el-clasico": "Who’s the bigger club?",
       "north-west-derby": "Who’s the bigger club?",
       "superclasico": "Who has the better fans?",
@@ -58,10 +71,10 @@
     "first": "Fan",
     "accent": "polls",
     "allPolls": "All polls",
-    "community": "Community",
+    "league": "League polls",
     "intro": "Pick one club per league and see how other supporters voted.",
-    "seoTitle": "Football fan polls 2026/27 – Club rivalries and best fans",
-    "hubFirst": "Club rivalries.",
+    "seoTitle": "Fan Polls 2026/27 – Which club has the best fans?",
+    "hubFirst": "Best fans?",
     "hubAccent": "Your vote.",
     "cardFirst": "Which club has",
     "cardAccent": "the best fans?",
@@ -82,8 +95,8 @@
       }
     },
     "simulator": "Simulate the {league}",
-    "description": "Pick a side in 10 weekly football rivalries, from El Clásico to Gre-Nal. Vote for the best fans in four leagues and share your results.",
-    "question": "Which {league} {season} club has the best fans?",
+    "description": "Which clubs have the best fans in the Premier League, Bundesliga, LaLiga and Brasileirão? Pick one club per league and compare your votes with supporters worldwide.",
+    "question": "{code, select, BSA {Which {league} {season} club has the best fans?} other {Which {league} club has the best fans in {season}?}}",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
     "next": "Next poll",
@@ -172,7 +185,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "latestOdds": "Latest odds",
-    "polls": "Polls",
+    "polls": "Fan Polls",
+    "headToHead": "Head-to-Head",
     "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Career",
@@ -275,13 +289,11 @@
     "careerAction": "Start a career",
     "fansAction": "Back your club",
     "quizAction": "Play today’s quiz",
-    "battlePrompt": "Pick a side in {count} rivalries.",
     "leaguePrompt": "Which club has the best fans?",
     "worldBrief": "Take your club to the top, season by season.",
     "careerBrief": "Start at 16. Can you play for your country?",
     "quizBrief": "Six questions a day.\nCan you score 6/6?",
-    "pollMode": "Fan polls",
-    "pollBrief": "Vote and see where other fans stand.",
+    "pollMode": "Fan Polls",
     "fanLeaguesBrief": "Give your club a point every day. Chase the title.",
     "quickTitle": "Quick simulator",
     "quickDesc": "Choose a league and play out the remaining fixtures. Run it again to compare outcomes, or open the full table to set your own scores."
@@ -1163,9 +1175,9 @@
       "updated": "Last updated: 30 December 2026",
       "sections": [
         {
-          "h": "Fan polls",
+          "h": "Fan Polls and Head-to-Head",
           "p": [
-            "When you open the polls page, FootSimu sets a temporary cookie with a random identifier. When you vote, we keep the cookie for one year and store your choice with a separate coded identifier for each poll. This lets you change your vote without adding another. Only totals are public. We use a short-lived code derived from your IP address or browser identifier to limit repeated requests."
+            "When you open Fan Polls or Head-to-Head, FootSimu sets a temporary cookie with a random identifier. When you vote, we keep the cookie for one year and store your choice with a separate coded identifier for each poll. This lets you change your vote without adding another. Only totals are public. We use a short-lived code derived from your IP address or browser identifier to limit repeated requests."
           ]
         },
         {

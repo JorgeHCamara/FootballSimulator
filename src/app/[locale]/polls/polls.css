@@ -369,14 +369,8 @@
   @keyframes poll-fill { from { transform: scaleX(0); } }
   @keyframes poll-saving { to { transform: rotate(360deg); } }
 }
-@media (scripting: enabled) {
-  .league-ballots-static { display: none; }
-}
 /* Keep every static ballot and its five-club preview readable without JS. */
 @media (scripting: none) {
-  .battles :is(.pagehead .tabs, .pagehead .help, .crestline, .pick, .totals, .more-head > div) { display: none; }
-  .battles .more .deck { display: flex; flex-wrap: wrap; }
-  .battles .more .deck .card { flex: 1 1 300px; }
   .poll-toolbar, .poll-action, .poll-tools, .poll-options label:nth-child(n+6) { display: none; }
   .fan-polls .poll-card { display: block; margin-top: 16px; }
   .poll-heading h2 { text-transform: none; }

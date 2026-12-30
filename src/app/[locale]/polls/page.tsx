@@ -7,7 +7,6 @@ import { JsonLd } from "../../../components/JsonLd.tsx";
 import { IntentLink } from "../../../components/IntentLink.tsx";
 import { getLeagueByCode } from "../../../config/leagues.ts";
 import { PollHub } from "../../../components/PollHub.tsx";
-import { BATTLES } from "../../../config/battles.ts";
 import { POLLS } from "../../../config/polls.ts";
 import { POLL_SCOPE } from "../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../lib/localeGuard.ts";
@@ -35,7 +34,6 @@ export default async function PollsPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Polls" });
   const url = `${SITE_URL}/${locale}/polls`;
-  const b = await getTranslations({ locale, namespace: "Battles" });
   return (
     <>
       <JsonLd data={{
@@ -44,12 +42,9 @@ export default async function PollsPage({ params }: Props) {
         mainEntity: {
           "@type": "ItemList",
           itemListOrder: "https://schema.org/ItemListUnordered",
-          itemListElement: [
-            ...BATTLES.map(({ id, clubs }) => ({
-              id, name: `${clubs[0].name} vs ${clubs[1].name} · ${b(`questions.${id}`)}`,
-            })),
-            ...POLLS.map(({ id, league, season, code }) => ({ id, name: t("question", { league, season, code }) })),
-          ].map(({ id, name }, i) => ({ "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name })),
+          itemListElement: POLLS.map(({ id, league, season, code }, i) => ({
+            "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name: t("question", { league, season, code }),
+          })),
         },
       }} />
       <ClientMessages scope={POLL_SCOPE}>

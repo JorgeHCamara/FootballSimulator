@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, POLL_SCOPE, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
+import { BATTLE_SCOPE, CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, POLL_SCOPE, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
 
 /*
  * Every route sends the browser only the messages its client components use
@@ -111,6 +111,7 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
   [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("HomeHero.tsx"), C("NextUpHub.tsx"), C("HomePolls.tsx")] }],
   [`${APP}/polls/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/page.tsx`] }],
+  [`${APP}/head-to-head/page.tsx`]: [{ scope: BATTLE_SCOPE, name: "BATTLE_SCOPE", roots: [`${APP}/head-to-head/page.tsx`] }],
   [`${APP}/polls/share/[id]/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/share/[id]/page.tsx`] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
   [`${APP}/career/page.tsx`]: [{ scope: CAREER_SCOPE, name: "CAREER_SCOPE", roots: [C("career/CareerGame.tsx")] }],
@@ -150,7 +151,7 @@ describe("the messages each route sends to the browser", () => {
   });
 
   it("every namespace and key a scope sends exists in EN, PT and ES", () => {
-    for (const scope of [LAYOUT_SCOPE, HOME_NEXT_UP_SCOPE, POLL_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, CLUB_PAGE_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
+    for (const scope of [LAYOUT_SCOPE, HOME_NEXT_UP_SCOPE, POLL_SCOPE, BATTLE_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, CLUB_PAGE_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
       for (const locale of locales) {
         for (const entry of scope) {
           const namespace = typeof entry === "string" ? entry : entry.namespace;

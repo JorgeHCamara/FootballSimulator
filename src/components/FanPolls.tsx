@@ -12,8 +12,8 @@ import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { selectPoll } from "./usePollHash.ts";
 
-export function FanPolls({ polls, embedded = false, standby = false }: {
-  polls: Poll[]; embedded?: boolean; standby?: boolean;
+export function FanPolls({ polls, standby = false }: {
+  polls: Poll[]; standby?: boolean;
 }) {
   const t = useTranslations("Polls");
   const country = useTranslations("Countries");
@@ -79,10 +79,10 @@ export function FanPolls({ polls, embedded = false, standby = false }: {
   const next = polls.find(poll => poll.id !== active.id && states?.[poll.id]?.vote === undefined);
   return (
     <div className="fan-polls">
-      {!embedded && <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
-        eyebrow={<><Icon name="messages-square" size={16} />{t("community")}</>}
+      <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
+        eyebrow={<><Icon name="messages-square" size={16} />{t("league")}</>}
         title={<>{t("first")} <span>{t("accent")}</span></>}
-        description={t("intro")} />}
+        description={t("intro")} />
       <div className="poll-toolbar">
         {single ? (
           <>

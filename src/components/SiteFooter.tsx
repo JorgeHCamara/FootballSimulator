@@ -56,6 +56,7 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
     ["/fan-leagues", chrome.fanLeagues],
     ["/quiz", chrome.quizTitle],
     ["/polls", chrome.polls],
+    ["/head-to-head", chrome.headToHead],
   ];
   return (
     <>

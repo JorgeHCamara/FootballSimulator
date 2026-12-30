@@ -120,7 +120,7 @@
 }
 .wordmark { width: fit-content; flex: none; }
 .wordmark svg { display: block; width: 165px; height: auto; }
-.main-nav-list { gap: clamp(16px, 1.55vw, 24px); }
+.main-nav-list { gap: clamp(14px, 1.25vw, 18px); }
 .nav-pill {
   position: relative;
   color: #ced1d7;
@@ -194,7 +194,7 @@
 }
 .locale-menu a { justify-content: space-between; border-radius: 7px; padding: 11px; }
 .locale-menu a:hover { background: var(--fs-raised); }
-.locale-menu a[aria-current], #mobile-menu a > svg { color: var(--fs-lime); }
+.locale-menu a[aria-current], #mobile-menu a > svg, #mobile-menu a[aria-current] { color: var(--fs-lime); }
 #mobile-menu {
   inset-inline: calc(-1 * var(--gutter));
   max-height: calc(100dvh - var(--header-height) - var(--tabbar-h));
@@ -243,13 +243,20 @@
 [data-testid="legal-page"] > header h1 { font-size: clamp(38px, 5vw, 64px); margin-bottom: 12px; }
 [data-testid="legal-page"] a { color: var(--fs-lime); }
 
-/* Keep the eight navigation items on one line, including "Campeonatos" in Portuguese. */
-@media (min-width: 1024px) and (max-width: 1150px) {
+/* Keep all nine links and the search control in one row in each language. */
+@media (min-width: 1024px) and (max-width: 1359px) {
   .masthead .wordmark svg { width: 142px; }
   .masthead-inner { gap: 16px; }
   .main-nav-list { gap: 14px; }
-  .nav-pill { font-size: 13px; }
   .masthead-tools { gap: 6px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav-pill { font-size: 13px; }
+}
+@media (min-width: 1024px) and (max-width: 1139px) {
+  .masthead-inner { width: calc(100% - 32px); }
+  .main-nav-list { gap: 12px; }
+  .locale-menu summary svg:first-child { display: none; }
 }
 @media (max-width: 767px) {
   .masthead-inner { gap: 8px; }
