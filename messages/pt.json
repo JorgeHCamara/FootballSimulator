@@ -1165,7 +1165,7 @@
     "privacy": {
       "title": "Política de privacidade",
       "description": "Como o FootSimu trata seus dados: palpites salvos no seu navegador, estatísticas sem cookies e, quando houver, anúncios do Google.",
-      "updated": "Última atualização: 28 de dezembro de 2026",
+      "updated": "Última atualização: 30 de dezembro de 2026",
       "sections": [
         {
           "h": "Enquetes da torcida",
@@ -1177,8 +1177,7 @@
           "h": "Fan Leagues",
           "p": [
             "O Fan Leagues usa um cookie com um identificador aleatório para limitar a participação a um ponto por país por dia em cada navegador. Guardamos uma versão codificada desse identificador com o último país que você apoiou e, por país, o último clube que você apoiou, a data do último ponto (UTC), sua sequência de dias e o total de pontos. O cookie e esse registro expiram após 365 dias sem dar um ponto.",
-            "Cada endereço IP público tem cinco vagas por dia para torcedores, compartilhadas entre todos os países. Seu navegador ocupa uma vaga quando aceitamos o primeiro ponto do dia. Você pode então dar um ponto em cada um dos outros países, escolhendo um clube de qualquer uma das duas divisões. Abrir a página ou fazer uma tentativa sem sucesso não ocupa vaga.",
-            "Para aplicar esse limite, associamos um código diário de cada navegador participante a um código diário gerado a partir do seu endereço IP. Esse registro não contém o endereço IP. Os códigos expiram e as vagas são liberadas à meia-noite (UTC). Para limitar tentativas repetidas, usamos por 60 segundos um código separado gerado a partir do seu endereço IP ou do identificador do navegador.",
+            "Para manter o jogo justo, guardamos um código diário gerado a partir do seu endereço IP, identificadores codificados dos navegadores e os clubes apoiados. Esses registros não contêm o endereço IP original e expiram à meia-noite UTC. Para evitar tentativas repetidas, usamos por 60 segundos um código separado gerado a partir do seu endereço IP ou do identificador do navegador.",
             "Os resultados públicos incluem os pontos de cada clube, o horário do último ponto, as tabelas das ligas, os classificados para as copas e os placares de cada fase."
           ]
         },

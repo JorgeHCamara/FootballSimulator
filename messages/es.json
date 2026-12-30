@@ -1167,7 +1167,7 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo trata FootSimu tus datos: pronósticos guardados en tu navegador, estadísticas sin cookies y, cuando los haya, anuncios de Google.",
-      "updated": "Última actualización: 28 de diciembre de 2026",
+      "updated": "Última actualización: 30 de diciembre de 2026",
       "sections": [
         {
           "h": "Encuestas de la afición",
@@ -1179,8 +1179,7 @@
           "h": "Fan Leagues",
           "p": [
             "Fan Leagues usa una cookie con un identificador aleatorio para limitar la participación a un punto por país y día en cada navegador. Guardamos una versión codificada del identificador junto con el último país que apoyaste y, por país, el último club al que apoyaste, la fecha de tu último punto (UTC), tu racha y el total de puntos. La cookie y este registro caducan tras 365 días sin dar un punto.",
-            "Cada dirección IP pública dispone de cinco plazas diarias para aficionados, compartidas entre todos los países. Tu navegador ocupa una plaza cuando aceptamos su primer punto del día. Después puedes dar un punto en cada uno de los demás países y elegir un club de cualquiera de las dos divisiones. Abrir la página o hacer un intento fallido no ocupa ninguna plaza.",
-            "Para aplicar este límite, asociamos un código diario de cada navegador participante a un código diario generado a partir de tu dirección IP. Este registro no contiene la dirección IP. Los códigos caducan y las plazas se liberan a las 00:00 UTC. Para limitar intentos repetidos, usamos durante 60 segundos un código distinto generado a partir de tu dirección IP o del identificador del navegador.",
+            "Para mantener el juego limpio, guardamos un código diario generado a partir de tu dirección IP, identificadores codificados de los navegadores y los clubes apoyados. Estos registros no contienen la dirección IP original y caducan a medianoche UTC. Para evitar intentos repetidos, usamos durante 60 segundos un código distinto generado a partir de tu dirección IP o del identificador del navegador.",
             "Los resultados públicos incluyen los puntos de cada club, la hora de su último punto, las tablas de las ligas, los clasificados para las copas y los marcadores de cada ronda."
           ]
         },

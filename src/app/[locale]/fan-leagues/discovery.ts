@@ -48,7 +48,7 @@ const guide = {
   },
 };
 
-// The public guide and its structured data share the same rules as the in-game dialog.
+// The visible FAQ and its structured data share these short answers.
 // Standings and the visitor’s point history are loaded separately in the browser.
 export function fanLeagueGuide(locale: Locale) {
   const text = guide[locale];
@@ -66,7 +66,7 @@ export function fanLeagueGuide(locale: Locale) {
   ];
   const items = [
     { q: text.daily, a: t.ruleDaily },
-    { q: text.weekly, a: weeklyCopy[locale].rule.join(" ") },
+    { q: text.weekly, a: weeklyCopy[locale].summary },
     { q: text.season, a: fill(t.ruleSeason, { days }) },
     { q: text.cups, a: `${t.cupRule} ${t.cupScoring}` },
     { q: text.moves, a: t.ruleMoves },

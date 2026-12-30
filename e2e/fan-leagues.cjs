@@ -108,7 +108,7 @@ async function check(browser, conflict) {
   };
   const backed = async id => {
     assert.equal(await page.locator(".fl-daily .fl-backed b").innerText(), clubById.get(id).shortName);
-    assert.doesNotMatch(await page.locator(".fl-daily").textContent(), /Daily network limit reached/i);
+    assert.doesNotMatch(await page.locator(".fl-daily").textContent(), /No points available today/i);
     assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0, "no second point in this country");
   };
   await rows.first().waitFor();
@@ -127,6 +127,12 @@ async function check(browser, conflict) {
   const tiers = page.getByRole("group", { name: "Division" }).getByRole("button");
   await tiers.nth(1).click();
   assert.deepEqual(await order(), [top.at(-1), ...lower.slice(1)], "the relegated club starts in division two");
+  assert.deepEqual(await places("down"), [22, 23, 24]);
+  await tiers.nth(2).click();
+  await heading("League One", 2);
+  assert.deepEqual(await order(), season.divisions.ENG[2]);
+  assert.deepEqual(await places("up"), [1, 2, 3]);
+  assert.deepEqual(await places("down"), []);
   await tiers.first().click();
 
   const weekly = page.getByRole("button", { name: "This week", exact: true });
@@ -229,7 +235,13 @@ async function check(browser, conflict) {
   await backed(winner);
   await rows.first().getByRole("button").first().click();
   await page.locator("dialog[open]").waitFor();
-  assert.equal(await confirm.count(), 0, "the daily point covers both divisions");
+  assert.equal(await confirm.count(), 0, "the daily point covers Division 2");
+  await page.keyboard.press("Escape");
+  await tiers.nth(2).click();
+  await backed(winner);
+  await rows.first().getByRole("button").first().click();
+  await page.locator("dialog[open]").waitFor();
+  assert.equal(await confirm.count(), 0, "the daily point also covers Division 3");
   await page.keyboard.press("Escape");
   await tiers.first().click();
   await page.getByRole("button", { name: "Past seasons", exact: true }).click();
@@ -273,6 +285,14 @@ async function check(browser, conflict) {
   await tiers.nth(1).click();
   await heading("Brasileirão Série B", 2);
   assert.deepEqual(await places("up"), [1, 2, 3, 4]);
+  assert.deepEqual(await places("down"), [17, 18, 19, 20]);
+  await tiers.nth(2).click();
+  await heading("Brasileirão Série C", 2);
+  assert.deepEqual(await places("up"), [1, 2, 3, 4]);
+  assert.deepEqual(await places("down"), []);
+  await weekly.click();
+  assert.deepEqual(await order(), season.divisions.BRA[2]);
+  await seasonTab.click();
   assert.equal(claims.length, 1);
   await tiers.first().click();
   await country("FRA");
@@ -373,7 +393,7 @@ async function check(browser, conflict) {
 
   // The last slot goes to another supporter while our confirmation dialog is open.
   networkRace = true;
-  const limited = /Daily network limit reached/i;
+  const limited = /No points available today/i;
   const daily = page.locator(".fl-daily");
   const dialog = page.locator("dialog[open]");
   await confirm.click();
@@ -383,7 +403,7 @@ async function check(browser, conflict) {
   assert.equal(await dialog.locator("time").count(), 1);
   await page.keyboard.press("Escape");
   await daily.getByText(limited).waitFor();
-  assert.match(await daily.textContent(), /5 supporters.*network today/);
+  assert.match(await daily.textContent(), /give points again at midnight UTC/);
   assert.doesNotMatch(await daily.textContent(), /England/);
   assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0);
   assert.equal(await page.locator('tbody tr[data-mine="true"]').count(), 0);
@@ -428,7 +448,7 @@ async function check(browser, conflict) {
   await confirm.click();
   const notice = dialog.locator(".fl-weekly-notice");
   await notice.waitFor();
-  assert.match(await notice.textContent(), /\+1 season point.*network already gave this club/);
+  assert.match(await notice.textContent(), /\+1 season point.*weekly score stays the same/);
   assert.equal(await dialog.locator(".fl-club-crest b").count(), 0);
   assert.equal(await leader.locator("strong").innerText(), "10");
   await page.keyboard.press("Escape");

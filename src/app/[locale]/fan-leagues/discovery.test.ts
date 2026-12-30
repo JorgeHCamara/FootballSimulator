@@ -7,6 +7,7 @@ import { alternates, SITE_URL } from "../../../lib/site.ts";
 import { fanCopy } from "./copy.ts";
 import { fanLeagueGuide } from "./discovery.ts";
 import { invites } from "./invite.ts";
+import { weeklyBonuses } from "../../../lib/fanWeeks.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
 
 describe("Fan Leagues public guide", () => {
@@ -28,7 +29,20 @@ describe("Fan Leagues public guide", () => {
       assert.equal(faq.inLanguage, locale);
       assert.deepEqual(faq.mainEntity.map(question => ({ q: question.name, a: question.acceptedAnswer.text })), guide.items);
       assert.equal(guide.items.length, 6);
-      assert.ok(guide.items.some(item => item.a === weeklyCopy[locale].rule.join(" ")));
+      const weekly = guide.items[1]!.a;
+      assert.equal(guide.items[0]!.a, fanCopy[locale].ruleDaily);
+      const messages = [fanCopy[locale], weeklyCopy[locale], invites[locale]].flatMap(copy => Object.values(copy));
+      assert.doesNotMatch(JSON.stringify(messages), /\b(ip|network|rede|red)\b/i);
+      assert.equal(weekly, weeklyCopy[locale].summary);
+      const explanation = weeklyCopy[locale].bonusRules.join(" ");
+      assert.doesNotMatch(explanation, /\b(ip|network|rede|red)\b/i);
+      assert.match(explanation, /00:00 UTC/);
+      assert.deepEqual(explanation.match(/\+\d+/g)?.map(Number), [
+        10, 20, weeklyBonuses([20, 20, 20])[1], weeklyBonuses([10, 10, 10])[1], weeklyBonuses([20, 12, 20])[1],
+      ]);
+      assert.ok(weekly.includes({ en: "weekly target", pt: "meta semanal", es: "meta semanal" }[locale]));
+      assert.deepEqual(weekly.match(/\+\d+/g)?.map(Number), weeklyBonuses([10, 10, 10, 10, 10]));
+      assert.doesNotMatch(JSON.stringify(faq), /\b(ip|network|rede|red)\b/i);
       assert.doesNotMatch(JSON.stringify(guide), /\{\w+\}/);
       assert.ok(guide.coverage.includes(String(FAN_LEAGUES.reduce((sum, league) => sum + league.clubs.length, 0))));
       assert.ok(guide.coverage.includes(String(FAN_LEAGUES.length)));

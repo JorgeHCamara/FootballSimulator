@@ -7,7 +7,7 @@ export type Country = (typeof COUNTRIES)[number];
 export const CUPS = ["champions", "europa", "conference", "libertadores", "sudamericana"] as const;
 export type Cup = (typeof CUPS)[number];
 export type Club = { id: number; name: string; shortName: string; tla: string; crest: string };
-export type League = { country: Country; flag: FlagCode; names: [string, string]; clubs: Club[] };
+export type League = { country: Country; flag: FlagCode; names: [string, string, ...string[]]; clubs: Club[] };
 
 export const SEASON_DAYS = 60;
 type Scores = {
@@ -22,7 +22,7 @@ export type Season = Scores & {
   /** UTC days since the Unix epoch. Season one starts with the first point. */
   startDay: number | null;
   /** Starting order for each division, also the final tie-breaker. */
-  divisions: Record<Country, [number[], number[]]>;
+  divisions: Record<Country, [number[], number[], ...number[][]]>;
   /** Monday when weekly scoring first became available, possibly mid-season. */
   weeklyStart?: number;
   /** Only points earned in this season, grouped by the UTC day of each Monday. */
@@ -37,9 +37,13 @@ function comparePoints({ points, last }: Season, a: number, b: number): number {
   return (points[b] ?? 0) - (points[a] ?? 0) || (last[a] ?? 0) - (last[b] ?? 0);
 }
 
-export function rank(season: Season, country: Country, tier: 0 | 1): number[] {
+export function clubTier(season: Season, country: Country, id: number): number {
+  return season.divisions[country].findIndex(clubs => clubs.includes(id));
+}
+
+export function rank(season: Season, country: Country, tier: number): number[] {
   // Stable sort preserves the starting order on exact ties, including zero points.
-  return [...season.divisions[country][tier]].sort((a, b) => comparePoints(season, a, b));
+  return [...season.divisions[country][tier]!].sort((a, b) => comparePoints(season, a, b));
 }
 
 export function promotionLimit(country: Country): 3 | 4 {
@@ -47,8 +51,8 @@ export function promotionLimit(country: Country): 3 | 4 {
 }
 
 /** Each lower-tier side must earn at least one point to claim a promotion place. */
-export function promotionCount(season: Season, country: Country): number {
-  const eligible = season.divisions[country][1].filter(id => (season.points[id] ?? 0) > 0);
+export function promotionCount(season: Season, country: Country, fromTier = 1): number {
+  const eligible = (season.divisions[country][fromTier] ?? []).filter(id => (season.points[id] ?? 0) > 0);
   return Math.min(promotionLimit(country), eligible.length);
 }
 
@@ -90,10 +94,14 @@ export function advance(season: Season): Season {
     const lower = rank(season, country, 1);
     const up = promotionCount(season, country);
     const stay = top.length - up;
+    const third = season.divisions[country][2] && rank(season, country, 2);
+    const fromThird = promotionCount(season, country, 2);
+    const drop = lower.length - fromThird;
     // Tied clubs carry over their previous finish, with the higher division first.
     divisions[country] = [
       top.slice(0, stay).concat(lower.slice(0, up)),
-      top.slice(stay).concat(lower.slice(up)),
+      top.slice(stay).concat(lower.slice(up, drop), third?.slice(0, fromThird) ?? []),
+      ...(third ? [lower.slice(drop).concat(third.slice(fromThird))] : []),
     ];
   }
   // Preserve country order on an exact tie between clubs from different countries.

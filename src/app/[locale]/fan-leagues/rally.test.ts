@@ -185,6 +185,21 @@ test("the promotion line and actual relegation places give clubs reachable targe
   assert.match(fanCard("en", state, FAN_LEAGUES, bottom, week)!.detail!, /this week/);
 });
 
+test("Division 2 rallies for safety and Division 3 rallies for promotion", () => {
+  for (const [country, slots] of [["ENG", 3], ["BRA", 4]] as const) {
+    const state = sample();
+    const [, middle, bottom] = state.season.divisions[country];
+    for (const id of middle) state.season.points[id] = 10;
+    for (const id of bottom!.slice(0, slots)) state.season.points[id] = 5;
+    const threatened = club(middle.at(-1)!);
+    const challenger = club(bottom![slots]!);
+    state.season.points[threatened.id] = 8;
+    state.season.points[challenger.id] = 4;
+    assert.match(fanCard("en", state, FAN_LEAGUES, threatened, auto)!.headline, /^3 points.*drop zone/);
+    assert.match(fanCard("en", state, FAN_LEAGUES, challenger, auto)!.headline, /^2 points.*promotion/);
+  }
+});
+
 test("a cup invite uses only the live tie and does not change the bracket", () => {
   const season = advance({ ...INITIAL_SEASON, startDay: start - 60 });
   const tie = cupBracket(season, "champions", start)[0]!.ties[0]!;

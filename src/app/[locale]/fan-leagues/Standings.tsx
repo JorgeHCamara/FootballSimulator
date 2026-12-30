@@ -20,12 +20,12 @@ type Props = {
   countdown: ReactNode;
   celebrate: (club: Club) => void;
   league: League;
-  tier: 0 | 1;
+  tier: number;
   today: number | null;
   limited: boolean;
   archive: boolean;
   showClub: (club: Club) => void;
-  setTier: (tier: 0 | 1) => void;
+  setTier: (tier: number) => void;
 };
 
 export function Standings({ t, locale, season, league, tier, today, limited, archive, showClub, setTier,
@@ -44,7 +44,9 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
   const fanPoints = (id: number) => (standings.points[id] ?? 0) - (standings.bonusPoints?.[id] ?? 0);
   const sum = order.reduce((n, id) => n + fanPoints(id), 0);
   const hasBonuses = order.some(id => standings.bonusPoints?.[id]);
-  const moves = archive ? promotionCount(season, country) : promotionLimit(country);
+  const moves = (from: number) => archive ? promotionCount(season, country, from) : promotionLimit(country);
+  const up = tier > 0 ? moves(tier) : 0;
+  const down = season.divisions[country][tier + 1] ? moves(tier + 1) : 0;
   const byId = new Map(clubs.map(club => [club.id, club]));
   const last = thisWeek ? weeklyRanking(previousWeek, country, tier)[0] : undefined;
   const winner = last?.bonus ? byId.get(last.id) : undefined;
@@ -77,7 +79,7 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
         </small></span>
       </h2>
       <div role="group" aria-label={t.divisions}>
-        {([0, 1] as const).map(i => <button key={i} type="button" aria-pressed={tier === i} onClick={() => setTier(i)}>
+        {names.map((_, i) => <button key={i} type="button" aria-pressed={tier === i} onClick={() => setTier(i)}>
           <span>{t.divisions}</span><span>{t.div}</span> {i + 1}
         </button>)}
       </div>
@@ -144,10 +146,10 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
           const mine = id === today && !archive;
           const place = !thisWeek && tier === 0 && qualification(country, pos);
           const zone = thisWeek ? pos === 1 && points > 0 && "leader"
-            : tier === 1 ? pos <= moves && "up"
-            : pos === 1 && points ? "champion"
+            : pos <= up ? "up"
+            : tier === 0 && pos === 1 && points ? "champion"
             : place ? CUP_ZONE[place]
-            : pos > order.length - moves && "down";
+            : pos > order.length - down && "down";
           return <tr key={id} data-club={id} data-mine={mine || undefined}>
             <td><span className="fl-position" data-zone={zone || undefined}
               title={zone === "leader" ? w.leader : place ? "Fan " + CUP_NAMES[place] : undefined}>{pos}</span></td>
@@ -197,13 +199,16 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
           {w.minimum} · {targetLabel(locale, weeklyMinimum(week, country, tier))} {t.points}
         </b>
         <p>{w.projections}</p>
-      </> : tier === 0 ? <>
-        <span data-zone="champion">{t.champion}</span>
-        {places(country).map(({ cup, ranks }) => <span key={cup} data-zone={CUP_ZONE[cup]}>
-          Fan {CUP_NAMES[cup]} ({ranks[0]}–{ranks.at(-1)})
-        </span>)}
-        {moves > 0 && <span data-zone="down">{t.down}</span>}
-      </> : moves > 0 && <span data-zone="up">{t.up}</span>}
+      </> : <>
+        {tier === 0 && <>
+          <span data-zone="champion">{t.champion}</span>
+          {places(country).map(({ cup, ranks }) => <span key={cup} data-zone={CUP_ZONE[cup]}>
+            Fan {CUP_NAMES[cup]} ({ranks[0]}–{ranks.at(-1)})
+          </span>)}
+        </>}
+        {up > 0 && <span data-zone="up">{t.up}</span>}
+        {down > 0 && <span data-zone="down">{t.down}</span>}
+      </>}
       {!archive && !thisWeek && <span>{t.minimum}</span>}
       {hasBonuses && <p>{w.bonusNote}</p>}
     </div>
