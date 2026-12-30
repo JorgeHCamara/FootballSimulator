@@ -21,6 +21,9 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/winnersData.ts": ["history"],
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
+  "src/lib/homeCard.tsx": ["homeArt"],
+  "src/lib/barlowCard.ts": ["barlow"],
+  "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
   "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt"],
 };
@@ -94,9 +97,9 @@ describe("files traced into the server functions", () => {
     }
   });
 
-  it("only the homepage card needs fonts among the homepage and league previews", () => {
+  it("the homepage preview needs only its display font and hero image, league previews need neither", () => {
     const includes = tracingIncludes();
-    assert.deepEqual(includes[routeGlob("/[locale]/opengraph-image/route")], TRACED_FILES.cards);
+    assert.deepEqual(includes[routeGlob("/[locale]/opengraph-image/route")], [...TRACED_FILES.barlow, ...TRACED_FILES.homeArt]);
     for (const route of ["/robots.txt/route", "/[locale]/about/page", "/[locale]/privacy/page", "/[locale]/contact/page", "/[locale]/[league]/opengraph-image/route"]) {
       assert.deepEqual(Object.keys(includes).filter((glob) => matches(glob, route)), [], route);
     }
