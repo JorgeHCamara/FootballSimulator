@@ -371,6 +371,7 @@ html:has(.fl-modal[open]) { overflow: hidden; }
 .fl-modal p { color: var(--fl-sub); line-height: 1.55; }
 .fl-close { position: absolute; width: 36px; min-height: 36px; top: 18px; right: 16px; color: var(--fl-sub); padding: 0; z-index: 1; }
 .fl-rules h3 { font-size: 15px; font-weight: 750; margin: 18px 0 5px; color: var(--fs-lime); }
+.fl-rules p + p { margin-top: 10px; }
 .fl-field {
   border: 1px solid var(--fl-border);
   border-radius: 10px;
