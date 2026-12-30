@@ -20,7 +20,7 @@
  * - careerArt: the player in the stadium tunnel.
  * - worldArt: the city and stadium from the My World tile.
  * - matchArt: the match programme's printed terraces.
- * - fanArt: the scarf photo and extra club badges for Fan Leagues cards.
+ * - fanArt and fanBadges: the scarf photo and extra club badges for Fan Leagues cards.
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -43,7 +43,8 @@ export const TRACED_FILES = {
   careerArt: ["./public/career-cover.webp"],
   worldArt: ["./public/mode-world.webp"],
   matchArt: ["./src/assets/match-terraces.webp"],
-  fanArt: ["./public/fan-leagues.webp", "./public/fan-badges/*.webp"],
+  fanArt: ["./public/fan-leagues.webp"],
+  fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
 
 /** Files no function carries, though a function's code names their folder: the site's own crests (see above). */
@@ -57,8 +58,8 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
-  "/[locale]/fan-leagues/opengraph-image/route": ["cards", "barlow", "fanArt"],
-  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "barlow", "fanArt"],
+  "/[locale]/fan-leagues/opengraph-image/route": ["barlow", "fanArt"],
+  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "barlow", "fanArt", "fanBadges"],
   "/[locale]/polls/page": [],
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
@@ -129,6 +130,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt, ...TRACED_FILES.fanBadges];
   return excludes;
 }

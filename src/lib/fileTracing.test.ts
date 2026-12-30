@@ -23,11 +23,12 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/homeCard.tsx": ["homeArt"],
   "src/lib/careerCover.tsx": ["careerArt"],
+  "src/lib/fanCover.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
-  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt"],
+  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt", "fanBadges"],
 };
 
 const importsOf = new Map<string, string[]>();
@@ -97,6 +98,12 @@ describe("files traced into the server functions", () => {
       const hit = entries.filter((e) => matches(routeGlob(route), e.route)).map((e) => e.route);
       assert.deepEqual([...new Set(hit)], [route], `${routeGlob(route)} matches ${hit.join(", ")}`);
     }
+  });
+
+  it("only the club invite needs fan badges and Inter fonts", () => {
+    assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/opengraph-image/route"], ["barlow", "fanArt"]);
+    assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/club/[clubId]/opengraph-image/route"],
+      ["cards", "barlow", "fanArt", "fanBadges"]);
   });
 
   for (const [mode, art] of [["career", "careerArt"], ["my-world", "worldArt"]] as const) {

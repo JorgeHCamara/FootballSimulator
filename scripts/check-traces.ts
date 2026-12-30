@@ -22,6 +22,7 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   snapshots: /\/src\/data\/snapshots\//,
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
+  fanBadges: /\/public\/fan-badges\//,
   fanArt: /\/public\/fan-leagues\.webp$/,
   homeArt: /\/public\/volley\.webp$/,
   careerArt: /\/public\/career-cover\.webp$/,
