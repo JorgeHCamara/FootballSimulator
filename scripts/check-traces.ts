@@ -24,6 +24,7 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   cards: /\/src\/assets\/fonts\//,
   fanArt: /\/src\/assets\/fan-stand\.webp$/,
   battleArt: /\/public\/battles\/(?:ronaldinho-vs-ronaldo|clasico)\.webp$/,
+  unitedArt: /\/public\/battles\/united-(?:down|up)\.webp$/,
   barlow: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
   fanLeader: /\/src\/assets\/fan-leader\.webp$/,
   fanBadges: /\/public\/fan-badges\//,

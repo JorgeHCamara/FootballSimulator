@@ -9,8 +9,9 @@ import { IntentLink } from "./IntentLink.tsx";
 
 /** Render the covers with the page so the links are usable even before hydration. */
 export async function HomeGameModes() {
-  const [t, world, nav, battles] = await Promise.all([
+  const [t, world, nav, battles, polls] = await Promise.all([
     getTranslations("Home"), getTranslations("World"), getTranslations("Nav"), getTranslations("Battles"),
+    getTranslations("Polls"),
   ]);
   const facts = worldFacts();
   const factsLine = [
@@ -42,7 +43,7 @@ export async function HomeGameModes() {
             {theme === "world" && <span className="sr-only" id="home-my-world-facts" data-testid="home-my-world-facts">{factsLine.join(" · ")}</span>}
           </article>
         ))}
-        <HomePolls title={t("pollMode")} question={t("leaguePrompt")} />
+        <HomePolls title={t("pollMode")} question={t("leaguePrompt")} prediction={polls("united.question")} />
       </div>
       <FeaturedRivalries initialWeek={battleWeek()} title={battles("tab")} weekly={battles("weekly")}
         players={battles("players")} clubs={battles("clubs")} />

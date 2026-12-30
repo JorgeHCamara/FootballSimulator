@@ -81,7 +81,7 @@ ACL SETUSER footsimu_prod on >PROD_TOKEN ~footsimu:prod:{polls}:* +eval +incr +e
 
 The homepage requests `GET /api/polls?totals=1` for public vote totals only.
 The CDN can cache those totals for 30 seconds. The polls page requests
-`GET /api/polls` for the current browser's choices, which reveals club counts
+`GET /api/polls` for the current browser's choices, which reveals option counts
 only for polls that browser has voted in. This response and submissions are private
 and uncached.
 
@@ -90,6 +90,11 @@ scoped to `/api/polls`. After a vote the browser keeps it for a year from the
 latest submission. The page sends `POST /api/polls` with the cookie and JSON
 containing a string `pollId` and numeric `clubId`. A browser can change its vote.
 Clearing cookies or using another browser permits a fresh vote.
+
+Each question has its own `pollId`, even within a league and season. Best Fans
+ballots use a club registry ID for `clubId`. The binary Manchester United
+ballot (`manchester-united-2026-27-relegation`) uses `1` for Yes (relegated)
+and `2` for No (stays up) across all languages.
 
 Each poll uses two Redis hashes under its environment prefix. The votes hash maps
 a poll-specific digest of the random cookie to a choice ID. Its size is the total.

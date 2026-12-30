@@ -23,6 +23,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/cardFonts.ts": ["cards"],
   "src/lib/barlowCard.ts": ["barlow"],
+  "src/lib/unitedPollCard.tsx": ["unitedArt"],
   "src/lib/battleCover.tsx": ["battleArt"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/fanCover.tsx": ["fanLeader"],
@@ -96,6 +97,12 @@ describe("files traced into the server functions", () => {
       const hit = entries.filter((e) => matches(routeGlob(route), e.route)).map((e) => e.route);
       assert.deepEqual([...new Set(hit)], [route], `${routeGlob(route)} matches ${hit.join(", ")}`);
     }
+  });
+
+  it("only the individual poll previews use the United stadium artwork", () => {
+    const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("unitedArt"));
+    assert.deepEqual(routes, ["/[locale]/polls/share/[id]/opengraph-image/route"]);
+    assert.deepEqual(ROUTE_FILES["/[locale]/polls/opengraph-image/route"], ["cards"]);
   });
 
   it("homepage and competition cards get fonts while legal pages and robots get nothing", () => {

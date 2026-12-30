@@ -16,7 +16,8 @@
  *   with xG in its ratings);
  * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
  * - fanArt: the terrace artwork shared by Fan Leagues cards.
- * - barlow: the display font for Fan Leagues and Head-to-Head cards.
+ * - barlow: the display font for Fan Leagues, Head-to-Head and United poll cards.
+ * - unitedArt: the two terraces in the Manchester United poll preview.
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -36,6 +37,7 @@ export const TRACED_FILES = {
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
   fanArt: ["./src/assets/fan-stand.webp"],
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
+  unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
   battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
   fanBadges: ["./public/fan-badges/*.webp"],
@@ -57,7 +59,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/page": [],
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
-  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
+  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
   "/[locale]/head-to-head/page": [],
   "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
@@ -125,6 +127,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.fanArt, ...TRACED_FILES.battleArt];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.fanArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.unitedArt];
   return excludes;
 }

@@ -72,9 +72,9 @@
     "accent": "polls",
     "allPolls": "All polls",
     "league": "League polls",
-    "intro": "Pick one club per league and see how other supporters voted.",
-    "seoTitle": "Fan Polls 2026/27 – Which club has the best fans?",
-    "hubFirst": "Best fans?",
+    "intro": "Pick a league and vote to see where you stand with other fans.",
+    "seoTitle": "Fan Polls 2026/27 – Relegation and best fans",
+    "hubFirst": "League polls.",
     "hubAccent": "Your vote.",
     "cardFirst": "Which club has",
     "cardAccent": "the best fans?",
@@ -87,15 +87,15 @@
       },
       "voting": {
         "title": "How does my vote count?",
-        "text": "Choose one club in each league. FootSimu remembers your choice in this browser. Changing your vote moves it to the new club and keeps the total the same."
+        "text": "You get one vote per question. Pick a Yes or No card to vote instantly. For best fans, choose a club and confirm your vote. You can change any answer in this browser without adding another vote."
       },
       "results": {
         "title": "What do the percentages mean?",
-        "text": "After voting, you’ll see each club’s share of the votes in that league across all three languages. The results reflect the fans who took part. They don’t measure attendance or crowd noise."
+        "text": "Each percentage shows the share of votes for that answer across all three languages. The results reflect the opinions of fans who voted."
       }
     },
     "simulator": "Simulate the {league}",
-    "description": "Which clubs have the best fans in the Premier League, Bundesliga, LaLiga and Brasileirão? Pick one club per league and compare your votes with supporters worldwide.",
+    "description": "Will Manchester United be relegated? Vote on United’s season and pick the best fans in the Premier League, Bundesliga, LaLiga and Brasileirão.",
     "question": "{code, select, BSA {Which {league} {season} club has the best fans?} other {Which {league} club has the best fans in {season}?}}",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
@@ -118,7 +118,17 @@
     "limit": "Too many attempts. Try again in a minute.",
     "cookies": "Allow cookies for FootSimu and reload the page to vote.",
     "saving": "Saving…",
-    "loading": "Loading votes…"
+    "loading": "Loading votes…",
+    "fansTab": "Best fans",
+    "united": {
+      "tab": "United relegation",
+      "question": "Will Manchester United be relegated?",
+      "yes": "Yes",
+      "no": "No",
+      "down": "United go down",
+      "up": "United stay up",
+      "hint": "Pick a card to vote and see the results."
+    }
   },
   "Metadata": {
     "titlePlain": "{simulator} {season}",
