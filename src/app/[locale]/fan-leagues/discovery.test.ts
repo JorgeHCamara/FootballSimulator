@@ -7,6 +7,7 @@ import { alternates, SITE_URL } from "../../../lib/site.ts";
 import { fanCopy } from "./copy.ts";
 import { fanLeagueGuide } from "./discovery.ts";
 import { invites } from "./invite.ts";
+import { weeklyCopy } from "./weeklyCopy.ts";
 
 describe("Fan Leagues public guide", () => {
   for (const locale of routing.locales) {
@@ -26,7 +27,8 @@ describe("Fan Leagues public guide", () => {
       assert.equal(faq.url, `${game.url}#faq-title`);
       assert.equal(faq.inLanguage, locale);
       assert.deepEqual(faq.mainEntity.map(question => ({ q: question.name, a: question.acceptedAnswer.text })), guide.items);
-      assert.equal(guide.items.length, 5);
+      assert.equal(guide.items.length, 6);
+      assert.ok(guide.items.some(item => item.a === weeklyCopy[locale].rule.join(" ")));
       assert.doesNotMatch(JSON.stringify(guide), /\{\w+\}/);
       assert.ok(guide.coverage.includes(String(FAN_LEAGUES.reduce((sum, league) => sum + league.clubs.length, 0))));
       assert.ok(guide.coverage.includes(String(FAN_LEAGUES.length)));

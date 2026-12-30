@@ -1,11 +1,33 @@
 import type { Locale } from "../../../i18n/routing.ts";
 
-export function invitePath(locale: string, id: number) {
-  return `/${locale}/fan-leagues/club/${id}`;
+// A link can request a competition or a completed week, never supply a score or a winner.
+export type CardIntent = { rally: "auto" | "week" | "cup"; v: number } | { winner: number };
+
+export function cardIntent({ rally, winner, v }: Record<string, string | string[] | undefined>): CardIntent | undefined {
+  if (typeof winner === "string" && /^\d{1,6}$/.test(winner)) return { winner: Number(winner) };
+  if (rally === "auto" || rally === "week" || rally === "cup") {
+    return { rally, v: typeof v === "string" && /^\d{1,10}$/.test(v) ? Number(v) : 0 };
+  }
 }
 
-export function cardPath(locale: string, id: number, story = false) {
-  return invitePath(locale, id) + "/opengraph-image" + (story ? "?format=story" : "");
+function query(intent?: CardIntent, story = false) {
+  const params = new URLSearchParams();
+  if (intent && "winner" in intent) params.set("winner", String(intent.winner));
+  else if (intent) {
+    params.set("rally", intent.rally);
+    // Give chat apps a fresh preview after a score changes.
+    if (intent.v) params.set("v", String(intent.v));
+  }
+  if (story) params.set("format", "story");
+  return params.size ? "?" + params : "";
+}
+
+export function invitePath(locale: string, id: number, intent?: CardIntent) {
+  return `/${locale}/fan-leagues/club/${id}` + query(intent);
+}
+
+export function cardPath(locale: string, id: number, story = false, intent?: CardIntent) {
+  return invitePath(locale, id) + "/opengraph-image" + query(intent, story);
 }
 
 const en = {

@@ -28,6 +28,89 @@ bottom clubs. A club needs at least one point to earn promotion.
 Ties go to the earliest time reaching the current total, then starting order.
 An inactive country keeps its divisions.
 
+## Weekly standings and Club of the Week
+
+All 24 divisions start a new week at 00:00 UTC every Monday. Each public
+IP address can contribute **one weekly point per club per UTC day**. If
+five supporters on one IP back the same club today, the club gets one
+weekly point, five season points and five points in any active cup tie.
+All five supporters keep their personal credit and streaks.
+
+A club needs at least one weekly point to compete for rewards. **Only
+first place earns Club of the Week** and can share a celebration from the
+weekly standings or the club dialog throughout the next week.
+
+Rank clubs by **weekly points divided by the club’s own target**. Set
+targets on Monday and keep them fixed until the next week.
+
+1. Find each club’s median weekly score over the last four completed weeks.
+   Use only the available weeks at launch and include zero scores after
+   tracking starts. For an even count, average the middle two scores.
+2. Take the median of these club medians in Monday’s division, including
+   only clubs that scored at least once during that period. The division
+   minimum is 25% of that figure, rounded up, with a floor of 6. A division
+   with no history starts at 6. A median of 81 raises the minimum to 21.
+3. Give each club the higher of its own median and the division minimum.
+   The club’s own median can include half a point.
+
+For example, 10 points against a target of 6 is 166.7%, ahead of 63 points
+against a target of 50 (126%). Compare the full ratios without capping
+or rounding. Ties go to the club that reached that percentage first,
+then Monday’s division order. A club keeps its own scoring history across
+seasons and division changes. Only weekly points count toward targets.
+
+Start the prize calculation with the median of **all positive weekly
+totals** in the division this week. Raise it to 5 if lower, then cap
+the base at the winner’s weekly score. For example, a median of 32 and
+a winner with 10 weekly points give a base of 10.
+
+Apply each share before rounding to the nearest whole season point, with
+half points rounded up. Every active Top 5 finisher earns at least one
+point. Each award is capped at the club’s own weekly score and the award
+for the place above. If the runner-up earns only two weekly points, for
+example, second through fifth place can each earn at most two bonus points.
+
+| Weekly finish | Share of base | Example with a base of 10 and no further caps |
+| --- | ---: | ---: |
+| 1st | 100% | +10 |
+| 2nd | 70% | +7 |
+| 3rd | 50% | +5 |
+| 4th | 30% | +3 |
+| 5th | 20% | +2 |
+
+Projected bonuses change with the standings and division median until the
+week closes. Weekly rallies show the current position and progress toward
+the target. The scarf and headline use club colours. The gold badge shows
+the prize for the goal in the headline. The leader defends first, places
+two through five chase first, and other clubs chase a Top 5 finish.
+Calculate the bonus by adding the points needed, holding rivals steady,
+then recalculating the order, median and caps. Each gap is the
+smallest number of points that strictly beats the rival’s current ratio.
+A club with no points earns no prize, even in a quiet division.
+
+The weekly table keeps the divisions in effect on Monday. If a 60-day season
+ends midweek, the table combines that week's points from both seasons. A
+promoted club changes weekly divisions the following Monday. The prize goes
+to the season containing Sunday. If the season ends on Sunday, its final
+table includes the bonus before determining the champion, promotions,
+relegations and continental qualification. No prizes go into the following
+week, cup ties, fan share percentages, personal totals or streaks.
+
+Live season counters contain only points from supporters. The server
+derives bonuses once per completed week from the original weekly scores
+and includes them in `season.points`. The `season.bonusPoints` field
+identifies the part of each total awarded as prizes. Award timestamps
+use Monday at 00:00 UTC for tie-breaking, regardless of when the next
+request arrives. Final archived tables retain the awarded totals.
+[The weekly rules](../src/lib/fanWeeks.ts) define the target minimum
+with `MIN_WEEKLY_TARGET` and `TARGET_FLOOR_PERCENT`, and the prize
+percentages and initial base floor with `WEEKLY_SHARES` and `MIN_WEEKLY_BONUS`.
+
+Weekly scoring starts with the first accepted point after rollout. The
+`weeklyStart` field preserves that Monday across seasons. Earlier season
+totals have no daily breakdown, so the first week can be partial. No
+scheduler or backfill is required.
+
 ## Continental cups
 
 Season 1 previews the qualifiers from the current first-division tables.
@@ -58,8 +141,15 @@ shows the club in its current division and asks for confirmation. Older
 The invite's `/opengraph-image` route supplies the same 1200 × 630 JPEG to
 the Post preview, Open Graph and X. Pass `?format=story` for 1080 × 1920.
 Both include a QR code pointing to the localized invite on `NEXT_PUBLIC_SITE_URL`
-(default `https://footsimu.com`). The cards contain no personal details,
-point totals or standings, so the CDN can cache them independently of play.
+(default `https://footsimu.com`). The plain invitation stays cacheable.
+Shares from the game use `?rally=auto`, `?rally=week` or `?rally=cup` to
+show the weekly race or a season or cup opponent and deadline. The optional
+`v` parameter refreshes chat previews by minute. A celebration uses
+`?winner=<Monday UTC epoch day>`. The server checks the winner against
+completed weekly scores before publishing the image. The dynamic cards
+are served with `Cache-Control: no-store`. They include no personal data
+and work without a supporter cookie. Rally and celebration captions
+in English, Portuguese and Spanish use no emojis or em dashes.
 The display font is a WOFF export of the site's two Barlow Condensed 800
 subsets, with the original license in `src/assets/type`.
 
@@ -73,14 +163,14 @@ invite has its own social metadata and returns `noindex, follow`.
 With both Upstash settings absent, `npm run dev` stores local results and a
 local signing secret in `.next/cache/fan-leagues.json`. This is disposable
 development data for a single dev server. Run
-`node --test src/lib/fanLeagues.test.ts src/lib/fanLeagueStore.test.ts`
+`node --test "src/lib/fan*.test.ts" "src/app/*/fan-leagues/*.test.ts"`
 to exercise the rules and API without touching local points or deployed Redis.
 
 ## Deployment
 
 Use the existing [poll storage settings and ACLs](POLLS.md). Keep
 `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` server-side.
-No new keys need to be provisioned. Only the UAT preview should receive
+No new credentials are needed. Only the UAT preview should receive
 preview credentials. A deployed app returns HTTP 503 on a storage failure,
 missing credentials or an unrecognized environment.
 
@@ -99,6 +189,16 @@ recent point time and, from season two, points in each round's date range.
 Old-season fields count as zero. The `history` hash keeps all final
 tables by season number. The API returns the ten most recent, newest first.
 
+Weekly totals and the time each club reached them use fields named
+`week:<slot>:<club>` in the same season hash. Each field includes a season
+number so old values are ignored. Slot zero covers the Monday of the
+season's first week. The history hash stores the archived weekly breakdown
+under `weeks:<season>`. The first targets of a season use scores from
+the previous season, even if the new season starts on Monday. Regular
+responses include the live week and five preceding weeks so the last
+winner can be checked against its four-week target. Older celebration
+links require the winning week and its target history in the archive.
+
 ## Identity and limits
 
 The signed `footsimu-fan` cookie is HTTP-only and scoped to
@@ -109,12 +209,22 @@ An older single-point record carries over to the last club's country only.
 The record expires after 365 days without a point.
 
 The server derives a daily keyed hash from the public IP address supplied
-by Vercel's `x-vercel-forwarded-for` header. Redis stores up to five daily
-browser identifiers under this hash without storing the IP address.
-One script checks membership, registers a new supporter if there is room
-and records the point atomically. Page loads, rejected attempts and further
-points from the same browser on that IP use no additional spots. The daily
-identifiers expire and all five spots reopen at 00:00 UTC.
+by Vercel's `x-vercel-forwarded-for` header. Redis uses two hashes under
+the Fan Leagues prefix. Both expire at 00:00 UTC and neither stores the IP.
+
+- `supporters:<daily hash>` holds up to five daily browser identifiers.
+  Page loads, rejected attempts and further points from the same browser
+  on that IP use no additional spots.
+- `weekly-clubs:<daily hash>` records the club IDs that have received
+  today’s weekly point from this IP. Only the first accepted point for
+  each club updates its weekly score and tie-break time.
+
+One script checks both hashes, admits eligible supporters and records
+their points atomically. If another supporter on that IP already backed
+the same club, the successful POST includes `support[country].weeklyCounted`
+set to `false`. The club dialog explains the season credit and weekly
+limit. GET responses retain the flag for that browser and country until
+midnight UTC. The flag is omitted in all other cases.
 
 For example, five browsers on the same IP can each give their first point
 in a different country. All five can still support a club in each of their
@@ -122,10 +232,9 @@ remaining countries. A sixth browser can view the tables but sees a countdown
 to midnight UTC in every country, including countries where nobody on that
 IP has given a point yet.
 
-On rollout, existing points, streaks and per-country daily limits remain
-in effect. The previous counters recorded only totals per country, so they
-cannot identify which browsers used an IP. Each browser takes a spot on
-its first accepted point from that IP after rollout.
+Existing weekly scores stay intact when the per-club IP limit rolls out.
+Earlier counters did not associate clubs with IPs, so the daily club
+record starts with the first accepted point from each IP after rollout.
 
 The separate rate limiter uses a keyed hash of the IP address or browser
 identity. It permits 30 submission attempts per minute.
@@ -152,6 +261,12 @@ token changes the signing and hashing keys. Club points and archives survive.
    countries. A sixth identity should get HTTP 429 and `network_limit` in
    every country. Each of the original five should still be able to give a
    point in each country it has yet to support. Recheck at 00:00 UTC.
-5. Run `node e2e/fan-leagues.cjs` with `BASE_URL` set to the local server.
+5. In an isolated test, have two browsers on one IP support the same club.
+   Verify two season points, two points in any active cup tie and one
+   weekly point. Reload the second browser to check the shared-network
+   notice. A different IP can still give that club a weekly point today.
+6. Run `node e2e/fan-leagues.cjs` with `BASE_URL` set to the local server.
    The browser checks intercept API calls to exercise both seasons and a
    simultaneous point submission in another tab without changing the live standings.
+   They also cover a weekly race across a season boundary, the award for
+   the last completed week and the localized club share links.
