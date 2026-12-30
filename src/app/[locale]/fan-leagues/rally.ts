@@ -1,6 +1,6 @@
 import type { Locale } from "../../../i18n/routing.ts";
 import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
-import { CUPS, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
+import { CUPS, clubTier, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { monday, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
 import type { CardIntent } from "./invite.ts";
 import { targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
@@ -62,7 +62,7 @@ const cupNames: Record<Cup, string> = {
 };
 
 function tierOf(table: Season, league: League, club: Club) {
-  return table.divisions[league.country][0].includes(club.id) ? 0 : 1;
+  return clubTier(table, league.country, club.id);
 }
 
 type Race = {
@@ -110,13 +110,14 @@ function seasonOrCup(locale: Locale, state: Snapshot, league: League, club: Club
   const endDay = season.startDay + SEASON_DAYS;
   let goal: Race["goal"] = !season.points[order[0]!] ? "start" : i === 0 ? "defend" : "lead";
   let target = i === 0 ? 1 : 0;
-  if (goal !== "start" && tier === 1 && i >= promotionLimit(country)) {
+  const relegated = promotionCount(season, country, tier + 1);
+  if (goal !== "start" && i >= order.length - relegated) {
+    target = order.length - relegated - 1;
+    goal = "safe";
+  } else if (goal !== "start" && tier > 0 && i >= promotionLimit(country)) {
     target = promotionLimit(country) - 1;
     goal = "up";
-  } else if (goal !== "start" && tier === 0 && i >= order.length - promotionCount(season, country)) {
-    target = order.length - promotionCount(season, country) - 1;
-    goal = "safe";
-  } else if (endDay > monday(day) + 7 && week.divisions[country][tierOf(week, league, club)].some(id => week.points[id])) {
+  } else if (endDay > monday(day) + 7 && week.divisions[country][tierOf(week, league, club)]!.some(id => week.points[id])) {
     return;
   }
   const rival = clubs.find(c => c.id === order[target])!;

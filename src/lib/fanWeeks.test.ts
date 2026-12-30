@@ -198,7 +198,7 @@ test("only active clubs receive bonuses in each division, never in the live week
   const raw = structuredClone(season);
   assert.deepEqual(withWeeklyBonuses(season, undefined, start + 6), raw);
   const awarded = withWeeklyBonuses(season, undefined, start + 7);
-  assert.equal(Object.keys(awarded.bonusPoints!).length, 48);
+  assert.equal(Object.keys(awarded.bonusPoints!).length, 52);
   for (const country of COUNTRIES) {
     for (const division of season.divisions[country]) {
       const [runnerUp, winner] = division;

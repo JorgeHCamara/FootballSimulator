@@ -5,7 +5,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { FanBadge } from "./FanBadge.tsx";
 import { Flag } from "../../../components/Flag.tsx";
 import { foldText } from "../../../lib/competitionSearch.ts";
-import { EUROPE, SOUTH_AMERICA, SEASON_DAYS, promotionLimit, rank, type Club, type Country, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
+import { EUROPE, SOUTH_AMERICA, SEASON_DAYS, clubTier, promotionLimit, rank, type Club, type Country, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { DAY, useFanState, type LiveState } from "./useFanState.ts";
 import { monday, weeklyRanking, weekTable, weekWinner } from "../../../lib/fanWeeks.ts";
 import { Standings } from "./Standings.tsx";
@@ -19,11 +19,11 @@ import { weeklyCopy } from "./weeklyCopy.ts";
 
 type Props = { t: FanCopy; locale: Locale; leagues: League[] };
 type Panel = "rules" | "history" | "find" | "choose" | "countries" | "club" | "success";
-type View = { country: Country; tier: 0 | 1 };
+type View = { country: Country; tier: number };
 
 function locate(id: number, leagues: League[], season: Season) {
   const league = leagues.find(l => l.clubs.some(c => c.id === id))!;
-  const tier: 0 | 1 = season.divisions[league.country][0].includes(id) ? 0 : 1;
+  const tier = clubTier(season, league.country, id);
   return { league, tier, club: league.clubs.find(c => c.id === id)! };
 }
 
@@ -118,7 +118,7 @@ function Finder({ t, leagues, season, pick, country }: Omit<Props, "locale"> & {
       {!matches.length && <p role="status">{t.empty}</p>}
       {matches.map(({ club, league }) => <button type="button" key={club.id} onClick={() => pick(club)}>
         <FanBadge team={club} size={28} />
-        <span>{club.shortName}<small><Flag code={league.flag} width={15} />{league.names[season.divisions[league.country][0].includes(club.id) ? 0 : 1]}</small></span>
+        <span>{club.shortName}<small><Flag code={league.flag} width={15} />{league.names[clubTier(season, league.country, club.id)]}</small></span>
         <Icon name="chevron-right" size={16} />
       </button>)}
     </div>
@@ -174,8 +174,8 @@ function SeasonGuide({ t, locale, season, now, tier, country, rules }: Pick<Prop
       {places(country).map(({ cup, ranks }) => <p key={cup} data-zone={CUP_ZONE[cup]}>
         Fan {CUP_NAMES[cup]}<b>{ranks[0]}–{ranks.at(-1)}</b>
       </p>)}
-      <p data-zone="down">{t.down}<b>{t.bottom} {promotionLimit(country)}</b></p>
     </> : <p data-zone="up">{t.up}<b>{t.top} {promotionLimit(country)}</b></p>}
+    {season.divisions[country][tier + 1] && <p data-zone="down">{t.down}<b>{t.bottom} {promotionLimit(country)}</b></p>}
     <button type="button" onClick={rules}>{t.rules} <Icon name="chevron-right" size={15} /></button>
   </section>;
 }
@@ -220,7 +220,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
     ? fanCard(locale, state, leagues, selected, rally)
     : undefined;
   const champion = selected && selection && previousWeek && !archive
-    && ([0, 1] as const).some(i => weekWinner(previousWeek, selection.league.country, i) === selected.id);
+    && weekWinner(previousWeek, selection.league.country, clubTier(previousWeek, selection.league.country, selected.id)) === selected.id;
   const card = inviting && state && fanCard(locale, state, leagues, inviting.club, inviting.intent);
 
   function share(club: Club) {
@@ -255,7 +255,8 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
 
   function selectCountry(next: Country) {
     const favorite = state?.support[next]?.favorite;
-    const tier = favorite != null && (weekly && !archive ? week : season)?.divisions[next][1].includes(favorite) ? 1 : 0;
+    const current = weekly && !archive ? week : season;
+    const tier = favorite != null && current ? Math.max(0, clubTier(current, next, favorite)) : 0;
     setView({ country: next, tier });
     setCup(undefined);
     setPanel(undefined);

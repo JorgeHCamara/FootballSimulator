@@ -15,14 +15,14 @@ function fixture(): Season {
 }
 
 describe("Fan Leagues", () => {
-  it("seeds twelve two-tier leagues with unique clubs and stable opening tables", () => {
+  it("seeds twelve leagues with unique clubs and stable opening tables", () => {
     assert.equal(INITIAL_SEASON.number, 1);
     assert.equal(INITIAL_SEASON.startDay, null);
     assert.deepEqual(FAN_LEAGUES.map(league => league.country), COUNTRIES);
     const sizes = {
-      ENG: [20, 24], ESP: [20, 22], GER: [18, 18], ITA: [20, 20],
+      ENG: [20, 24, 24], ESP: [20, 22], GER: [18, 18], ITA: [20, 20],
       FRA: [18, 18], POR: [18, 18], TUR: [18, 20], NED: [18, 20],
-      BRA: [20, 20], ARG: [30, 36], URU: [16, 14], COL: [20, 16],
+      BRA: [20, 20, 24], ARG: [30, 36], URU: [16, 14], COL: [20, 16],
     };
     const ids = new Set<number>();
     for (const { country, clubs } of FAN_LEAGUES) {
@@ -39,12 +39,34 @@ describe("Fan Leagues", () => {
           assert.ok(club.tla, "A crest fallback requires a club abbreviation");
         }
       }
-      for (const tier of [0, 1] as const) {
+      for (const tier of divisions.keys()) {
         const names = rank(INITIAL_SEASON, country, tier).map(id => clubs.find(club => club.id === id)!.shortName);
         assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, "en")));
       }
     }
-    assert.equal(ids.size, 482);
+    assert.equal(ids.size, 530);
+  });
+
+  it("seeds Brazil with the 2027 Série B and C exchanges and preserves existing votes", () => {
+    const old = structuredClone(INITIAL_SEASON);
+    const [top, middle] = old.divisions.BRA;
+    const promoted = [21918, 20038, 20039, 20107];
+    const relegated = [9966, 17333, 6154, 3459];
+    old.divisions.BRA = [top, middle.filter(id => !promoted.includes(id)).concat(relegated)];
+    old.points[9966] = 12;
+    const restored = applyFoundingMoves(old);
+    assert.deepEqual(restored.divisions.BRA[0], top);
+    assert.ok(promoted.every(id => restored.divisions.BRA[1].includes(id)));
+    assert.equal(restored.points[9966], 12);
+    assert.deepEqual(new Set(restored.divisions.BRA[2]), new Set([
+      ...relegated, 35322, 63524, 63843, 20017, 20379, 20024, 59879, 20043, 64052, 20062,
+      64742, 20065, 40387, 20164, 9460, 6196, 9965, 6277, 900000027, 17325,
+    ]));
+    old.number = 2;
+    const later = applyFoundingMoves(old);
+    assert.deepEqual(later.divisions.BRA.slice(0, 2), old.divisions.BRA);
+    assert.deepEqual(new Set(later.divisions.BRA.flat()), new Set(restored.divisions.BRA.flat()));
+    assert.equal(later.divisions.BRA[2]!.length, 24);
   });
 
   it("applies the 2026 Brazilian and Argentine exchanges once, preserving points and subsequent promotions", () => {
@@ -212,8 +234,31 @@ describe("Fan Leagues", () => {
     assert.deepEqual(advance(season).divisions.BRA, [
       [...top.slice(0, -4), ...lower.slice(0, 4)],
       [...top.slice(-4), ...lower.slice(4)],
+      season.divisions.BRA[2],
     ]);
   });
+
+  for (const [country, slots] of [["ENG", 3], ["BRA", 4]] as const) {
+    it(country + " preserves existing saves and exchanges clubs at both boundaries independently", () => {
+      const old = advance(fixture());
+      const [top, middle, bottom] = old.divisions[country];
+      old.divisions[country] = [top, middle];
+      old.points[middle[0]!] = 2;
+      const restored = applyFoundingMoves(old);
+      assert.deepEqual(restored.divisions[country], [top, middle, bottom]);
+      assert.equal(old.divisions[country].length, 2);
+      assert.equal(restored.points[middle[0]!], 2);
+      for (const id of bottom!.slice(0, slots + 1)) restored.points[id] = 1;
+      const next = advance(restored);
+      assert.deepEqual(next.divisions[country], [
+        [...top.slice(0, -1), middle[0]],
+        [top.at(-1), ...middle.slice(1, -slots), ...bottom!.slice(0, slots)],
+        [...middle.slice(-slots), ...bottom!.slice(slots)],
+      ]);
+      assert.deepEqual(applyFoundingMoves(next).divisions, next.divisions);
+      assert.deepEqual(advance(next).divisions, next.divisions);
+    });
+  }
 
   it("swaps at most three teams in Spain and builds later seasons from completed fan tables alone", () => {
     const season = fixture();
@@ -257,7 +302,14 @@ describe("Fan Leagues", () => {
         const [previousTop, previousLower] = season.divisions[country];
         assert.equal(top.length, previousTop.length);
         assert.equal(lower.length, previousLower.length);
-        assert.deepEqual(new Set([...top, ...lower]), new Set(clubs.map(club => club.id)));
+        const third = next.divisions[country][2];
+        if (third) {
+          const places = promotionLimit(country);
+          assert.equal(third.length, season.divisions[country][2]!.length);
+          assert.deepEqual(third.slice(0, places), rank(season, country, 1).slice(-places));
+          assert.deepEqual(lower.slice(-places), rank(season, country, 2).slice(0, places));
+        }
+        assert.deepEqual(new Set(next.divisions[country].flat()), new Set(clubs.map(club => club.id)));
         const places = country === "BRA" ? 4 : 3;
         assert.deepEqual(top.filter(id => previousLower.includes(id)), rank(season, country, 1).slice(0, places));
         assert.deepEqual(lower.filter(id => previousTop.includes(id)), rank(season, country, 0).slice(-places));
