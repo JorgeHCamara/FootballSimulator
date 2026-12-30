@@ -56,12 +56,14 @@ function Confetti({ story }: { story: boolean }) {
   </svg>;
 }
 
-function ClubArt({ crest, club, story, bonus }: {
-  crest?: string; club: Club; story: boolean; bonus: boolean;
+function ClubArt({ crest, club, status, story, bonus }: {
+  crest?: string; club: Club; status?: string; story: boolean; bonus: boolean;
 }) {
   const size = crestSize(story, bonus);
   const x = story ? 540 : 893;
-  const top = story ? 326 : 73;
+  const top = story ? 303 : 52;
+  const label = status?.toUpperCase();
+  const tagWidth = story ? 850 : 480;
   return <>
     <div style={{ position: "absolute", display: "flex", top, left: x - size / 2, width: size, height: size,
       alignItems: "center", justifyContent: "center", transform: "rotate(5deg)" }}>
@@ -71,6 +73,12 @@ function ClubArt({ crest, club, story, bonus }: {
           {club.tla}
         </div>}
     </div>
+    {label && <div style={{ position: "absolute", display: "flex", justifyContent: "center",
+      left: x - tagWidth / 2, width: tagWidth, top: top + size + 4 }}>
+      <span style={{ background: paper, color: ink, fontFamily: "Barlow", whiteSpace: "nowrap", lineHeight: 1.1,
+        fontSize: Math.min(story ? 46 : 32, Math.floor((tagWidth - 40) * 1000 / displayUnits(label))),
+        transform: "rotate(-4deg)", padding: story ? "9px 20px" : "6px 16px" }}>{label}</span>
+    </div>}
   </>;
 }
 
@@ -189,9 +197,9 @@ export async function renderFanCard(locale: Locale, team: Team, story = false, c
     <div style={{ width, height, display: "flex", color: "white", fontFamily: "Inter", fontWeight: 800 }}>
       {winner && <Confetti story={story} />}
       <PosterBrand story={story} />
-      <ClubArt crest={crest} club={club} story={story} bonus={!!card?.bonus} />
-      <Headline name={club.shortName} call={card?.headline ?? t.rally} accent={accent} story={story} live={!!card} />
-      {card && <MatchDetails card={card} story={story} />}
+      <ClubArt crest={crest} club={club} status={card?.status} story={story} bonus={!!card?.bonus} />
+      <Headline name={club.shortName} call={card?.headline ?? t.rally} accent={accent} story={story} live={!!card && card.kind !== "invite"} />
+      {card && card.kind !== "invite" && <MatchDetails card={card} story={story} />}
       {card?.bonus && <WeeklyBonus bonus={card.bonus} story={story} />}
       <Invite label={t.call} accent={accent} story={story} />
     </div>,

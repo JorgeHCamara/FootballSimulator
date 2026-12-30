@@ -59,11 +59,24 @@ test("all current clubs have a crowd colour and a readable headline", () => {
 test("plain club cards use weekly performance and reset without inventing a position", () => {
   const state = sample();
   const invite = (team: typeof sporting) => fanCard("en", state, FAN_LEAGUES, team)!;
-  assert.equal(invite(sporting).detail, "2nd in this week’s fan table");
+  assert.equal(invite(sporting).status, "5 points behind Benfica this week");
   assert.match(invite(sporting).period, /24 points/);
-  assert.equal(invite(benfica).detail, "1st in this week’s fan table");
+  assert.equal(invite(benfica).status, "1st in Portugal’s fan table");
   state.now += DAY;
-  assert.equal(invite(sporting).detail, "Get the first point this week");
+  assert.equal(invite(sporting).status, "Get the first point this week");
+});
+
+test("a named rival must be above the club with strictly more points in the same week", () => {
+  const state = sample();
+  const united = club(360);
+  const status = () => fanCard("en", state, FAN_LEAGUES, united)!.status;
+  const scores = { 360: 24, 364: 28 };
+  state.season.weeks![start] = { points: scores, last: { 360: 2, 364: 1 } };
+  assert.equal(status(), "4 points behind Liverpool this week");
+  scores[364] = 24;
+  assert.equal(status(), "2nd in England’s fan table");
+  scores[364] = 23;
+  assert.equal(status(), "1st in England’s fan table");
 });
 
 test("a weekly rally shows the live gap, position, progress and deadline", () => {
@@ -255,8 +268,8 @@ test("all localized rally and celebration captions are free of emojis and em das
 
 test("plain invites stay valid, share parameters do not accept scores or arbitrary text", () => {
   assert.equal(invitePath("pt", 2250), "/pt/fan-leagues/club/2250");
-  assert.equal(cardPath("pt", 2250), "/pt/fan-leagues/club/2250/opengraph-image?art=poster-2");
-  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story&art=poster-2");
+  assert.equal(cardPath("pt", 2250), "/pt/fan-leagues/club/2250/opengraph-image?art=poster-3");
+  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story&art=poster-3");
   assert.equal(cardIntent({ winner: "abc", headline: "Winner" }), undefined);
   assert.deepEqual(cardIntent({ rally: "week", points: "999", v: "123" }), week);
   assert.deepEqual(cardIntent({ winner: "21000", score: "777" }), { winner: 21000 });
