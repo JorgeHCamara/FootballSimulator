@@ -3,12 +3,12 @@ import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
 import { CUPS, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { monday, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
 import type { CardIntent } from "./invite.ts";
-import { weeklyCopy, weekRange } from "./weeklyCopy.ts";
+import { targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 
 export type FanCard = {
   kind: "rally" | "winner";
   headline: string;
-  /** Season and cup matchups only. Weekly shares focus on the rally and prize. */
+  /** Current weekly position and progress, or a season or cup matchup. */
   detail?: string;
   period: string;
   message: string;
@@ -16,13 +16,23 @@ export type FanCard = {
 };
 
 type Snapshot = Pick<FanState, "season" | "history" | "now">;
+const ordinal = new Intl.PluralRules("en", { type: "ordinal" });
+const suffixes: Record<string, string> = { one: "st", two: "nd", few: "rd" };
+function weeklyPosition(locale: Locale, place: number, points: number, target: number) {
+  const score = points.toLocaleString(locale);
+  const goal = targetLabel(locale, target);
+  if (locale === "pt") return `${place}º nesta semana, ${score} de ${goal} pontos da meta`;
+  if (locale === "es") return `${place}.º esta semana, ${score} de ${goal} puntos de la meta`;
+  const suffix = suffixes[ordinal.select(place)] ?? "th";
+  return `${place}${suffix} this week, ${score} of ${goal} target`;
+}
 const words = {
   en: {
     points: ["point", "points"], season: "Season", until: "Ends",
     start: "Give us our first point!", defend: "Help us stay on top!", lead: "to take the lead!",
     up: "to reach promotion spots!", safe: "to get out of the drop zone!",
     ask: "Who’s got a +1 left today?", win: "We did it!", again: "Let’s do it again!",
-    potential: "Potential bonus", earned: "Bonus earned",
+    defendPrize: "Defend your lead", firstPrize: "Win the week", qualify: "Reach the Top 5", earned: "Bonus earned",
     weeklyCall: (gap: number, first: boolean) =>
       `${gap.toLocaleString("en")} more ${gap === 1 ? "point" : "points"} could put us in ${first ? "first place" : "the Top 5"}!`,
   },
@@ -31,7 +41,7 @@ const words = {
     start: "Dê o nosso primeiro ponto!", defend: "Vamos manter a liderança!", lead: "para assumir a liderança!",
     up: "para entrar na zona de acesso!", safe: "para sair da zona de queda!",
     ask: "Quem ainda tem um +1 hoje?", win: "Conseguimos!", again: "Vamos repetir a dose!",
-    potential: "Bônus possível", earned: "Bônus conquistado",
+    defendPrize: "Defenda a liderança", firstPrize: "Vença a semana", qualify: "Entre no Top 5", earned: "Bônus conquistado",
     weeklyCall: (gap: number, first: boolean) =>
       `Com mais ${gap.toLocaleString("pt")} ${gap === 1 ? "ponto" : "pontos"}, podemos ${first ? "liderar" : "entrar no Top 5"}!`,
   },
@@ -40,7 +50,7 @@ const words = {
     start: "¡Danos el primer punto!", defend: "¡Defendamos el liderato!", lead: "para ser líderes!",
     up: "para entrar en zona de ascenso!", safe: "para salir del descenso!",
     ask: "¿A quién le queda un +1 hoy?", win: "¡Lo logramos!", again: "¡Vamos a repetir!",
-    potential: "Posible premio", earned: "Premio ganado",
+    defendPrize: "Defiende el liderato", firstPrize: "Gana la semana", qualify: "Entra en el Top 5", earned: "Premio ganado",
     weeklyCall: (gap: number, first: boolean) =>
       `¡Con ${gap.toLocaleString("es")} ${gap === 1 ? "punto" : "puntos"} más podríamos ${first ? "liderar" : "entrar en el Top 5"}!`,
   },
@@ -152,8 +162,8 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   const leading = index === 0 && row.bonus > 0;
   const rival = rows[row.bonus ? 0 : WEEKLY_SHARES.length - 1]!;
   const gap = leading ? 0 : pointsToPass(row, rival);
-  const amount = row.bonus || projectedWeeklyBonus(rows, row, gap);
-  const label = winner ? t.earned : row.bonus ? award.projected : t.potential;
+  const amount = projectedWeeklyBonus(rows, row, gap);
+  const label = winner ? t.earned : leading ? t.defendPrize : row.bonus ? t.firstPrize : t.qualify;
   const bonus = { amount: "+" + amount.toLocaleString(locale), unit: award.bonusUnit(amount), label };
   const prize = `${label} · ${award.bonus(amount)}`;
   const range = weekRange(locale, start);
@@ -165,7 +175,8 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   }
 
   const headline = leading ? t.defend : t.weeklyCall(gap, row.bonus > 0);
-  const period = award.thisWeek + " · " + range + deadline(start + 7);
-  const message = `${club.shortName} · ${headline}\n${prize}\n${t.ask}\nFan Leagues · ${period}`;
-  return { kind: "rally", headline, period, message, bonus };
+  const detail = weeklyPosition(locale, index + 1, row.points, row.target);
+  const period = range + deadline(start + 7);
+  const message = `${club.shortName} · ${headline}\n${detail}\n${prize}\n${t.ask}\nFan Leagues · ${period}`;
+  return { kind: "rally", headline, detail, period, message, bonus };
 }

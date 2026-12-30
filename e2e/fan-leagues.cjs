@@ -171,11 +171,12 @@ async function check(browser, conflict) {
   assert.match(await page.locator(".fl-club-stats").innerText(), /#2\b/);
   assert.match(await page.locator(".fl-rally").innerText(), /7 more points could put us in first place/i);
   assert.doesNotMatch(await page.locator(".fl-rally").innerText(), /#\d|\d\/\d|%/);
-  assert.match(await page.locator(".fl-rally-prize").textContent(), /\+7 season points/);
+  assert.match(await page.locator(".fl-rally").innerText(), /2nd this week, 52 of 35 target/);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /Win the week.*\+34 season points/);
   await page.keyboard.press("Escape");
   await rows.nth(5).locator(".fl-name").click();
   assert.match(await page.locator(".fl-rally").innerText(), /2 more points could put us in the Top 5/i);
-  assert.match(await page.locator(".fl-rally-prize").textContent(), /Potential bonus.*\+2 season points/);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /Reach the Top 5.*\+2 season points/);
   assert.equal(await page.locator(".fl-celebrate").count(), 1, "last week's winner keeps the celebration");
   await page.keyboard.press("Escape");
   await tiers.nth(1).click();

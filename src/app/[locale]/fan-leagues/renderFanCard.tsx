@@ -14,6 +14,7 @@ import { textWidth } from "../../../lib/worldCardLayout.ts";
 import { fanCopy } from "./copy.ts";
 import { invites, invitePath } from "./invite.ts";
 import type { FanCard } from "./rally.ts";
+import { clubColours } from "./clubColours.ts";
 
 const lime = "#c0fa4d";
 const gold = "#ffcf55";
@@ -32,11 +33,20 @@ async function badge(club: Club) {
 
 // Use the same supporter as the game. Keep both ends of the scarf visible in
 // the wide crop and keep the story's headline and QR clear of platform controls.
-async function stadium(story: boolean, winner: boolean) {
+async function stadium(story: boolean, winner: boolean, colours?: ReturnType<typeof clubColours>) {
   const { width, height } = story ? vertical : wide;
   const photo = sharp(join(process.cwd(), "public", "fan-leagues.webp"));
-  // Match the supporter's scarf to the winner's trophy.
-  if (winner) photo.modulate({ hue: -37 });
+  if (colours) {
+    // The scarf is lime on a monochrome photograph. Map its green-blue
+    // difference to the club colour, preserving grey pixels and fabric shading.
+    const peak = Math.max(...colours.rgb);
+    const channel = (value: number): [number, number, number] => {
+      const strength = 0.08 + value / Math.max(peak, 100) * 0.92;
+      return [0, strength, 1 - strength];
+    };
+    const [r, g, b] = colours.rgb;
+    photo.recomb([channel(r!), channel(g!), channel(b!)]);
+  }
   const size = story ? 1620 : 1220;
   const x = story ? 540 : 812;
   const y = story ? 233 : 38;
@@ -57,7 +67,7 @@ async function stadium(story: boolean, winner: boolean) {
         <stop offset=".46" stop-color="${ink}" stop-opacity=".66"/><stop offset=".61" stop-color="${ink}" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="glow" cx="0" cy="1" r=".67">
-        <stop stop-color="${winner ? "#84501c" : "#3d552a"}" stop-opacity=".53"/><stop offset="1" stop-color="#141e20" stop-opacity="0"/>
+        <stop stop-color="${colours?.primary ?? "#3d552a"}" stop-opacity="${colours ? ".19" : ".53"}"/><stop offset="1" stop-color="#141e20" stop-opacity="0"/>
       </radialGradient>
       <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">
         <circle cx="3" cy="3" r="1" fill="#e0ffbb" opacity=".14"/>
@@ -67,7 +77,7 @@ async function stadium(story: boolean, winner: boolean) {
     ${story ? "" : '<rect width="100%" height="100%" fill="url(#shade)"/>'}
     <rect width="100%" height="100%" fill="url(#glow)"/>
     <path d="M0 ${height-380}v380h290z M${width} ${height-260}v260h-200z" fill="url(#dots)"/>
-    <path d="M0 ${height-130}v130h60l330-${height}H270z" fill="${winner ? gold : lime}" opacity=".026"/>
+    <path d="M0 ${height-130}v130h60l330-${height}H270z" fill="${colours?.accent ?? lime}" opacity=".026"/>
     ${winner ? `<g transform="${story ? "translate(-325 240) scale(1.08)" : ""}">
       <path fill="${gold}" d="M371 67l14-13 6 9-15 10z M529 31l4 13 7-2-5-14z M591 193l-12 15 7 6 13-14z
         M714 37l16 4-3 9-15-5z M1004 49l9-18 8 7-11 14z M932 210l14 7 4-9-15-6z M1110 280l12 13-8 7-9-14z
@@ -170,7 +180,7 @@ function MatchDetails({ card, story }: { card: FanCard; story: boolean }) {
     <div style={{ display: "flex", flexDirection: "column", alignItems: story && !winner ? "center" : "flex-start",
       gap: story ? 12 : 7, whiteSpace: "nowrap" }}>
       {card.detail && <span style={{ fontSize: fit(card.detail, 800, story ? 51 : 34), letterSpacing: -.6 }}>{card.detail}</span>}
-      <span style={{ fontSize: fit(card.period, 600, card.bonus ? (story ? 44 : 28) : (story ? 34 : 23)), fontWeight: 600, color: winner ? "#ffe4a5" : "#cdd4dc" }}>{card.period}</span>
+      <span style={{ fontSize: fit(card.period, 600, winner ? (story ? 44 : 28) : (story ? 34 : 23)), fontWeight: 600, color: winner ? "#ffe4a5" : "#cdd4dc" }}>{card.period}</span>
     </div>
   </div>;
 }
@@ -179,12 +189,13 @@ let display: Promise<Buffer> | undefined;
 export async function renderFanCard(locale: Locale, team?: Team, story = false, card?: FanCard) {
   const t = invites[locale];
   const winner = card?.kind === "winner";
-  const accent = winner ? gold : lime;
+  const colours = team && card?.bonus ? clubColours(team.club.id) : undefined;
+  const accent = colours?.accent ?? lime;
   const badgeSize = card ? (story ? 130 : 73) : (story ? 150 : 86);
   const { width, height } = story ? vertical : wide;
   display ??= readFile(join(process.cwd(), "src/assets/type/barlow-condensed-card.woff"));
   const [photo, fonts, barlow, crest, qr] = await Promise.all([
-    stadium(story, winner), interFonts(), display, team && badge(team.club),
+    stadium(story, winner, colours), interFonts(), display, team && badge(team.club),
     team ? sharp(Buffer.from(renderSVG(SITE_URL + invitePath(locale, team.club.id), {
       ecc: "M", border: 4, pixelSize: 9,
     }))).png().toBuffer() : undefined,
@@ -202,7 +213,7 @@ export async function renderFanCard(locale: Locale, team?: Team, story = false, 
         left: story ? 0 : 62, top: card ? (story ? 802 : 116) : (story ? 820 : 144), width: story ? width : 550, height: badgeSize, gap: story ? 32 : 20 }}>
         {crest && <img src={crest} alt="" width={badgeSize} height={badgeSize} style={{ objectFit: "contain" }} />}
         <div style={{ display: "flex", flexDirection: "column", fontSize: story ? 39 : 23, letterSpacing: 2, gap: 5 }}>
-          <span style={{ color: accent }}>FAN LEAGUES</span>
+          <span style={{ color: winner ? gold : lime }}>FAN LEAGUES</span>
           <span style={{ color: "#d9dfe7", fontSize: story ? 29 : 18 }}>{country}</span>
         </div>
       </div>}

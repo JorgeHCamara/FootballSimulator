@@ -79,13 +79,12 @@ example, second through fifth place can each earn at most two bonus points.
 | 5th | 20% | +2 |
 
 Projected bonuses change with the standings and division median until the
-week closes. Weekly share cards and captions focus on the rally or win,
-the bonus and the dates. Rank, target and performance stay in the standings.
-Clubs in the prizes see their projected bonus. The leader defends first
-and places two through five see the points needed to take the lead.
-Other clubs see how many points could put them in the Top 5 and a
-**potential bonus** calculated by adding those points, holding rivals
-steady, then recalculating the order, median and caps. Each gap is the
+week closes. Weekly rallies show the current position and progress toward
+the target. The scarf and headline use club colours. The gold badge shows
+the prize for the goal in the headline. The leader defends first, places
+two through five chase first, and other clubs chase a Top 5 finish.
+Calculate the bonus by adding the points needed, holding rivals steady,
+then recalculating the order, median and caps. Each gap is the
 smallest number of points that strictly beats the rival’s current ratio.
 A club with no points earns no prize, even in a quiet division.
 
