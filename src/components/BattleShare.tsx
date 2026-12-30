@@ -25,7 +25,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
     image(battle.id === "el-clasico" ? "/battles/clasico.webp" : "/my-world-match.webp"),
     image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
     Promise.all(battle.clubs.map(club =>
-      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)))),
+      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
     document.fonts.ready,
   ]);
   const ctx = canvas.getContext("2d");
@@ -50,36 +50,94 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
     ctx.restore();
   };
 
-  ctx.drawImage(background, 0, 0, 1200, 630);
-  const shade = ctx.createLinearGradient(0, 0, 0, 630);
-  shade.addColorStop(0, "#060814f2");
-  shade.addColorStop(.56, "#06081455");
-  shade.addColorStop(1, "#060814fd");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, 1200, 630);
-  ctx.drawImage(brand, 35, 24, 204, 50);
-  text(copy.title.toUpperCase(), 1026, 58, 20, 280, lime, false);
-  text(copy.name, 600, 82, 22, 620, lime, false);
-  text(copy.question, 600, 161, 80, 1080);
-  text("VS", 600, 334, 92, 140, lime);
+  const ink = "#040b18";
   const shares = state?.vote && state.counts && state.total ? battleShares(battle, state) : undefined;
   const percent = new Intl.NumberFormat(copy.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  // The slant follows the display lettering and bisects the two terraces.
+  const stripe = (x: number, y: number, w: number, h: number, fill: string | CanvasGradient) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.transform(1, 0, -.17, 1, 0, 0);
+    ctx.fillStyle = fill;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.restore();
+  };
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(background, 0, 0, 1200, 630);
   battle.clubs.forEach((club, i) => {
-    const x = i ? 855 : 345;
-    const crest = crests[i];
-    if (crest) ctx.drawImage(crest, x - 87, 194, 174, 174);
-    else text(club.name.slice(0, 3), x, 318, 95, 210, club.color);
-    text(club.name, x, 423, 53, 440);
-    if (shares) text(percent.format(shares[i]!), x, 503, 74, 440, club.id === state?.vote ? lime : "white");
+    const glow = ctx.createRadialGradient(i ? -126 : 126, -25, 0, i ? -126 : 126, -25, 510);
+    glow.addColorStop(0, "#ffffffda");
+    glow.addColorStop(.22, "#ffffff99");
+    glow.addColorStop(.38, club.color + "77");
+    glow.addColorStop(1, club.color + "15");
+    stripe(i ? 1000 : 200, 315, 800, 630, glow);
   });
-  if (!shares) {
-    text(copy.invitation, 600, 553, 50, 1080, lime, false);
-  } else {
+  const shade = ctx.createLinearGradient(0, 0, 0, 630);
+  shade.addColorStop(0, ink + "fa");
+  shade.addColorStop(.23, ink + "ad");
+  shade.addColorStop(.47, ink + "15");
+  shade.addColorStop(.72, ink + "cf");
+  shade.addColorStop(1, ink);
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  ctx.drawImage(brand, 36, 25, 225, 55);
+  const category = copy.title.toUpperCase();
+  ctx.font = `700 21px ${body}`;
+  const labelWidth = Math.min(282, ctx.measureText(category).width);
+  text(category, 1156 - labelWidth / 2, 60, 21, 282, lime, false);
+  ctx.fillStyle = lime;
+  [14, 24, 19].forEach((height, i) => ctx.fillRect(1114 - labelWidth + i * 10, 63 - height, 6, height));
+  text(copy.name.toUpperCase(), 600, 63, 28, 515, lime, false);
+  text(copy.question, 592, 161, 96, 1080);
+
+  const mid = shares ? 285 : 302;
+  const line = ctx.createLinearGradient(0, -132, 0, 156);
+  line.addColorStop(0, "#ffffff00");
+  line.addColorStop(.5, "#ffffffee");
+  line.addColorStop(1, "#ffffff00");
+  stripe(600, mid, 4, 312, line);
+  stripe(600, mid, 115, 88, lime);
+  text("VS", 595, mid + 27, 78, 105, ink);
+
+  battle.clubs.forEach((club, i) => {
+    const x = i ? 874 : 326;
+    const crest = crests[i];
+    const size = shares ? 207 : 232;
+    ctx.save();
+    ctx.shadowColor = "#000b";
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 7;
+    if (crest) ctx.drawImage(crest, x - size / 2, mid - size / 2, size, size);
+    else text(club.name.slice(0, 3), x, mid + 40, 120, 270, "white");
+    ctx.restore();
+    text(club.name, x - 4, shares ? 439 : 478, 63, 493);
+    if (shares) text(percent.format(shares[i]!), x - 4, 509, 78, 440, club.id === state?.vote ? lime : "white");
+  });
+
+  if (shares) {
+    const split = Math.round(960 * shares[0]);
     ctx.fillStyle = battle.clubs[1].color;
-    ctx.fillRect(162, 528, 876, 13);
+    ctx.fillRect(120, 529, 960, 15);
     ctx.fillStyle = battle.clubs[0].color;
-    ctx.fillRect(162, 528, 876 * shares[0], 13);
-    text(copy.invitation, 600, 595, 30, 1080, "white", false);
+    ctx.fillRect(120, 529, split, 15);
+    text(copy.invitation, 600, 600, 36, 1080, "white", false);
+  } else {
+    ctx.font = `800 48px ${display}`;
+    const width = Math.min(1000, ctx.measureText(copy.invitation.toUpperCase()).width + 128);
+    stripe(600, 555, width, 76, lime);
+    text(copy.invitation, 571, 572, 48, width - 114, ink);
+    const end = 600 + width / 2 - 37;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(end - 36, 555);
+    ctx.lineTo(end, 555);
+    ctx.moveTo(end - 16, 539);
+    ctx.lineTo(end, 555);
+    ctx.lineTo(end - 16, 571);
+    ctx.stroke();
   }
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG unavailable")), "image/png");
