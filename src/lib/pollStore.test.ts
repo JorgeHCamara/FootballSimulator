@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
-import { BATTLES, weekDeadline } from "../config/battles.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
 import { POLLS } from "../config/polls.ts";
 
 const origin = "https://footsimu.com";
@@ -18,7 +18,8 @@ const post = (cookie: string, ballot: unknown, headers = {}, query = "") => POST
 }));
 const newBrowser = async () => (await get()).headers.get("set-cookie")!.split(";")[0]!;
 const weekly = "?battles=1";
-const duel = BATTLES[0]!;
+const duel = CLUB_BATTLES[0]!;
+const brazil = PLAYER_BATTLES.find(b => b.id === "ronaldinho-vs-ronaldo")!;
 const vote = (cookie: string, ballot: unknown) => post(cookie, ballot, {}, weekly);
 
 beforeEach(() => {
@@ -112,7 +113,7 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
     });
   }
   for (const other of BATTLES.slice(1)) {
-    const result = await vote(alice, { pollId: other.id, clubId: other.clubs[0].id, week });
+    const result = await vote(alice, { pollId: other.id, clubId: battleSides(other)[0].id, week });
     const { states } = await result.json();
     assert.equal(states[other.id].total, 1);
     assert.equal(states[duel.id].vote, right.clubId);
@@ -129,13 +130,37 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   assert.equal((await vote(alice, { ...left, week: 1 })).status, 200);
 });
 
+test("Brazil player votes survive reload and changes, independently of club battles", async t => {
+  t.mock.method(Date, "now", () => weekDeadline(3) - 1);
+  const [ronaldinho, ronaldo] = brazil.players;
+  const browser = await newBrowser();
+  const { week } = await (await get(browser, weekly)).json();
+  const left = { pollId: brazil.id, clubId: ronaldinho.id, week };
+  const right = { ...left, clubId: ronaldo.id };
+  assert.equal((await vote(browser, { ...left, clubId: duel.clubs[0].id })).status, 400);
+  assert.equal((await vote(browser, left)).status, 200);
+  assert.deepEqual((await (await get("", weekly)).json()).states[brazil.id], { total: 1 });
+  for (const pick of [right, right]) assert.equal((await vote(browser, pick)).status, 200);
+  const { states } = await (await get(browser, weekly)).json();
+  assert.deepEqual(states[brazil.id], { total: 1, vote: ronaldo.id, counts: { [ronaldo.id]: 1 } });
+  assert.deepEqual(states[duel.id], { total: 0 });
+});
+
+test("development previews cannot collect real votes or appear in the active round", async () => {
+  const cookie = await newBrowser();
+  const { week, states } = await (await get(cookie, weekly)).json();
+  assert.equal(states[PLAYER_PREVIEW.id], undefined);
+  const pick = { pollId: PLAYER_PREVIEW.id, clubId: PLAYER_PREVIEW.players[0].id, week };
+  assert.equal((await vote(cookie, pick)).status, 400);
+});
+
 test("head-to-head rejects wrong clubs, missing weeks and votes sent to the wrong ballot type", async () => {
   const cookie = await newBrowser();
   const { week } = await (await get(cookie, weekly)).json();
   const pick = { pollId: duel.id, clubId: duel.clubs[0].id };
   assert.equal((await vote(cookie, pick)).status, 400);
   assert.equal((await vote(cookie, { ...pick, week: String(week) })).status, 400);
-  assert.equal((await vote(cookie, { ...pick, week, clubId: BATTLES[1]!.clubs[0].id })).status, 400);
+  assert.equal((await vote(cookie, { ...pick, week, clubId: CLUB_BATTLES[1]!.clubs[0].id })).status, 400);
   assert.equal((await vote(cookie, { ...first, week })).status, 400);
   assert.equal((await post(cookie, pick)).status, 400);
   assert.equal((await vote("", { ...pick, week })).status, 403);
@@ -269,16 +294,29 @@ test("the first request can seed the archive from pre-existing votes without exp
   assert.equal(manifest.week, 0);
   assert.equal(manifest.opensAt, "2026-12-28T00:00:00.000Z");
   assert.equal(manifest.closesAt, "2027-01-04T00:00:00.000Z");
-  assert.deepEqual(manifest.battles.filter((b: { featured: boolean }) => b.featured), [manifest.battles[0]]);
   assert.equal(manifest.battles.length, BATTLES.length);
+  assert.deepEqual(manifest.battles.filter((b: { featured: boolean }) => b.featured).map((b: { id: string }) => b.id),
+    [CLUB_BATTLES[0]!.id, PLAYER_BATTLES[0]!.id]);
   for (const [i, battle] of BATTLES.entries()) {
     const saved = manifest.battles[i];
     assert.equal(saved.id, battle.id);
-    assert.deepEqual(saved.clubs, battle.clubs.map(({ id, name }) => ({ id, name })));
+    assert.equal(saved.featured, battle === featuredBattle(0, battle.kind ?? "clubs"));
+    assert.equal(saved.country, battle.country);
+    const sides = battleSides(battle).map(({ id, name }) => ({ id, name }));
+    if (battle.kind === "players") {
+      assert.equal(saved.kind, "players");
+      assert.equal(saved.nation, battle.nation);
+      assert.deepEqual(saved.players, sides);
+      assert.ok(!("clubs" in saved));
+    } else assert.deepEqual(saved.clubs, sides);
     for (const lang of ["en", "pt", "es"]) {
       assert.ok(saved.labels[lang].question && saved.labels[lang].name);
     }
   }
+  const saved = manifest.battles[BATTLES.indexOf(brazil)];
+  assert.equal(saved.country, "br");
+  assert.equal(saved.nation, "Brazil");
+  assert.deepEqual([saved.labels.en.name, saved.labels.pt.name, saved.labels.es.name], ["Brazil", "Brasil", "Brasil"]);
   assert.deepEqual(await response.json(), { week: 0, states: Object.fromEntries(BATTLES.map(b => [b.id, { total: 7 }])) });
 });
 

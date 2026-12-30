@@ -1,0 +1,248 @@
+/* Desktop art frames the question. Phone art leaves room above the shirts. */
+.battles .stage.players {
+  container-type: inline-size;
+  background: #041511;
+  padding: 0 0 3%;
+}
+.battles .players .kits {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.battles .players .backdrop {
+  background:
+    linear-gradient(transparent 22cqw, #030f1566 28cqw, #030e16e6 36cqw, #041511 43.5cqw),
+    linear-gradient(90deg, transparent 30%, #00140fbb 39% 61%, transparent 70%);
+}
+.battles .players .battle-title {
+  position: absolute;
+  top: 4.8cqw;
+  width: 100%;
+  pointer-events: none;
+}
+.battles .players .derby {
+  font-size: clamp(13px, 1.2cqw, 16px);
+  letter-spacing: .18em;
+  gap: .76em;
+}
+.battles .players .derby::before, .battles .players .derby::after {
+  content: "";
+  width: 2.8em;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--a));
+}
+.battles .players .derby::after { transform: rotate(180deg); }
+.battles .players .battle-title h2 {
+  z-index: 1;
+  pointer-events: auto;
+  margin: 2cqw 0 0;
+  font-size: 4cqw;
+  transform: rotate(-4deg) skew(-8deg);
+  letter-spacing: -.025em;
+  text-shadow: 0 3px 9px #00130a;
+  line-height: .98;
+}
+.battles .players .battle-title em {
+  display: block;
+  font-style: normal;
+  font-size: 2.36em;
+  line-height: .94;
+  color: var(--a);
+  margin: .012em 0 .04em;
+  letter-spacing: -.035em;
+}
+@media (min-width: 768px) {
+  .battles:lang(es) .players .battle-title em { font-size: 1.41em; margin-block: .24em; }
+}
+.battles .players .face {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  grid-template-columns: 40% 20% 40%;
+  min-height: max(40cqw, 337px);
+}
+.battles .players .team { margin-top: 5cqw; padding-top: 24cqw; }
+.battles .players .team:focus-visible { outline-offset: -6px; border-radius: 16px; }
+.battles .players .team .name {
+  font-size: 4.2cqw;
+  line-height: 1;
+  letter-spacing: -.025em;
+  margin: 0 0 1.15cqw;
+  text-shadow: 0 2px 6px #02090e, 0 3px 22px #02090e;
+}
+.battles .players .team .pick {
+  background: var(--a);
+  color: #06150f;
+  width: clamp(162px, 19cqw, 245px);
+  min-height: clamp(46px, 4.3cqw, 54px);
+  font-size: clamp(15px, 1.45cqw, 18px);
+  box-shadow: inset 0 1px 0 #fff4, 0 5px 18px #0003;
+}
+.battles .players .team:last-child .pick { color: white; background: #185dec; }
+.battles .players .team:enabled:hover .pick { filter: brightness(1.13); }
+.battles .players .team:enabled:active .pick { filter: brightness(.93); }
+.battles .players .middle { justify-content: end; }
+.battles .players .vs { transform: none; position: absolute; top: 28cqw; }
+.battles .players .vs b { font-size: 6.3cqw; }
+.battles .players .vs i { height: 9cqw; color: var(--a); width: 1cqw; }
+.battles .players .totals { position: static; font-size: clamp(12px, 1.16cqw, 15px); min-height: 4.3cqw; }
+.battles .players.result { padding-bottom: 22px; }
+.battles .players.result .name { font-size: 3.5cqw; margin-bottom: 0; }
+.battles .players .score { color: var(--a); font-size: max(40px, 5cqw); }
+.battles .players .team:last-child .score { color: #79aeff; }
+.battles .players .results { max-width: none; margin-inline: 10%; }
+.battles .players .after, .battles .players [role="alert"] { margin-inline: 12px; }
+
+/* Keep the same pair visible when another matchup is open. */
+.battles .players.card::before {
+  background: linear-gradient(#091619ed, transparent 28%, #0b171a33 43%, #0c171dea 67%, #10191c 78%);
+}
+.battles .players.card .kits { height: 77%; top: 6%; mask-image: linear-gradient(transparent, black 18%); }
+.battles .players.card .pair { flex: 1; align-items: end; }
+.battles .players.card .pair i { align-self: center; font-size: 34px; color: var(--a); }
+.battles .players.card .pair b { display: block; transform: skew(-7deg); text-shadow: 0 2px 5px #000; }
+.battles .players.card .meta > span:nth-child(2) { text-transform: uppercase; letter-spacing: .09em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .battles .players .pick { transition: filter .16s, transform .16s; }
+  .battles .players .team:enabled:hover .pick { transform: translateY(-3px); }
+  .battles .players .team:enabled:active .pick { transform: translateY(1px); }
+}
+@media (max-width: 970px) {
+  .battles .players .battle-title { top: 6.4cqw; }
+  .battles .players .totals { min-height: 46px; }
+  .battles .players .vs { top: 30cqw; }
+}
+@media (max-width: 767px) {
+  .battles .stage.players {
+    --sky: max(29px, 149px - 29cqw);
+    max-width: 540px;
+    margin: auto;
+    padding-bottom: 49px;
+  }
+  .battles .stage.players .kits { top: var(--sky); mask-image: linear-gradient(transparent, black 12%); }
+  .battles .players .backdrop {
+    background: linear-gradient(transparent calc(var(--sky) + 68cqw), #061319e6 calc(var(--sky) + 93cqw), #041511 calc(var(--sky) + 120cqw));
+  }
+  .battles .players .battle-title { top: 57px; }
+  .battles .players .derby { font-size: 11px; gap: 9px; }
+  .battles .players .battle-title h2 {
+    font-size: min(10.2cqw, 48px);
+    margin-top: .24em;
+    transform: skew(-8deg);
+  }
+  .battles .players .battle-title h2 em { display: inline; font-size: inherit; letter-spacing: inherit; }
+  .battles .players .battle-title h2 span { display: block; }
+  .battles:lang(es) .players .battle-title h2 { font-size: min(9.3cqw, 43px); }
+  .battles .players .face {
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+    position: static;
+    padding: calc(var(--sky) + 29cqw) 2% 0;
+  }
+  .battles .players .team { margin-top: 0; padding-top: 56cqw; }
+  .battles .players .team .name { font-size: 8cqw; margin: 0 0 3cqw; }
+  .battles .players .team .pick { width: 90%; max-width: none; min-height: 46px; font-size: 15px; }
+  .battles .players .middle { position: absolute; inset: 0; pointer-events: none; }
+  .battles .players .vs { top: calc(var(--sky) + 56cqw); }
+  .battles .players .vs b { font-size: 11cqw; text-shadow: 0 2px 3px #041311, 0 2px 10px #041311; }
+  .battles .players .vs i { width: 2cqw; height: 20cqw; }
+  .battles .players .totals { position: absolute; bottom: 0; left: 0; width: 100%; min-height: 49px; }
+  .battles .players.result { padding-bottom: 14px; }
+  .battles .players.result .face { position: relative; padding-bottom: 30px; }
+  .battles .players.result .name { margin-bottom: 0; }
+  .battles .players.result .totals { min-height: 20px; }
+  .battles .players .count { flex-wrap: wrap; justify-content: center; }
+  .battles .players .count span { top: 48cqw; left: 50%; }
+  .battles .players .results { margin: 10px 3% 0; }
+}
+
+/* The medal artwork needs more space above the names to keep the years visible. */
+.battles .stage.captains { background: #0b0807; }
+.battles .stage.captains .kits { top: -2.5cqw; }
+.battles .captains .backdrop {
+  background: linear-gradient(transparent 29cqw, #100e0929 32cqw, #0b0908 40cqw);
+}
+.battles .captains .ribbon { background: var(--a); color: #191008; }
+.battles .captains .ribbon svg { fill: none; }
+.battles .captains .clock, .battles .captains .share { background: #100c0ade; }
+.battles .captains .battle-title { top: 6.6cqw; }
+.battles .captains .battle-title h2 { font-size: 4.1cqw; text-shadow: 0 3px 10px #000; }
+.battles .captains .battle-title em {
+  background: linear-gradient(168deg, #fff1a2 5%, #ffce58 45%, #e99b2b 85%);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  padding-block: .06em;
+}
+.battles .captains .team { padding-top: 28.1cqw; }
+.battles .captains .team .name { margin-bottom: 1.4cqw; }
+.battles .captains .team .name small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8em;
+  font: 800 clamp(12px, 1.25cqw, 17px)/1.1 var(--font-sans);
+  letter-spacing: .24em;
+  color: #ffda87;
+  margin: 0 0 .58em .24em;
+  transform: skew(7deg);
+}
+.battles .captains .name small::before, .battles .captains .name small::after {
+  content: "";
+  width: 1.8em;
+  height: 1px;
+  background: currentColor;
+  opacity: .62;
+}
+.battles .captains .team .pick { background: linear-gradient(#ffdc75, #ffbf38); color: #201000; }
+.battles .captains .team:last-child .pick { background: linear-gradient(#ed353a, #c50c23); color: white; }
+.battles .captains .team:last-child .score { color: #ff696b; }
+.battles .captains .vs { top: 31.6cqw; }
+.battles .captains .vs i { box-shadow: inset 0 0 0 10px var(--a), -1.1cqw 0 0 -.3cqw #e11c26; }
+.battles .captains.result .name { margin-bottom: .2em; }
+@media (max-width: 970px) {
+  .battles .captains .crestline { top: 10px; right: 10px; }
+  .battles .stage.captains .kits { top: -1cqw; }
+  .battles .captains .team { padding-top: 29.5cqw; }
+}
+@media (max-width: 767px) {
+  .battles .stage.captains { --sky: max(0px, 146px - 35cqw); }
+  .battles .stage.captains .kits { top: var(--sky); }
+  .battles .captains .backdrop {
+    background: linear-gradient(transparent calc(var(--sky) + 85cqw), #0b0807 calc(var(--sky) + 115cqw));
+  }
+  .battles .captains .battle-title { top: 56px; }
+  .battles .captains .battle-title h2 { font-size: min(9.8cqw, 46px); }
+  .battles .captains .battle-title em { padding: 0; }
+  .battles .captains .face { padding-top: calc(var(--sky) + 38cqw); }
+  .battles .captains .team { padding-top: 52.5cqw; }
+  .battles .captains .team .name { font-size: 7.55cqw; margin-bottom: 3.5cqw; }
+  .battles .captains .team .name small { font-size: max(10px, 2.9cqw); }
+  .battles .captains .vs {
+    top: calc(var(--sky) + 60.5cqw);
+    width: 12cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #100c09;
+    box-shadow: 0 0 0 1px #d39643, 0 2px 10px #000;
+    overflow: hidden;
+  }
+  .battles .captains .vs i { height: 16cqw; width: 1.2cqw; }
+  .battles .captains .vs b { font-size: 8cqw; margin: -.1em .07em 0 0; }
+  .battles .captains .count span { top: 45cqw; }
+  .battles .captains.result .name { margin-bottom: 0; }
+  .battles .captains .ribbon { font-size: clamp(10px, 3.4vw, 14px); }
+  .battles .captains .clock { flex-shrink: 0; white-space: nowrap; }
+  .battles:lang(es) .captains .ribbon { font-size: clamp(10px, 3vw, 14px); }
+}
+@media (max-width: 360px) {
+  .battles:lang(es) .captains .ribbon svg { display: none; }
+}
+@media (forced-colors: active) {
+  .battles .captains .battle-title em { color: CanvasText; }
+}

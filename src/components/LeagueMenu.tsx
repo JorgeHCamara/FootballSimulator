@@ -148,7 +148,7 @@ const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill")
 
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then
- * My World, Career, Quiz and Polls. Leagues: the continents on the left,
+ * the game modes. Leagues: the continents on the left,
  * the chosen one's countries on the right, each with its leagues only; Cups:
  * the continental competitions and every domestic cup (each competition in
  * one menu). A menu opens on mouse hover, or on click/tap/Enter; closes on
@@ -336,6 +336,7 @@ export function LeagueMenu() {
         {link("/fan-leagues", nav("fanLeagues"), "nav-fan-leagues", pathname === "/fan-leagues" || pathname.startsWith("/fan-leagues/club/"))}
         {link("/quiz", nav("quiz"), "nav-quiz", pathname === "/quiz")}
         {link("/polls", nav("polls"), "nav-polls", pathname === "/polls")}
+        {link("/head-to-head", nav("headToHead"), "nav-head-to-head", pathname === "/head-to-head")}
       </ul>
     </nav>
   );

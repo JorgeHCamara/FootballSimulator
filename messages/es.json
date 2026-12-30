@@ -1,7 +1,10 @@
 {
   "Battles": {
+    "seoTitle": "Cara a cara – Leyendas del fútbol y grandes clásicos",
+    "description": "¿Ronaldinho o Ronaldo? ¿Real Madrid o Barcelona? Vota en los duelos semanales de jugadores y clubes, consulta los resultados y comparte tu elección.",
     "tab": "Cara a cara",
-    "league": "Ligas",
+    "players": "Jugadores",
+    "clubs": "Clubes",
     "help": "Cómo funciona",
     "weekly": "Duelo semanal",
     "featured": "Destacado",
@@ -12,7 +15,8 @@
     "mine": "Tu voto",
     "lead": "{club} gana por {count, plural, one {# voto} other {# votos}}",
     "tie": "¡Empate!",
-    "more": "Más duelos",
+    "moreClubs": "Más duelos de clubes",
+    "morePlayers": "Más duelos de jugadores",
     "next": "Siguientes duelos",
     "prev": "Duelos anteriores",
     "shareBattle": "Compartir duelo",
@@ -24,10 +28,17 @@
     "cardError": "No se pudo crear la imagen. Puedes compartir el enlace.",
     "shareLink": "Compartir enlace",
     "copyLink": "Copiar enlace",
-    "howVote": "Elige un club para ver el resultado. Tienes un voto por duelo en este navegador y puedes cambiarlo hasta el cierre.",
-    "howWeek": "Cada lunes a las 00:00 UTC se reinician los diez duelos y se destaca otra rivalidad. Los votos de todos los idiomas se cuentan juntos.",
+    "howVote": "Elige un jugador o un club para ver el resultado. Tienes un voto por duelo en este navegador y puedes cambiarlo hasta el cierre.",
+    "howWeek": "Cada lunes a las 00:00 UTC empieza una ronda con dos duelos destacados, uno de jugadores y otro de clubes. Los votos de todos los idiomas se cuentan juntos.",
     "howShare": "Comparte el enlace o descarga la imagen con tu elección y el resultado actual.",
-    "reset": "Ha empezado una nueva ronda. Elige un club para volver a votar.",
+    "reset": "Ha empezado una nueva ronda. Elige un lado para volver a votar.",
+    "preview": "Vista previa",
+    "previewError": "No se pudo generar la imagen de vista previa.",
+    "captains": "Capitanes campeones del mundo",
+    "emphasis": {
+      "beckenbauer-vs-matthaus": "más grande",
+      "ronaldinho-vs-ronaldo": "más grande"
+    },
     "names": {
       "el-clasico": "El Clásico",
       "north-west-derby": "Derbi del Noroeste",
@@ -41,6 +52,8 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "beckenbauer-vs-matthaus": "¿Quién fue más grande con Alemania?",
+      "ronaldinho-vs-ronaldo": "¿Quién fue más grande con Brasil?",
       "el-clasico": "¿Qué club es más grande?",
       "north-west-derby": "¿Qué club es más grande?",
       "superclasico": "¿Quién tiene la mejor hinchada?",
@@ -58,10 +71,10 @@
     "first": "Encuestas",
     "accent": "de la afición",
     "allPolls": "Ver todas",
-    "community": "Comunidad",
+    "league": "Encuestas por liga",
     "intro": "Elige un club por liga y descubre cómo han votado los demás.",
-    "seoTitle": "Encuestas de fútbol 2026/27 – Clásicos y aficiones",
-    "hubFirst": "Clásicos.",
+    "seoTitle": "Encuestas de la afición 2026/27 – ¿Qué club tiene la mejor afición?",
+    "hubFirst": "¿La mejor afición?",
     "hubAccent": "Tu voto.",
     "cardFirst": "¿Qué club tiene",
     "cardAccent": "la mejor afición?",
@@ -82,7 +95,7 @@
       }
     },
     "simulator": "Simular {league}",
-    "description": "Elige tu favorito en 10 duelos semanales, desde El Clásico hasta el Superclásico. Vota por la mejor afición de cuatro ligas y comparte el resultado.",
+    "description": "¿Qué clubes tienen la mejor afición de la Premier League, la Bundesliga, LaLiga y Brasileirão? Elige un club por liga y descubre cómo han votado los demás.",
     "question": "¿Qué club {code, select, BSA {del} other {de}} {league} {season} tiene la mejor afición?",
     "pick": "Elige un club",
     "hint": "Vota para ver todos los resultados.",
@@ -178,7 +191,8 @@
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
     "latestOdds": "Últimas probabilidades",
-    "polls": "Encuestas",
+    "polls": "Encuestas de la afición",
+    "headToHead": "Cara a cara",
     "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Carrera",
@@ -281,13 +295,11 @@
     "careerAction": "Empezar carrera",
     "fansAction": "Apoyar a mi club",
     "quizAction": "Jugar al quiz de hoy",
-    "battlePrompt": "Elige tu lado en {count} clásicos.",
     "leaguePrompt": "¿Qué club tiene la mejor afición?",
     "worldBrief": "Lleva a tu club a lo más alto cada temporada.",
     "careerBrief": "Tienes 16 años. ¿Llegarás a la selección?",
     "quizBrief": "Seis preguntas al día.\n¿Acertarás las seis?",
     "pollMode": "Encuestas",
-    "pollBrief": "Vota y descubre qué opina la afición.",
     "fanLeaguesBrief": "Dale un punto al día a tu club y lucha por el título.",
     "quickTitle": "Simulador rápido",
     "quickDesc": "Elige una liga y simula los partidos restantes. Repite para comparar resultados o abre la tabla completa para introducir tus marcadores."
@@ -1170,9 +1182,9 @@
       "updated": "Última actualización: 30 de diciembre de 2026",
       "sections": [
         {
-          "h": "Encuestas de la afición",
+          "h": "Encuestas de la afición y Cara a cara",
           "p": [
-            "Al abrir las encuestas, FootSimu guarda una cookie temporal con un identificador aleatorio. Al votar, la cookie se conserva un año y guardamos tu elección con un identificador codificado distinto para cada encuesta. Así puedes cambiar tu voto sin duplicarlo. Solo se publican los totales. Para limitar intentos repetidos, usamos un código temporal generado a partir de tu dirección IP o del identificador del navegador."
+            "Al abrir las Encuestas de la afición o Cara a cara, FootSimu guarda una cookie temporal con un identificador aleatorio. Al votar, la cookie se conserva un año y guardamos tu elección con un identificador codificado distinto para cada encuesta. Así puedes cambiar tu voto sin duplicarlo. Solo se publican los totales. Para limitar intentos repetidos, usamos un código temporal generado a partir de tu dirección IP o del identificador del navegador."
           ]
         },
         {

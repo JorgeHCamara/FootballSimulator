@@ -1,17 +1,41 @@
 import type { FlagCode } from "./leagues.ts";
+import { COUNTRY_NAMES } from "./pollList.ts";
 import type { PollState } from "./polls.ts";
 
-type Side = { id: number; name: string; color: string };
-export type Battle = {
+export type Side = { id: number; name: string; color: string };
+type Pair = readonly [Side, Side];
+type ClubBattle = {
+  kind?: "clubs";
   id: string;
   country: FlagCode;
-  clubs: readonly [Side, Side];
+  clubs: Pair;
 };
+export type PlayerBattle = {
+  kind: "players";
+  id: string;
+  country: keyof typeof COUNTRY_NAMES;
+  nation: (typeof COUNTRY_NAMES)[keyof typeof COUNTRY_NAMES];
+  players: Pair;
+  artwork: string;
+  mobileArtwork: string;
+  captainYears?: readonly [number, number];
+};
+export type Battle = ClubBattle | PlayerBattle;
+
+export function battleSides(battle: Battle): Pair {
+  return battle.kind === "players" ? battle.players : battle.clubs;
+}
+
+export function battleName(battle: Battle) {
+  const [a, b] = battleSides(battle);
+  return `${a.name} vs ${b.name}`;
+}
 
 // Club registry IDs, in ballot order. Localized labels never enter vote keys.
 const madrid = { id: 86, name: "Real Madrid", color: "#dacdff" };
 const flamengo = { id: 819, name: "Flamengo", color: "#ff3033" };
 const corinthians = { id: 874, name: "Corinthians", color: "#e2e7f0" };
+// Keep the on-disk order stable. Append new matchups at the end, even midweek.
 export const BATTLES: readonly Battle[] = [
   { id: "el-clasico", country: "es", clubs: [
     madrid, { id: 83, name: "Barcelona", color: "#ff3f63" },
@@ -41,7 +65,35 @@ export const BATTLES: readonly Battle[] = [
   { id: "classico-dos-milhoes", country: "br", clubs: [
     flamengo, { id: 3454, name: "Vasco", color: "#e2e7f0" },
   ] },
+  playerBattle("ronaldinho-vs-ronaldo", "br", [
+    { id: 10, name: "Ronaldinho", color: "#ffda31" },
+    { id: 9, name: "Ronaldo", color: "#438aff" },
+  ]),
 ];
+
+// A player's category comes from the national side the poll is about.
+// Choice IDs are stable within a poll and never used to look up a club badge.
+function playerBattle(id: string, country: PlayerBattle["country"], players: Pair): PlayerBattle {
+  return {
+    kind: "players", id, country, nation: COUNTRY_NAMES[country], players,
+    artwork: `/battles/${id}.webp`, mobileArtwork: `/battles/${id}-mobile.webp`,
+  };
+}
+
+// A development-only preview. Keep it out of the live rotation and Redis manifest.
+export const PLAYER_PREVIEW: PlayerBattle = {
+  ...playerBattle("beckenbauer-vs-matthaus", "de", [
+    { id: 1, name: "Franz Beckenbauer", color: "#ffca50" },
+    { id: 2, name: "Lothar Matthäus", color: "#ff4850" },
+  ]),
+  captainYears: [1974, 1990],
+};
+
+// Each section has a weekly spotlight. Never reorder the stored ballot list.
+export const CLUB_BATTLES = BATTLES.filter(b => b.kind !== "players");
+export const PLAYER_BATTLES = BATTLES.filter(b => b.kind === "players");
+export const BATTLE_SECTIONS = { players: PLAYER_BATTLES, clubs: CLUB_BATTLES };
+export type BattleSection = keyof typeof BATTLE_SECTIONS;
 
 const start = Date.UTC(2026, 11, 28); // First Monday of the rotation.
 const weekMs = 7 * 86400_000;
@@ -51,13 +103,15 @@ export function battleWeek(now = Date.now()) {
 export function weekDeadline(week: number) {
   return start + (week + 1) * weekMs;
 }
-export function featuredBattle(week: number) {
-  return BATTLES[((week % BATTLES.length) + BATTLES.length) % BATTLES.length]!;
+export function featuredBattle(week: number, section: BattleSection) {
+  const rotation = BATTLE_SECTIONS[section];
+  const n = rotation.length;
+  return rotation[((week % n) + n) % n]!;
 }
 
 /** Round only once so the displayed percentages always add up to 100%. */
 export function battleShares(battle: Battle, state: PollState): [number, number] {
   if (!state.total) return [0, 0];
-  const tenths = Math.round((state.counts?.[battle.clubs[0].id] ?? 0) * 1000 / state.total);
+  const tenths = Math.round((state.counts?.[battleSides(battle)[0].id] ?? 0) * 1000 / state.total);
   return [tenths / 1000, (1000 - tenths) / 1000];
 }

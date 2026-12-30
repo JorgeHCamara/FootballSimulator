@@ -34,6 +34,8 @@ export const TRACED_FILES = {
   xg: ["./src/data/xg/**/*"],
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
   fanArt: ["./src/assets/type/barlow-condensed-card.woff", "./src/assets/fan-stand.webp"],
+  barlow: ["./src/assets/type/barlow-condensed-card.woff"],
+  battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
   fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
@@ -55,6 +57,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
+  "/[locale]/head-to-head/page": [],
+  "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/opengraph-image/route": ["cards"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
@@ -120,6 +124,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.battleArt];
   return excludes;
 }

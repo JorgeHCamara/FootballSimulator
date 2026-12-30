@@ -3,20 +3,23 @@ import { BATTLES, battleWeek } from "../config/battles.ts";
 import { POLLS, type PollStates } from "../config/polls.ts";
 import { battleManifest, openRecord, saveRecord } from "./battleHistory.ts";
 
+// The existing wire field clubId identifies an option within its ballot, including players.
 export type Ballot = { pollId: string; clubId: number; week?: number };
 export function isBallot(value: unknown, weekly = false): value is Ballot {
   if (!value || typeof value !== "object" || !("pollId" in value) || !("clubId" in value)) return false;
   if (weekly !== ("week" in value)) return false;
   if ("week" in value && !Number.isSafeInteger(value.week)) return false;
   const poll = (weekly ? BATTLES : POLLS).find(p => p.id === value.pollId);
-  return !!poll?.clubs.some(c => c.id === value.clubId);
+  if (!poll) return false;
+  const options = "players" in poll ? poll.players : poll.clubs;
+  return options.some(option => option.id === value.clubId);
 }
 
 const limit = 30; // submissions per minute, including changes and repeated clicks
 export class VoteLimit extends Error {}
 export class WeekChanged extends Error {}
 
-// Two Redis hashes per poll: one field per browser, one counter per club.
+// Two Redis hashes per poll: one field per browser, one counter per choice.
 // HLEN is the total, so even a retried POST cannot increment it a second time.
 // One script makes the read, optional change and returned standings atomic.
 // KEYS: rate key, pairs (votes, counts), then weekly history for battles.

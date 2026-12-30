@@ -63,6 +63,12 @@ test("ranking: the exact name, then its start, then a word's start, then anywher
   assert.deepEqual(searchSite(items("en"), "zzzz"), []);
 });
 
+test("the exact Spanish Head-to-Head name opens the mode before the Carabao Cup", () => {
+  const results = searchSite([...items("es"), pageItem("/head-to-head", "Cara a cara")], "cara a cara");
+  assert.equal(results[0]?.items[0]?.href, "/head-to-head");
+  assert.ok(results.some(group => group.items.some(item => item.href === "/efl-cup")));
+});
+
 test("before anything is typed: the home page's leagues", () => {
   assert.deepEqual(
     defaultItems("en").map((i) => i.href),

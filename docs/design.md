@@ -1,6 +1,6 @@
 # FootSimu
 
-The homepage puts the simulator and four ways to play within easy reach. The full competition browser, match previews, and polls stay available for deeper exploration.
+Home puts the simulator and six ways to play within easy reach. The full competition browser and match previews follow the game modes.
 
 ## Identity
 
@@ -30,6 +30,71 @@ The original My World, Career, Quiz and three supporter photographs remain in `p
 <summary>Hero artwork generation prompt</summary>
 
 Create a professional sportswear campaign key visual, an ultra-wide 2.8:1 landscape panoramic photographic collage, no typography. Football (European soccer). On RIGHT HALF: a single original male adult athletic professional footballer in spectacular action suspended midair striking a white and black soccer ball with his right instep in a high dynamic sideways volley towards the LEFT. Powerfully extended leg going left, other leg bent, arms out, upper body leaning toward right, short curly dark hair, expressive concentrated downturned face. Ball fully visible just in front of the player's extended boot at x=53%, y=57%. Dramatic low-angle full-body monochrome sports action photography, glistening skin, crisp white jersey with black edges and subtle fabric textures billowing, black shorts, white knee socks, fluorescent acid-lime soccer boots. No branding, no logos, no numbers. Strong stadium rim lighting. Behind the airborne player a bold fluorescent yellow-green (#c0fa4d) dry brush paint slash sweeps diagonally upward to the right, distressed ink spatters, torn halftone fragments, dynamic fine speed lines like a premium art-directed street football print poster. Background is a very dark gritty monochrome packed football stadium at night with white floodlights, stands and fans visible along bottom, atmospheric smoke and grain, dramatic shadows. Entire LEFT 42% empty charcoal-black space with faint grain and shadowy stadium ambience for a headline to be added later. Keep ALL anatomy, head, both boots and ball in frame concentrated on the right half; some breathing room above and below. Restricted palette BLACK AND WHITE sports photograph with only ELECTRIC LIME ink & shoes. No text, no illustration, no graphics interfaces, no words, no watermarks, no other visible players, no border. Visually striking, photorealistic, authentic athletic pose and proportions, detailed editorial finish.
+
+</details>
+
+## Fan Polls and Head-to-Head
+
+The [supporter cover](../public/fan-polls-cover.webp) marks Fan Polls. A single home card links to the league ballots and shows their public counts when votes come in. Its title opens the league polls page.
+
+The two Head-to-Head cards sit together below the other modes. Each opens that section’s Battle of the Week. Gold marks Players and lime marks Clubs. The names, labels and links stay in the page markup, independent of the artwork.
+
+<details>
+<summary>Fan Polls cover prompt for the built-in image generator</summary>
+
+A premium cinematic editorial football photograph for the top half of a dark football supporters voting card. Wide landscape 2:1 full bleed edge to edge, no text. The photograph is from the back of an ecstatic stadium stand at night. The main focus is a single silhouetted short-haired adult fan seen from behind, slightly right of center, two arms lifted high holding up horizontally an absolutely blank rich amber-orange woven soccer supporter scarf with a pair of thin contrasting black stripes at each end and natural frayed fringes. The brightly illuminated stretched scarf is fully visible in upper middle of frame with comfortable space around the arms, only two hands hold it. Small silhouettes of cheering fans in the bottom third. In the distance multiple levels of a massive football stadium lit with flares and warm amber lights on right, electric tangerine smoke and scattered glowing confetti catching beams of white stadium floodlights, a sliver of teal blue sky on the left. Very deep black bottom quarter fading to shadows for UI. Visceral, believable perspective, beautiful light on fabric, premium contrast and deep color grading, exciting celebration, tasteful film grain. No visible faces, no text, no names, no letters, no logos, no crest, no numbers, no brand, no watermark, no border, no graphics or interface elements.
+
+</details>
+
+## Brazil player poll
+
+The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question
+between the shirts. The [phone artwork](../public/battles/ronaldinho-vs-ronaldo-mobile.webp)
+leaves space overhead. The site renders the names, question, category and vote
+controls separately. Both WebP assets came from the built-in image generator.
+
+<details>
+<summary>Wide artwork prompt</summary>
+
+Design a breathtaking, completely ORIGINAL professional football voting campaign key visual. Ultra wide cinematic landscape panorama aspect ratio 2.3:1, full bleed edge to edge. Exactly TWO freestanding empty soccer jerseys from the BACK, floating midair, fabric caught in a gust of wind like rival heroes facing off. No people, no mannequins, no skin, no hangers. The two shirts are the STARS, equal and huge, a tactile, photoreal 3D product photography render with exquisite fabric seams, knit microtexture, high contrast rim light, golden light catching rippling folds, deep shadows, dynamic. Left shirt centered at x=19 percent of canvas, slightly tilted counterclockwise, right shirt centered at x=81 percent tilted clockwise. Each jersey spans roughly 37 percent of canvas width from sleeve to sleeve, with sleeve tips going just off the outer frame. Top collar around 14% down, the lower fabric trails off bottom. Huge numbers centered at y=47 percent, both FULLY visible and clearly legible. LEFT shirt saturated sunlit canary yellow with a forest green ribbed crew collar, dark emerald sleeve edge, subtle custom tonal abstract sun ray jacquard. On its back the only mark is the huge bold dark green number “10” in a clean generic geometric heavy sans serif with fine inset gold keyline. RIGHT shirt rich electric deep cobalt BLUE, with subtle original flowing wave jacquard woven in, sunny yellow ribbed crewneck and sleeve trims, on the back the only mark is the giant bold golden yellow number “9” with fine inset keyline, same number type. No names, no team marks, no manufacturer's marks, no crest, no logos, no words, only the two numbers. Completely fictional original shirt designs, no replicas. Behind them is an exquisitely crafted mixed-media football screenprint poster, moody luminous green and amber stadium floodlights, night terraces in subtle deep emerald darkness. On outer LEFT vivid yellow and emerald green expressive dry ink brush slashes, ripped paper, halftone dots, and subtle tropical foliage motifs. On outer RIGHT cobalt blue and gold paint slashes, subtle curved wave print texture. Sprinkles of suspended yellow rectangular paper confetti and gold dust glint in the light. Let the action explode from the shirts outwards to the edges. Keep the central THIRD of canvas completely open very dark green-black, faintly textured negative space from top to bottom, for headline added later. Tasteful, authentic, electric Brazilian football energy, editorial finish. No vertical divider, no VS or text overlay, no banner, no words, no watermark, no badge or insignia, no flags, absolutely no other figures or objects.
+
+</details>
+
+<details>
+<summary>Phone artwork prompt using the wide image as a reference</summary>
+
+Make a vertical 4:5 portrait mobile layout of this exact artwork, preserve these same two fictional empty jerseys, same colors, same numbers and fabric, style, brush strokes, confetti and rich stadium lighting. Recompose the two shirts side by side, now much closer together in the MIDDLE third of the vertical poster, large and equal in size, left yellow shirt with green “10” centered x=23% and right blue shirt with yellow “9” centered x=77%. Top of both collars at 32% down the frame, large numbers centered at 52% down, lower shirt fabric flows to 74% down. Outer sleeves are allowed to extend past outer edges, but both numbers are completely visible. Leave TOP 30 percent of frame dark green-black empty stadium sky negative space for a headline added later and bottom 20% dark emerald stadium background, just subtle texture, stadium lights and small confetti on edges. Dynamic diagonal energy. No humans or body parts, no team marks, no logos, no flags, no words, no writing, no VS graphic, only the two jersey numbers 10 and 9.
+
+</details>
+
+## Germany player preview
+
+Run the development server and open `/en/head-to-head#beckenbauer-vs-matthaus`.
+The preview keeps the current pick in memory and resets on reload. Its ID
+is absent from the weekly lineup, voting API, search index and results archive.
+
+The [wide](../public/battles/beckenbauer-vs-matthaus.webp) and
+[mobile](../public/battles/beckenbauer-vs-matthaus-mobile.webp) designs use
+original commemorative medals made with the built-in image generator.
+The dates refer to the World Cups in which [Franz Beckenbauer](https://inside.fifa.com/en/news/der-kaiser-turns-75)
+and [Lothar Matthäus](https://www.fifa.com/en/tournaments/mens/worldcup/articles/lothar-matthaus-interview-west-germany-italia-1990)
+captained the winning team. The figures are anonymous footballers.
+
+<details>
+<summary>Wide artwork prompt</summary>
+
+Original premium art-directed German football history campaign. One panoramic, ultra wide 2.3:1 landscape full bleed sports editorial poster backdrop. Exactly TWO enormous, separate gleaming gold football commemorative medals floating in the outer thirds, jet black background with German black-red-gold energy. Leave the MIDDLE THIRD completely clear and dark matte ink black, very subtle black-on-black grain, from top to bottom, for headline to be added later.
+
+COMPOSITION: The LEFT medal centered at x=19% y=41% of the whole frame. RIGHT medal centered at x=81% y=41%. Medals each ONLY 55% of the full image HEIGHT in diameter (about a quarter of the image width), fully inside frame. Match sizes. They are near frontal with subtly opposing perspective, slightly tilted towards one another. Show their edges, warm rim light on the metal, extraordinary tactile detail in the minting. Each is suspended by a flowing wide silk woven medal ribbon of black, crimson red and golden yellow stripes flowing diagonally up and off its own outer corner. Dark evocative packed football stadium at night with hazy warm white floodlights at the far left and right, a blast of distressed gold dry-brush paint and smoky warm ochre behind the left medal, scarlet-red ink dry-brush paint behind the right medal, tiny flying flecks of gold foil confetti, fine halftone texture, black shadows. Distinctively German football energy. Bottom quarter of the composition fades towards deep black shadow for later typography.
+
+MEDALS: exquisite, richly textured, dimensional high relief antique gold metal with bright polished highlights against dark recessed patina. Delicate laurel branches on each side of the inner rim plus milled edge. Each carries a DIFFERENT sculptural bas-relief of an anonymous soccer athlete in action as an allegorical athletic figure, head to toe, carved gold on gold, every part of the same solid metal. On LEFT a vintage 1970s soccer sweeper in a graceful upright passing stance, in plain short sleeved shirt and shorts, one foot extended forward passing a small football towards the RIGHT. On RIGHT a midfield dynamo in a dynamic forward sprint with powerful shooting stride playing a small football towards the LEFT in a short sleeved shirt and shorts. A large crisply embossed year across the lower face of each medal BELOW the athlete's feet, integrated into the metal. The only text on the LEFT medal reads precisely “1974”. The only text on the RIGHT medal reads precisely “1990”. Beautifully balanced engraving, years easily readable, bold classic block numerals. Everything in relief stays INSIDE its circular coin. No portrait faces or identifiable people, generic original sculptures, no brands, no logos, no badges, no stars, no other letters or text, no jersey numbers, no VS, no interface elements, no trophies. Sophisticated, cinematic, graphic, high contrast realistic macro product photography meets iconic retro European sports campaign design.
+
+</details>
+
+<details>
+<summary>Mobile artwork prompt using the wide image as a reference</summary>
+
+Produce one tall 4:5 portrait, mobile layout of this exact original German football campaign image. Preserve the same two golden sculptural medals and action poses, scale of figures, laurels and clear deeply embossed dates “1974” on the LEFT and “1990” on the RIGHT, the same night stadium, golden and crimson ink textures on the sides, rim lighting, same woven black red gold ribbons, realistic photography quality. Reposition the two medals to be side by side at the SAME level across the middle of the portrait. Both perfectly round, equal size and fully in frame. Each medal diameter should be 39% of the image width, leaving a small gap in the middle for a VS to be added later. Center LEFT medal x=23% across, y=52% down, RIGHT medal x=77% y=52%. Both upper medal edges at 36% down from the top, bottom edges at 68%. Ribbons sweep in diagonally from far outer edges halfway up, framing the two outer sides, AWAY from the central top. The top 30 percent must be OPEN very dark charcoal negative space with a subtle warm texture to overlay a title later. Lower 25 percent also open very dark, just a few tiny flying gold foil confetti pieces, fading into soft black. Keep the paint energy behind the medals and around the edges. Absolutely no extra text or numerals besides 1974 and 1990. No logos or UI, no VS.
 
 </details>
 
