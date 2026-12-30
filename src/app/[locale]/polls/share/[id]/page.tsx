@@ -27,7 +27,7 @@ async function ballot(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, poll } = await ballot(params);
   const t = await getTranslations({ locale, namespace: "Polls" });
-  const title = t("question", { league: poll.league });
+  const title = t("question", { league: poll.league, season: poll.season, code: poll.code });
   const description = t("intro");
   return {
     title, description, robots: { index: false, follow: true },

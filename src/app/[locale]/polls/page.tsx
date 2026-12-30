@@ -42,8 +42,8 @@ export default async function PollsPage({ params }: Props) {
         mainEntity: {
           "@type": "ItemList",
           itemListOrder: "https://schema.org/ItemListUnordered",
-          itemListElement: POLLS.map(({ id, league }, i) => ({
-            "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name: t("question", { league }),
+          itemListElement: POLLS.map(({ id, league, season, code }, i) => ({
+            "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name: t("question", { league, season, code }),
           })),
         },
       }} />
@@ -65,7 +65,7 @@ export default async function PollsPage({ params }: Props) {
                   <li key={code}>
                     <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
                       <Flag code={country} width={21} />
-                      {t("simulator", { league })}
+                      {t("simulator", { league, code })}
                       <Icon name="arrow-right" size={17} />
                     </IntentLink>
                   </li>

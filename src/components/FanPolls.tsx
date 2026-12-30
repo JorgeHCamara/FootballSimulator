@@ -103,7 +103,7 @@ export function FanPolls({ polls, standby = false }: {
             ))}
           </nav>
         )}
-        <SharePoll key={active.id} id={active.id} question={t("question", { league: active.league })} />
+        <SharePoll key={active.id} id={active.id} question={t("question", { league: active.league, season: active.season, code: active.code })} />
       </div>
       {failed && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-100">
@@ -177,7 +177,7 @@ function PollCard({ poll, state, active, pending, unavailable, vote, next, selec
       aria-labelledby={poll.id + "-title"}>
       <div className="poll-board">
         <header className="poll-heading">
-          <h2 ref={title} tabIndex={-1} id={poll.id + "-title"}>{t("question", { league: poll.league })}</h2>
+          <h2 ref={title} tabIndex={-1} id={poll.id + "-title"}>{t("question", { league: poll.league, season: poll.season, code: poll.code })}</h2>
           <div className="poll-tools">
             <span className="poll-count">
               {state ? <><Icon name="chart-column" size={16} />{t("votes", { count: state.total })}</> : !unavailable && t("loading")}

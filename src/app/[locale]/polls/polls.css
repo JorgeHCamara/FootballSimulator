@@ -308,7 +308,9 @@
 @media (max-width: 767px) {
   .mode-head--polls .mode-art { background-size: cover; background-position-x: 82%; }
   .poll-toolbar { min-height: 62px; gap: 16px; margin-bottom: 12px; }
-  .poll-menu { flex: 1; justify-content: space-between; gap: 6px; }
+  .poll-menu { flex: 1; justify-content: space-between; gap: 6px; min-width: 0; }
+  .poll-toolbar:has(.poll-menu) { gap: 6px; }
+  .poll-menu button { min-width: 0; text-align: center; }
   .poll-menu button, .poll-league, .poll-back { font-size: 13px; line-height: 1.1; padding: 0; }
   .poll-menu button { flex-direction: column; justify-content: center; gap: 5px; }
   .poll-menu [data-icon=check] { position: absolute; top: 9px; left: calc(50% + 13px); }
@@ -337,7 +339,9 @@
   .poll-menu button { font-size: 12px; }
 }
 @media (max-width: 380px) {
-  .poll-menu button { font-size: 11px; }
+  .poll-menu { gap: 4px; }
+  .poll-menu button { font-size: 11px; min-width: min-content; }
+  .poll-menu button:first-child { max-width: 48px; }
   .poll-action { padding: 8px; gap: 5px; }
   .poll-choice { gap: 6px; }
   .poll-choice strong { font-size: 18px; }

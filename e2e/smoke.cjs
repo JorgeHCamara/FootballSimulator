@@ -3237,14 +3237,14 @@ async function step(name, fn) {
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
         const leagues = data.mainEntity.itemListElement;
         assert.equal(await p.locator("[data-battle]").count(), 0);
-        assert.equal(leagues.length, 3);
+        assert.equal(leagues.length, 4);
         for (const item of leagues) {
           assert.equal(new URL(item.url).pathname, path);
           const card = p.locator("article" + new URL(item.url).hash);
           assert.equal(await card.locator("h2").innerText(), item.name);
           assert.equal(await card.locator("input:visible").count(), 5);
         }
-        assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 58);
+        assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 78);
         for (const item of leagues) {
           const id = new URL(item.url).hash.slice(1);
           const sharePath = `${path}/share/${id}`;
@@ -4831,7 +4831,7 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
       assert.ok(battlesMode.y + battlesMode.height < cb.y && cb.y < competitions.y && competitions.y < oddsSection.y, "simulator follows the modes before competitions");
       assert.deepEqual(await leagueCard.locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
-        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans",
+        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans", "/en/polls#brasileirao-2027-best-fans",
       ]);
       assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
@@ -4905,7 +4905,7 @@ async function step(name, fn) {
       const ballots = phone.locator(".fan-polls").getByRole("article");
       const leagueMenu = phone.locator(".poll-menu");
       await leagueMenu.waitFor();
-      assert.equal(await leagueMenu.getByRole("button").count(), 3);
+      assert.equal(await leagueMenu.getByRole("button").count(), 4);
       await leagueMenu.getByRole("button", { name: "Bundesliga" }).tap();
       await phone.waitForURL(`${BASE_URL}/en/polls#bundesliga-2026-27-best-fans`);
       assert.equal(await ballots.count(), 1);

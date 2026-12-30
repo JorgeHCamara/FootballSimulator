@@ -64,6 +64,16 @@ test("retries, changes and independent browsers each count once per poll", async
   assert.deepEqual((await home.json())[pollId], { total: 2 });
 });
 
+test("Brasileirão 2027 accepts promoted clubs, rejects relegated clubs and moves a vote", async () => {
+  const browser = await newBrowser();
+  const pollId = "brasileirao-2027-best-fans";
+  assert.equal((await post(browser, { pollId, clubId: 1936 })).status, 400);
+  const original = await post(browser, { pollId, clubId: 6272 });
+  assert.equal((await original.json())[pollId].vote, 6272);
+  const changed = await post(browser, { pollId, clubId: 819 });
+  assert.deepEqual((await changed.json())[pollId], { total: 1, vote: 819, counts: { 819: 1 } });
+});
+
 test("invalid submissions and cross-site writes are rejected before storage", async () => {
   const browser = await newBrowser();
   assert.equal((await post("", first)).status, 403);
@@ -193,7 +203,7 @@ test("the Redis request uses one script, opaque voter fields and no raw IP", asy
     assert.equal(keyCount, 1 + 2 * POLLS.length);
     assert.deepEqual(args.slice(keyCount, keyCount + 2), [1, first.clubId]);
     assert.equal(new Set(args.slice(keyCount + 3)).size, POLLS.length);
-    return Response.json({ result: [[1, String(first.clubId), [String(first.clubId), "1"]], [0], [0]] });
+    return Response.json({ result: [[1, String(first.clubId), [String(first.clubId), "1"]], ...POLLS.slice(1).map(() => [0])] });
   });
   const saved = await post(browser, first, { "x-vercel-forwarded-for": ip });
   assert.equal(saved.status, 200);

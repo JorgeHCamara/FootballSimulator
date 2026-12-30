@@ -13,7 +13,8 @@ export const COUNTRY_NAMES = {
 } as const satisfies Record<Exclude<FlagCode, "eu" | "conmebol" | "fifa">, string>;
 
 export const POLL_LIST = [
-  { id: "premier-league-2026-27-best-fans", league: "Premier League", country: "gb-eng", code: "PL" },
-  { id: "bundesliga-2026-27-best-fans", league: "Bundesliga", country: "de", code: "BL1" },
-  { id: "la-liga-2026-27-best-fans", league: "LaLiga", country: "es", code: "PD" },
-] as const satisfies readonly { id: string; league: string; country: FlagCode; code: CompetitionCode }[];
+  { id: "premier-league-2026-27-best-fans", league: "Premier League", season: "2026/27", country: "gb-eng", code: "PL" },
+  { id: "bundesliga-2026-27-best-fans", league: "Bundesliga", season: "2026/27", country: "de", code: "BL1" },
+  { id: "la-liga-2026-27-best-fans", league: "LaLiga", season: "2026/27", country: "es", code: "PD" },
+  { id: "brasileirao-2027-best-fans", league: "Brasileirão", season: "2027", country: "br", code: "BSA" },
+] as const satisfies readonly { id: string; league: string; season: string; country: FlagCode; code: CompetitionCode }[];

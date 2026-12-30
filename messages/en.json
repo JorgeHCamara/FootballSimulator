@@ -79,7 +79,7 @@
     "cardFirst": "Which club has",
     "cardAccent": "the best fans?",
     "cardVote": "Vote now",
-    "guideTitle": "How the 2026/27 fan polls work",
+    "guideTitle": "How the fan polls work",
     "guide": {
       "support": {
         "title": "What makes a great fan base?",
@@ -95,8 +95,8 @@
       }
     },
     "simulator": "Simulate the {league}",
-    "description": "Which clubs have the best fans in the Premier League, Bundesliga and LaLiga? Pick one club per league and compare your votes with supporters worldwide.",
-    "question": "Which {league} 2026/27 club has the best fans?",
+    "description": "Which clubs have the best fans in the Premier League, Bundesliga, LaLiga and Brasileirão? Pick one club per league and compare your votes with supporters worldwide.",
+    "question": "{code, select, BSA {Which {league} {season} club has the best fans?} other {Which {league} club has the best fans in {season}?}}",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
     "next": "Next poll",

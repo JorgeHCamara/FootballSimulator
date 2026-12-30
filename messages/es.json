@@ -79,7 +79,7 @@
     "cardFirst": "¿Qué club tiene",
     "cardAccent": "la mejor afición?",
     "cardVote": "Vota ahora",
-    "guideTitle": "Cómo funcionan las encuestas de 2026/27",
+    "guideTitle": "Cómo funcionan las encuestas",
     "guide": {
       "support": {
         "title": "¿Qué distingue a una gran afición?",
@@ -95,8 +95,8 @@
       }
     },
     "simulator": "Simular {league}",
-    "description": "¿Qué clubes tienen la mejor afición de la Premier League, la Bundesliga y LaLiga? Elige un club por liga y descubre cómo han votado los demás.",
-    "question": "¿Qué club de {league} 2026/27 tiene la mejor afición?",
+    "description": "¿Qué clubes tienen la mejor afición de la Premier League, la Bundesliga, LaLiga y Brasileirão? Elige un club por liga y descubre cómo han votado los demás.",
+    "question": "¿Qué club {code, select, BSA {del} other {de}} {league} {season} tiene la mejor afición?",
     "pick": "Elige un club",
     "hint": "Vota para ver todos los resultados.",
     "next": "Siguiente encuesta",
