@@ -3235,7 +3235,7 @@ async function step(name, fn) {
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
         const items = data.mainEntity.itemListElement;
-        assert.equal(items.length, 13);
+        assert.equal(items.length, 14);
         assert.equal(await p.locator(".battles [data-battle]").count(), 10);
         for (const item of items.slice(0, 10)) {
           assert.equal(await p.locator(`.battles [data-battle="${new URL(item.url).hash.slice(1)}"]`).count(), 1);
@@ -3246,7 +3246,7 @@ async function step(name, fn) {
           assert.equal(await card.locator("h2").innerText(), item.name);
           assert.equal(await card.locator("input:visible").count(), 5);
         }
-        assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 58);
+        assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 78);
         for (const item of leagues) {
           const id = new URL(item.url).hash.slice(1);
           const sharePath = `${path}/share/${id}`;
@@ -4717,9 +4717,9 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("home-league-polls-cta").getAttribute("href"), "/en/polls#premier-league-2026-27-best-fans");
       assert.equal(await d.getByTestId("home-polls-cta").getAttribute("href"), "/en/polls");
       assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
-      assert.ok(quiz.y + quiz.height < cb.y && cb.y < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "simulator and three polls follow the mode links before competitions");
+      assert.ok(quiz.y + quiz.height < cb.y && cb.y < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "simulator and four polls follow the mode links before competitions");
       assert.deepEqual(await d.getByTestId("home-polls").locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
-        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans",
+        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans", "/en/polls#brasileirao-2027-best-fans",
       ]);
       assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);

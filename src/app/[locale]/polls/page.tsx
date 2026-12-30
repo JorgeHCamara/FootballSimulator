@@ -48,7 +48,7 @@ export default async function PollsPage({ params }: Props) {
             ...BATTLES.map(({ id, clubs }) => ({
               id, name: `${clubs[0].name} vs ${clubs[1].name} · ${b(`questions.${id}`)}`,
             })),
-            ...POLLS.map(({ id, league }) => ({ id, name: t("question", { league }) })),
+            ...POLLS.map(({ id, league, season, code }) => ({ id, name: t("question", { league, season, code }) })),
           ].map(({ id, name }, i) => ({ "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name })),
         },
       }} />
@@ -70,7 +70,7 @@ export default async function PollsPage({ params }: Props) {
                   <li key={code}>
                     <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
                       <Flag code={country} width={21} />
-                      {t("simulator", { league })}
+                      {t("simulator", { league, code })}
                       <Icon name="arrow-right" size={17} />
                     </IntentLink>
                   </li>
