@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: Context) {
   const story = query.get("format") === "story";
   const intent = cardIntent(Object.fromEntries(query));
   return timedCard(story ? "fan-story" : "fan-club", locale, clubId, async () => {
-    const card = await publicCard(locale, team.club, intent).catch(() => null);
+    const card = await publicCard(locale, team.club, intent).catch(() => intent ? null : undefined);
     if (card === null || (intent && !card)) {
       return new Response(null, { status: card === null ? 503 : 404, headers: { "Cache-Control": "no-store" } });
     }

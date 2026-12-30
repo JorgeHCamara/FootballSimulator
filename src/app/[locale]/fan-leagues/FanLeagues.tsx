@@ -14,7 +14,7 @@ import type { Locale } from "../../../i18n/routing.ts";
 import type { FanCopy } from "./copy.ts";
 import { InviteButton, ShareInvite } from "./ShareInvite.tsx";
 import { invites, type CardIntent } from "./invite.ts";
-import { fanCard } from "./rally.ts";
+import { competitionCard, fanCard } from "./rally.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
 
 type Props = { t: FanCopy; locale: Locale; leagues: League[] };
@@ -217,7 +217,7 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
     v: Math.floor((state?.now ?? 0) / 60000),
   };
   const selectedRally = !archive && state && selected && (panel === "club" || panel === "success")
-    ? fanCard(locale, state, leagues, selected, rally)
+    ? competitionCard(locale, state, leagues, selected, rally)
     : undefined;
   const champion = selected && selection && previousWeek && !archive
     && weekWinner(previousWeek, selection.league.country, clubTier(previousWeek, selection.league.country, selected.id)) === selected.id;

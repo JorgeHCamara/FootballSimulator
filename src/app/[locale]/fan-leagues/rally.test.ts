@@ -5,7 +5,7 @@ import { DAY } from "../../../lib/fanLeagueState.ts";
 import { advance, cupBracket, SEASON_DAYS, type Season } from "../../../lib/fanLeagues.ts";
 import { monday } from "../../../lib/fanWeeks.ts";
 import { cardIntent, cardPath, invitePath } from "./invite.ts";
-import { fanCard, type FanCard } from "./rally.ts";
+import { competitionCard, fanCard, type FanCard } from "./rally.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
 import { clubColours } from "./clubColours.ts";
 
@@ -44,14 +44,50 @@ function assertWeeklyContext(card: FanCard) {
   assert.doesNotMatch(card.message, /#\d|\d\s*\/\s*\d|%|1st place|1º lugar|1\.er puesto|undefined/);
 }
 
-test("all current clubs have a scarf colour and a readable headline", () => {
+test("all current clubs have a crowd colour and a readable headline", () => {
   for (const { clubs } of FAN_LEAGUES) for (const team of clubs) {
     const colours = clubColours(team.id);
     assert.ok(colours, team.shortName);
+    assert.match(colours.stand, /^#[a-f0-9]{6}$/i);
     assert.match(colours.accent, /^#[a-f0-9]{6}$/i);
   }
   assert.equal(clubColours(2994)?.primary, "#D71920");
-  assert.notEqual(clubColours(21581)?.accent, "#121212");
+  assert.equal(clubColours(874)?.accent, "#c0fa4d");
+  assert.equal(clubColours(86)?.accent, "#c0fa4d");
+});
+
+test("plain and automatic shares follow the season even when weekly ranks are reversed", () => {
+  const state = sample();
+  for (const intent of [undefined, auto, { rally: "cup", v: 1 } as const]) {
+    const card = fanCard("en", state, FAN_LEAGUES, benfica, intent)!;
+    assert.equal(card.kind, "invite");
+    assert.equal(card.status, "2nd in Portugal’s fan table");
+    assert.match(card.period, /55 points/);
+    assert.equal(card.bonus, undefined);
+  }
+  assert.equal(fanCard("en", state, FAN_LEAGUES, benfica, week)?.status, "1st in Portugal’s fan table");
+});
+
+test("zero-point Sunderland shows its position unless Newcastle is ahead", () => {
+  const state = sample();
+  const status = () => fanCard("en", state, FAN_LEAGUES, club(366), week)!.status!;
+  state.season.weeks![start] = { points: {}, last: {} };
+  assert.match(status(), /^\d+(st|nd|rd|th) in England’s fan table$/);
+  state.season.weeks![start] = { points: { 361: 4 }, last: { 361: 1 } };
+  assert.equal(status(), "4 points behind Newcastle this week");
+});
+
+test("a named rival must be above the club with strictly more points in the same week", () => {
+  const state = sample();
+  const united = club(360);
+  const status = () => fanCard("en", state, FAN_LEAGUES, united, week)!.status;
+  const scores = { 360: 24, 364: 28 };
+  state.season.weeks![start] = { points: scores, last: { 360: 2, 364: 1 } };
+  assert.equal(status(), "4 points behind Liverpool this week");
+  scores[364] = 24;
+  assert.equal(status(), "2nd in England’s fan table");
+  scores[364] = 23;
+  assert.equal(status(), "1st in England’s fan table");
 });
 
 test("a weekly rally shows the live gap, position, progress and deadline", () => {
@@ -149,7 +185,7 @@ test("weekly cards separate the prize from the race and use the same localized b
     const race = fanCard(locale, state, FAN_LEAGUES, sporting, week)!;
     const win = fanCard(locale, state, FAN_LEAGUES, sporting, { winner: start - 7 })!;
     assert.notEqual(race.bonus?.label, win.bonus?.label);
-    const automatic = fanCard(locale, state, FAN_LEAGUES, sporting, auto)!;
+    const automatic = competitionCard(locale, state, FAN_LEAGUES, sporting, auto)!;
     for (const [card, amount] of [[race, 33], [win, 29], [automatic, 33]] as const) {
       assertWeeklyContext(card);
       assert.ok(card.message.includes(sporting.shortName));
@@ -164,7 +200,7 @@ test("weekly cards separate the prize from the race and use the same localized b
   }
   // Weekly and season deadlines coincide. Only the explicitly weekly rally offers a prize.
   state.season.startDay = start + 7 - SEASON_DAYS;
-  const season = fanCard("en", state, FAN_LEAGUES, sporting, auto)!;
+  const season = competitionCard("en", state, FAN_LEAGUES, sporting, auto)!;
   assert.equal(season.bonus, undefined);
   assert.ok(!season.message.includes(weeklyCopy.en.projected));
   assert.ok(fanCard("en", state, FAN_LEAGUES, sporting, week)!.bonus);
@@ -177,11 +213,11 @@ test("the promotion line and actual relegation places give clubs reachable targe
   state.season.points = Object.fromEntries(first.map(id => [id, 20]));
   state.season.points[bottom.id] = 17;
   second.slice(0, 5).forEach((id, i) => { state.season.points[id] = [55, 44, 21, 20, 19][i]!; });
-  const up = fanCard("en", state, FAN_LEAGUES, challenger, auto)!;
+  const up = competitionCard("en", state, FAN_LEAGUES, challenger, auto)!;
   assert.equal(up.bonus, undefined);
   assert.match(up.headline, /^3 points.*promotion/);
   assert.ok(up.detail?.includes(club(second[2]!).shortName));
-  assert.match(fanCard("en", state, FAN_LEAGUES, bottom, auto)!.headline, /^4 points.*drop zone/);
+  assert.match(competitionCard("en", state, FAN_LEAGUES, bottom, auto)!.headline, /^4 points.*drop zone/);
   assert.match(fanCard("en", state, FAN_LEAGUES, bottom, week)!.detail!, /this week/);
 });
 
@@ -195,8 +231,8 @@ test("Division 2 rallies for safety and Division 3 rallies for promotion", () =>
     const challenger = club(bottom![slots]!);
     state.season.points[threatened.id] = 8;
     state.season.points[challenger.id] = 4;
-    assert.match(fanCard("en", state, FAN_LEAGUES, threatened, auto)!.headline, /^3 points.*drop zone/);
-    assert.match(fanCard("en", state, FAN_LEAGUES, challenger, auto)!.headline, /^2 points.*promotion/);
+    assert.match(competitionCard("en", state, FAN_LEAGUES, threatened, auto)!.headline, /^3 points.*drop zone/);
+    assert.match(competitionCard("en", state, FAN_LEAGUES, challenger, auto)!.headline, /^2 points.*promotion/);
   }
 });
 
@@ -245,7 +281,7 @@ test("all localized rally and celebration captions are free of emojis and em das
       fanCard(locale, state, FAN_LEAGUES, benfica, week),
       fanCard(locale, state, FAN_LEAGUES, club(second[0]!), week),
       fanCard(locale, state, FAN_LEAGUES, sporting, { winner: start - 7 }),
-      fanCard(locale, finalWeek, FAN_LEAGUES, sporting, auto),
+      competitionCard(locale, finalWeek, FAN_LEAGUES, sporting, auto),
       fanCard(locale, cup, FAN_LEAGUES, club(tie.home!), { rally: "cup", v: 1 }),
     ];
     for (const card of cards) {
@@ -258,7 +294,8 @@ test("all localized rally and celebration captions are free of emojis and em das
 
 test("plain invites stay valid, share parameters do not accept scores or arbitrary text", () => {
   assert.equal(invitePath("pt", 2250), "/pt/fan-leagues/club/2250");
-  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story");
+  assert.equal(cardPath("pt", 2250), "/pt/fan-leagues/club/2250/opengraph-image?art=season-1");
+  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story&art=season-1");
   assert.equal(cardIntent({ winner: "abc", headline: "Winner" }), undefined);
   assert.deepEqual(cardIntent({ rally: "week", points: "999", v: "123" }), week);
   assert.deepEqual(cardIntent({ winner: "21000", score: "777" }), { winner: 21000 });

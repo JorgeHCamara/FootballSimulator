@@ -15,7 +15,7 @@
  * - xg: src/lib/xgStore.ts and src/lib/impactCache.ts (every league model
  *   with xG in its ratings);
  * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
- * - fanArt: the scarf photo, extra club badges and condensed type for Fan Leagues cards.
+ * - fanArt: the terrace artwork and condensed type shared by Fan Leagues cards.
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -33,7 +33,9 @@ export const TRACED_FILES = {
   snapshots: ["./src/data/snapshots/**/*"],
   xg: ["./src/data/xg/**/*"],
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
-  fanArt: ["./src/assets/type/barlow-condensed-card.woff", "./public/fan-leagues.webp", "./public/fan-badges/*.webp"],
+  fanArt: ["./src/assets/type/barlow-condensed-card.woff", "./src/assets/fan-stand.webp"],
+  fanLeader: ["./src/assets/fan-leader.webp"],
+  fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
 
 /** Files no function carries, though a function's code names their folder: the site's own crests (see above). */
@@ -47,8 +49,8 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
-  "/[locale]/fan-leagues/opengraph-image/route": ["cards", "fanArt"],
-  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "fanArt"],
+  "/[locale]/fan-leagues/opengraph-image/route": ["fanArt", "fanLeader"],
+  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "fanArt", "fanBadges"],
   "/[locale]/polls/page": [],
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],

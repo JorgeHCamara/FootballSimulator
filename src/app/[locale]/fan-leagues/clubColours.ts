@@ -32,6 +32,9 @@ export function clubColours(id: number) {
   const gain = Math.min(1.55, 255 / Math.max(...rgb));
   let light = rgb.map(v => v * gain);
   while (luminance(light) < 0.31) light = light.map(v => v + (255 - v) * 0.1);
-  const accent = "#" + light.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
-  return { primary, accent, rgb };
+  const hex = (channels: number[]) => "#" + channels.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+  // Keep the crowd saturated. Neutral kits use FootSimu lime for the call to action.
+  const stand = hex(rgb.map((channel, i) => (channel + light[i]!) / 2));
+  const accent = Math.max(...rgb) - Math.min(...rgb) > 25 ? hex(light) : "#c0fa4d";
+  return { primary, accent, stand };
 }

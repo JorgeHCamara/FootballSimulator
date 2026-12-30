@@ -23,6 +23,8 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
   fanArt: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
+  fanLeader: /\/src\/assets\/fan-leader\.webp$/,
+  fanBadges: /\/public\/fan-badges\//,
 };
 /** In no function at all (NEVER_TRACED in src/config/fileTracing.ts): browser badges stay static. */
 const NEVER = /\/public\/(?:crests|badges)\//;

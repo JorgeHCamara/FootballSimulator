@@ -22,7 +22,9 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/cardFonts.ts": ["cards"],
-  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt"],
+  "src/lib/fanPoster.tsx": ["fanArt"],
+  "src/lib/fanCover.tsx": ["fanLeader"],
+  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanBadges"],
 };
 
 // Explicit type-only imports (e.g. LeagueData) do not pull server readers into a route.

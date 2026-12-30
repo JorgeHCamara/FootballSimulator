@@ -1,13 +1,16 @@
+import { rivalry } from "../../../lib/career/rivalries.ts";
+import { fanCopy } from "./copy.ts";
 import type { Locale } from "../../../i18n/routing.ts";
 import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
 import { CUPS, clubTier, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { monday, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
-import type { CardIntent } from "./invite.ts";
+import { invites, type CardIntent } from "./invite.ts";
 import { targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 
 export type FanCard = {
-  kind: "rally" | "winner";
+  kind: "invite" | "rally" | "winner";
   headline: string;
+  status?: string;
   /** Current weekly position and progress, or a season or cup matchup. */
   detail?: string;
   period: string;
@@ -127,8 +130,53 @@ function seasonOrCup(locale: Locale, state: Snapshot, league: League, club: Club
   };
 }
 
+function tableTag(locale: Locale, league: League, tier: number, rows: { id: number; points: number }[], index: number, weekly: boolean) {
+  const row = rows[index]!;
+  // The table orders by progress towards individual targets. Require both a higher
+  // position and more raw points before advertising a gap to a known rival.
+  const ahead = weekly && rows.slice(0, index).filter(r => r.points > row.points && rivalry(row.id, r.id))
+    .sort((a, b) => a.points - b.points)[0];
+  if (ahead) {
+    const name = league.clubs.find(c => c.id === ahead.id)!.shortName;
+    const gap = ahead.points - row.points;
+    const amount = gap.toLocaleString(locale) + " " + words[locale].points[gap === 1 ? 0 : 1];
+    if (locale === "pt") return `${amount} atrás de ${name} nesta semana`;
+    if (locale === "es") return `A ${amount} de ${name} esta semana`;
+    return `${amount} behind ${name} this week`;
+  }
+  const place = index + 1;
+  const country = fanCopy[locale].countries[league.country];
+  const table = tier ? league.names[tier] : country;
+  if (locale === "pt") return `${place}º na tabela da torcida · ${table}`;
+  if (locale === "es") return `${place}.º en la tabla de la afición · ${table}`;
+  return `${place}${suffixes[ordinal.select(place)] ?? "th"} in ${table}’s fan table`;
+}
+
 /** Derive every score, deadline and award from the same public standings as the game. */
-export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club: Club, intent: CardIntent): FanCard | undefined {
+export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club: Club, intent?: CardIntent): FanCard | undefined {
+  if (intent && ("winner" in intent || intent.rally === "week")) {
+    return competitionCard(locale, state, leagues, club, intent);
+  }
+  const { season } = state;
+  if (intent?.rally === "cup" && CUPS.some(cup => season.entries?.[cup]?.includes(club.id)
+    && cupBracket(season, cup, Math.floor(state.now / DAY)).some(round => round.status === "live"
+      && round.ties.some(tie => tie.home === club.id || tie.away === club.id)))) {
+    return competitionCard(locale, state, leagues, club, intent);
+  }
+  const league = leagues.find(l => l.clubs.some(c => c.id === club.id))!;
+  const tier = tierOf(season, league, club);
+  const rows = rank(season, league.country, tier).map(id => ({ id, points: season.points[id] ?? 0 }));
+  const index = rows.findIndex(row => row.id === club.id);
+  const row = rows[index];
+  if (!row) return;
+  const status = tableTag(locale, league, tier, rows, index, false);
+  const period = league.names[tier] + " · " + row.points.toLocaleString(locale) + " " + words[locale].points[row.points === 1 ? 0 : 1];
+  const { rally, call } = invites[locale];
+  return { kind: "invite", headline: rally, status, period, message: `${club.shortName} · ${status}\n${period}\n${call}` };
+}
+
+/** Contextual advice in the club panel and explicitly requested competition cards. */
+export function competitionCard(locale: Locale, state: Snapshot, leagues: League[], club: Club, intent: CardIntent): FanCard | undefined {
   const league = leagues.find(l => l.clubs.some(c => c.id === club.id))!;
   const t = words[locale];
   const points = (n: number) => n.toLocaleString(locale) + " " + t.points[n === 1 ? 0 : 1];
@@ -139,6 +187,12 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   const start = winner ? intent.winner : monday(day);
   if (winner && (start !== monday(start) || start + 7 > day)) return;
   const table = weekTable(state, start);
+  const tier = tierOf(table, league, club);
+  const rows = weeklyRanking(table, league.country, tier);
+  const index = rows.findIndex(row => row.id === club.id);
+  const row = rows[index];
+  if (!row || (winner && (index !== 0 || !row.bonus))) return;
+  const status = tableTag(locale, league, tier, rows, index, true);
   const race = !winner && seasonOrCup(locale, state, league, club, intent.rally, leagues, table);
   if (race) {
     const { goal, points: score, rival, other, endDay, division } = race;
@@ -148,15 +202,10 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
     const period = race.period + deadline(endDay);
     const call = goal === "start" ? club.shortName : detail;
     const message = `${call}\n${headline} ${t.ask}\nFan Leagues · ${period}`;
-    return { kind: "rally", headline, detail, period, message };
+    return { kind: "rally", status, headline, detail, period, message };
   }
 
   const award = weeklyCopy[locale];
-  const tier = tierOf(table, league, club);
-  const rows = weeklyRanking(table, league.country, tier);
-  const index = rows.findIndex(row => row.id === club.id);
-  const row = rows[index];
-  if (!row || (winner && (index !== 0 || !row.bonus))) return;
 
   // The extra points can change the prize ladder. Show chasers the capped payout
   // for their own club if they close the gap while rivals stay still.
@@ -172,12 +221,12 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
     const period = league.names[tier] + " · " + range;
     const headline = award.clubOfWeek;
     const message = `${t.win} ${club.shortName} · ${headline}\n${prize}\n${period}\n${t.again} #FanLeagues`;
-    return { kind: "winner", headline, period, message, bonus };
+    return { kind: "winner", status, headline, period, message, bonus };
   }
 
   const headline = leading ? t.defend : t.weeklyCall(gap, row.bonus > 0);
   const detail = weeklyPosition(locale, index + 1, row.points, row.target);
   const period = range + deadline(start + 7);
   const message = `${club.shortName} · ${headline}\n${detail}\n${prize}\n${t.ask}\nFan Leagues · ${period}`;
-  return { kind: "rally", headline, detail, period, message, bonus };
+  return { kind: "rally", status, headline, detail, period, message, bonus };
 }
