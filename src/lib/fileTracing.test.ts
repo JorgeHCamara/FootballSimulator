@@ -23,12 +23,13 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/homeCard.tsx": ["homeArt"],
   "src/lib/careerCover.tsx": ["careerArt"],
-  "src/lib/fanCover.tsx": ["fanArt"],
+  "src/lib/fanCover.tsx": ["fanLeader"],
+  "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
-  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanArt", "fanBadges"],
+  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanBadges"],
 };
 
 const importsOf = new Map<string, string[]>();
@@ -101,7 +102,7 @@ describe("files traced into the server functions", () => {
   });
 
   it("only the club invite needs fan badges and Inter fonts", () => {
-    assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/opengraph-image/route"], ["barlow", "fanArt"]);
+    assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/opengraph-image/route"], ["barlow", "fanArt", "fanLeader"]);
     assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/club/[clubId]/opengraph-image/route"],
       ["cards", "barlow", "fanArt", "fanBadges"]);
   });

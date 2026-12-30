@@ -27,7 +27,9 @@ export function invitePath(locale: string, id: number, intent?: CardIntent) {
 }
 
 export function cardPath(locale: string, id: number, story = false, intent?: CardIntent) {
-  return invitePath(locale, id) + "/opengraph-image" + query(intent, story);
+  const options = new URLSearchParams(query(intent, story));
+  options.set("art", "poster-1");
+  return invitePath(locale, id) + "/opengraph-image?" + options;
 }
 
 const en = {

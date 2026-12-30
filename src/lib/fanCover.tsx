@@ -1,46 +1,45 @@
 import { join } from "node:path";
 import sharp from "sharp";
+import { ImageResponse } from "next/og";
+import { barlowFont, displayUnits } from "./barlowCard.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
-import { gameCoverOverlay, type CoverCopy } from "./gameCover.tsx";
-import { OG_SIZE } from "./ogImage.tsx";
+import type { CoverCopy } from "./gameCover.tsx";
+import { ink, lime, paper, post, posterBase, PosterBrand, printPoster } from "./fanPoster.tsx";
 
-export async function renderFanCover(copy: CoverCopy) {
-  // Position the lettering between the supporter's hands on the 1600 × 640 photo.
-  const width = 1160;
-  const height = 464;
-  const center = 809;
-  const top = 84;
-  const left = center - width / 2;
-  const overlay = await gameCoverOverlay(copy,
-    "linear-gradient(67deg, #020b19 23%, #020b19f5 40%, #020b1900 59%)",
-    <div style={{ position: "absolute", display: "flex", left: center - 240, top: top + 38,
-      width: 480, height: 72, alignItems: "center", justifyContent: "center",
-      fontSize: 60, letterSpacing: 2, color: "#091808", opacity: 0.9 }}>
-      FAN LEAGUES
+export async function renderFanCover({ title, slogan }: CoverCopy) {
+  // In each translation the first two words name the supporter's club.
+  const words = title.split(" ");
+  const lines = [words.slice(0, 2).join(" "), words.slice(2).join(" ")];
+  const [base, leader, font] = await Promise.all([
+    posterBase(lime),
+    sharp(join(process.cwd(), "src/assets/fan-leader.webp"))
+      .resize(642).extract({ left: 0, top: 0, width: 600, height: 570 }).png().toBuffer(),
+    barlowFont(),
+  ]);
+  const overlay = new ImageResponse(
+    <div style={{ ...post, display: "flex", fontFamily: "Barlow", fontWeight: 800 }}>
+      <PosterBrand />
+      <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", top: 0, left: 0 }}>
+        <path fill={lime} d="M609 124L575 55L595 49Z M600 133L538 91L551 77Z M594 146L510 149L511 129Z" />
+      </svg>
+      <div style={{ position: "absolute", top: 177, left: 51, width: 537, height: 270, display: "flex", flexDirection: "column", transform: "rotate(-4deg)" }}>
+        {lines.map((line, i) => {
+          const size = Math.min(146, Math.floor(544000 / displayUnits(line)));
+          return <span key={i} style={{ display: "flex", alignItems: "center", height: 125, color: i ? lime : paper,
+            letterSpacing: -size * .018, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", transform: "skewX(-9deg)" }}>
+            {line.toUpperCase()}
+          </span>;
+        })}
+      </div>
+      <div style={{ position: "absolute", top: 464, left: 56, width: 515, height: 83, display: "flex",
+        alignItems: "center", justifyContent: "center", color: ink, background: paper, transform: "rotate(-4deg) skewX(-9deg)",
+        lineHeight: 1, whiteSpace: "nowrap", fontSize: Math.floor(486000 / displayUnits(slogan)) }}>
+        {slogan.toUpperCase()}
+      </div>
     </div>,
-    { maxSize: 88, gap: 82, width: 635 });
-
-  // Fade both horizontal edges of the panoramic photo into the navy background.
-  const shade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
-    <linearGradient id="v" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${top + height}">
-      <stop stop-color="#020b19"/>
-      <stop offset=".07" stop-color="#020b19" stop-opacity="0"/>
-      <stop offset=".82" stop-color="#020b19" stop-opacity="0"/>
-      <stop offset="1" stop-color="#020b19"/>
-    </linearGradient>
-    <radialGradient id="headline" gradientUnits="userSpaceOnUse" cx="575" cy="357" r="180">
-      <stop stop-color="#020b19" stop-opacity=".85"/>
-      <stop offset=".55" stop-color="#020b19" stop-opacity=".68"/>
-      <stop offset="1" stop-color="#020b19" stop-opacity="0"/>
-    </radialGradient>
-    <rect width="1200" height="630" fill="url(#v)"/>
-    <rect width="1200" height="630" fill="url(#headline)"/>
-  </svg>`);
-  const jpg = await sharp(join(process.cwd(), "public/fan-leagues.webp"))
-    .resize(width)
-    .extract({ left: 0, top: 0, width: OG_SIZE.width - left, height })
-    .extend({ left, top, bottom: OG_SIZE.height - top - height, background: "#020b19" })
-    .composite([{ input: shade }, { input: overlay }])
-    .jpeg({ quality: 93, chromaSubsampling: "4:4:4" }).toBuffer();
+    { ...post, fonts: [{ name: "Barlow", data: font, weight: 800, style: "normal" }] },
+  );
+  const jpg = await printPoster(post, [...base, { input: leader, left: 600, top: 60 },
+    { input: Buffer.from(await overlay.arrayBuffer()) }]);
   return new Response(new Uint8Array(jpg), { headers: { ...CARD_CACHE_HEADERS.final, "Content-Type": "image/jpeg" } });
 }

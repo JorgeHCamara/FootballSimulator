@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   requireLocale(locale);
   const { title, description } = fanCopy[locale];
-  const images = [{ url: `/${locale}/fan-leagues/opengraph-image?v=scarf-2`, width: 1200, height: 630, alt: title, type: "image/jpeg" }];
+  const images = [{ url: `/${locale}/fan-leagues/opengraph-image?v=poster-1`, width: 1200, height: 630, alt: title, type: "image/jpeg" }];
   return {
     title, description, alternates: alternates(locale, "/fan-leagues"),
     openGraph: { title, description, images, url: `/${locale}/fan-leagues`, locale: OG_LOCALE[locale], type: "website", siteName: SITE_NAME },
