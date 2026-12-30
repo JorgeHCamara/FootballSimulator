@@ -11,6 +11,7 @@ export type FanCard = {
   kind: "invite" | "rally" | "winner";
   headline: string;
   status?: string;
+  snapshotMinute?: number;
   /** Current weekly position and progress, or a season or cup matchup. */
   detail?: string;
   period: string;
@@ -172,7 +173,8 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   const status = tableTag(locale, league, tier, rows, index, false);
   const period = league.names[tier] + " · " + row.points.toLocaleString(locale) + " " + words[locale].points[row.points === 1 ? 0 : 1];
   const { rally, call } = invites[locale];
-  return { kind: "invite", headline: rally, status, period, message: `${club.shortName} · ${status}\n${period}\n${call}` };
+    return { kind: "invite", headline: rally, status, period, snapshotMinute: Math.floor(state.now / 60000),
+      message: `${club.shortName} · ${status}\n${period}\n${call}` };
 }
 
 /** Contextual advice in the club panel and explicitly requested competition cards. */

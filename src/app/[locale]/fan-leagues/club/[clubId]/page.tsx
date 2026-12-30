@@ -31,7 +31,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     : invites[locale].alt.replace("{club}", club.shortName) + " · " + t.countries[country];
   const description = card?.message ?? t.invitation.replace("{club}", club.shortName);
   const image = cardPath(locale, club.id, false, card && intent);
-  const images = [{ url: !intent ? image + "&v=" + Math.floor(Date.now() / 60000) : image, width: 1200, height: 630, type: "image/jpeg", alt: title }];
+  const url = !intent && card?.snapshotMinute !== undefined ? image + "&v=" + card.snapshotMinute : image;
+  const images = [{ url, width: 1200, height: 630, type: "image/jpeg", alt: title }];
   // Give each invitation a unique social preview, with one search result for the game.
   return {
     title, description, robots: { index: false, follow: true },
