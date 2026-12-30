@@ -33,6 +33,27 @@ Create a professional sportswear campaign key visual, an ultra-wide 2.8:1 landsc
 
 </details>
 
+## Brazil player poll
+
+The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question
+between the shirts. The [phone artwork](../public/battles/ronaldinho-vs-ronaldo-mobile.webp)
+leaves space overhead. The site renders the names, question, category and vote
+controls separately. Both WebP assets came from the built-in image generator.
+
+<details>
+<summary>Wide artwork prompt</summary>
+
+Design a breathtaking, completely ORIGINAL professional football voting campaign key visual. Ultra wide cinematic landscape panorama aspect ratio 2.3:1, full bleed edge to edge. Exactly TWO freestanding empty soccer jerseys from the BACK, floating midair, fabric caught in a gust of wind like rival heroes facing off. No people, no mannequins, no skin, no hangers. The two shirts are the STARS, equal and huge, a tactile, photoreal 3D product photography render with exquisite fabric seams, knit microtexture, high contrast rim light, golden light catching rippling folds, deep shadows, dynamic. Left shirt centered at x=19 percent of canvas, slightly tilted counterclockwise, right shirt centered at x=81 percent tilted clockwise. Each jersey spans roughly 37 percent of canvas width from sleeve to sleeve, with sleeve tips going just off the outer frame. Top collar around 14% down, the lower fabric trails off bottom. Huge numbers centered at y=47 percent, both FULLY visible and clearly legible. LEFT shirt saturated sunlit canary yellow with a forest green ribbed crew collar, dark emerald sleeve edge, subtle custom tonal abstract sun ray jacquard. On its back the only mark is the huge bold dark green number “10” in a clean generic geometric heavy sans serif with fine inset gold keyline. RIGHT shirt rich electric deep cobalt BLUE, with subtle original flowing wave jacquard woven in, sunny yellow ribbed crewneck and sleeve trims, on the back the only mark is the giant bold golden yellow number “9” with fine inset keyline, same number type. No names, no team marks, no manufacturer's marks, no crest, no logos, no words, only the two numbers. Completely fictional original shirt designs, no replicas. Behind them is an exquisitely crafted mixed-media football screenprint poster, moody luminous green and amber stadium floodlights, night terraces in subtle deep emerald darkness. On outer LEFT vivid yellow and emerald green expressive dry ink brush slashes, ripped paper, halftone dots, and subtle tropical foliage motifs. On outer RIGHT cobalt blue and gold paint slashes, subtle curved wave print texture. Sprinkles of suspended yellow rectangular paper confetti and gold dust glint in the light. Let the action explode from the shirts outwards to the edges. Keep the central THIRD of canvas completely open very dark green-black, faintly textured negative space from top to bottom, for headline added later. Tasteful, authentic, electric Brazilian football energy, editorial finish. No vertical divider, no VS or text overlay, no banner, no words, no watermark, no badge or insignia, no flags, absolutely no other figures or objects.
+
+</details>
+
+<details>
+<summary>Phone artwork prompt using the wide image as a reference</summary>
+
+Make a vertical 4:5 portrait mobile layout of this exact artwork, preserve these same two fictional empty jerseys, same colors, same numbers and fabric, style, brush strokes, confetti and rich stadium lighting. Recompose the two shirts side by side, now much closer together in the MIDDLE third of the vertical poster, large and equal in size, left yellow shirt with green “10” centered x=23% and right blue shirt with yellow “9” centered x=77%. Top of both collars at 32% down the frame, large numbers centered at 52% down, lower shirt fabric flows to 74% down. Outer sleeves are allowed to extend past outer edges, but both numbers are completely visible. Leave TOP 30 percent of frame dark green-black empty stadium sky negative space for a headline added later and bottom 20% dark emerald stadium background, just subtle texture, stadium lights and small confetti on edges. Dynamic diagonal energy. No humans or body parts, no team marks, no logos, no flags, no words, no writing, no VS graphic, only the two jersey numbers 10 and 9.
+
+</details>
+
 ## Competition simulators
 
 The header identifies the competition, season and current progress. Keep the photo decorative and allow it to scroll away. The tab row stays within reach below the site header. On phones the simulation controls sit above the bottom navigation.

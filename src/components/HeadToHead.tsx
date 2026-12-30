@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BATTLES, battleShares, featuredBattle, weekDeadline, type Battle } from "../config/battles.ts";
+import { BATTLE_ROTATION, battleShares, battleSides, featuredBattle, weekDeadline, type Battle, type Side } from "../config/battles.ts";
 import type { PollState, PollStates } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BattleShare } from "./BattleShare.tsx";
@@ -25,18 +25,33 @@ export function BattleIcon({ name, size = 18 }: { name: keyof typeof symbols; si
   </svg>;
 }
 
-function colors({ clubs }: Battle) {
-  return { "--a": clubs[0].color, "--b": clubs[1].color } as CSSProperties;
+function colors(battle: Battle) {
+  const [a, b] = battleSides(battle);
+  return { "--a": a.color, "--b": b.color } as CSSProperties;
 }
 
-function Crest({ club }: { club: Battle["clubs"][number] }) {
+function Crest({ club }: { club: Side }) {
   const src = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && localCrest(String(club.id), 160);
   return src ? <img src={src} width={160} height={160} alt="" draggable={false} /> :
     <span aria-hidden="true" className="block font-bold" style={{ color: club.color }}>{club.name.slice(0, 3).toUpperCase()}</span>;
 }
 
-function Country({ battle }: { battle: Battle }) {
-  return <span className="flag"><Flag code={battle.country} width={21} /></span>;
+function Category({ battle }: { battle: Battle }) {
+  const country = useTranslations("Countries");
+  const t = useTranslations("Battles");
+  return <>
+    <span className="flag"><Flag code={battle.country} width={21} /></span>
+    <span>{battle.kind === "players" ? country(battle.nation) : t("names." + battle.id)}</span>
+  </>;
+}
+
+function Question({ battle }: { battle: Battle }) {
+  const t = useTranslations("Battles");
+  const question = t("questions." + battle.id);
+  if (battle.kind !== "players") return question;
+  const focus = t("emphasis." + battle.id);
+  const [first, last] = question.split(focus);
+  return <>{first}<em>{focus}</em><span>{last}</span></>;
 }
 
 export function HeadToHead({ hash }: { hash: string | null }) {
@@ -50,7 +65,7 @@ export function HeadToHead({ hash }: { hash: string | null }) {
   const [notice, setNotice] = useState(false);
   const ready = hash !== null;
   const featured = featuredBattle(round?.week ?? 0);
-  const battle = BATTLES.find(b => b.id === hash) ?? featured;
+  const battle = BATTLE_ROTATION.find(b => b.id === hash) ?? featured;
   const title = useRef<HTMLHeadingElement>(null);
   const deck = useRef<HTMLDivElement>(null);
 
@@ -151,18 +166,20 @@ export function HeadToHead({ hash }: { hash: string | null }) {
         </div>
       </div>
       <div className="deck" ref={deck}>
-        {BATTLES.filter(b => b !== battle).map(b => {
+        {BATTLE_ROTATION.filter(b => b !== battle).map(b => {
           const state = round?.states[b.id];
-          const [a, z] = b.clubs;
-          return <button className="card" data-battle={b.id} key={b.id} style={colors(b)} onClick={() => select(b.id)}>
+          const [a, z] = battleSides(b);
+          const players = b.kind === "players";
+          return <button className={players ? "card players" : "card"} data-battle={b.id} key={b.id} style={colors(b)} onClick={() => select(b.id)}>
+            {players && <img className="kits" src={b.artwork} alt="" loading="lazy" />}
             <span className="meta">
-              <Country battle={b} /><span>{t("names." + b.id)}</span>
+              <Category battle={b} />
               {state && <small>{state.vote !== undefined ? <><Icon name="check" size={14} />{p("voted")}</> :
                 <><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</>}</small>}
             </span>
             <span className="pair">
-              <span><Crest club={a} /><b>{a.name}</b></span><i>VS</i>
-              <span><Crest club={z} /><b>{z.name}</b></span>
+              <span>{!players && <Crest club={a} />}<b>{a.name}</b></span><i>VS</i>
+              <span>{!players && <Crest club={z} />}<b>{z.name}</b></span>
             </span>
             <span className="topic">{t("questions." + b.id)}<Icon name="arrow-right" /></span>
           </button>;
@@ -185,7 +202,9 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
   const [error, setError] = useState<string>();
   const results = state?.vote !== undefined && !editing;
   const shares = results ? battleShares(battle, state) : undefined;
-  const count = (i: 0 | 1) => state?.counts?.[battle.clubs[i].id] ?? 0;
+  const players = battle.kind === "players";
+  const sides = battleSides(battle);
+  const count = (i: 0 | 1) => state?.counts?.[sides[i].id] ?? 0;
   const margin = count(0) - count(1);
 
   async function submit(id: number) {
@@ -196,23 +215,28 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
   }
 
   function team(i: 0 | 1) {
-    const club = battle.clubs[i];
-    const label = <><Crest club={club} /><b className="name">{club.name}</b></>;
+    const side = sides[i];
+    const label = <>{!players && <Crest club={side} />}<b className="name">{side.name}</b></>;
     return shares ? <div className="team">
       {label}
       <div className="score">{format.number(shares[i], { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</div>
       <div className="count">
         {p("votes", { count: count(i) })}
-        {club.id === state?.vote && <span><Icon name="check" size={14} /><small>{t("mine")}</small></span>}
+        {side.id === state?.vote && <span><Icon name="check" size={14} /><small>{t("mine")}</small></span>}
       </div>
-    </div> : <button className="team" disabled={!state || pending} aria-label={t("voteFor", { club: club.name })}
-      onClick={() => submit(club.id)}>
+    </div> : <button className="team" disabled={!state || pending} aria-label={t("voteFor", { club: side.name })}
+      onClick={() => submit(side.id)}>
       {label}<span className="pick"><BattleIcon name="box" size={19} />{t("vote")}</span>
     </button>;
   }
 
-  return <section className={`stage ${battle.id === "el-clasico" ? "clasico" : "ordinary"}${results ? " result" : ""}`}
+  const theme = players ? "players" : battle.id === "el-clasico" ? "clasico" : "ordinary";
+  return <section className={`stage ${theme}${results ? " result" : ""}`}
     data-battle={battle.id} style={colors(battle)} aria-labelledby="battle-question" aria-busy={pending}>
+    {players && <picture>
+      <source media="(max-width: 767px)" srcSet={battle.mobileArtwork} />
+      <img className="kits" src={battle.artwork} alt="" fetchPriority="high" />
+    </picture>}
     <div className="backdrop" />
     <div className="crestline">
       {featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
@@ -221,8 +245,8 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
       {!results && <button className="share" onClick={() => setShare(true)} aria-label={t("shareBattle")}><Icon name="share-2" /></button>}
     </div>
     <div className="battle-title">
-      <div className="derby"><Country battle={battle} />{t("names." + battle.id)}</div>
-      <h2 id="battle-question" tabIndex={-1} ref={title}>{t("questions." + battle.id)}</h2>
+      <div className="derby"><Category battle={battle} /></div>
+      <h2 id="battle-question" tabIndex={-1} ref={title}><Question battle={battle} /></h2>
     </div>
     <div className="face">
       {team(0)}
@@ -237,7 +261,7 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
       <div className="results">
         <div className="bar"><div className={shares[0] === 1 ? "full" : undefined} style={{ width: shares[0] * 100 + "%" }} /></div>
         <div className="lead" role="status">{margin === 0 ? t("tie") :
-          t("lead", { club: battle.clubs[margin > 0 ? 0 : 1].name, count: Math.abs(margin) })}</div>
+          t("lead", { club: sides[margin > 0 ? 0 : 1].name, count: Math.abs(margin) })}</div>
       </div>
       <div className="after">
         <button className="change" onClick={() => setEditing(true)}><Icon name="rotate-ccw" size={16} />{p("change")}</button>

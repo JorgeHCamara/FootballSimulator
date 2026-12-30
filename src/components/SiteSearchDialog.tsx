@@ -5,7 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from "react-dom";
 import type { SiteLocale } from "../config/leagues.ts";
 import { Link, usePathname, useRouter } from "../i18n/navigation.ts";
-import { BATTLES } from "../config/battles.ts";
+import { BATTLES, battleName } from "../config/battles.ts";
 import { selectPoll } from "./usePollHash.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { clubItems, competitionItems, defaultItems, pageItem, searchSite, type SearchGroup, type SearchItem } from "../lib/siteSearch.ts";
@@ -89,13 +89,14 @@ export default function SiteSearchDialog({ onClose }: { onClose: (restoreFocus: 
       pageItem("/fan-leagues", t("fanLeagues")),
       pageItem("/quiz", t("quiz")),
       pageItem("/polls", t("polls")),
-      ...(inPolls ? BATTLES.map(({ id, clubs, country }) => ({
-        ...pageItem("/polls#" + id, clubs[0].name + " vs " + clubs[1].name),
-        flag: country, league: t("polls"),
+      ...(inPolls ? BATTLES.map(battle => ({
+        ...pageItem("/polls#" + battle.id, battle.kind === "players"
+          ? `${battleName(battle)} · ${countries(battle.nation)}` : battleName(battle)),
+        flag: battle.country, league: t("polls"),
       })) : []),
     ];
     return [...competitionItems(locale), ...pages];
-  }, [locale, t, inPolls]);
+  }, [locale, t, countries, inPolls]);
   const typed = query.trim().length > 0;
   const groups = useMemo(
     () => (typed ? searchSite([...items, ...clubList], query) : [{ group: "leagues" as const, items: defaultItems(locale) }]),

@@ -2,7 +2,15 @@ import type { CompetitionCode, FlagCode } from "./leagues.ts";
 
 // These ids identify both shared links and stored votes. A new season gets a new id.
 // Home only needs the questions, never the club registry.
-export const COUNTRY_NAMES = { "gb-eng": "England", de: "Germany", es: "Spain" } as const;
+export const COUNTRY_NAMES = {
+  "gb-eng": "England", "gb-sct": "Scotland", de: "Germany", es: "Spain", it: "Italy",
+  fr: "France", pt: "Portugal", nl: "Netherlands", be: "Belgium", tr: "Turkey",
+  gr: "Greece", at: "Austria", cz: "Czechia", dk: "Denmark", hu: "Hungary",
+  lu: "Luxembourg", pl: "Poland", ch: "Switzerland", br: "Brazil", ar: "Argentina",
+  cl: "Chile", co: "Colombia", uy: "Uruguay", py: "Paraguay", ec: "Ecuador",
+  pe: "Peru", bo: "Bolivia", mx: "Mexico", us: "USA", ca: "Canada", sa: "Saudi Arabia",
+  jp: "Japan", ma: "Morocco", ng: "Nigeria", gh: "Ghana", sn: "Senegal", nz: "New Zealand",
+} as const satisfies Record<Exclude<FlagCode, "eu" | "conmebol" | "fifa">, string>;
 
 export const POLL_LIST = [
   { id: "premier-league-2026-27-best-fans", league: "Premier League", country: "gb-eng", code: "PL" },

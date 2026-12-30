@@ -2,23 +2,35 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { localCrest } from "../lib/crestImage.ts";
-import { BATTLES, battleShares, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
+import { COUNTRY_NAMES } from "./pollList.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleShares, battleSides, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
 
-test("all ten weekly ballots have unique links, local crests and translated copy", () => {
-  assert.equal(BATTLES.length, 10);
+test("weekly ballots have unique links, local artwork and translated categories and questions", () => {
+  assert.equal(CLUB_BATTLES.length, 10);
   const ids = BATTLES.map(b => b.id).sort();
-  assert.equal(new Set(ids).size, 10);
-  for (const { clubs } of BATTLES) {
-    assert.notEqual(clubs[0].id, clubs[1].id);
-    for (const { id } of clubs) {
+  assert.equal(new Set(ids).size, ids.length);
+  for (const battle of BATTLES) {
+    const [a, b] = battleSides(battle);
+    assert.notEqual(a.id, b.id);
+    if (battle.kind === "players") {
+      for (const path of [battle.artwork, battle.mobileArtwork]) {
+        assert.ok(existsSync(new URL("../../public" + path, import.meta.url)), path);
+      }
+      continue;
+    }
+    for (const { id } of battle.clubs) {
       const path = localCrest(String(id), 160);
       assert.ok(path && existsSync(new URL("../../public" + path, import.meta.url)), String(id));
     }
   }
   for (const locale of ["en", "pt", "es"]) {
-    const { Battles } = JSON.parse(readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), "utf8"));
-    assert.deepEqual(Object.keys(Battles.names).sort(), ids);
+    const { Battles, Countries } = JSON.parse(readFileSync(new URL(`../../messages/${locale}.json`, import.meta.url), "utf8"));
+    assert.deepEqual(Object.keys(Battles.names).sort(), CLUB_BATTLES.map(b => b.id).sort());
     assert.deepEqual(Object.keys(Battles.questions).sort(), ids);
+    for (const nation of Object.values(COUNTRY_NAMES)) assert.ok(Countries[nation], nation);
+    for (const { id } of PLAYER_BATTLES) {
+      assert.equal(Battles.questions[id].split(Battles.emphasis[id]).length, 2);
+    }
   }
 });
 
@@ -27,15 +39,15 @@ test("weekly featured rotation and round keys roll over at the same UTC boundary
   assert.equal(weekDeadline(0), rollover);
   assert.equal(battleWeek(rollover - 1), 0);
   assert.equal(battleWeek(rollover), 1);
-  assert.equal(featuredBattle(0).id, "el-clasico");
-  assert.deepEqual(BATTLES.map((_, i) => featuredBattle(i)), BATTLES);
+  assert.equal(featuredBattle(0).id, "ronaldinho-vs-ronaldo");
+  assert.deepEqual(new Set(BATTLES.map((_, i) => featuredBattle(i))), new Set(BATTLES));
   assert.equal(featuredBattle(BATTLES.length), featuredBattle(0));
 });
 
 test("percentages on the score and share card are complementary even at rounding boundaries", () => {
-  const match = BATTLES[0]!;
+  const match = PLAYER_BATTLES[0]!;
   for (const [votes, total] of [[0, 1], [1, 1], [1, 2], [1, 16], [12765, 24817]] as const) {
-    const [left, right] = battleShares(match, { total, counts: { [match.clubs[0].id]: votes } });
+    const [left, right] = battleShares(match, { total, counts: { [match.players[0].id]: votes } });
     assert.equal(left + right, 1);
     assert.ok(Math.abs(left - votes / total) <= 0.000501);
   }

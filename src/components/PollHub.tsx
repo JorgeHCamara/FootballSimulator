@@ -8,6 +8,7 @@ import { HeadToHead, BattleIcon } from "./HeadToHead.tsx";
 import { Icon } from "./Icon.tsx";
 import { selectPoll, usePollHash } from "./usePollHash.ts";
 import "./battles.css";
+import "./playerBattles.css";
 
 export function PollHub({ polls, children }: { polls: Poll[]; children: ReactNode }) {
   const t = useTranslations("Battles");

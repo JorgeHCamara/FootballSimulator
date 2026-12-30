@@ -7,7 +7,7 @@ import { JsonLd } from "../../../components/JsonLd.tsx";
 import { IntentLink } from "../../../components/IntentLink.tsx";
 import { getLeagueByCode } from "../../../config/leagues.ts";
 import { PollHub } from "../../../components/PollHub.tsx";
-import { BATTLES } from "../../../config/battles.ts";
+import { BATTLES, battleName } from "../../../config/battles.ts";
 import { POLLS } from "../../../config/polls.ts";
 import { POLL_SCOPE } from "../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../lib/localeGuard.ts";
@@ -45,8 +45,8 @@ export default async function PollsPage({ params }: Props) {
           "@type": "ItemList",
           itemListOrder: "https://schema.org/ItemListUnordered",
           itemListElement: [
-            ...BATTLES.map(({ id, clubs }) => ({
-              id, name: `${clubs[0].name} vs ${clubs[1].name} · ${b(`questions.${id}`)}`,
+            ...BATTLES.map(battle => ({
+              id: battle.id, name: `${battleName(battle)} · ${b(`questions.${battle.id}`)}`,
             })),
             ...POLLS.map(({ id, league }) => ({ id, name: t("question", { league }) })),
           ].map(({ id, name }, i) => ({ "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name })),

@@ -24,10 +24,13 @@
     "cardError": "Couldn’t create the image. You can still share the link.",
     "shareLink": "Share link",
     "copyLink": "Copy link",
-    "howVote": "Pick a club to reveal the results. You have one vote per battle in this browser. Change sides at any time before voting closes.",
-    "howWeek": "Every Monday at 00:00 UTC, voting starts over for all ten battles and a new rivalry takes the spotlight. Votes in all languages count together.",
+    "howVote": "Pick a player or club to reveal the results. You have one vote per battle in this browser. Change sides at any time before voting closes.",
+    "howWeek": "Every Monday at 00:00 UTC a new round starts and another battle takes the spotlight. Votes in all languages count together.",
     "howShare": "Share the link or download a card with your pick and the current score.",
-    "reset": "A new round has started. Pick a club to vote again.",
+    "reset": "A new round has started. Pick a side to vote again.",
+    "emphasis": {
+      "ronaldinho-vs-ronaldo": "bigger"
+    },
     "names": {
       "el-clasico": "El Clásico",
       "north-west-derby": "North West Derby",
@@ -41,6 +44,7 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "ronaldinho-vs-ronaldo": "Who’s the bigger Brazil legend?",
       "el-clasico": "Who’s the bigger club?",
       "north-west-derby": "Who’s the bigger club?",
       "superclasico": "Who has the better fans?",
@@ -60,7 +64,7 @@
     "allPolls": "All polls",
     "community": "Community",
     "intro": "Pick one club per league and see how other supporters voted.",
-    "seoTitle": "Football fan polls 2026/27 – Club rivalries and best fans",
+    "seoTitle": "Football fan polls 2026/27 – Players, rivalries and best fans",
     "hubFirst": "Club rivalries.",
     "hubAccent": "Your vote.",
     "cardFirst": "Which club has",
@@ -82,7 +86,7 @@
       }
     },
     "simulator": "Simulate the {league}",
-    "description": "Pick a side in 10 weekly football rivalries, from El Clásico to Gre-Nal. Vote for the best fans in three leagues and share your results.",
+    "description": "Ronaldinho or Ronaldo? Vote in weekly player polls, pick a side in club rivalries like El Clásico and choose the clubs with the best fans.",
     "question": "Which {league} 2026/27 club has the best fans?",
     "pick": "Choose a club",
     "hint": "Cast your vote to see the full results.",
@@ -275,7 +279,7 @@
     "careerAction": "Start a career",
     "fansAction": "Back your club",
     "quizAction": "Play today’s quiz",
-    "battlePrompt": "Pick a side in {count} rivalries.",
+    "battlePrompt": "Vote in {count} weekly battles.",
     "leaguePrompt": "Which club has the best fans?",
     "worldBrief": "Take your club to the top, season by season.",
     "careerBrief": "Start at 16. Can you play for your country?",

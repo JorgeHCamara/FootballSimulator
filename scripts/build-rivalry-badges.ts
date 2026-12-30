@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import sharp from "sharp";
-import { BATTLES } from "../src/config/battles.ts";
+import { CLUB_BATTLES } from "../src/config/battles.ts";
 import { localCrest } from "../src/lib/crestImage.ts";
 
 // Keep the client payload small. All measurements use the 160px image coordinate system.
@@ -25,7 +25,7 @@ async function measure(id: number) {
   return { left, right, center: Number((moment / weight).toFixed(3)), size: Math.max(bottom - top, right - left) };
 }
 
-const ids = new Set(BATTLES.flatMap(({ clubs }) => clubs.map(club => club.id)));
+const ids = new Set(CLUB_BATTLES.flatMap(({ clubs }) => clubs.map(club => club.id)));
 const entries = await Promise.all([...ids].map(async id => [id, await measure(id)]));
 const json = entries.map(([id, metrics]) => `  "${id}": ${JSON.stringify(metrics)}`).join(",\n");
 await writeFile("src/config/rivalryBadges.json", `{\n${json}\n}\n`);

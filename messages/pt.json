@@ -24,10 +24,13 @@
     "cardError": "Não foi possível criar a imagem. Você ainda pode compartilhar o link.",
     "shareLink": "Compartilhar link",
     "copyLink": "Copiar link",
-    "howVote": "Escolha um clube para ver o resultado. Você tem um voto por duelo neste navegador e pode mudar de lado até o fim da votação.",
-    "howWeek": "Toda segunda às 00:00 UTC, a votação recomeça nos dez duelos e outro clássico ganha destaque. Os votos de todos os idiomas contam juntos.",
+    "howVote": "Escolha um jogador ou clube para ver o resultado. Você tem um voto por duelo neste navegador e pode mudar de lado até o fim da votação.",
+    "howWeek": "Toda segunda às 00:00 UTC, começa uma nova rodada e outro duelo ganha destaque. Os votos de todos os idiomas contam juntos.",
     "howShare": "Compartilhe o link ou baixe a imagem com sua escolha e o placar atual.",
-    "reset": "Uma nova rodada começou. Escolha um clube para votar de novo.",
+    "reset": "Uma nova rodada começou. Escolha um lado para votar de novo.",
+    "emphasis": {
+      "ronaldinho-vs-ronaldo": "maior"
+    },
     "names": {
       "el-clasico": "El Clásico",
       "north-west-derby": "Clássico do Noroeste",
@@ -41,6 +44,7 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "ronaldinho-vs-ronaldo": "Quem foi maior pela Seleção?",
       "el-clasico": "Qual é o maior clube?",
       "north-west-derby": "Qual é o maior clube?",
       "superclasico": "Quem tem a melhor torcida?",
@@ -60,7 +64,7 @@
     "allPolls": "Ver todas",
     "community": "Comunidade",
     "intro": "Escolha um clube por liga e veja como os outros torcedores votaram.",
-    "seoTitle": "Enquetes de futebol 2026/27 – Clássicos e torcidas",
+    "seoTitle": "Enquetes de futebol 2026/27 – Craques, clássicos e torcidas",
     "hubFirst": "Clássicos.",
     "hubAccent": "Seu voto.",
     "cardFirst": "Qual clube tem",
@@ -82,7 +86,7 @@
       }
     },
     "simulator": "Simular a {league}",
-    "description": "Escolha seu lado em 10 duelos semanais, do Gre-Nal ao El Clásico. Vote nas melhores torcidas de três ligas e compartilhe o resultado.",
+    "description": "Ronaldinho ou Ronaldo? Vote em duelos entre craques da Seleção, escolha seu lado em clássicos como o Gre-Nal e eleja os clubes com as melhores torcidas.",
     "question": "Qual clube da {league} 2026/27 tem a melhor torcida?",
     "pick": "Escolha um clube",
     "hint": "Vote para ver todos os resultados.",
@@ -275,7 +279,7 @@
     "careerAction": "Iniciar carreira",
     "fansAction": "Apoiar meu clube",
     "quizAction": "Jogar o quiz de hoje",
-    "battlePrompt": "Vote em {count} clássicos.",
+    "battlePrompt": "Vote em {count} duelos semanais.",
     "leaguePrompt": "Quem tem a melhor torcida?",
     "worldBrief": "Leve seu clube ao topo a cada temporada.",
     "careerBrief": "Você tem 16 anos. Vai chegar à seleção?",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { battleWeek, featuredBattle, weekDeadline } from "../config/battles.ts";
+import { battleName, battleWeek, featuredBattle, weekDeadline } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import styles from "./gameModes.module.css";
@@ -39,7 +39,15 @@ export function FeaturedRivalry({ initialWeek }: { initialWeek: number }) {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  const { clubs, id } = featuredBattle(week);
+  const featured = featuredBattle(week);
+  if (featured.kind === "players") return <div className={styles.battle} data-rivalry={featured.id}>
+    <picture>
+      <source media="(min-width: 681px)" srcSet={featured.mobileArtwork} />
+      <img className={styles.back} src={featured.artwork} alt={battleName(featured)} loading="lazy" />
+    </picture>
+    <div className={styles.crests}><strong>VS</strong></div>
+  </div>;
+  const { clubs, id } = featured;
   // Move both crests together until their scaled inner edges are equidistant from VS.
   const left = badges[clubs[0].id], right = badges[clubs[1].id];
   const offsetX = left && right

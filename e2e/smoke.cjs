@@ -3235,12 +3235,13 @@ async function step(name, fn) {
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
         const items = data.mainEntity.itemListElement;
-        assert.equal(items.length, 13);
-        assert.equal(await p.locator(".battles [data-battle]").count(), 10);
-        for (const item of items.slice(0, 10)) {
+        const battleCount = await p.locator(".battles [data-battle]").count();
+        assert.equal(battleCount, 11);
+        assert.equal(items.length, battleCount + 3);
+        for (const item of items.slice(0, battleCount)) {
           assert.equal(await p.locator(`.battles [data-battle="${new URL(item.url).hash.slice(1)}"]`).count(), 1);
         }
-        const leagues = items.slice(10);
+        const leagues = items.slice(battleCount);
         for (const item of leagues) {
           const card = p.locator("article" + new URL(item.url).hash);
           assert.equal(await card.locator("h2").innerText(), item.name);
@@ -3261,6 +3262,48 @@ async function step(name, fn) {
           assert.equal(await p.locator('meta[name="twitter:image"]').getAttribute("content"), image);
         }
       }
+      await p.close();
+    });
+
+    await step("weekly battles show Brazil player shirts, translated choices and shareable results", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      const id = "ronaldinho-vs-ronaldo";
+      let state = { total: 0 };
+      await p.route("**/api/polls?battles=1", async route => {
+        const request = route.request();
+        if (request.method() === "POST") {
+          const { pollId, clubId, week: round } = request.postDataJSON();
+          assert.equal(pollId, id);
+          assert.equal(round, week);
+          assert.ok([10, 9].includes(clubId));
+          state = { total: 1, vote: clubId, counts: { [clubId]: 1 } };
+        }
+        await route.fulfill({ json: { week, states: { [id]: state } } });
+      });
+      await p.goto(BASE_URL + "/en/polls#el-clasico");
+      await p.locator(`.card[data-battle="${id}"]`).tap();
+      const stage = p.locator(`.stage[data-battle="${id}"]`);
+      await stage.locator(".totals").waitFor();
+      assert.equal(await stage.locator(".derby").textContent(), "Brazil");
+      assert.equal(await stage.locator("h2").textContent(), "Who’s the bigger Brazil legend?");
+      assert.equal(await stage.locator(".score").count(), 0);
+      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("-mobile.webp"))));
+      await stage.locator("h2").tap();
+      await stage.getByRole("button", { name: "Vote for Ronaldinho", exact: true }).tap();
+      await stage.locator(".lead").waitFor();
+      assert.equal(state.vote, 10);
+      await stage.locator(".change").tap();
+      await stage.getByRole("button", { name: "Vote for Ronaldo (R9)", exact: true }).tap();
+      await stage.locator(".after .lime").tap();
+      assert.equal(await stage.locator("a[download][href]").getAttribute("download"), `FootSimu-${id}.png`);
+      assert.equal(state.vote, 9);
+      await p.setViewportSize({ width: 1280, height: 840 });
+      await p.goto(BASE_URL + "/pt/polls#" + id);
+      await stage.locator(".lead").waitFor();
+      assert.equal(await stage.locator(".derby").textContent(), "Brasil");
+      assert.match(await stage.locator(".lead").textContent(), /Ronaldo \(R9\)/);
+      assert.equal(await stage.locator(".totals").textContent(), "1 voto");
       await p.close();
     });
 

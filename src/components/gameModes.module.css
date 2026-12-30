@@ -37,6 +37,7 @@
 .polls { grid-column: 3; grid-row: 1/3; display: flex; flex-direction: column; background: linear-gradient(150deg,#12131e,#11151e 80%); }
 .battle { position: relative; flex: 1; isolation: isolate; display: flex; align-items: center; justify-content: center; padding: 25px 0 57px; }
 .back,.battle::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 89%; z-index: -1; }
+.battle picture .back { object-position: center 55%; }
 .battle::after { content: ''; background: linear-gradient(0deg,#12151e,transparent 41%),radial-gradient(ellipse 75% 75%,#0d101a3a,transparent); }
 .crests { display: flex; align-items: center; justify-content: center; gap: 4%; width: 100%; filter: drop-shadow(0 5px 14px #0009); }
 .crests img { width: 23.5%; aspect-ratio: 1; object-fit: contain; height: auto; }
@@ -71,6 +72,7 @@
   .grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .polls { grid-column: 1/-1; grid-row: auto; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 219px; }
   .battle { position: absolute; inset: 0 49% 0 0; mask-image: linear-gradient(90deg,black 69%,transparent); padding: 0 0 74px; }
+  .battle picture .back { object-position: center 62%; }
   .crests img { max-width: 72px; }
   .lead { margin: auto 14px 19px var(--pad); }
   .lead p { margin-top: 6px; }
@@ -93,6 +95,7 @@
   .polls { display: flex; align-items: stretch; }
   .crests img { max-width: 72px; }
   .battle { position: relative; inset: auto; mask-image: none; padding: 27px 0 59px; }
+  .battle picture .back { object-position: center 70%; }
   .lead { margin: -45px var(--pad) 14px; }
   .votes { margin: 0 14px 14px; gap: 9px; }
   .row { padding: 13px; }

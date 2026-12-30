@@ -404,7 +404,7 @@ main:has(.battles) {
   }
   .battles .count span svg { stroke-width: 3; }
   .battles .count small { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
-  .battles .team:has(.count span) .score { color: var(--fs-lime); }
+  .battles .stage:not(.players) .team:has(.count span) .score { color: var(--fs-lime); }
   .battles .result .totals { left: 42%; width: 16%; bottom: 5px; font-size: 12px; color: #cbd2de; line-height: 1.2; font-weight: 700; }
   .battles .result .totals svg { display: none; }
   .battles .results { margin: 14px auto 0; padding-inline: 5px; }
