@@ -15,7 +15,8 @@
  * - xg: src/lib/xgStore.ts and src/lib/impactCache.ts (every league model
  *   with xG in its ratings);
  * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
- * - fanArt: the terrace artwork and condensed type shared by Fan Leagues cards.
+ * - fanArt: the terrace artwork shared by Fan Leagues cards.
+ * - barlow: the display font for Fan Leagues and Head-to-Head cards.
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -33,7 +34,7 @@ export const TRACED_FILES = {
   snapshots: ["./src/data/snapshots/**/*"],
   xg: ["./src/data/xg/**/*"],
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
-  fanArt: ["./src/assets/type/barlow-condensed-card.woff", "./src/assets/fan-stand.webp"],
+  fanArt: ["./src/assets/fan-stand.webp"],
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
   battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
@@ -51,8 +52,8 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
-  "/[locale]/fan-leagues/opengraph-image/route": ["fanArt", "fanLeader"],
-  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "fanArt", "fanBadges"],
+  "/[locale]/fan-leagues/opengraph-image/route": ["barlow", "fanArt", "fanLeader"],
+  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "barlow", "fanArt", "fanBadges"],
   "/[locale]/polls/page": [],
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
@@ -124,6 +125,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.battleArt];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.fanArt, ...TRACED_FILES.battleArt];
   return excludes;
 }

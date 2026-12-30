@@ -22,6 +22,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/cardFonts.ts": ["cards"],
+  "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/battleCover.tsx": ["battleArt"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/fanCover.tsx": ["fanLeader"],

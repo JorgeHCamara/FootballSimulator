@@ -22,7 +22,9 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   snapshots: /\/src\/data\/snapshots\//,
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
-  fanArt: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
+  fanArt: /\/src\/assets\/fan-stand\.webp$/,
+  battleArt: /\/public\/battles\/(?:ronaldinho-vs-ronaldo|clasico)\.webp$/,
+  barlow: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
   fanLeader: /\/src\/assets\/fan-leader\.webp$/,
   fanBadges: /\/public\/fan-badges\//,
 };
