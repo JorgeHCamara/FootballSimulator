@@ -52,7 +52,7 @@ export async function posterBase(color: string, story = false) {
   return [{ input: crowd, left: width - size, top: 0 }, { input: backing(story) }];
 }
 
-export function printPoster(size: { width: number; height: number }, layers: sharp.OverlayOptions[]) {
+export function printPoster(size: { width: number; height: number }, layers: { input: Buffer; left?: number; top?: number }[]) {
   return sharp({ create: { ...size, channels: 3, background: ink } })
     .composite(layers).jpeg({ quality: 92, chromaSubsampling: "4:4:4" }).toBuffer();
 }

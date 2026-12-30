@@ -27,10 +27,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const t = fanCopy[locale];
   const intent = cardIntent(await searchParams);
   const card = await publicCard(locale, club, intent).catch(() => undefined);
-  const title = card ? club.shortName + " · " + card.headline
+  const title = card && intent ? club.shortName + " · " + card.headline
     : invites[locale].alt.replace("{club}", club.shortName) + " · " + t.countries[country];
   const description = card?.message ?? t.invitation.replace("{club}", club.shortName);
-  const images = [{ url: cardPath(locale, club.id, false, card && intent), width: 1200, height: 630, type: "image/jpeg", alt: title }];
+  const image = cardPath(locale, club.id, false, card && intent);
+  const images = [{ url: !intent ? image + "&v=" + Math.floor(Date.now() / 60000) : image, width: 1200, height: 630, type: "image/jpeg", alt: title }];
   // Give each invitation a unique social preview, with one search result for the game.
   return {
     title, description, robots: { index: false, follow: true },

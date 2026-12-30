@@ -2,11 +2,11 @@ import type { Locale } from "../../../i18n/routing.ts";
 import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
 import { CUPS, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { monday, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
-import type { CardIntent } from "./invite.ts";
+import { invites, type CardIntent } from "./invite.ts";
 import { targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 
 export type FanCard = {
-  kind: "rally" | "winner";
+  kind: "invite" | "rally" | "winner";
   headline: string;
   /** Current weekly position and progress, or a season or cup matchup. */
   detail?: string;
@@ -127,18 +127,18 @@ function seasonOrCup(locale: Locale, state: Snapshot, league: League, club: Club
 }
 
 /** Derive every score, deadline and award from the same public standings as the game. */
-export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club: Club, intent: CardIntent): FanCard | undefined {
+export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club: Club, intent?: CardIntent): FanCard | undefined {
   const league = leagues.find(l => l.clubs.some(c => c.id === club.id))!;
   const t = words[locale];
   const points = (n: number) => n.toLocaleString(locale) + " " + t.points[n === 1 ? 0 : 1];
   const callFor = (gap: number, goal: string) => (locale === "es" ? "¡" : "") + points(gap) + " " + goal;
   const deadline = (end: number) => end * DAY - state.now <= DAY ? " · 23:59 UTC" : "";
   const day = Math.floor(state.now / DAY);
-  const winner = "winner" in intent;
+  const winner = !!intent && "winner" in intent;
   const start = winner ? intent.winner : monday(day);
   if (winner && (start !== monday(start) || start + 7 > day)) return;
   const table = weekTable(state, start);
-  const race = !winner && seasonOrCup(locale, state, league, club, intent.rally, leagues, table);
+  const race = intent && !winner && seasonOrCup(locale, state, league, club, intent.rally, leagues, table);
   if (race) {
     const { goal, points: score, rival, other, endDay, division } = race;
     const headline = goal === "start" || goal === "defend" ? t[goal] : callFor(other + 1 - score, t[goal]);
@@ -156,6 +156,21 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   const index = rows.findIndex(row => row.id === club.id);
   const row = rows[index];
   if (!row || (winner && (index !== 0 || !row.bonus))) return;
+
+  if (!intent) {
+    // Weekly order is based on progress against each club's own target, not raw points.
+    const place = index + 1;
+    const detail = row.points === 0
+      ? { en: "Get the first point this week", pt: "Marque o primeiro ponto da semana", es: "Suma el primer punto de la semana" }[locale]
+      : {
+          en: `${place}${suffixes[ordinal.select(place)] ?? "th"} in this week’s fan table`,
+          pt: `${place}º na tabela semanal da torcida`,
+          es: `${place}.º en la tabla semanal de la afición`,
+        }[locale];
+    const period = league.names[tier] + " · " + points(row.points);
+    const { rally, call } = invites[locale];
+    return { kind: "invite", headline: rally, detail, period, message: `${club.shortName} · ${detail}\n${period}\n${call}` };
+  }
 
   // The extra points can change the prize ladder. Show chasers the capped payout
   // for their own club if they close the gap while rivals stay still.

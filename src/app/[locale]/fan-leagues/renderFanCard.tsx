@@ -1,18 +1,14 @@
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { renderSVG } from "uqr";
 import { ink, lime, paper, post, posterBase, PosterBrand, printPoster, vertical } from "../../../lib/fanPoster.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
 import type { Club, Country } from "../../../lib/fanLeagues.ts";
-import { CARD_CACHE_HEADERS } from "../../../lib/cardCache.ts";
 import { crestDataUri } from "../../../lib/cardCrests.ts";
 import { barlowFont, displayUnits } from "../../../lib/barlowCard.ts";
 import { interFonts } from "../../../lib/cardFonts.ts";
-import { SITE_URL } from "../../../lib/site.ts";
 import { textWidth } from "../../../lib/worldCardLayout.ts";
-import { fanCopy } from "./copy.ts";
-import { invites, invitePath } from "./invite.ts";
+import { invites } from "./invite.ts";
 import type { FanCard } from "./rally.ts";
 import { clubColours } from "./clubColours.ts";
 
@@ -60,12 +56,12 @@ function Confetti({ story }: { story: boolean }) {
   </svg>;
 }
 
-function ClubArt({ crest, club, country, story, bonus }: {
-  crest?: string; club: Club; country: string; story: boolean; bonus: boolean;
+function ClubArt({ crest, club, story, bonus }: {
+  crest?: string; club: Club; story: boolean; bonus: boolean;
 }) {
   const size = crestSize(story, bonus);
   const x = story ? 540 : 893;
-  const top = story ? 303 : 52;
+  const top = story ? 326 : 73;
   return <>
     <div style={{ position: "absolute", display: "flex", top, left: x - size / 2, width: size, height: size,
       alignItems: "center", justifyContent: "center", transform: "rotate(5deg)" }}>
@@ -74,10 +70,6 @@ function ClubArt({ crest, club, country, story, bonus }: {
           background: ink, color: "white", fontFamily: "Barlow", fontSize: size * .36, border: "10px solid white", borderRadius: 500 }}>
           {club.tla}
         </div>}
-    </div>
-    <div style={{ display: "flex", position: "absolute", top: top + size + 4, left: x - 300, width: 600, justifyContent: "center" }}>
-      <span style={{ background: paper, color: ink, fontSize: story ? 33 : 22, letterSpacing: 2,
-        transform: "rotate(-4deg)", padding: story ? "9px 26px" : "6px 21px" }}>{country.toUpperCase()}</span>
     </div>
   </>;
 }
@@ -113,18 +105,15 @@ function Headline({ name, call, accent, story, live }: {
   </div>;
 }
 
-function Invite({ qr, label, story, accent }: { qr: Buffer; label: string; story: boolean; accent: string }) {
-  const size = story ? 260 : 132;
-  return <div style={{ position: "absolute", display: "flex", alignItems: "center", gap: story ? 40 : 24,
-    left: story ? 0 : 55, top: story ? 1450 : 456, width: story ? 1080 : 530, justifyContent: story ? "center" : "flex-start" }}>
-    <img src={png(qr)} width={size} height={size} alt="" />
-    <div style={{ display: "flex", flexDirection: "column", gap: story ? 20 : 11, alignItems: "flex-start" }}>
-      <div style={{ display: "flex", background: accent, color: ink, padding: story ? "10px 28px" : "7px 20px",
-        transform: "skewX(-9deg)", fontFamily: "Barlow", fontSize: story ? 64 : 42, whiteSpace: "nowrap", lineHeight: 1.08 }}>
-        {label.toUpperCase()}
-      </div>
-      <span style={{ fontSize: story ? 38 : 23, paddingLeft: 4 }}>footsimu.com</span>
+function Invite({ label, story, accent }: { label: string; story: boolean; accent: string }) {
+  return <div style={{ position: "absolute", display: "flex", flexDirection: "column", alignItems: "center",
+    left: story ? 0 : 55, top: story ? 1480 : 470, width: story ? 1080 : 490, gap: story ? 24 : 12 }}>
+    <div style={{ display: "flex", background: accent, color: ink, width: story ? 830 : 480,
+      height: story ? 124 : 74, alignItems: "center", justifyContent: "center", transform: "skewX(-9deg)",
+      fontFamily: "Barlow", fontSize: story ? 88 : 51, whiteSpace: "nowrap", lineHeight: 1 }}>
+      {label.toUpperCase()}
     </div>
+    <span style={{ fontSize: story ? 43 : 25 }}>footsimu.com</span>
   </div>;
 }
 
@@ -171,7 +160,7 @@ function MatchDetails({ card, story }: { card: FanCard; story: boolean }) {
   const gap = story ? 32 : 20;
   const room = width - (winner ? trophy + gap : 0);
   // Leave room for accents below two-line calls and above the opposing club's name.
-  const top = story ? 1280 : 343;
+  const top = story ? 1302 : 350;
   const fit = (text: string, weight: 600 | 800, size: number) =>
     Math.min(size, Math.floor(room / textWidth(text, weight, 1)));
   return <div style={{ display: "flex", alignItems: "center", justifyContent: story ? "center" : "flex-start", gap,
@@ -179,40 +168,35 @@ function MatchDetails({ card, story }: { card: FanCard; story: boolean }) {
     {winner && <Trophy size={trophy} />}
     <div style={{ display: "flex", flexDirection: "column", alignItems: story && !winner ? "center" : "flex-start",
       gap: story ? 12 : 7, whiteSpace: "nowrap" }}>
-      {card.detail && <span style={{ fontSize: fit(card.detail, 800, story ? 51 : 34), letterSpacing: -.6 }}>{card.detail}</span>}
-      <span style={{ fontSize: fit(card.period, 600, winner ? (story ? 44 : 28) : (story ? 34 : 23)), fontWeight: 600, color: winner ? "#ffe4a5" : "#cdd4dc" }}>{card.period}</span>
+      {card.detail && <span style={{ fontSize: fit(card.detail, 800, story ? 54 : 36), letterSpacing: -.6 }}>{card.detail}</span>}
+      <span style={{ fontSize: fit(card.period, 600, winner ? (story ? 44 : 28) : (story ? 39 : 26)), fontWeight: 600, color: winner ? "#ffe4a5" : "#cdd4dc" }}>{card.period}</span>
     </div>
   </div>;
 }
 
 export async function renderFanCard(locale: Locale, team: Team, story = false, card?: FanCard) {
-  const { club, country } = team;
+  const { club } = team;
   const t = invites[locale];
   const winner = card?.kind === "winner";
   const colours = clubColours(club.id);
   const accent = winner ? gold : colours?.accent ?? lime;
   const { width, height } = story ? vertical : post;
-  const [base, fonts, barlow, crest, qr] = await Promise.all([
+  const [base, fonts, barlow, crest] = await Promise.all([
     posterBase(colours?.stand ?? lime, story), interFonts(), barlowFont(),
     crestSticker(club, crestSize(story, !!card?.bonus)),
-    sharp(Buffer.from(renderSVG(SITE_URL + invitePath(locale, club.id), {
-      ecc: "M", border: 4, pixelSize: 9,
-    }))).png().toBuffer(),
   ]);
   const image = new ImageResponse(
     <div style={{ width, height, display: "flex", color: "white", fontFamily: "Inter", fontWeight: 800 }}>
       {winner && <Confetti story={story} />}
       <PosterBrand story={story} />
-      <ClubArt crest={crest} club={club} country={fanCopy[locale].countries[country]} story={story} bonus={!!card?.bonus} />
+      <ClubArt crest={crest} club={club} story={story} bonus={!!card?.bonus} />
       <Headline name={club.shortName} call={card?.headline ?? t.rally} accent={accent} story={story} live={!!card} />
       {card && <MatchDetails card={card} story={story} />}
       {card?.bonus && <WeeklyBonus bonus={card.bonus} story={story} />}
-      <Invite qr={qr} label={story || winner ? t.scan : t.call} accent={accent} story={story} />
+      <Invite label={t.call} accent={accent} story={story} />
     </div>,
     { width, height, fonts: [...fonts, { name: "Barlow", data: barlow, weight: 800, style: "normal" }] },
   );
   const jpg = await printPoster({ width, height }, [...base, { input: Buffer.from(await image.arrayBuffer()) }]);
-  const cache = !crest && process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" ? "brief" : "final";
-  const headers = card ? { "Cache-Control": "no-store" } : CARD_CACHE_HEADERS[cache];
-  return new Response(new Uint8Array(jpg), { headers: { ...headers, "Content-Type": "image/jpeg" } });
+  return new Response(new Uint8Array(jpg), { headers: { "Cache-Control": "no-store", "Content-Type": "image/jpeg" } });
 }
