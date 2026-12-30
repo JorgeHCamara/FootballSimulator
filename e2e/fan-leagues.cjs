@@ -108,7 +108,7 @@ async function check(browser, conflict) {
   };
   const backed = async id => {
     assert.equal(await page.locator(".fl-daily .fl-backed b").innerText(), clubById.get(id).shortName);
-    assert.doesNotMatch(await page.locator(".fl-daily").textContent(), /Daily network limit reached/i);
+    assert.doesNotMatch(await page.locator(".fl-daily").textContent(), /No points available today/i);
     assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0, "no second point in this country");
   };
   await rows.first().waitFor();
@@ -373,7 +373,7 @@ async function check(browser, conflict) {
 
   // The last slot goes to another supporter while our confirmation dialog is open.
   networkRace = true;
-  const limited = /Daily network limit reached/i;
+  const limited = /No points available today/i;
   const daily = page.locator(".fl-daily");
   const dialog = page.locator("dialog[open]");
   await confirm.click();
@@ -383,7 +383,7 @@ async function check(browser, conflict) {
   assert.equal(await dialog.locator("time").count(), 1);
   await page.keyboard.press("Escape");
   await daily.getByText(limited).waitFor();
-  assert.match(await daily.textContent(), /5 supporters.*network today/);
+  assert.match(await daily.textContent(), /give points again at midnight UTC/);
   assert.doesNotMatch(await daily.textContent(), /England/);
   assert.equal(await rows.locator('button[aria-label^="Support"]').count(), 0);
   assert.equal(await page.locator('tbody tr[data-mine="true"]').count(), 0);
@@ -428,7 +428,7 @@ async function check(browser, conflict) {
   await confirm.click();
   const notice = dialog.locator(".fl-weekly-notice");
   await notice.waitFor();
-  assert.match(await notice.textContent(), /\+1 season point.*network already gave this club/);
+  assert.match(await notice.textContent(), /\+1 season point.*weekly score stays the same/);
   assert.equal(await dialog.locator(".fl-club-crest b").count(), 0);
   assert.equal(await leader.locator("strong").innerText(), "10");
   await page.keyboard.press("Escape");

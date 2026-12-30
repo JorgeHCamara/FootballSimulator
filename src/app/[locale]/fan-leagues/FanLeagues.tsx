@@ -382,7 +382,9 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
         <h2 className="section-title">{t.how}</h2>
         <h3>{t.daily}</h3><p>{t.ruleDaily}</p>
         <h3>{w.clubOfWeek}</h3>
-        {w.rule.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+        <p>{w.summary}</p>
+        <h3>{w.bonusHeading}</h3>
+        {w.bonusRules.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         <h3>{t.rules}</h3><p>{t.ruleSeason.replace("{days}", String(SEASON_DAYS))}</p>
         <h3>{t.continental}</h3><p>{t.cupRule} {t.cupScoring}</p>
         <h3>{t.up} / {t.down}</h3><p>{t.ruleMoves}</p>
