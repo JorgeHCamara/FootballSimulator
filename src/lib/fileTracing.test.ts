@@ -22,6 +22,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/homeCard.tsx": ["homeArt"],
+  "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
@@ -95,6 +96,12 @@ describe("files traced into the server functions", () => {
       const hit = entries.filter((e) => matches(routeGlob(route), e.route)).map((e) => e.route);
       assert.deepEqual([...new Set(hit)], [route], `${routeGlob(route)} matches ${hit.join(", ")}`);
     }
+  });
+
+  it("the My World cover artwork only ships with the game preview", () => {
+    const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("worldArt"));
+    assert.deepEqual(routes, ["/[locale]/my-world/opengraph-image/route"]);
+    assert.deepEqual(tracingIncludes()[routeGlob(routes[0]!)], [...TRACED_FILES.barlow, ...TRACED_FILES.worldArt]);
   });
 
   it("the homepage preview needs only its display font and hero image, league previews need neither", () => {
