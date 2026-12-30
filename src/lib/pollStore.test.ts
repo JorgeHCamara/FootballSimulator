@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
-import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
 import { POLLS } from "../config/polls.ts";
 
 const origin = "https://footsimu.com";
@@ -134,6 +134,14 @@ test("Brazil player votes survive reload and changes, independently of club batt
   const { states } = await (await get(browser, weekly)).json();
   assert.deepEqual(states[brazil.id], { total: 1, vote: ronaldo.id, counts: { [ronaldo.id]: 1 } });
   assert.deepEqual(states[duel.id], { total: 0 });
+});
+
+test("development previews cannot collect real votes or appear in the active round", async () => {
+  const cookie = await newBrowser();
+  const { week, states } = await (await get(cookie, weekly)).json();
+  assert.equal(states[PLAYER_PREVIEW.id], undefined);
+  const pick = { pollId: PLAYER_PREVIEW.id, clubId: PLAYER_PREVIEW.players[0].id, week };
+  assert.equal((await vote(cookie, pick)).status, 400);
 });
 
 test("head-to-head rejects wrong clubs, missing weeks and votes sent to the wrong ballot type", async () => {

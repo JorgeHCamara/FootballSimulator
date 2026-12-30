@@ -28,7 +28,11 @@
     "howWeek": "Cada lunes a las 00:00 UTC empieza una nueva ronda y se destaca otro duelo. Los votos de todos los idiomas se cuentan juntos.",
     "howShare": "Comparte el enlace o descarga la imagen con tu elección y el resultado actual.",
     "reset": "Ha empezado una nueva ronda. Elige un lado para volver a votar.",
+    "preview": "Vista previa",
+    "previewError": "No se pudo generar la imagen de vista previa.",
+    "captains": "Capitanes campeones del mundo",
     "emphasis": {
+      "beckenbauer-vs-matthaus": "más grande",
       "ronaldinho-vs-ronaldo": "más grande"
     },
     "names": {
@@ -44,6 +48,7 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "beckenbauer-vs-matthaus": "¿Quién fue más grande con Alemania?",
       "ronaldinho-vs-ronaldo": "¿Quién fue más grande con Brasil?",
       "el-clasico": "¿Qué club es más grande?",
       "north-west-derby": "¿Qué club es más grande?",

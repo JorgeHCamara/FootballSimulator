@@ -18,6 +18,7 @@ export type PlayerBattle = {
   players: Pair;
   artwork: string;
   mobileArtwork: string;
+  captainYears?: readonly [number, number];
 };
 export type Battle = ClubBattle | PlayerBattle;
 
@@ -66,7 +67,7 @@ export const BATTLES: readonly Battle[] = [
   ] },
   playerBattle("ronaldinho-vs-ronaldo", "br", [
     { id: 10, name: "Ronaldinho", color: "#ffda31" },
-    { id: 9, name: "Ronaldo (R9)", color: "#438aff" },
+    { id: 9, name: "Ronaldo", color: "#438aff" },
   ]),
 ];
 
@@ -78,6 +79,15 @@ function playerBattle(id: string, country: PlayerBattle["country"], players: Pai
     artwork: `/battles/${id}.webp`, mobileArtwork: `/battles/${id}-mobile.webp`,
   };
 }
+
+// A development-only preview. Keep it out of the live rotation and Redis manifest.
+export const PLAYER_PREVIEW: PlayerBattle = {
+  ...playerBattle("beckenbauer-vs-matthaus", "de", [
+    { id: 1, name: "Franz Beckenbauer", color: "#ffca50" },
+    { id: 2, name: "Lothar Matthäus", color: "#ff4850" },
+  ]),
+  captainYears: [1974, 1990],
+};
 
 // Rotate the spotlight and order the carousel independently of Redis history.
 export const CLUB_BATTLES = BATTLES.filter(b => b.kind !== "players");

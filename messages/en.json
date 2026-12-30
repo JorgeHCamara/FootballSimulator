@@ -28,7 +28,11 @@
     "howWeek": "Every Monday at 00:00 UTC a new round starts and another battle takes the spotlight. Votes in all languages count together.",
     "howShare": "Share the link or download a card with your pick and the current score.",
     "reset": "A new round has started. Pick a side to vote again.",
+    "preview": "Preview",
+    "previewError": "Couldn’t create the preview image.",
+    "captains": "World Cup captains",
     "emphasis": {
+      "beckenbauer-vs-matthaus": "bigger",
       "ronaldinho-vs-ronaldo": "bigger"
     },
     "names": {
@@ -44,6 +48,7 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "beckenbauer-vs-matthaus": "Who’s the bigger German legend?",
       "ronaldinho-vs-ronaldo": "Who’s the bigger Brazil legend?",
       "el-clasico": "Who’s the bigger club?",
       "north-west-derby": "Who’s the bigger club?",

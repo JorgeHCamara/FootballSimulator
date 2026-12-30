@@ -28,7 +28,11 @@
     "howWeek": "Toda segunda às 00:00 UTC, começa uma nova rodada e outro duelo ganha destaque. Os votos de todos os idiomas contam juntos.",
     "howShare": "Compartilhe o link ou baixe a imagem com sua escolha e o placar atual.",
     "reset": "Uma nova rodada começou. Escolha um lado para votar de novo.",
+    "preview": "Prévia",
+    "previewError": "Não foi possível gerar a imagem da prévia.",
+    "captains": "Capitães campeões do mundo",
     "emphasis": {
+      "beckenbauer-vs-matthaus": "maior",
       "ronaldinho-vs-ronaldo": "maior"
     },
     "names": {
@@ -44,6 +48,7 @@
       "classico-dos-milhoes": "Clássico dos Milhões"
     },
     "questions": {
+      "beckenbauer-vs-matthaus": "Quem foi maior pela Alemanha?",
       "ronaldinho-vs-ronaldo": "Quem foi maior pela Seleção?",
       "el-clasico": "Qual é o maior clube?",
       "north-west-derby": "Qual é o maior clube?",

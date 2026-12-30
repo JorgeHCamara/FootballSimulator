@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BATTLE_ROTATION, battleShares, battleSides, featuredBattle, weekDeadline, type Battle, type Side } from "../config/battles.ts";
+import { BATTLE_ROTATION, PLAYER_PREVIEW, battleShares, battleSides, featuredBattle, weekDeadline, type Battle, type Side } from "../config/battles.ts";
 import type { PollState, PollStates } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BattleShare } from "./BattleShare.tsx";
@@ -63,9 +63,11 @@ export function HeadToHead({ hash }: { hash: string | null }) {
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState(false);
-  const ready = hash !== null;
+  const preview = process.env.NODE_ENV === "development" && hash === PLAYER_PREVIEW.id;
+  const [trial, setTrial] = useState<PollState>({ total: 0 });
+  const ready = hash !== null && !preview;
   const featured = featuredBattle(round?.week ?? 0);
-  const battle = BATTLE_ROTATION.find(b => b.id === hash) ?? featured;
+  const battle = preview ? PLAYER_PREVIEW : BATTLE_ROTATION.find(b => b.id === hash) ?? featured;
   const title = useRef<HTMLHeadingElement>(null);
   const deck = useRef<HTMLDivElement>(null);
 
@@ -105,6 +107,10 @@ export function HeadToHead({ hash }: { hash: string | null }) {
   }, [ready, attempt]);
 
   async function vote(clubId: number) {
+    if (preview) {
+      setTrial({ vote: clubId, total: 1, counts: { [clubId]: 1 } });
+      return;
+    }
     if (!round || pending) return;
     setPending(true);
     setNotice(false);
@@ -148,10 +154,11 @@ export function HeadToHead({ hash }: { hash: string | null }) {
   }
 
   return <div className="area">
-    {failed ? <div className="mb-4 flex items-center gap-3 text-amber-100" role="alert">
+    {!preview && (failed ? <div className="mb-4 flex items-center gap-3 text-amber-100" role="alert">
       {p("unavailable")}<button className="underline" onClick={() => setAttempt(n => n + 1)}>{p("retry")}</button>
-    </div> : notice && <p className="mb-4" role="status">{t("reset")}</p>}
-    <BattleStage key={battle.id + ":" + round?.week} battle={battle} state={round?.states[battle.id]}
+    </div> : notice && <p className="mb-4" role="status">{t("reset")}</p>)}
+    <BattleStage key={battle.id + ":" + round?.week} battle={battle} state={preview ? trial : round?.states[battle.id]}
+      preview={preview}
       featured={battle === featured} back={() => select("head-to-head")} title={title}
       time={minutes === undefined ? "…" : t("time", {
         days: Math.floor(minutes / 1440), hours: Math.floor(minutes / 60) % 24, mins: String(minutes % 60).padStart(2, "0"),
@@ -189,8 +196,8 @@ export function HeadToHead({ hash }: { hash: string | null }) {
   </div>;
 }
 
-function BattleStage({ battle, state, featured, back, title, time, pending, vote }: {
-  battle: Battle; state?: PollState; featured: boolean; back: () => void;
+function BattleStage({ battle, state, preview, featured, back, title, time, pending, vote }: {
+  battle: Battle; state?: PollState; preview: boolean; featured: boolean; back: () => void;
   title: React.RefObject<HTMLHeadingElement | null>; time: string; pending: boolean;
   vote: (id: number) => Promise<string | undefined>;
 }) {
@@ -203,6 +210,7 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
   const results = state?.vote !== undefined && !editing;
   const shares = results ? battleShares(battle, state) : undefined;
   const players = battle.kind === "players";
+  const captainYears = players && battle.captainYears;
   const sides = battleSides(battle);
   const count = (i: 0 | 1) => state?.counts?.[sides[i].id] ?? 0;
   const margin = count(0) - count(1);
@@ -216,7 +224,13 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
 
   function team(i: 0 | 1) {
     const side = sides[i];
-    const label = <>{!players && <Crest club={side} />}<b className="name">{side.name}</b></>;
+    const split = side.name.indexOf(" ");
+    const label = <>
+      {!players && <Crest club={side} />}
+      <b className="name">{captainYears && split > 0
+        ? <><small>{side.name.slice(0, split)}</small> {side.name.slice(split + 1)}</>
+        : side.name}</b>
+    </>;
     return shares ? <div className="team">
       {label}
       <div className="score">{format.number(shares[i], { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 })}</div>
@@ -225,12 +239,13 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
         {side.id === state?.vote && <span><Icon name="check" size={14} /><small>{t("mine")}</small></span>}
       </div>
     </div> : <button className="team" disabled={!state || pending} aria-label={t("voteFor", { club: side.name })}
+      aria-description={captainYears ? `${t("captains")} · ${captainYears[i]}` : undefined}
       onClick={() => submit(side.id)}>
       {label}<span className="pick"><BattleIcon name="box" size={19} />{t("vote")}</span>
     </button>;
   }
 
-  const theme = players ? "players" : battle.id === "el-clasico" ? "clasico" : "ordinary";
+  const theme = captainYears ? "players captains" : players ? "players" : battle.id === "el-clasico" ? "clasico" : "ordinary";
   return <section className={`stage ${theme}${results ? " result" : ""}`}
     data-battle={battle.id} style={colors(battle)} aria-labelledby="battle-question" aria-busy={pending}>
     {players && <picture>
@@ -239,9 +254,11 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
     </picture>}
     <div className="backdrop" />
     <div className="crestline">
-      {featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
+      {captainYears ? <div className="ribbon"><Icon name="trophy" size={16} />{t("captains")}</div> :
+        featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
         <button className="back" onClick={back}><Icon name="chevron-left" />{t("featured")}</button>}
-      <div className="clock"><Icon name="clock" size={15} /><span>{t("ends")}</span><strong>{time}</strong></div>
+      {preview ? <div className="clock">{t("preview")}</div> :
+        <div className="clock"><Icon name="clock" size={15} /><span>{t("ends")}</span><strong>{time}</strong></div>}
       {!results && <button className="share" onClick={() => setShare(true)} aria-label={t("shareBattle")}><Icon name="share-2" /></button>}
     </div>
     <div className="battle-title">
@@ -268,6 +285,6 @@ function BattleStage({ battle, state, featured, back, title, time, pending, vote
         <button className="lime" onClick={() => setShare(true)}><Icon name="share-2" size={16} />{t("shareResult")}</button>
       </div>
     </>}
-    {share && <BattleShare battle={battle} state={results ? state : undefined} onClose={() => setShare(false)} />}
+    {share && <BattleShare battle={battle} preview={preview} state={results ? state : undefined} onClose={() => setShare(false)} />}
   </section>;
 }

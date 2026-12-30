@@ -3294,7 +3294,7 @@ async function step(name, fn) {
       await stage.locator(".lead").waitFor();
       assert.equal(state.vote, 10);
       await stage.locator(".change").tap();
-      await stage.getByRole("button", { name: "Vote for Ronaldo (R9)", exact: true }).tap();
+      await stage.getByRole("button", { name: "Vote for Ronaldo", exact: true }).tap();
       await stage.locator(".after .lime").tap();
       assert.equal(await stage.locator("a[download][href]").getAttribute("download"), `FootSimu-${id}.png`);
       assert.equal(state.vote, 9);
@@ -3302,7 +3302,7 @@ async function step(name, fn) {
       await p.goto(BASE_URL + "/pt/polls#" + id);
       await stage.locator(".lead").waitFor();
       assert.equal(await stage.locator(".derby").textContent(), "Brasil");
-      assert.match(await stage.locator(".lead").textContent(), /Ronaldo \(R9\)/);
+      assert.equal(await stage.locator(".lead").textContent(), "Ronaldo lidera por 1 voto");
       assert.equal(await stage.locator(".totals").textContent(), "1 voto");
       await p.close();
     });

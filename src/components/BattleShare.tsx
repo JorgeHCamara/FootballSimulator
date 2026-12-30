@@ -8,7 +8,7 @@ import { localCrest } from "../lib/crestImage.ts";
 import { BrandLogo } from "./BrandMark.tsx";
 import { Icon } from "./Icon.tsx";
 
-type Props = { battle: Battle; state?: PollState; onClose: () => void };
+type Props = { battle: Battle; state?: PollState; preview: boolean; onClose: () => void };
 type CardCopy = { title: string; name: string; question: string; emphasis?: string; invitation: string; locale: string };
 const ink = "#040b18";
 
@@ -23,8 +23,19 @@ async function image(src?: string) {
 function drawBackdrop(ctx: CanvasRenderingContext2D, background: HTMLImageElement, battle: Battle, results: boolean) {
   ctx.imageSmoothingQuality = "high";
   if (battle.kind === "players") {
-    // Keep both shirt numbers above the names, even when scores appear.
+    // Keep the engraved years or shirt numbers legible above the names.
     const height = 1200 * background.height / background.width;
+    if (battle.captainYears) {
+      ctx.fillStyle = "#050403";
+      ctx.fillRect(0, 0, 1200, 630);
+      ctx.drawImage(background, 0, results ? -70 : -30, 1200, height);
+      const shade = ctx.createLinearGradient(0, results ? 336 : 376, 0, results ? 438 : 478);
+      shade.addColorStop(0, "#05040300");
+      shade.addColorStop(1, "#050403");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 1200, 630);
+      return;
+    }
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, 1200, 630);
     ctx.drawImage(background, 0, results ? -28 : 0, 1200, height);
@@ -189,7 +200,15 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   sides.forEach((side, i) => {
     if (players) {
       const x = i ? 964 : 226;
-      text(side.name, x, shares ? 432 : 474, shares ? 56 : 76, 374);
+      if (battle.captainYears) {
+        const [first, ...surname] = side.name.split(" ");
+        const baseline = shares ? 433 : 502;
+        ctx.save();
+        ctx.letterSpacing = "5px";
+        text(first!.toUpperCase(), x, baseline - (shares ? 63 : 80), 22, 350, accent, false);
+        ctx.restore();
+        text(surname.join(" "), x - 4, baseline, shares ? 56 : 73, 386);
+      } else text(side.name, x, shares ? 432 : 474, shares ? 56 : 76, 374);
       if (shares) text(percent.format(shares[i]!), x, 510, 91, 330, side.color);
       return;
     }
@@ -273,7 +292,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   });
 }
 
-export function BattleShare({ battle, state: currentState, onClose }: Props) {
+export function BattleShare({ battle, state: currentState, preview, onClose }: Props) {
   const locale = useLocale();
   const t = useTranslations("Battles");
   const polls = useTranslations("Polls");
@@ -348,15 +367,15 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
         </button>
       </div>
       <canvas ref={canvas} hidden={failed} width={1200} height={630} aria-label={`${matchup}. ${question} ${invitation}`} />
-      {failed ? <p role="alert">{t("cardError")}</p> : (
+      {failed ? <p role="alert">{preview ? t("previewError") : t("cardError")}</p> : (
         <a className="lime" href={download || undefined} aria-disabled={!download} download={`FootSimu-${battle.id}.png`}>
           <Icon name="download" size={17} />{t("download")}
         </a>
       )}
-      <button type="button" className="change" onClick={share} aria-live="polite">
+      {!preview && <button type="button" className="change" onClick={share} aria-live="polite">
         <Icon name={copied ? "check" : native ? "share-2" : "link"} size={16} />
         {copied ? polls("copied") : t(native ? "shareLink" : "copyLink")}
-      </button>
+      </button>}
       {manual && <input aria-label={t("copyLink")} readOnly value={manual} autoFocus onFocus={e => e.target.select()} />}
     </dialog>
   );

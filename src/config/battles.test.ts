@@ -3,13 +3,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { localCrest } from "../lib/crestImage.ts";
 import { COUNTRY_NAMES } from "./pollList.ts";
-import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleShares, battleSides, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleShares, battleSides, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
 
 test("weekly ballots have unique links, local artwork and translated categories and questions", () => {
   assert.equal(CLUB_BATTLES.length, 10);
-  const ids = BATTLES.map(b => b.id).sort();
+  const ballots = [...BATTLES, PLAYER_PREVIEW];
+  const ids = ballots.map(b => b.id).sort();
   assert.equal(new Set(ids).size, ids.length);
-  for (const battle of BATTLES) {
+  for (const battle of ballots) {
     const [a, b] = battleSides(battle);
     assert.notEqual(a.id, b.id);
     if (battle.kind === "players") {
@@ -28,7 +29,7 @@ test("weekly ballots have unique links, local artwork and translated categories 
     assert.deepEqual(Object.keys(Battles.names).sort(), CLUB_BATTLES.map(b => b.id).sort());
     assert.deepEqual(Object.keys(Battles.questions).sort(), ids);
     for (const nation of Object.values(COUNTRY_NAMES)) assert.ok(Countries[nation], nation);
-    for (const { id } of PLAYER_BATTLES) {
+    for (const { id } of [...PLAYER_BATTLES, PLAYER_PREVIEW]) {
       assert.equal(Battles.questions[id].split(Battles.emphasis[id]).length, 2);
     }
   }

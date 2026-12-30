@@ -160,3 +160,89 @@
   .battles .players .count span { top: 48cqw; left: 50%; }
   .battles .players .results { margin: 10px 3% 0; }
 }
+
+/* The medal artwork needs more space above the names to keep the years visible. */
+.battles .stage.captains { background: #0b0807; }
+.battles .stage.captains .kits { top: -2.5cqw; }
+.battles .captains .backdrop {
+  background: linear-gradient(transparent 29cqw, #100e0929 32cqw, #0b0908 40cqw);
+}
+.battles .captains .ribbon { background: var(--a); color: #191008; }
+.battles .captains .ribbon svg { fill: none; }
+.battles .captains .clock, .battles .captains .share { background: #100c0ade; }
+.battles .captains .battle-title { top: 6.6cqw; }
+.battles .captains .battle-title h2 { font-size: 4.1cqw; text-shadow: 0 3px 10px #000; }
+.battles .captains .battle-title em {
+  background: linear-gradient(168deg, #fff1a2 5%, #ffce58 45%, #e99b2b 85%);
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  padding-block: .06em;
+}
+.battles .captains .team { padding-top: 28.1cqw; }
+.battles .captains .team .name { margin-bottom: 1.4cqw; }
+.battles .captains .team .name small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8em;
+  font: 800 clamp(12px, 1.25cqw, 17px)/1.1 var(--font-sans);
+  letter-spacing: .24em;
+  color: #ffda87;
+  margin: 0 0 .58em .24em;
+  transform: skew(7deg);
+}
+.battles .captains .name small::before, .battles .captains .name small::after {
+  content: "";
+  width: 1.8em;
+  height: 1px;
+  background: currentColor;
+  opacity: .62;
+}
+.battles .captains .team .pick { background: linear-gradient(#ffdc75, #ffbf38); color: #201000; }
+.battles .captains .team:last-child .pick { background: linear-gradient(#ed353a, #c50c23); color: white; }
+.battles .captains .team:last-child .score { color: #ff696b; }
+.battles .captains .vs { top: 31.6cqw; }
+.battles .captains .vs i { box-shadow: inset 0 0 0 10px var(--a), -1.1cqw 0 0 -.3cqw #e11c26; }
+.battles .captains.result .name { margin-bottom: .2em; }
+@media (max-width: 970px) {
+  .battles .captains .crestline { top: 10px; right: 10px; }
+  .battles .stage.captains .kits { top: -1cqw; }
+  .battles .captains .team { padding-top: 29.5cqw; }
+}
+@media (max-width: 767px) {
+  .battles .stage.captains { --sky: max(0px, 146px - 35cqw); }
+  .battles .stage.captains .kits { top: var(--sky); }
+  .battles .captains .backdrop {
+    background: linear-gradient(transparent calc(var(--sky) + 85cqw), #0b0807 calc(var(--sky) + 115cqw));
+  }
+  .battles .captains .battle-title { top: 56px; }
+  .battles .captains .battle-title h2 { font-size: min(9.8cqw, 46px); }
+  .battles .captains .battle-title em { padding: 0; }
+  .battles .captains .face { padding-top: calc(var(--sky) + 38cqw); }
+  .battles .captains .team { padding-top: 52.5cqw; }
+  .battles .captains .team .name { font-size: 7.55cqw; margin-bottom: 3.5cqw; }
+  .battles .captains .team .name small { font-size: max(10px, 2.9cqw); }
+  .battles .captains .vs {
+    top: calc(var(--sky) + 60.5cqw);
+    width: 12cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #100c09;
+    box-shadow: 0 0 0 1px #d39643, 0 2px 10px #000;
+    overflow: hidden;
+  }
+  .battles .captains .vs i { height: 16cqw; width: 1.2cqw; }
+  .battles .captains .vs b { font-size: 8cqw; margin: -.1em .07em 0 0; }
+  .battles .captains .count span { top: 45cqw; }
+  .battles .captains.result .name { margin-bottom: 0; }
+  .battles .captains .ribbon { font-size: clamp(10px, 3.4vw, 14px); }
+  .battles .captains .clock { flex-shrink: 0; white-space: nowrap; }
+  .battles:lang(es) .captains .ribbon { font-size: clamp(10px, 3vw, 14px); }
+}
+@media (max-width: 360px) {
+  .battles:lang(es) .captains .ribbon svg { display: none; }
+}
+@media (forced-colors: active) {
+  .battles .captains .battle-title em { color: CanvasText; }
+}

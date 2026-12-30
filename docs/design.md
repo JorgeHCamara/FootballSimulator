@@ -54,6 +54,37 @@ Make a vertical 4:5 portrait mobile layout of this exact artwork, preserve these
 
 </details>
 
+## Germany player preview
+
+Run the development server and open `/en/polls#beckenbauer-vs-matthaus`.
+The preview keeps the current pick in memory and resets on reload. Its ID
+is absent from the weekly lineup, voting API, search index and results archive.
+
+The [wide](../public/battles/beckenbauer-vs-matthaus.webp) and
+[mobile](../public/battles/beckenbauer-vs-matthaus-mobile.webp) designs use
+original commemorative medals made with the built-in image generator.
+The dates refer to the World Cups in which [Franz Beckenbauer](https://inside.fifa.com/en/news/der-kaiser-turns-75)
+and [Lothar Matthäus](https://www.fifa.com/en/tournaments/mens/worldcup/articles/lothar-matthaus-interview-west-germany-italia-1990)
+captained the winning team. The figures are anonymous footballers.
+
+<details>
+<summary>Wide artwork prompt</summary>
+
+Original premium art-directed German football history campaign. One panoramic, ultra wide 2.3:1 landscape full bleed sports editorial poster backdrop. Exactly TWO enormous, separate gleaming gold football commemorative medals floating in the outer thirds, jet black background with German black-red-gold energy. Leave the MIDDLE THIRD completely clear and dark matte ink black, very subtle black-on-black grain, from top to bottom, for headline to be added later.
+
+COMPOSITION: The LEFT medal centered at x=19% y=41% of the whole frame. RIGHT medal centered at x=81% y=41%. Medals each ONLY 55% of the full image HEIGHT in diameter (about a quarter of the image width), fully inside frame. Match sizes. They are near frontal with subtly opposing perspective, slightly tilted towards one another. Show their edges, warm rim light on the metal, extraordinary tactile detail in the minting. Each is suspended by a flowing wide silk woven medal ribbon of black, crimson red and golden yellow stripes flowing diagonally up and off its own outer corner. Dark evocative packed football stadium at night with hazy warm white floodlights at the far left and right, a blast of distressed gold dry-brush paint and smoky warm ochre behind the left medal, scarlet-red ink dry-brush paint behind the right medal, tiny flying flecks of gold foil confetti, fine halftone texture, black shadows. Distinctively German football energy. Bottom quarter of the composition fades towards deep black shadow for later typography.
+
+MEDALS: exquisite, richly textured, dimensional high relief antique gold metal with bright polished highlights against dark recessed patina. Delicate laurel branches on each side of the inner rim plus milled edge. Each carries a DIFFERENT sculptural bas-relief of an anonymous soccer athlete in action as an allegorical athletic figure, head to toe, carved gold on gold, every part of the same solid metal. On LEFT a vintage 1970s soccer sweeper in a graceful upright passing stance, in plain short sleeved shirt and shorts, one foot extended forward passing a small football towards the RIGHT. On RIGHT a midfield dynamo in a dynamic forward sprint with powerful shooting stride playing a small football towards the LEFT in a short sleeved shirt and shorts. A large crisply embossed year across the lower face of each medal BELOW the athlete's feet, integrated into the metal. The only text on the LEFT medal reads precisely “1974”. The only text on the RIGHT medal reads precisely “1990”. Beautifully balanced engraving, years easily readable, bold classic block numerals. Everything in relief stays INSIDE its circular coin. No portrait faces or identifiable people, generic original sculptures, no brands, no logos, no badges, no stars, no other letters or text, no jersey numbers, no VS, no interface elements, no trophies. Sophisticated, cinematic, graphic, high contrast realistic macro product photography meets iconic retro European sports campaign design.
+
+</details>
+
+<details>
+<summary>Mobile artwork prompt using the wide image as a reference</summary>
+
+Produce one tall 4:5 portrait, mobile layout of this exact original German football campaign image. Preserve the same two golden sculptural medals and action poses, scale of figures, laurels and clear deeply embossed dates “1974” on the LEFT and “1990” on the RIGHT, the same night stadium, golden and crimson ink textures on the sides, rim lighting, same woven black red gold ribbons, realistic photography quality. Reposition the two medals to be side by side at the SAME level across the middle of the portrait. Both perfectly round, equal size and fully in frame. Each medal diameter should be 39% of the image width, leaving a small gap in the middle for a VS to be added later. Center LEFT medal x=23% across, y=52% down, RIGHT medal x=77% y=52%. Both upper medal edges at 36% down from the top, bottom edges at 68%. Ribbons sweep in diagonally from far outer edges halfway up, framing the two outer sides, AWAY from the central top. The top 30 percent must be OPEN very dark charcoal negative space with a subtle warm texture to overlay a title later. Lower 25 percent also open very dark, just a few tiny flying gold foil confetti pieces, fading into soft black. Keep the paint energy behind the medals and around the edges. Absolutely no extra text or numerals besides 1974 and 1990. No logos or UI, no VS.
+
+</details>
+
 ## Competition simulators
 
 The header identifies the competition, season and current progress. Keep the photo decorative and allow it to scroll away. The tab row stays within reach below the site header. On phones the simulation controls sit above the bottom navigation.
