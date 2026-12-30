@@ -118,7 +118,8 @@ test("the bridge stops on promotion and rejects dispatches from other branches",
 
 test("the temporary workflow and pending snapshots do not redeploy production", () => {
   const changed = [".github/workflows/uat-season-import.yml", ".github/scripts/uat-season-import.mjs",
-    "scripts/vercel-ignore.mjs", "scripts/uatSeasonImport.test.ts", "src/data/snapshots/PL.json"];
+    ".github/uat-scheduler/worker.mjs", ".github/uat-scheduler/wrangler.json", ".github/uat-scheduler/README.md",
+    "scripts/uatScheduler.test.ts", "scripts/vercel-ignore.mjs", "scripts/uatSeasonImport.test.ts", "src/data/snapshots/PL.json"];
   const main = { ref: "main", previous: "abc1234", changed };
   assert.equal(decide(main).build, false);
   for (const file of ["src/lib/seasonStore.ts", "src/data/seasons/PL/2026.json", "vercel.json", ".github/workflows/other.yml"])
