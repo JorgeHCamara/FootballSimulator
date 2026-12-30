@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
@@ -8,6 +7,7 @@ import type { Locale } from "../../../i18n/routing.ts";
 import type { Club, Country } from "../../../lib/fanLeagues.ts";
 import { CARD_CACHE_HEADERS } from "../../../lib/cardCache.ts";
 import { crestDataUri } from "../../../lib/cardCrests.ts";
+import { barlowFont, displayUnits } from "../../../lib/barlowCard.ts";
 import { interFonts } from "../../../lib/cardFonts.ts";
 import { SITE_URL } from "../../../lib/site.ts";
 import { textWidth } from "../../../lib/worldCardLayout.ts";
@@ -89,14 +89,6 @@ async function stadium(story: boolean, winner: boolean, colours?: ReturnType<typ
   return sharp({ create: { width, height, channels: 3, background: ink } })
     .composite([{ input: crop, left: Math.max(0, left), top: y }, { input: mask, top: 0, left: 0 }])
     .jpeg({ quality: 94 }).toBuffer();
-}
-
-// Advance widths of the self-hosted Barlow Condensed 800 face, in thousandths
-// of an em. Fit the full name, including accents, instead of truncating clubs.
-const advances = [508,477,470,480,441,427,473,483,235,462,505,437,558,522,479,474,467,481,454,485,480,506,707,490,492,419];
-function displayUnits(text: string) {
-  return [...text.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "")].reduce((n, c) =>
-    n + (c === " " ? 200 : advances[c.charCodeAt(0) - 65] ?? 490), 0);
 }
 
 const headlineWidth = (story: boolean) => story ? 920 : 520;
@@ -185,7 +177,6 @@ function MatchDetails({ card, story }: { card: FanCard; story: boolean }) {
   </div>;
 }
 
-let display: Promise<Buffer> | undefined;
 export async function renderFanCard(locale: Locale, team?: Team, story = false, card?: FanCard) {
   const t = invites[locale];
   const winner = card?.kind === "winner";
@@ -193,9 +184,8 @@ export async function renderFanCard(locale: Locale, team?: Team, story = false, 
   const accent = colours?.accent ?? lime;
   const badgeSize = card ? (story ? 130 : 73) : (story ? 150 : 86);
   const { width, height } = story ? vertical : wide;
-  display ??= readFile(join(process.cwd(), "src/assets/type/barlow-condensed-card.woff"));
   const [photo, fonts, barlow, crest, qr] = await Promise.all([
-    stadium(story, winner, colours), interFonts(), display, team && badge(team.club),
+    stadium(story, winner, colours), interFonts(), barlowFont(), team && badge(team.club),
     team ? sharp(Buffer.from(renderSVG(SITE_URL + invitePath(locale, team.club.id), {
       ecc: "M", border: 4, pixelSize: 9,
     }))).png().toBuffer() : undefined,

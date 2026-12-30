@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { getLeagueByCode } from "../config/leagues.ts";
 import type { Fixture, Team } from "../engine/types.ts";
@@ -79,7 +79,7 @@ describe("every link to a match page is decided, none forgotten", () => {
     // Addresses that are data, not links (the simulator's matchPage goes to FixtureList, which takes matchRel).
     const notLinks = ["lib/matches.ts", "lib/matchSlug.ts", "lib/homeHub.ts"];
     for (const path of linkSites()) {
-      const rel = path.slice(path.indexOf("src/") + 4);
+      const rel = relative(join(import.meta.dirname, ".."), path).replaceAll("\\", "/");
       if (notLinks.some((n) => rel.endsWith(n))) continue;
       const source = readFileSync(path, "utf8");
       assert.match(source, /matchLinkRel|nofollow|matchRel|indexedMatches/, `${rel} links to match pages: say whether the link is nofollow`);

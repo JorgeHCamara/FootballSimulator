@@ -7,15 +7,17 @@ import { firstCardThatRenders } from "./cardFallback.ts";
 import type { CardNote } from "./cardPerf.ts";
 import { cardLeague, standInCard } from "./cards.ts";
 import { cardSnapshot, snapshotCache } from "./cardSnapshot.ts";
+import { clubById } from "./clubRegistry.ts";
 import { outlookSetup, peekLeagueOutlook } from "./clubOutlook.ts";
 import { percent } from "./clubText.ts";
+import { badgeId } from "./crestImage.ts";
+import { matchCardDate } from "./kickoffText.ts";
 import { getLeagueData, getPastSeasonData } from "./leagueData.ts";
-import { gameXg, preMatchModel, seasonLabel } from "./matchPreview.ts";
+import { gameXg, preMatchModel } from "./matchPreview.ts";
 import { findMatch, slugDate } from "./matches.ts";
-import { crestDataUri } from "./cardCrests.ts";
-import { renderMatchCard, type MatchCardText } from "./shareCard.tsx";
+import { matchCrest, renderMatchCard, type MatchCardText } from "./matchCardImage.tsx";
 
-type MatchSide = Omit<MatchCardText["home"], "crest"> & { crestUrl?: string };
+type MatchSide = Omit<MatchCardText["home"], "crest" | "colors"> & { crestUrl?: string };
 
 /** A match card's snapshot: its text, its clubs' crests by address, and whether the game is over (its card then never changes). */
 export interface MatchSnapshot {
@@ -56,33 +58,32 @@ async function takeMatch(lang: SiteLocale, league: LeagueConfig, matchSlug: stri
   const odds = outcomeProbabilities(gameXg(model, fixture), model.rho ?? 0);
   const t = await getTranslations({ locale: lang, namespace: "Match" });
   const timeZone = leagueTimeZone(league.code);
-  const when = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: "short" }).format(new Date(fixture.utcDate));
   const result = fixture.result;
-  const side = (team: typeof home): MatchSide => ({ name: team.name, tla: team.tla, ...(team.crest ? { crestUrl: team.crest } : {}) });
+  const date = matchCardDate(fixture.utcDate, lang === "en" ? "en-GB" : lang, timeZone, Boolean(result));
+  const side = (team: typeof home): MatchSide => ({ name: team.name, shortName: team.shortName, tla: team.tla, ...(team.crest ? { crestUrl: team.crest } : {}) });
+  const chance = (share: number) => ({ value: percent(share, lang), share });
   return {
     played: Boolean(result),
     text: {
-      pill: `${league.name} ${seasonLabel(data)}`.toUpperCase(),
+      league: league.name,
+      flag: league.flag,
       home: side(home),
       away: side(away),
-      when,
-      ...(result ? { result: { score: `${result.home}–${result.away}`, label: t("card.fullTime") }, oddsTitle: t("card.preMatch") } : {}),
-      odds: [
-        { label: t("win", { team: home.shortName }), value: percent(odds.home, lang), share: odds.home, color: "#16a34a" },
-        { label: t("draw"), value: percent(odds.draw, lang), share: odds.draw, color: "#a1a1aa" },
-        { label: t("win", { team: away.shortName }), value: percent(odds.away, lang), share: odds.away, color: "#2563eb" },
-      ],
-      cta: t("card.cta"),
+      date,
+      ...(result ? { result: { home: result.home, away: result.away, label: t("card.fullTime") } } : {}),
+      oddsTitle: t(result ? "card.preMatch" : "predictionTitle"),
+      draw: t("draw"),
+      odds: [chance(odds.home), chance(odds.draw), chance(odds.away)],
     },
   };
 }
 
-/** A match page's card: the two clubs, when they meet, and the model's win/draw/loss chances (with the final score once played). */
+/** A match page's card: the two clubs, the match date, and the model's win/draw/loss chances (with the final score once played). */
 export async function matchCard(locale: string, leagueSlug: string, matchSlug: string, note: CardNote = {}): Promise<Response> {
   const where = cardLeague(locale, leagueSlug);
   if (!where) return cardNotFound();
   const { lang, league } = where;
-  const snap = await cardSnapshot(league.code, ["match", league.code, matchSlug, lang], () => takeMatch(lang, league, matchSlug));
+  const snap = await cardSnapshot(league.code, ["match", "v3", league.code, matchSlug, lang], () => takeMatch(lang, league, matchSlug));
   if ("notFound" in snap) return cardNotFound();
   if ("missing" in snap) {
     note.snapshot = "missing";
@@ -90,12 +91,15 @@ export async function matchCard(locale: string, leagueSlug: string, matchSlug: s
   }
   note.snapshot = snap.from;
   const { text, played } = snap.value;
-  const [homeCrest, awayCrest] = await Promise.all([crestDataUri(text.home.crestUrl), crestDataUri(text.away.crestUrl)]);
+  const [homeCrest, awayCrest] = await Promise.all([matchCrest(text.home.crestUrl), matchCrest(text.away.crestUrl)]);
   // A played game's card never changes (the score, and the prediction as it stood at kick-off): kept for good once
   // both crests are on it. Until then its odds move with the league; without a crest, briefly.
   // Yesterday's snapshot (from before new results): briefly, even for a played game (never for good).
   const cache: CardCache = !crestsDrawn([[text.home.crestUrl, homeCrest], [text.away.crestUrl, awayCrest]]) ? "brief" : snapshotCache(snap.from, played ? "final" : "live");
-  const side = ({ crestUrl: _url, ...rest }: MatchSide, crest: string | undefined) => ({ ...rest, ...(crest ? { crest } : {}) });
+  const side = ({ crestUrl, ...rest }: MatchSide, crest: string | undefined) => {
+    const id = badgeId(crestUrl);
+    return { ...rest, colors: id ? clubById(id)?.colors : undefined, crest };
+  };
   return firstCardThatRenders([
     () => renderMatchCard({ ...text, home: side(text.home, homeCrest), away: side(text.away, awayCrest) }, cache),
     () => renderMatchCard({ ...text, home: side(text.home, undefined), away: side(text.away, undefined) }, cache),

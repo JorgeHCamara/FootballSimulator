@@ -56,3 +56,9 @@ export function compactKickoffText(iso: string, locale: string, timeZone: string
   const time = new Intl.DateTimeFormat(locale, { ...TIME_OPTIONS, ...zone }).format(date);
   return { day, time: `${time} ${zoneLabel(utcOffsetMinutes(date, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))}` };
 }
+
+/** Share cards have one date worldwide. Use the same calendar day as the match URL. */
+export function matchCardDate(iso: string, locale: string, timeZone: string, played: boolean): string {
+  return new Intl.DateTimeFormat(locale, { timeZone, weekday: played ? undefined : "short", day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(iso)).replace(/[.,]/g, "");
+}

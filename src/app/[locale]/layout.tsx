@@ -27,6 +27,7 @@ export const viewport: Viewport = {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
+  const socialTitle = t("homeSocialTitle");
   const description = t("homeDescription", { count: COMPETITIONS.length });
   return {
     metadataBase: new URL(SITE_URL),
@@ -39,11 +40,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       siteName: SITE_NAME,
       locale: OG_LOCALE[locale],
       alternateLocale: routing.locales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]!),
-      title: t("homeTitle"),
+      title: socialTitle,
       description,
       url: `/${locale}`,
     },
-    twitter: twitterCard({ title: t("homeTitle"), description }),
+    twitter: twitterCard({ title: socialTitle, description }),
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
     verification: { google: GOOGLE_SITE_VERIFICATION },
     // AdSense's site ownership tag, once a publisher id is set.

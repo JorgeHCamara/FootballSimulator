@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compactKickoffText, kickoffText, utcOffsetMinutes, zoneLabel } from "./kickoffText.ts";
+import { compactKickoffText, kickoffText, matchCardDate, utcOffsetMinutes, zoneLabel } from "./kickoffText.ts";
 
 /*
  * The match page's kick-off (src/components/LocalKickoff.tsx) is rendered on
@@ -86,5 +86,23 @@ describe("a match's kick-off text", () => {
     // Half-hour zones and summer time, as the match page's form.
     assert.equal(compactKickoffText("2026-11-30T20:00:00Z", "en-GB", "Asia/Kolkata").time, "01:30 GMT+5:30");
     assert.equal(compactKickoffText("2026-07-30T20:00:00Z", "en-GB", "Europe/London").time, "21:00 GMT+1");
+  });
+});
+
+describe("match share dates", () => {
+  it("uses the calendar day in the league even when UTC is already tomorrow", () => {
+    const iso = "2026-12-31T00:30:00Z";
+    assert.equal(matchCardDate(iso, "en-GB", "America/Sao_Paulo", false), "Wed 30 Dec 2026");
+    assert.equal(matchCardDate(iso, "en-GB", "Europe/London", false), "Thu 31 Dec 2026");
+  });
+
+  it("omits kickoff time and zone in all languages, with and without a result", () => {
+    for (const locale of ["en-GB", "pt", "es"]) {
+      for (const played of [true, false]) {
+        const date = matchCardDate("2026-12-30T19:30:00Z", locale, "Europe/London", played);
+        assert.match(date, /30 .*2026$/);
+        assert.doesNotMatch(date, /:|GMT|UTC/);
+      }
+    }
   });
 });
