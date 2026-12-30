@@ -11,6 +11,7 @@ export type FanCard = {
   kind: "invite" | "rally" | "winner";
   headline: string;
   status?: string;
+  snapshotMinute?: number;
   /** Current weekly position and progress, or a season or cup matchup. */
   detail?: string;
   period: string;
@@ -186,7 +187,8 @@ export function fanCard(locale: Locale, state: Snapshot, leagues: League[], club
   if (!intent) {
     const period = league.names[tier] + " · " + points(row.points);
     const { rally, call } = invites[locale];
-    return { kind: "invite", headline: rally, status, period, message: `${club.shortName} · ${status}\n${period}\n${call}` };
+    return { kind: "invite", headline: rally, status, period, snapshotMinute: Math.floor(state.now / 60000),
+      message: `${club.shortName} · ${status}\n${period}\n${call}` };
   }
 
   // The extra points can change the prize ladder. Show chasers the capped payout
