@@ -42,21 +42,21 @@ export function fixture(now: number) {
       revision += total;
     }
   }
-  return { meta: { number: 1, start, weeklyStart: start, divisions: JSON.stringify(INITIAL_SEASON.divisions), revision, ...weeks }, counters };
+  const meta = { number: 1, start, weeklyStart: start, divisions: JSON.stringify(INITIAL_SEASON.divisions), revision, ...weeks };
+  const fields = Object.entries(meta).flat();
+  return [fields.length + 1, ...fields, ...Object.entries(counters).flat()];
 }
 
 export const initialize = `
-if redis.call("EXISTS", KEYS[1], KEYS[2], KEYS[3]) ~= 0 then return 0 end
-local fixture = cjson.decode(ARGV[1])
-local function put(key, data)
-  local batch = {}
-  for field, value in pairs(data) do
-    table.insert(batch, field)
-    table.insert(batch, value)
-    if #batch == 400 then redis.call("HSET", key, unpack(batch)) batch = {} end
-  end
-  if #batch > 0 then redis.call("HSET", key, unpack(batch)) end
+for i = 1, 3 do
+  if redis.call("HLEN", KEYS[i]) ~= 0 then return 0 end
 end
-put(KEYS[1], fixture.meta)
-put(KEYS[2], fixture.counters)
+local function put(key, first, last)
+  for i = first, last, 200 do
+    redis.call("HSET", key, unpack(ARGV, i, math.min(last, i + 199)))
+  end
+end
+local boundary = tonumber(ARGV[1])
+put(KEYS[1], 2, boundary)
+put(KEYS[2], boundary + 1, #ARGV)
 return 1`;

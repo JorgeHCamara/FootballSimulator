@@ -310,10 +310,12 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, network: Ne
       const { fixture, initialize } = await import("./fanUatFixture.ts");
       const init = await fetch(url, {
         method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(["EVAL", initialize, 3, ...keys.slice(0, 3), JSON.stringify(fixture(now))]),
+        body: JSON.stringify(["EVAL", initialize, 3, ...keys.slice(0, 3), ...fixture(now)]),
         cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
       });
-      if (init.ok && (await init.json()).result === 1) continue;
+      const outcome = await init.json();
+      if (outcome.result === 1) continue;
+      console.warn("UAT fixture", init.status, outcome.result ?? String(outcome.error).slice(0, 55));
     }
     const stored = currentSeason(meta, counters);
     const recent: Season[] = history.map(([season, scores]: [string, string | null]) => ({
