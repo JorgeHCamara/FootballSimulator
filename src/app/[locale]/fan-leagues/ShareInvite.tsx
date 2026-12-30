@@ -3,9 +3,11 @@ import { Icon } from "../../../components/Icon.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
 import type { Club } from "../../../lib/fanLeagues.ts";
 import type { FanCopy } from "./copy.ts";
-import { cardPath, invitePath, invites } from "./invite.ts";
+import { cardPath, invitePath, invites, type CardIntent } from "./invite.ts";
+import type { FanCard } from "./rally.ts";
+import { weeklyCopy } from "./weeklyCopy.ts";
 
-type Props = { club: Club; locale: Locale; t: FanCopy };
+type Props = { club: Club; locale: Locale; t: FanCopy; card: FanCard; intent: CardIntent };
 
 export function InviteButton({ t, club, open }: { t: FanCopy; club: Club; open: (club: Club) => void }) {
   return <button type="button" className="fl-secondary fl-invite" aria-haspopup="dialog" onClick={() => open(club)}>
@@ -13,19 +15,22 @@ export function InviteButton({ t, club, open }: { t: FanCopy; club: Club; open: 
   </button>;
 }
 
-export function ShareInvite({ club, locale, t }: Props) {
+export function ShareInvite({ club, locale, t, card, intent }: Props) {
   const labels = invites[locale];
+  const winner = card.kind === "winner";
+  const heading = winner ? weeklyCopy[locale].celebrate : labels.card;
   const [story, setStory] = useState(false);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
   const [file, setFile] = useState<File>();
+  const [caption, setCaption] = useState<Pick<FanCard, "headline" | "message">>(card);
   const [issue, setIssue] = useState(false);
   const [canSendFile, setCanSendFile] = useState(false);
-  const path = cardPath(locale, club.id, story);
-  const url = new URL(invitePath(locale, club.id), location.origin).href;
-  const text = t.invitation.replace("{club}", club.shortName);
-  const title = labels.alt.replace("{club}", club.shortName);
-  const filename = `FootSimu-${club.tla}-${story ? "story" : "post"}.jpg`;
+  const path = cardPath(locale, club.id, story, intent);
+  const url = new URL(invitePath(locale, club.id, intent), location.origin).href;
+  const text = caption.message;
+  const title = club.shortName + " · " + caption.headline;
+  const filename = `FootSimu-${club.tla}-${card.kind}-${story ? "story" : "post"}.jpg`;
   const native = !!navigator.share;
 
   // Prepare the actual JPEG before the next tap. Waiting for a fetch in
@@ -38,9 +43,11 @@ export function ShareInvite({ club, locale, t }: Props) {
         if (!response.ok || !response.headers.get("content-type")?.startsWith("image/jpeg")) throw Error();
         const data = await response.blob();
         if (controller.signal.aborted) return;
-        const card = new File([data], filename, { type: "image/jpeg" });
-        setFile(card);
-        setCanSendFile(!!navigator.share && !!navigator.canShare?.({ files: [card] }));
+        const current = response.headers.get("X-Fan-Card");
+        if (current) setCaption(JSON.parse(decodeURIComponent(current)));
+        const image = new File([data], filename, { type: "image/jpeg" });
+        setFile(image);
+        setCanSendFile(!!navigator.share && !!navigator.canShare?.({ files: [image] }));
       } catch {
         if (!controller.signal.aborted) setIssue(true);
       }
@@ -90,7 +97,7 @@ export function ShareInvite({ club, locale, t }: Props) {
   }
 
   return <div className="fl-invitation">
-    <h2 className="section-title">{labels.card}</h2>
+    <h2 className="section-title">{heading}</h2>
     <div role="group" className="fl-size" aria-label={labels.format}>
       <button type="button" aria-pressed={!story} onClick={() => format(false)}><Icon name="image" size={16} />{labels.post}</button>
       <button type="button" aria-pressed={story} onClick={() => format(true)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -101,8 +108,9 @@ export function ShareInvite({ club, locale, t }: Props) {
       {issue ? <p role="alert">{labels.fail}</p> : preview ?
         <img key={preview} src={preview} alt={title} /> : <span aria-label={labels.card} role="progressbar" />}
     </div>
+    <p className="fl-caption">{text}</p>
     <div className="fl-share-actions">
-      {native && <button type="button" className="fl-primary" onClick={() => share()}><Icon name="share-2" size={16} />{labels.share}</button>}
+      {native && <button type="button" className="fl-primary" onClick={() => share()}><Icon name="share-2" size={16} />{winner ? heading : labels.share}</button>}
       <button type="button" className={native ? "fl-secondary" : "fl-primary"} onClick={copy} aria-live="polite">
         <Icon name={copied ? "check" : "link"} size={16} />{copied ? labels.copied : labels.copy}
       </button>

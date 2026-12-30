@@ -4,6 +4,7 @@ import type { Locale } from "../../../i18n/routing.ts";
 import { EUROPE, SEASON_DAYS, SOUTH_AMERICA } from "../../../lib/fanLeagues.ts";
 import { faqJsonLd, fill, HREFLANG, ORGANIZATION_SAME_AS, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
 import { fanCopy } from "./copy.ts";
+import { weeklyCopy } from "./weeklyCopy.ts";
 
 const guide = {
   en: {
@@ -13,6 +14,7 @@ const guide = {
     coverage: "{clubs} clubs across {countries} countries",
     faq: "Frequently asked questions",
     daily: "How often can I give my club a point?",
+    weekly: "How does a club win Club of the Week?",
     season: "Which places qualify for continental cups?",
     cups: "Does my daily point also count in cup matches?",
     moves: "How do promotion and relegation work?",
@@ -25,6 +27,7 @@ const guide = {
     coverage: "{clubs} clubes de {countries} países",
     faq: "Perguntas frequentes",
     daily: "Com que frequência posso dar um ponto ao meu clube?",
+    weekly: "Como ganhar o título de Clube da Semana?",
     season: "Quais posições dão vaga nas copas continentais?",
     cups: "Meu ponto diário também vale nos jogos das copas?",
     moves: "Como funcionam o acesso e o rebaixamento?",
@@ -37,6 +40,7 @@ const guide = {
     coverage: "{clubs} clubes de {countries} países",
     faq: "Preguntas frecuentes",
     daily: "¿Con qué frecuencia puedo darle un punto a mi club?",
+    weekly: "¿Cómo se gana el título de Club de la Semana?",
     season: "¿Qué puestos dan acceso a las copas continentales?",
     cups: "¿Mi punto diario también cuenta en los partidos de copa?",
     moves: "¿Cómo funcionan los ascensos y descensos?",
@@ -62,6 +66,7 @@ export function fanLeagueGuide(locale: Locale) {
   ];
   const items = [
     { q: text.daily, a: t.ruleDaily },
+    { q: text.weekly, a: weeklyCopy[locale].rule.join(" ") },
     { q: text.season, a: fill(t.ruleSeason, { days }) },
     { q: text.cups, a: `${t.cupRule} ${t.cupScoring}` },
     { q: text.moves, a: t.ruleMoves },
