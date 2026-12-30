@@ -44,14 +44,49 @@ function assertWeeklyContext(card: FanCard) {
   assert.doesNotMatch(card.message, /#\d|\d\s*\/\s*\d|%|1st place|1º lugar|1\.er puesto|undefined/);
 }
 
-test("all current clubs have a scarf colour and a readable headline", () => {
+test("all current clubs have a crowd colour and a readable headline", () => {
   for (const { clubs } of FAN_LEAGUES) for (const team of clubs) {
     const colours = clubColours(team.id);
     assert.ok(colours, team.shortName);
+    assert.match(colours.stand, /^#[a-f0-9]{6}$/i);
     assert.match(colours.accent, /^#[a-f0-9]{6}$/i);
   }
   assert.equal(clubColours(2994)?.primary, "#D71920");
-  assert.notEqual(clubColours(21581)?.accent, "#121212");
+  assert.equal(clubColours(874)?.accent, "#c0fa4d");
+  assert.equal(clubColours(86)?.accent, "#c0fa4d");
+});
+
+test("plain club cards use the new table position after a weekly reset", () => {
+  const state = sample();
+  const invite = (team: typeof sporting) => fanCard("en", state, FAN_LEAGUES, team)!;
+  assert.equal(invite(sporting).status, "5 points behind Benfica this week");
+  assert.match(invite(sporting).period, /24 points/);
+  assert.equal(invite(benfica).status, "1st in Portugal’s fan table");
+  state.now += DAY;
+  assert.match(invite(sporting).status!, /^\d+(st|nd|rd|th) in Portugal’s fan table$/);
+  assert.match(invite(sporting).period, /0 points/);
+});
+
+test("zero-point Sunderland shows its position unless Newcastle is ahead", () => {
+  const state = sample();
+  const status = () => fanCard("en", state, FAN_LEAGUES, club(366))!.status!;
+  state.season.weeks![start] = { points: {}, last: {} };
+  assert.match(status(), /^\d+(st|nd|rd|th) in England’s fan table$/);
+  state.season.weeks![start] = { points: { 361: 4 }, last: { 361: 1 } };
+  assert.equal(status(), "4 points behind Newcastle this week");
+});
+
+test("a named rival must be above the club with strictly more points in the same week", () => {
+  const state = sample();
+  const united = club(360);
+  const status = () => fanCard("en", state, FAN_LEAGUES, united)!.status;
+  const scores = { 360: 24, 364: 28 };
+  state.season.weeks![start] = { points: scores, last: { 360: 2, 364: 1 } };
+  assert.equal(status(), "4 points behind Liverpool this week");
+  scores[364] = 24;
+  assert.equal(status(), "2nd in England’s fan table");
+  scores[364] = 23;
+  assert.equal(status(), "1st in England’s fan table");
 });
 
 test("a weekly rally shows the live gap, position, progress and deadline", () => {
@@ -258,7 +293,8 @@ test("all localized rally and celebration captions are free of emojis and em das
 
 test("plain invites stay valid, share parameters do not accept scores or arbitrary text", () => {
   assert.equal(invitePath("pt", 2250), "/pt/fan-leagues/club/2250");
-  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story");
+  assert.equal(cardPath("pt", 2250), "/pt/fan-leagues/club/2250/opengraph-image?art=poster-3");
+  assert.equal(cardPath("pt", 2250, true, week), "/pt/fan-leagues/club/2250/opengraph-image?rally=week&v=123&format=story&art=poster-3");
   assert.equal(cardIntent({ winner: "abc", headline: "Winner" }), undefined);
   assert.deepEqual(cardIntent({ rally: "week", points: "999", v: "123" }), week);
   assert.deepEqual(cardIntent({ winner: "21000", score: "777" }), { winner: 21000 });

@@ -22,10 +22,10 @@ async function image(src?: string) {
 async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle: Battle, state: PollState | undefined, copy: CardCopy) {
   const svg = new XMLSerializer().serializeToString(logo);
   const [background, brand, crests] = await Promise.all([
-    image(battle.id === "el-clasico" ? "/battles/clasico.webp" : "/my-world-match.webp"),
+    image(battle.id === "el-clasico" ? "/battles/clasico.webp" : "/poll-es.webp"),
     image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
     Promise.all(battle.clubs.map(club =>
-      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)))),
+      image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
     document.fonts.ready,
   ]);
   const ctx = canvas.getContext("2d");
@@ -50,36 +50,165 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
     ctx.restore();
   };
 
-  ctx.drawImage(background, 0, 0, 1200, 630);
-  const shade = ctx.createLinearGradient(0, 0, 0, 630);
-  shade.addColorStop(0, "#060814f2");
-  shade.addColorStop(.56, "#06081455");
-  shade.addColorStop(1, "#060814fd");
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, 1200, 630);
-  ctx.drawImage(brand, 35, 24, 204, 50);
-  text(copy.title.toUpperCase(), 1026, 58, 20, 280, lime, false);
-  text(copy.name, 600, 82, 22, 620, lime, false);
-  text(copy.question, 600, 161, 80, 1080);
-  text("VS", 600, 334, 92, 140, lime);
+  const ink = "#040b18";
   const shares = state?.vote && state.counts && state.total ? battleShares(battle, state) : undefined;
   const percent = new Intl.NumberFormat(copy.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  battle.clubs.forEach((club, i) => {
-    const x = i ? 855 : 345;
-    const crest = crests[i];
-    if (crest) ctx.drawImage(crest, x - 87, 194, 174, 174);
-    else text(club.name.slice(0, 3), x, 318, 95, 210, club.color);
-    text(club.name, x, 423, 53, 440);
-    if (shares) text(percent.format(shares[i]!), x, 503, 74, 440, club.id === state?.vote ? lime : "white");
-  });
-  if (!shares) {
-    text(copy.invitation, 600, 553, 50, 1080, lime, false);
+
+  ctx.imageSmoothingQuality = "high";
+  // Give each end of the ground its own colours.
+  if (battle.id === "el-clasico") {
+    ctx.drawImage(background, 0, 0, 1200, 630);
   } else {
+    battle.clubs.forEach((club, i) => {
+      ctx.save();
+      if (!i) {
+        ctx.translate(1200, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(background, background.width * .64, 0, background.width * .36, background.height, 600, 0, 600, 630);
+      ctx.globalCompositeOperation = "color";
+      ctx.fillStyle = club.color;
+      ctx.fillRect(600, 0, 600, 630);
+      ctx.restore();
+    });
+  }
+
+  const shade = ctx.createLinearGradient(0, 0, 0, 630);
+  shade.addColorStop(0, ink + "44");
+  shade.addColorStop(.4, "#00000011");
+  shade.addColorStop(.9, ink + "ee");
+  shade.addColorStop(1, ink);
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Two torn edges frame the question. Keep the texture stable across exports.
+  let seed = 1987;
+  const noise = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const paper = new Path2D();
+  for (const side of [-1, 1]) {
+    let drift = 0;
+    for (let n = 0; n <= 315; n++) {
+      const y = side === -1 ? n * 2 : 630 - n * 2;
+      drift = drift * .92 + (noise() - .5) * 5;
+      const tear = drift + (noise() - .5) * 7;
+      paper.lineTo(600 + side * 265 - (y - 315) * .08 + tear, y);
+    }
+  }
+  paper.closePath();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = "#f6f3e5";
+  ctx.stroke(paper);
+  ctx.fillStyle = "#080c14";
+  ctx.fill(paper);
+  ctx.save();
+  ctx.clip(paper);
+  ctx.fillStyle = "#ffffff0a";
+  for (let y = 0; y < 540; y += 8) {
+    for (let x = 300; x < 905; x += 8) {
+      const dot = Math.max(0, (Math.abs(x - 600) - 130) / 45);
+      ctx.fillRect(x + y % 16 / 2, y, dot, dot);
+    }
+  }
+  ctx.restore();
+
+  // Fade the paper into the score caption.
+  if (shares) {
+    const fade = ctx.createLinearGradient(0, 425, 0, 540);
+    fade.addColorStop(0, ink + "00");
+    fade.addColorStop(1, ink);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 425, 1200, 205);
+  }
+
+  ctx.drawImage(brand, 482, 37, 236, 58);
+  text(copy.name.toUpperCase(), 600, 176, 29, 386, lime, false);
+  ctx.fillStyle = lime;
+  ctx.font = `700 29px ${body}`;
+  const rule = 212 - Math.min(193, ctx.measureText(copy.name.toUpperCase()).width / 2) - 15;
+  ctx.fillRect(388, 164, rule, 3);
+  ctx.fillRect(812 - rule, 164, rule, 3);
+  // Balance the translated question at a word boundary.
+  const words = copy.question.split(" ");
+  ctx.font = `800 100px ${display}`;
+  const measure = (value: string) => ctx.measureText(value.toUpperCase()).width;
+  const [first, last] = words.slice(1).map((_, i) =>
+    [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")] as const
+  ).sort(([a, b], [c, d]) => Math.abs(measure(a) - measure(b)) - Math.abs(measure(c) - measure(d)))[0]!;
+  ctx.save();
+  ctx.translate(600, 310);
+  ctx.rotate(-.055);
+  text(first, 0, -11, 116, 454);
+  text(last, -12, 83, 119, 454, lime);
+  ctx.restore();
+
+  battle.clubs.forEach((club, i) => {
+    const x = i ? 1018 : 182;
+    const crest = crests[i];
+    const size = shares ? 246 : 266;
+    const mid = shares ? 230 : 266;
+    ctx.save();
+    ctx.translate(x, mid);
+    ctx.rotate(i ? .09 : -.09);
+    ctx.shadowColor = "#000c";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    if (crest) {
+      // Cut a white sticker edge around the crest, including transparent badges.
+      const sticker = document.createElement("canvas");
+      sticker.width = sticker.height = size + 20;
+      const layer = sticker.getContext("2d")!;
+      for (let j = 0; j < 24; j++) {
+        const angle = j * Math.PI / 12;
+        layer.drawImage(crest, 10 + 6 * Math.cos(angle), 10 + 6 * Math.sin(angle), size, size);
+      }
+      layer.globalCompositeOperation = "source-in";
+      layer.fillStyle = "white";
+      layer.fillRect(0, 0, sticker.width, sticker.height);
+      layer.globalCompositeOperation = "source-over";
+      layer.drawImage(crest, 10, 10, size, size);
+      ctx.drawImage(sticker, -sticker.width / 2, -sticker.height / 2);
+    } else text(club.name.slice(0, 3), 0, 45, 130, 245);
+    ctx.restore();
+    const labelY = shares ? 396 : 454;
+    ctx.save();
+    ctx.translate(x, labelY);
+    ctx.rotate(i ? .045 : -.045);
+    ctx.fillStyle = "#fffdf5";
+    ctx.fillRect(-154, -33, 308, 66);
+    text(club.name, -3, 19, 54, 286, ink);
+    ctx.restore();
+    if (shares) text(percent.format(shares[i]!), x - 4, 510, 90, 285, club.id === state?.vote ? lime : "white");
+  });
+  ctx.save();
+  ctx.letterSpacing = "3px";
+  text(copy.title.toUpperCase(), 600, 475, 22, 388, "#d2d6de", false);
+  ctx.restore();
+  if (shares) {
+    const split = Math.round(1080 * shares[0]);
     ctx.fillStyle = battle.clubs[1].color;
-    ctx.fillRect(162, 528, 876, 13);
+    ctx.fillRect(60, 535, 1080, 12);
     ctx.fillStyle = battle.clubs[0].color;
-    ctx.fillRect(162, 528, 876 * shares[0], 13);
-    text(copy.invitation, 600, 595, 30, 1080, "white", false);
+    ctx.fillRect(60, 535, split, 12);
+    text(copy.invitation, 600, 602, 34, 1080, "white", false);
+  } else {
+    ctx.fillStyle = lime;
+    ctx.fillRect(0, 536, 1200, 94);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(600 + side * 532, 583);
+      ctx.scale(-side, 1);
+      ctx.fillStyle = ink;
+      for (let j = 0; j < 3; j++) {
+        ctx.fill(new Path2D("M0 -24H19L40 0L19 24H0L21 0Z"));
+        ctx.translate(33, 0);
+      }
+      ctx.restore();
+    }
+    text(copy.invitation, 595, 605, 64, 800, ink);
   }
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG unavailable")), "image/png");
