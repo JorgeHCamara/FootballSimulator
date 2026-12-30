@@ -1,51 +1,25 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { BATTLES, PLAYER_PREVIEW } from "../config/battles.ts";
 import type { Poll } from "../config/polls.ts";
+import { useRouter } from "../i18n/navigation.ts";
 import { FanPolls } from "./FanPolls.tsx";
-import { HeadToHead, BattleIcon } from "./HeadToHead.tsx";
-import { Icon } from "./Icon.tsx";
-import { selectPoll, usePollHash } from "./usePollHash.ts";
-import "./battles.css";
-import "./playerBattles.css";
+import { usePollHash } from "./usePollHash.ts";
 
 export function PollHub({ polls, children }: { polls: Poll[]; children: ReactNode }) {
-  const t = useTranslations("Battles");
-  const p = useTranslations("Polls");
+  // Older shared links put the matchup in a fragment, which the server never receives.
+  const router = useRouter();
   const hash = usePollHash();
-  const leagues = polls.some(poll => poll.id === hash);
-  const help = useRef<HTMLDialogElement>(null);
+  const legacy = hash === "head-to-head" || BATTLES.some(b => b.id === hash)
+    || (process.env.NODE_ENV === "development" && hash === PLAYER_PREVIEW.id);
+  useEffect(() => {
+    if (legacy) router.replace("/head-to-head" + location.search + (hash === "head-to-head" ? "" : "#" + hash));
+  }, [hash, legacy, router]);
 
+  if (legacy) return null;
   return <>
-    <div className="battles">
-      <div className="pagehead">
-        <h1>{p("first")} <em>{p("accent")}</em></h1>
-        <div className="tabs">
-          <button aria-pressed={!leagues} onClick={() => selectPoll("head-to-head")}>
-            <BattleIcon name="swords" />{t("tab")}
-          </button>
-          <button aria-pressed={leagues} onClick={() => { if (!leagues) selectPoll(polls[0]!.id); }}>
-            <Icon name="chart-column" />{t("league")}
-          </button>
-        </div>
-        <button className="help" onClick={() => help.current?.showModal()}>
-          <Icon name="circle-help" size={17} /><span>{t("help")}</span>
-        </button>
-      </div>
-      <dialog ref={help} aria-labelledby="poll-help-title">
-        <div className="dialoghead">
-          <h2 id="poll-help-title">{t("help")}</h2>
-          <button className="close" aria-label={t("close")} onClick={() => help.current?.close()}><Icon name="x" /></button>
-        </div>
-        {leagues ? <><p>{p("intro")}</p><p>{p("guide.voting.text")}</p><p>{p("guide.results.text")}</p></>
-          : <><p>{t("howVote")}</p><p>{t("howWeek")}</p><p>{t("howShare")}</p></>}
-      </dialog>
-      {!leagues && <HeadToHead hash={hash} />}
-    </div>
-    {(leagues || hash === null) && <div className={leagues ? undefined : "league-ballots-static"}>
-      <FanPolls polls={polls} embedded standby={!leagues} />
-      {children}
-    </div>}
+    <FanPolls polls={polls} standby={hash === null} />
+    {children}
   </>;
 }

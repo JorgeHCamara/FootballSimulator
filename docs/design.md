@@ -1,6 +1,6 @@
 # FootSimu
 
-The homepage puts the simulator and four ways to play within easy reach. The full competition browser, match previews, and polls stay available for deeper exploration.
+Home puts the simulator and six ways to play within easy reach. The full competition browser and match previews follow the game modes.
 
 ## Identity
 
@@ -33,6 +33,19 @@ Create a professional sportswear campaign key visual, an ultra-wide 2.8:1 landsc
 
 </details>
 
+## Fan Polls and Head-to-Head
+
+The [supporter cover](../public/fan-polls-cover.webp) marks Fan Polls. A single home card links to the league ballots and shows their public counts when votes come in. Its title opens the league polls page.
+
+The two Head-to-Head cards sit together below the other modes. Each opens that section’s Battle of the Week. Gold marks Players and lime marks Clubs. The names, labels and links stay in the page markup, independent of the artwork.
+
+<details>
+<summary>Fan Polls cover prompt for the built-in image generator</summary>
+
+A premium cinematic editorial football photograph for the top half of a dark football supporters voting card. Wide landscape 2:1 full bleed edge to edge, no text. The photograph is from the back of an ecstatic stadium stand at night. The main focus is a single silhouetted short-haired adult fan seen from behind, slightly right of center, two arms lifted high holding up horizontally an absolutely blank rich amber-orange woven soccer supporter scarf with a pair of thin contrasting black stripes at each end and natural frayed fringes. The brightly illuminated stretched scarf is fully visible in upper middle of frame with comfortable space around the arms, only two hands hold it. Small silhouettes of cheering fans in the bottom third. In the distance multiple levels of a massive football stadium lit with flares and warm amber lights on right, electric tangerine smoke and scattered glowing confetti catching beams of white stadium floodlights, a sliver of teal blue sky on the left. Very deep black bottom quarter fading to shadows for UI. Visceral, believable perspective, beautiful light on fabric, premium contrast and deep color grading, exciting celebration, tasteful film grain. No visible faces, no text, no names, no letters, no logos, no crest, no numbers, no brand, no watermark, no border, no graphics or interface elements.
+
+</details>
+
 ## Brazil player poll
 
 The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question
@@ -56,7 +69,7 @@ Make a vertical 4:5 portrait mobile layout of this exact artwork, preserve these
 
 ## Germany player preview
 
-Run the development server and open `/en/polls#beckenbauer-vs-matthaus`.
+Run the development server and open `/en/head-to-head#beckenbauer-vs-matthaus`.
 The preview keeps the current pick in memory and resets on reload. Its ID
 is absent from the weekly lineup, voting API, search index and results archive.
 

@@ -2,22 +2,19 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { COUNTRY_NAMES, POLL_LIST } from "../config/pollList.ts";
+import { POLL_LIST } from "../config/pollList.ts";
 import type { PollStates } from "../config/polls.ts";
 import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
+import styles from "./gameModes.module.css";
 
-/** Like the game cards, keep these below-fold links out of the home page's cached payload.
- * Only request public totals when someone scrolls near the cards. Never set a voter cookie here. */
-export function HomePolls() {
+/** Render the links with the page. Request only public counts when the card is near the viewport. */
+export function HomePolls({ title, question }: { title: string; question: string }) {
   const t = useTranslations("Polls");
-  const country = useTranslations("Countries");
   const section = useRef<HTMLElement>(null);
-  const [drawn, setDrawn] = useState(false);
   const [totals, setTotals] = useState<PollStates>({});
   useEffect(() => {
-    setDrawn(true);
     const controller = new AbortController();
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
@@ -34,33 +31,22 @@ export function HomePolls() {
   }, []);
 
   return (
-    <section ref={section} aria-labelledby="home-polls-title" data-testid="home-polls">
-      {drawn && <>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id="home-polls-title" className="section-title">{t("title")}</h2>
-          <IntentLink href="/polls" className="flex min-h-10 shrink-0 items-center gap-1 text-sm font-bold text-pitch-500 hover:underline">
-            {t("allPolls")} <Icon name="arrow-right" size={18} />
+    <article className={styles.polls} ref={section} data-testid="home-polls-mode" aria-labelledby="home-polls-title">
+      <IntentLink className={styles.lead} href="/polls" data-testid="home-polls-cta">
+        <img src="/fan-polls-cover.webp" loading="lazy" alt="" width={920} height={460} />
+        <h3 id="home-polls-title">{title}<Icon name="arrow-right" className={styles.icon} /></h3>
+        <p>{question}</p>
+      </IntentLink>
+      <div className={styles.votes}>
+        {POLL_LIST.map(({ id, league, country }) => (
+          <IntentLink className={styles.row} href={`/polls#${id}`} key={id}>
+            <Flag code={country} width={25} />
+            {league}
+            <small>{totals[id]?.total ? t("votes", { count: totals[id].total }) : null}</small>
+            <Icon name="arrow-right" className={styles.icon} />
           </IntentLink>
-        </div>
-        <div className="grid gap-3 lg:grid-cols-3 lg:gap-5">
-          {POLL_LIST.map(({ id, league, country: flag }) => (
-            <IntentLink key={id} href={`/polls#${id}`} className="group relative isolate flex min-h-28 flex-col justify-center gap-1.5 overflow-hidden rounded-2xl border border-zinc-800 bg-slate-950 px-4 py-3 text-white hover:border-pitch-500 focus-visible:outline-pitch-500 lg:min-h-44 lg:justify-between lg:py-4">
-              <img src={`/poll-${flag}.webp`} loading="lazy" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[72%_center] motion-safe:transition-transform motion-safe:group-hover:scale-105" />
-              <span className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#101215_0%,#101215ed_28%,#101215a8_55%,transparent_93%)]" />
-              <span className="flex flex-wrap items-center gap-x-2 text-sm font-bold lg:contents">
-                <span className="flex items-center gap-2"><Flag code={flag} width={21} />{country(COUNTRY_NAMES[flag])}</span>
-                <span className="flex min-h-4 items-center gap-1 text-xs font-medium text-slate-200 lg:order-last">
-                  {totals[id] && <><Icon name="chart-column" size={14} />{t("votes", { count: totals[id].total })}</>}
-                </span>
-              </span>
-              <h3 className="max-w-[72%] font-display text-[19px] leading-tight font-extrabold tracking-tight text-balance lg:text-xl">
-                {t("question", { league })}
-              </h3>
-              <span className="absolute right-3 bottom-3 rounded-full bg-slate-950/70 p-1 text-pitch-500"><Icon name="chevron-right" size={18} /></span>
-            </IntentLink>
-          ))}
-        </div>
-      </>}
-    </section>
+        ))}
+      </div>
+    </article>
   );
 }

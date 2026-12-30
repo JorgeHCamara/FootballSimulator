@@ -1601,9 +1601,10 @@ async function step(name, fn) {
       const desktop = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       await desktop.goto(`${BASE_URL}/en`);
       const menu = desktop.locator('[data-testid="league-menu"]');
-      const modeLinks = ["/en/my-world", "/en/career", "/en/fan-leagues", "/en/quiz", "/en/polls"];
-      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Home", "Leagues", "Cups", "My World", "Career", "Fan Leagues", "Quiz", "Polls"]);
+      const modeLinks = ["/en/my-world", "/en/career", "/en/fan-leagues", "/en/quiz", "/en/polls", "/en/head-to-head"];
+      assert.deepEqual((await menu.locator(":scope > li > :is(button, a)").allInnerTexts()).map((x) => x.trim()), ["Home", "Leagues", "Cups", "My World", "Career", "Fan Leagues", "Quiz", "Fan Polls", "Head-to-Head"]);
       assert.equal(await menu.getByTestId("nav-polls").getAttribute("href"), "/en/polls");
+      assert.equal(await menu.getByTestId("nav-head-to-head").getAttribute("href"), "/en/head-to-head");
       assert.equal(await menu.getByTestId("nav-fan-leagues").getAttribute("href"), "/en/fan-leagues");
       assert.equal(await desktop.locator("footer").getByRole("link", { name: "Fan Leagues" }).getAttribute("href"), "/en/fan-leagues");
       const footerLinks = await desktop.locator("footer a").evaluateAll(links => links.map(link => link.getAttribute("href")));
@@ -3234,15 +3235,11 @@ async function step(name, fn) {
         assert.equal(await p.locator('meta[name="twitter:image"]').count(), 1);
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
-        const items = data.mainEntity.itemListElement;
-        const battleCount = await p.locator(".battles [data-battle]").count();
-        assert.equal(battleCount, 11);
-        assert.equal(items.length, battleCount + 3);
-        for (const item of items.slice(0, battleCount)) {
-          assert.equal(await p.locator(`.battles [data-battle="${new URL(item.url).hash.slice(1)}"]`).count(), 1);
-        }
-        const leagues = items.slice(battleCount);
+        const leagues = data.mainEntity.itemListElement;
+        assert.equal(await p.locator("[data-battle]").count(), 0);
+        assert.equal(leagues.length, 3);
         for (const item of leagues) {
+          assert.equal(new URL(item.url).pathname, path);
           const card = p.locator("article" + new URL(item.url).hash);
           assert.equal(await card.locator("h2").innerText(), item.name);
           assert.equal(await card.locator("input:visible").count(), 5);
@@ -3265,6 +3262,64 @@ async function step(name, fn) {
       await p.close();
     });
 
+    await step("weekly battles have separate localized pages and metadata without JavaScript", async () => {
+      const p = await browser.newPage({ javaScriptEnabled: false });
+      for (const locale of ["en", "pt", "es"]) {
+        const path = `/${locale}/head-to-head`;
+        const response = await p.goto(BASE_URL + path);
+        assert.equal(response.status(), 200);
+        assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com" + path);
+        assert.equal(await p.locator('link[hreflang]').count(), 4);
+        assert.equal(await p.locator('meta[property="og:image"]').count(), 1);
+        assert.equal(await p.locator('meta[name="twitter:image"]').count(), 1);
+        const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
+          .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
+        const urls = data.mainEntity.itemListElement.map(item => new URL(item.url));
+        assert.ok(urls.every(url => url.pathname === path && url.hash));
+        const hashes = new Set(urls.map(url => url.hash));
+        assert.equal(hashes.size, urls.length);
+        assert.ok(hashes.has("#ronaldinho-vs-ronaldo") && hashes.has("#el-clasico"));
+        assert.ok(!hashes.has("#beckenbauer-vs-matthaus"), "development preview excluded");
+        assert.equal(await p.locator(".fan-polls").count(), 0);
+        assert.equal(await p.locator(".stage.players").count(), 1);
+      }
+      await p.close();
+    });
+
+    await step("weekly battles link both home features to their own sections and preserve old links", async () => {
+      const p = await browser.newPage({ viewport: { width: 1280, height: 840 } });
+      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      await p.route("**/api/polls?battles=1", route => route.fulfill({ json: { week, states: {} } }));
+      const weekly = p.getByTestId("home-battles-mode");
+      const leagues = p.getByTestId("home-polls-mode");
+      const bundesliga = "bundesliga-2026-27-best-fans";
+      await p.route("**/api/polls?totals=1", route => route.fulfill({ json: { [bundesliga]: { total: 452 } } }));
+      const players = p.getByRole("button", { name: /^Players\b/i, pressed: true });
+      const clubs = p.getByRole("button", { name: /^Clubs\b/i, pressed: true });
+      for (const section of ["players", "clubs"]) {
+        await p.goto(BASE_URL + "/en", { waitUntil: "domcontentloaded", timeout: 90000 });
+        await leagues.scrollIntoViewIfNeeded();
+        await leagues.getByText("452 votes").waitFor();
+        assert.equal(await leagues.getByRole("link", { name: /Bundesliga/ }).getAttribute("href"), "/en/polls#" + bundesliga);
+        assert.equal(await leagues.locator('a[href*="/head-to-head"]').count(), 0);
+        assert.equal(await weekly.locator('a[href*="/polls"]').count(), 0);
+        const cta = weekly.getByTestId(`home-${section}-cta`);
+        const id = await cta.getAttribute("data-rivalry");
+        assert.ok(id);
+        const path = "/en/head-to-head#" + section;
+        assert.equal(await cta.getAttribute("href"), path);
+        await cta.click();
+        await p.waitForURL(BASE_URL + path);
+        await (section === "players" ? players : clubs).waitFor();
+        await p.locator(`.stage[data-battle="${id}"] .ribbon`).waitFor();
+        assert.equal(await p.locator(".fan-polls").count(), 0);
+      }
+      await p.goto(BASE_URL + "/en/polls#head-to-head");
+      await p.waitForURL(BASE_URL + "/en/head-to-head");
+      await players.waitFor();
+      await p.close();
+    });
+
     await step("weekly battles show Brazil player shirts, translated choices and shareable results", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
       const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
@@ -3281,10 +3336,18 @@ async function step(name, fn) {
         }
         await route.fulfill({ json: { week, states: { [id]: state } } });
       });
-      await p.goto(BASE_URL + "/en/polls#el-clasico");
-      await p.locator(`.card[data-battle="${id}"]`).tap();
+      await p.addInitScript(() => {
+        Object.defineProperty(navigator, "share", { value: async ({ url }) => { window.sharedUrl = url; } });
+      });
+      await p.goto(BASE_URL + "/en/head-to-head#el-clasico");
+      await p.getByRole("button", { name: /^Clubs\b/i, pressed: true }).waitFor();
+      await p.getByRole("button", { name: /^Players\b/i }).tap();
+      await p.getByRole("button", { name: /^Players\b/i, pressed: true }).waitFor();
+      await p.goto(BASE_URL + "/en/head-to-head#" + id);
       const stage = p.locator(`.stage[data-battle="${id}"]`);
       await stage.locator(".totals").waitFor();
+      assert.equal(await p.locator('.card[data-battle="el-clasico"]:visible').count(), 0);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       assert.equal(await stage.locator(".derby").textContent(), "Brazil");
       assert.equal(await stage.locator("h2").textContent(), "Who’s the bigger Brazil legend?");
       assert.equal(await stage.locator(".score").count(), 0);
@@ -3298,8 +3361,10 @@ async function step(name, fn) {
       await stage.locator(".after .lime").tap();
       assert.equal(await stage.locator("a[download][href]").getAttribute("download"), `FootSimu-${id}.png`);
       assert.equal(state.vote, 9);
+      await stage.locator("dialog button.change").tap();
+      assert.equal(await p.evaluate(() => window.sharedUrl), `${BASE_URL}/en/head-to-head#${id}`);
       await p.setViewportSize({ width: 1280, height: 840 });
-      await p.goto(BASE_URL + "/pt/polls#" + id);
+      await p.goto(BASE_URL + "/pt/head-to-head#" + id);
       await stage.locator(".lead").waitFor();
       assert.equal(await stage.locator(".derby").textContent(), "Brasil");
       assert.equal(await stage.locator(".lead").textContent(), "Ronaldo lidera por 1 voto");
@@ -3322,6 +3387,7 @@ async function step(name, fn) {
         await route.fulfill({ json: { week, states: { grenal: state } } });
       });
       await p.goto(BASE_URL + "/pt/polls#grenal");
+      await p.waitForURL(BASE_URL + "/pt/head-to-head#grenal");
       const stage = p.locator('.stage[data-battle="grenal"]');
       await stage.waitFor();
       assert.equal(await stage.locator(".score").count(), 0);
@@ -4734,7 +4800,7 @@ async function step(name, fn) {
       await card.getByTestId("hero-picker-trigger").click();
       await d.keyboard.press("Escape");
       await card.getByTestId("hero-picker-panel").waitFor({ state: "hidden" });
-      // Desktop: the quick simulator sits below the five covers.
+      // Desktop: the quick simulator sits below the game modes.
       const [tb, cb] = await Promise.all([d.getByTestId("hero-title").boundingBox(), card.boundingBox()]);
       assert.ok(cb.y > tb.y + tb.height && cb.width > 480, "desktop: room for the table under the hero");
       // The stadium shows the selected fixture and its outcome probabilities.
@@ -4750,18 +4816,21 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("odds-card").count(), 8);
       assert.equal(await d.getByTestId("odds-card").first().getAttribute("href"), "/en/premier-league/odds");
       assert.match(await d.getByTestId("all-reports").innerText(), /^All \d+ league reports$/);
-      // Four game cards and a full-height polls panel.
-      const [mw, career, fanLeagues, quiz, pollsMode, polls, competitions, oddsSection] = await Promise.all(
-        ["home-my-world", "home-career", "home-fan-leagues", "home-quiz", "home-polls-mode", "home-polls", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
+      // Four game cards, the league polls panel and a row for both weekly matchups.
+      const [mw, career, fanLeagues, quiz, pollsMode, battlesMode, competitions, oddsSection] = await Promise.all(
+        ["home-my-world", "home-career", "home-fan-leagues", "home-quiz", "home-polls-mode", "home-battles-mode", "home-competitions", "home-latest-odds"].map((id) => d.getByTestId(id).boundingBox()),
       );
       assert.ok(mw.x < career.x && career.x < pollsMode.x && mw.y === career.y && career.y === pollsMode.y);
       assert.ok(fanLeagues.x === mw.x && quiz.x === career.x && quiz.y === fanLeagues.y && quiz.y > career.y);
       assert.ok(Math.abs(pollsMode.y + pollsMode.height - quiz.y - quiz.height) < 2);
-      assert.equal(await d.getByTestId("home-league-polls-cta").getAttribute("href"), "/en/polls#premier-league-2026-27-best-fans");
-      assert.equal(await d.getByTestId("home-polls-cta").getAttribute("href"), "/en/polls");
+      assert.ok(battlesMode.y > Math.max(quiz.y + quiz.height, pollsMode.y + pollsMode.height));
+      assert.ok(Math.abs(battlesMode.width - (pollsMode.x + pollsMode.width - mw.x)) < 2, "both battles span the row");
+      const leagueCard = d.getByTestId("home-polls-mode");
+      assert.equal(await leagueCard.getByTestId("home-polls-cta").getAttribute("href"), "/en/polls");
+      assert.equal(await leagueCard.locator('a[href*="/head-to-head"]').count(), 0);
       assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
-      assert.ok(quiz.y + quiz.height < cb.y && cb.y < polls.y && polls.y < competitions.y && competitions.y < oddsSection.y, "simulator and three polls follow the mode links before competitions");
-      assert.deepEqual(await d.getByTestId("home-polls").locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
+      assert.ok(battlesMode.y + battlesMode.height < cb.y && cb.y < competitions.y && competitions.y < oddsSection.y, "simulator follows the modes before competitions");
+      assert.deepEqual(await leagueCard.locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
         "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans",
       ]);
       assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
@@ -4796,6 +4865,9 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("home-fan-leagues").locator("p").evaluate(el =>
         Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))), 2, "Fan Leagues caption fits two lines");
       assert.ok((await d.getByTestId("home-career").boundingBox()).y < mobileCover.y && mobileCover.y < (await d.getByTestId("home-quiz").boundingBox()).y, "Fan Leagues is the middle row");
+      const mobileBattle = await d.getByTestId("home-battles-mode").boundingBox();
+      const mobilePolls = await d.getByTestId("home-polls-mode").boundingBox();
+      assert.ok(mobileBattle.y > mobilePolls.y + mobilePolls.height && mobileBattle.width === mobileCover.width);
       assert.equal(await d.getByTestId("hero-title").evaluate((el) => el.scrollWidth > el.clientWidth), false, "320px: h1 not cut off");
       await d.close();
       // Phones: the whole round, then the movers, four odds cards, the regions as <details> (Europe open, six cards), the tab bar.
@@ -4816,8 +4888,9 @@ async function step(name, fn) {
       assert.equal(await bar.getByTestId("tab-home").getAttribute("aria-current"), "page");
       assert.deepEqual((await bar.locator("a").allInnerTexts()).map((t) => t.trim()), ["Home", "Leagues", "My World", "Career", "Fan Leagues"]);
       const height = await phone.evaluate(() => document.documentElement.scrollHeight);
-      // Raised from 5600 for "Next up"'s whole round on phones (ten rows and the movers under them, not three games).
-      assert.ok(height <= 6200, `the phone page is ${height}px`);
+      // Keep the existing page budget, with room for the two stacked weekly features.
+      const weeklyHeight = (await phone.getByTestId("home-battles-mode").boundingBox()).height;
+      assert.ok(weeklyHeight <= 400 && height - weeklyHeight <= 6200, `the phone page is ${height}px including ${weeklyHeight}px of weekly battles`);
       // The footer is never under the tab bar.
       await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const [credits, barBox] = await Promise.all([phone.locator("footer p").last().boundingBox(), bar.boundingBox()]);
@@ -4829,14 +4902,20 @@ async function step(name, fn) {
       await phone.getByTestId("mobile-polls").tap();
       await phone.waitForURL(`${BASE_URL}/en/polls`);
       assert.equal(await bar.locator("a[aria-current]").count(), 0);
-      const ballots = phone.getByRole("article");
-      await ballots.first().waitFor();
-      assert.equal(await ballots.count(), 3);
-      await phone.getByRole("combobox", { name: "All countries" }).selectOption({ label: "Germany" });
+      const ballots = phone.locator(".fan-polls").getByRole("article");
+      const leagueMenu = phone.locator(".poll-menu");
+      await leagueMenu.waitFor();
+      assert.equal(await leagueMenu.getByRole("button").count(), 3);
+      await leagueMenu.getByRole("button", { name: "Bundesliga" }).tap();
+      await phone.waitForURL(`${BASE_URL}/en/polls#bundesliga-2026-27-best-fans`);
       assert.equal(await ballots.count(), 1);
-      assert.match(await ballots.innerText(), /Which Bundesliga 2026\/27 Club has the best fans\?/);
-      await ballots.getByRole("button", { name: "Show all clubs" }).tap();
+      assert.equal(await ballots.locator("h2").textContent(), "Which Bundesliga 2026/27 club has the best fans?");
       assert.equal(await ballots.getByRole("radio").count(), 18);
+      await phone.getByTestId("mobile-menu-button").tap();
+      await phone.getByTestId("mobile-head-to-head").tap();
+      await phone.waitForURL(`${BASE_URL}/en/head-to-head`);
+      await phone.getByRole("button", { name: /^Players\b/i, pressed: true }).waitFor();
+      assert.equal(await phone.locator(".fan-polls").count(), 0);
       await phone.goto(`${BASE_URL}/en/premier-league`);
       assert.equal(await phone.getByTestId("tab-leagues").getAttribute("aria-current"), "page");
       await phone.close();

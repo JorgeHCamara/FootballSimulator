@@ -29,6 +29,7 @@ describe("the footer's and header's static words", () => {
     career: ["Nav", "career"],
     cups: ["Nav", "cups"],
     polls: ["Nav", "polls"],
+    headToHead: ["Nav", "headToHead"],
     fanLeagues: ["Nav", "fanLeagues"],
     quizTitle: ["Home", "quizTitle"],
     europe: ["Continents", "Europe"],

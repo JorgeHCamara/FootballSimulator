@@ -40,9 +40,14 @@ test("weekly featured rotation and round keys roll over at the same UTC boundary
   assert.equal(weekDeadline(0), rollover);
   assert.equal(battleWeek(rollover - 1), 0);
   assert.equal(battleWeek(rollover), 1);
-  assert.equal(featuredBattle(0).id, "ronaldinho-vs-ronaldo");
-  assert.deepEqual(new Set(BATTLES.map((_, i) => featuredBattle(i))), new Set(BATTLES));
-  assert.equal(featuredBattle(BATTLES.length), featuredBattle(0));
+  assert.equal(featuredBattle(0, "players").id, "ronaldinho-vs-ronaldo");
+  assert.equal(featuredBattle(0, "clubs").id, "el-clasico");
+  for (const section of ["players", "clubs"] as const) {
+    const rotation = section === "players" ? PLAYER_BATTLES : CLUB_BATTLES;
+    assert.deepEqual(rotation.map((_, week) => featuredBattle(week, section)), rotation);
+    assert.equal(featuredBattle(rotation.length, section), rotation[0]);
+    assert.equal(featuredBattle(-1, section), rotation.at(-1));
+  }
 });
 
 test("percentages on the score and share card are complementary even at rounding boundaries", () => {

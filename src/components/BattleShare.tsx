@@ -312,7 +312,7 @@ export function BattleShare({ battle, state: currentState, preview, onClose }: P
   const question = t(`questions.${battle.id}`);
   const emphasis = battle.kind === "players" ? t(`emphasis.${battle.id}`) : undefined;
   const invitation = picked ? t("picked", { club: picked.name }) : t("challenge");
-  const title = polls("title");
+  const title = t("tab");
 
   useEffect(() => {
     const modal = dialog.current!;
@@ -339,7 +339,7 @@ export function BattleShare({ battle, state: currentState, preview, onClose }: P
   }, [battle, state, name, title, question, emphasis, invitation, locale]);
 
   async function share() {
-    const url = `${location.origin}/${locale}/polls#${battle.id}`;
+    const url = `${location.origin}/${locale}/head-to-head#${battle.id}`;
     try {
       if (native) return await navigator.share({ title: matchup, text: `${question} ${invitation}`, url });
       await navigator.clipboard.writeText(url);

@@ -1,4 +1,4 @@
-# Fan polls
+# Fan Polls and Head-to-Head
 
 Votes are shared across languages. The IDs in [`pollList.ts`](../src/config/pollList.ts)
 and [`battles.ts`](../src/config/battles.ts) identify polls in links and Redis.
@@ -102,6 +102,16 @@ IP nor the cookie to Redis.
 
 ## Weekly head-to-head records
 
+Fan Polls lives at `/{locale}/polls` and lists the league ballots.
+Head-to-Head lives at `/{locale}/head-to-head`. Links ending in `#players`
+or `#clubs` open the current Battle of the Week for that section. A link
+ending in a battle ID always opens that matchup. Old links to a matchup
+on the polls page forward to the new page.
+
+Players and Clubs have independent rotations on the same UTC clock. The
+home cards and the voting page use the same selection function. A section
+with one matchup starts each week with that matchup and fresh counters.
+
 Club and player ballots use `/api/polls?battles=1`. The browser submits the
 current `week`, `pollId` and numeric `clubId`. That last field identifies one
 of the two options in the selected matchup, including when both are players.
@@ -136,8 +146,9 @@ All translations share the same matchup ID and counters.
 Append new matchups to [the battle list](../src/config/battles.ts) without
 reordering existing entries or changing their IDs or options midweek. On
 first access the script extends an open record with only the new ballots.
-It keeps the original featured matchup, wording and scores. Closed weeks
-remain untouched.
+It keeps the original featured matchup for each existing section, wording
+and scores. New weekly records mark one matchup per section as featured.
+Closed weeks remain untouched.
 
 The current record is provisional until its exclusive `closesAt` on Monday
 at 00:00 UTC. The server only admits votes for its current week. Redis

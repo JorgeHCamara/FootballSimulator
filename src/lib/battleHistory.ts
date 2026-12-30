@@ -6,7 +6,6 @@ import { BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/ba
 // Persist the wording and sides as they were when voting opened. A later
 // translation edit, new rotation or club rename must not rewrite a past poll.
 export function battleManifest(week: number) {
-  const featured = featuredBattle(week);
   return {
     version: 1,
     week,
@@ -16,7 +15,7 @@ export function battleManifest(week: number) {
       const { id, country } = battle;
       const sides = battleSides(battle).map(({ id, name }) => ({ id, name }));
       return {
-        id, country, featured: id === featured.id,
+        id, country, featured: battle === featuredBattle(week, battle.kind ?? "clubs"),
         ...(battle.kind === "players" ? { kind: battle.kind, nation: battle.nation, players: sides } : { clubs: sides }),
         labels: Object.fromEntries(Object.entries({ en, pt, es }).map(([locale, { Battles, Countries }]) => {
           const name = battle.kind === "players" ? Countries[battle.nation] : Battles.names[id as keyof typeof Battles.names];
@@ -48,9 +47,15 @@ if existing < size then
     for i, battle in ipairs(record.battles) do
       if battle.id ~= manifest.battles[i].id then return "invalid_manifest" end
     end
+    -- Keep the original spotlight in each open section. A newly launched
+    -- section can still have its own featured battle in the current week.
+    local featured = {}
+    for _, battle in ipairs(record.battles) do
+      if battle.featured then featured[battle.kind or "clubs"] = true end
+    end
     for i = existing + 1, size do
-      -- Keep the original featured matchup and all previous results.
-      manifest.battles[i].featured = false
+      local added = manifest.battles[i]
+      if featured[added.kind or "clubs"] then added.featured = false end
       record.battles[i] = manifest.battles[i]
     end
   else

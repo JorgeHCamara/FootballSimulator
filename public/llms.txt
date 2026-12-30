@@ -27,6 +27,22 @@ Each country's final top-division table decides who qualifies for next season's 
 - [Fan Leagues em português](https://footsimu.com/pt/fan-leagues)
 - [Fan Leagues en español](https://footsimu.com/es/fan-leagues)
 
+## Head-to-Head
+
+Pick a side in weekly player and club matchups. Each section features its own Battle of the Week.
+
+- [Head-to-Head in English](https://footsimu.com/en/head-to-head)
+- [Duelos em português](https://footsimu.com/pt/head-to-head)
+- [Cara a cara en español](https://footsimu.com/es/head-to-head)
+
+## Fan Polls
+
+Vote for the club with the best fans in each league and see the results.
+
+- [Fan Polls in English](https://footsimu.com/en/polls)
+- [Enquetes da torcida em português](https://footsimu.com/pt/polls)
+- [Encuestas de la afición en español](https://footsimu.com/es/polls)
+
 ## Career Mode
 
 Create a footballer at 16 and play through retirement: transfers, trophies and a national-team call-up.

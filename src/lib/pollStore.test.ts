@@ -285,10 +285,12 @@ test("the first request can seed the archive from pre-existing votes without exp
   assert.equal(manifest.opensAt, "2026-12-28T00:00:00.000Z");
   assert.equal(manifest.closesAt, "2027-01-04T00:00:00.000Z");
   assert.equal(manifest.battles.length, BATTLES.length);
+  assert.deepEqual(manifest.battles.filter((b: { featured: boolean }) => b.featured).map((b: { id: string }) => b.id),
+    [CLUB_BATTLES[0]!.id, PLAYER_BATTLES[0]!.id]);
   for (const [i, battle] of BATTLES.entries()) {
     const saved = manifest.battles[i];
     assert.equal(saved.id, battle.id);
-    assert.equal(saved.featured, battle.id === featuredBattle(0).id);
+    assert.equal(saved.featured, battle === featuredBattle(0, battle.kind ?? "clubs"));
     assert.equal(saved.country, battle.country);
     const sides = battleSides(battle).map(({ id, name }) => ({ id, name }));
     if (battle.kind === "players") {

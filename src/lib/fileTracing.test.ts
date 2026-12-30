@@ -26,6 +26,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/fanCover.tsx": ["fanLeader"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
+  "src/lib/battleCover.tsx": ["battleArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
@@ -107,7 +108,7 @@ describe("files traced into the server functions", () => {
       ["cards", "barlow", "fanArt", "fanBadges"]);
   });
 
-  for (const [mode, art] of [["career", "careerArt"], ["my-world", "worldArt"]] as const) {
+  for (const [mode, art] of [["career", "careerArt"], ["my-world", "worldArt"], ["head-to-head", "battleArt"]] as const) {
     it(`the ${mode} cover artwork only ships with its game preview`, () => {
       const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes(art));
       assert.deepEqual(routes, [`/[locale]/${mode}/opengraph-image/route`]);

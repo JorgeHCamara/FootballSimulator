@@ -1,7 +1,10 @@
 {
   "Battles": {
+    "seoTitle": "Duelos de futebol – Grandes craques e clássicos",
+    "description": "Ronaldinho ou Ronaldo? Grêmio ou Inter? Vote nos duelos da semana entre jogadores e clubes, confira o resultado e compartilhe sua escolha.",
     "tab": "Duelos",
-    "league": "Ligas",
+    "players": "Jogadores",
+    "clubs": "Clubes",
     "help": "Como funciona",
     "weekly": "Duelo da semana",
     "featured": "Destaque",
@@ -12,7 +15,8 @@
     "mine": "Seu voto",
     "lead": "{club} lidera por {count, plural, one {# voto} other {# votos}}",
     "tie": "Tudo empatado!",
-    "more": "Mais duelos",
+    "moreClubs": "Mais duelos de clubes",
+    "morePlayers": "Mais duelos de jogadores",
     "next": "Próximos duelos",
     "prev": "Duelos anteriores",
     "shareBattle": "Compartilhar duelo",
@@ -25,7 +29,7 @@
     "shareLink": "Compartilhar link",
     "copyLink": "Copiar link",
     "howVote": "Escolha um jogador ou clube para ver o resultado. Você tem um voto por duelo neste navegador e pode mudar de lado até o fim da votação.",
-    "howWeek": "Toda segunda às 00:00 UTC, começa uma nova rodada e outro duelo ganha destaque. Os votos de todos os idiomas contam juntos.",
+    "howWeek": "Toda segunda às 00:00 UTC, começa uma rodada com dois destaques, um duelo de jogadores e um de clubes. Os votos de todos os idiomas contam juntos.",
     "howShare": "Compartilhe o link ou baixe a imagem com sua escolha e o placar atual.",
     "reset": "Uma nova rodada começou. Escolha um lado para votar de novo.",
     "preview": "Prévia",
@@ -67,10 +71,10 @@
     "first": "Enquetes",
     "accent": "da torcida",
     "allPolls": "Ver todas",
-    "community": "Comunidade",
+    "league": "Enquetes por liga",
     "intro": "Escolha um clube por liga e veja como os outros torcedores votaram.",
-    "seoTitle": "Enquetes de futebol 2026/27 – Craques, clássicos e torcidas",
-    "hubFirst": "Clássicos.",
+    "seoTitle": "Enquetes da torcida 2026/27 – Qual clube tem a melhor torcida?",
+    "hubFirst": "Torcida nº 1?",
     "hubAccent": "Seu voto.",
     "cardFirst": "Qual clube tem",
     "cardAccent": "a melhor torcida?",
@@ -91,7 +95,7 @@
       }
     },
     "simulator": "Simular a {league}",
-    "description": "Ronaldinho ou Ronaldo? Vote em duelos entre craques da Seleção, escolha seu lado em clássicos como o Gre-Nal e eleja os clubes com as melhores torcidas.",
+    "description": "Quais clubes têm as melhores torcidas da Premier League, da Bundesliga e de LaLiga? Escolha um clube por liga e veja como votaram os outros torcedores.",
     "question": "Qual clube da {league} 2026/27 tem a melhor torcida?",
     "pick": "Escolha um clube",
     "hint": "Vote para ver todos os resultados.",
@@ -181,7 +185,8 @@
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
     "latestOdds": "Últimas probabilidades",
-    "polls": "Enquetes",
+    "polls": "Enquetes da torcida",
+    "headToHead": "Duelos",
     "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Carreira",
@@ -284,13 +289,11 @@
     "careerAction": "Iniciar carreira",
     "fansAction": "Apoiar meu clube",
     "quizAction": "Jogar o quiz de hoje",
-    "battlePrompt": "Vote em {count} duelos semanais.",
     "leaguePrompt": "Quem tem a melhor torcida?",
     "worldBrief": "Leve seu clube ao topo a cada temporada.",
     "careerBrief": "Você tem 16 anos. Vai chegar à seleção?",
     "quizBrief": "Seis perguntas por dia.\nAcerta as seis?",
     "pollMode": "Enquetes",
-    "pollBrief": "Vote e veja o que a torcida acha.",
     "fanLeaguesBrief": "Dê um ponto ao seu clube todos os dias.",
     "quickTitle": "Simulador rápido",
     "quickDesc": "Escolha uma liga e simule os jogos restantes. Repita para comparar resultados ou abra a tabela completa para definir os placares."
@@ -1172,9 +1175,9 @@
       "updated": "Última atualização: 30 de dezembro de 2026",
       "sections": [
         {
-          "h": "Enquetes da torcida",
+          "h": "Enquetes da torcida e Duelos",
           "p": [
-            "Ao abrir as enquetes, você recebe um cookie temporário com um identificador aleatório. Quando você vota, o cookie fica salvo por um ano. Guardamos sua escolha com um identificador codificado diferente por enquete para que você possa mudar o voto sem duplicá-lo. Só os totais são públicos. Para limitar tentativas repetidas, usamos um código temporário gerado a partir do seu endereço IP ou do identificador do navegador."
+            "Ao abrir as Enquetes da torcida ou os Duelos, você recebe um cookie temporário com um identificador aleatório. Quando você vota, o cookie fica salvo por um ano. Guardamos sua escolha com um identificador codificado diferente por enquete para que você possa mudar o voto sem duplicá-lo. Só os totais são públicos. Para limitar tentativas repetidas, usamos um código temporário gerado a partir do seu endereço IP ou do identificador do navegador."
           ]
         },
         {

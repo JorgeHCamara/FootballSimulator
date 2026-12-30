@@ -89,10 +89,11 @@ export const PLAYER_PREVIEW: PlayerBattle = {
   captainYears: [1974, 1990],
 };
 
-// Rotate the spotlight and order the carousel independently of Redis history.
+// Each section has a weekly spotlight. Never reorder the stored ballot list.
 export const CLUB_BATTLES = BATTLES.filter(b => b.kind !== "players");
 export const PLAYER_BATTLES = BATTLES.filter(b => b.kind === "players");
-export const BATTLE_ROTATION = [...PLAYER_BATTLES, ...CLUB_BATTLES];
+export const BATTLE_SECTIONS = { players: PLAYER_BATTLES, clubs: CLUB_BATTLES };
+export type BattleSection = keyof typeof BATTLE_SECTIONS;
 
 const start = Date.UTC(2026, 11, 28); // First Monday of the rotation.
 const weekMs = 7 * 86400_000;
@@ -102,9 +103,10 @@ export function battleWeek(now = Date.now()) {
 export function weekDeadline(week: number) {
   return start + (week + 1) * weekMs;
 }
-export function featuredBattle(week: number) {
-  const n = BATTLE_ROTATION.length;
-  return BATTLE_ROTATION[((week % n) + n) % n]!;
+export function featuredBattle(week: number, section: BattleSection) {
+  const rotation = BATTLE_SECTIONS[section];
+  const n = rotation.length;
+  return rotation[((week % n) + n) % n]!;
 }
 
 /** Round only once so the displayed percentages always add up to 100%. */

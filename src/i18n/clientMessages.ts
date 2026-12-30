@@ -46,10 +46,13 @@ export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfie
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = [
   "NextUp", "Countries", "Continents",
-  { namespace: "Polls", keys: ["title", "allPolls", "question", "votes"] },
+  { namespace: "Polls", keys: ["votes"] },
 ] as const satisfies MessageScope;
 
-export const POLL_SCOPE = ["Polls", "Countries", "Battles"] as const satisfies MessageScope;
+export const POLL_SCOPE = ["Polls", "Countries"] as const satisfies MessageScope;
+
+// Head-to-Head reuses the translated vote counts, controls and errors.
+export const BATTLE_SCOPE = ["Battles", ...POLL_SCOPE] as const satisfies MessageScope;
 
 /** A league's simulator (its table, fixtures, chances, tournaments, play-offs and promotion path, and its recent past winners). */
 export const LEAGUE_SCOPE = ["Simulator", "Zones", "Promotion", "PastWinners"] as const satisfies MessageScope;

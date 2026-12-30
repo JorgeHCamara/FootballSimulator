@@ -15,6 +15,7 @@ const modes = [
   ["/fan-leagues", "fanLeagues", "flag"],
   ["/quiz", "quiz", "circle-help"],
   ["/polls", "polls", "chart-column"],
+  ["/head-to-head", "headToHead", "swords"],
 ] as const;
 
 /** Flags shown on a continent's row, in this order whatever the menu's (else the first six). */

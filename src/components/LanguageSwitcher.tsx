@@ -14,6 +14,7 @@ export function LanguageSwitcher() {
   const locale = useLocale();
   const pathname = usePathname();
   const pollHash = usePollHash();
+  const href = (pathname === "/polls" || pathname === "/head-to-head") && pollHash ? pathname + "#" + pollHash : pathname;
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     // WebKit blurs the summary with no relatedTarget before a link's click.
@@ -39,7 +40,7 @@ export function LanguageSwitcher() {
         <summary><Icon name="globe" size={17} />{locale.toUpperCase()}<Icon name="chevron-down" size={14} /></summary>
         <div>
           {routing.locales.map(l => (
-            <Link key={l} href={pathname === "/polls" && pollHash ? pathname + "#" + pollHash : pathname} locale={l} hrefLang={l} lang={l}
+            <Link key={l} href={href} locale={l} hrefLang={l} lang={l}
               onClick={() => { if (menu.current) menu.current.open = false; }}
               aria-current={l === locale ? "true" : undefined}>
               {names[l]}{l === locale && <Icon name="check" size={15} />}
