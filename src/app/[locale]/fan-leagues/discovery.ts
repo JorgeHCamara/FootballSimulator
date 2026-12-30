@@ -4,7 +4,6 @@ import type { Locale } from "../../../i18n/routing.ts";
 import { EUROPE, SEASON_DAYS, SOUTH_AMERICA } from "../../../lib/fanLeagues.ts";
 import { faqJsonLd, fill, HREFLANG, ORGANIZATION_SAME_AS, SITE_NAME, SITE_URL } from "../../../lib/site.ts";
 import { fanCopy } from "./copy.ts";
-import { weeklyCopy } from "./weeklyCopy.ts";
 
 const guide = {
   en: {
@@ -14,7 +13,9 @@ const guide = {
     coverage: "{clubs} clubs across {countries} countries",
     faq: "Frequently asked questions",
     daily: "How often can I give my club a point?",
+    dailyAnswer: "You can give one point per country each day to a club in either division. You get a new point at midnight UTC.",
     weekly: "How does a club win Club of the Week?",
+    weeklyAnswer: "In each division, the club that reaches the highest percentage of its weekly target wins. The top 5 clubs with points earn bonus season points. If first place gets +10, the next four can get up to +7, +5, +3 and +2. Each bonus is capped at the club’s weekly score.",
     season: "Which places qualify for continental cups?",
     cups: "Does my daily point also count in cup matches?",
     moves: "How do promotion and relegation work?",
@@ -27,7 +28,9 @@ const guide = {
     coverage: "{clubs} clubes de {countries} países",
     faq: "Perguntas frequentes",
     daily: "Com que frequência posso dar um ponto ao meu clube?",
+    dailyAnswer: "Você pode dar um ponto por país por dia a um clube de qualquer divisão. Seus pontos são renovados à meia-noite UTC.",
     weekly: "Como ganhar o título de Clube da Semana?",
+    weeklyAnswer: "Em cada divisão, vence o clube que atingir a maior porcentagem da própria meta semanal. Os 5 primeiros com pontos ganham bônus na temporada. Se o líder ganhar +10, os quatro seguintes podem ganhar até +7, +5, +3 e +2. O bônus de cada clube não pode superar os pontos que fez na semana.",
     season: "Quais posições dão vaga nas copas continentais?",
     cups: "Meu ponto diário também vale nos jogos das copas?",
     moves: "Como funcionam o acesso e o rebaixamento?",
@@ -40,7 +43,9 @@ const guide = {
     coverage: "{clubs} clubes de {countries} países",
     faq: "Preguntas frecuentes",
     daily: "¿Con qué frecuencia puedo darle un punto a mi club?",
+    dailyAnswer: "Puedes dar un punto por país al día a un club de cualquiera de las dos divisiones. Tus puntos se renuevan a medianoche UTC.",
     weekly: "¿Cómo se gana el título de Club de la Semana?",
+    weeklyAnswer: "En cada división gana el club que alcance el mayor porcentaje de su meta semanal. Los 5 primeros con puntos reciben puntos extra para la temporada. Si el líder gana +10, los cuatro siguientes pueden ganar hasta +7, +5, +3 y +2. Ningún club puede recibir más puntos extra de los que consiguió esa semana.",
     season: "¿Qué puestos dan acceso a las copas continentales?",
     cups: "¿Mi punto diario también cuenta en los partidos de copa?",
     moves: "¿Cómo funcionan los ascensos y descensos?",
@@ -48,7 +53,7 @@ const guide = {
   },
 };
 
-// The public guide and its structured data share the same rules as the in-game dialog.
+// The visible FAQ and its structured data share these short answers.
 // Standings and the visitor’s point history are loaded separately in the browser.
 export function fanLeagueGuide(locale: Locale) {
   const text = guide[locale];
@@ -65,8 +70,8 @@ export function fanLeagueGuide(locale: Locale) {
     { name: t.southAmerica, countries: list.format(SOUTH_AMERICA.map(country => t.countries[country])) },
   ];
   const items = [
-    { q: text.daily, a: t.ruleDaily },
-    { q: text.weekly, a: weeklyCopy[locale].rule.join(" ") },
+    { q: text.daily, a: text.dailyAnswer },
+    { q: text.weekly, a: text.weeklyAnswer },
     { q: text.season, a: fill(t.ruleSeason, { days }) },
     { q: text.cups, a: `${t.cupRule} ${t.cupScoring}` },
     { q: text.moves, a: t.ruleMoves },
