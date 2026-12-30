@@ -3,13 +3,15 @@ import { beforeEach, test } from "node:test";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
 import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
+import { UNITED_POLL } from "../config/pollList.ts";
 import { POLLS } from "../config/polls.ts";
 
 const origin = "https://footsimu.com";
 const url = origin + "/api/polls";
-const pollId = POLLS[0]!.id;
-const first = { pollId, clubId: POLLS[0]!.clubs[0]!.id };
-const second = { pollId, clubId: POLLS[0]!.clubs[1]!.id };
+const fans = POLLS.filter(p => p.kind === "fans");
+const pollId = fans[0]!.id;
+const first = { pollId, clubId: fans[0]!.clubs[0]!.id };
+const second = { pollId, clubId: fans[0]!.clubs[1]!.id };
 const get = (cookie = "", query = "") => GET(new NextRequest(url + query, { headers: { cookie } }));
 const post = (cookie: string, ballot: unknown, headers = {}, query = "") => POST(new NextRequest(url + query, {
   method: "POST",
@@ -53,7 +55,7 @@ test("retries, changes and independent browsers each count once per poll", async
   const changed = await (await post(alice, second)).json();
   assert.deepEqual(changed[pollId], { total: 2, vote: second.clubId, counts: { [first.clubId]: 1, [second.clubId]: 1 } });
   assert.equal((await (await get(bob)).json())[pollId].vote, first.clubId);
-  const other = POLLS[1]!;
+  const other = fans[1]!;
   const another = await (await post(bob, { pollId: other.id, clubId: other.clubs[0]!.id })).json();
   assert.equal(another[pollId].total, 2);
   assert.equal(another[other.id].total, 1);
@@ -62,6 +64,31 @@ test("retries, changes and independent browsers each count once per poll", async
   assert.equal(home.headers.get("set-cookie"), null);
   assert.match(home.headers.get("cache-control")!, /public/);
   assert.deepEqual((await home.json())[pollId], { total: 2 });
+});
+
+test("United accepts only Yes and No, independently of the Premier League fans vote", async () => {
+  const alice = await newBrowser();
+  const bob = await newBrowser();
+  const id = UNITED_POLL.id;
+  const yes = { pollId: id, clubId: 1 };
+  const no = { pollId: id, clubId: 2 };
+  for (const clubId of [0, 3, "1", "no", true, UNITED_POLL.clubId]) {
+    assert.equal((await post(alice, { pollId: id, clubId })).status, 400);
+  }
+  const original = await (await post(alice, first)).json();
+  assert.deepEqual(original[id], { total: 0 });
+  const saved = await (await post(alice, yes)).json();
+  assert.deepEqual(saved[id], { total: 1, vote: 1, counts: { 1: 1 } });
+  assert.deepEqual(saved[pollId], original[pollId]);
+  assert.deepEqual(await (await post(alice, yes)).json(), saved);
+  assert.deepEqual((await (await get(bob)).json())[id], { total: 1 });
+  const split = await (await post(bob, no)).json();
+  assert.deepEqual(split[id], { total: 2, vote: 2, counts: { 1: 1, 2: 1 } });
+  assert.equal((await post(alice, no)).status, 200);
+  const restored = await (await get(alice)).json();
+  assert.deepEqual(restored[id], { total: 2, vote: 2, counts: { 2: 2 } });
+  assert.deepEqual(restored[pollId], original[pollId]);
+  assert.deepEqual((await (await get(alice, "?totals=1")).json())[id], { total: 2 });
 });
 
 test("Brasileirão 2027 accepts promoted clubs, rejects relegated clubs and moves a vote", async () => {
@@ -83,7 +110,7 @@ test("invalid submissions and cross-site writes are rejected before storage", as
   assert.equal((await post(browser, first, { "content-type": "text/plain" })).status, 415);
   assert.equal((await post(browser, first, { "content-length": "1000" })).status, 413);
   assert.equal((await post(browser, { ...first, extra: "x".repeat(512) })).status, 413);
-  for (const invalid of [null, {}, { pollId, clubId: String(first.clubId) }, { pollId, clubId: POLLS[1]!.clubs[0]!.id }, { ...first, pollId: "other" }]) {
+  for (const invalid of [null, {}, { pollId, clubId: String(first.clubId) }, { pollId, clubId: fans[1]!.clubs[0]!.id }, { ...first, pollId: "other" }]) {
     assert.equal((await post(browser, invalid)).status, 400);
   }
   assert.equal((await (await get(browser)).json())[pollId].vote, undefined);
@@ -201,14 +228,21 @@ test("the Redis request uses one script, opaque voter fields and no raw IP", asy
     const [cmd, , keyCount, ...args] = JSON.parse(body);
     assert.equal(cmd, "EVAL");
     assert.equal(keyCount, 1 + 2 * POLLS.length);
-    assert.deepEqual(args.slice(keyCount, keyCount + 2), [1, first.clubId]);
+    const [target, choice] = args.slice(keyCount, keyCount + 2);
+    assert.equal(typeof choice, "number");
     assert.equal(new Set(args.slice(keyCount + 3)).size, POLLS.length);
-    return Response.json({ result: [[1, String(first.clubId), [String(first.clubId), "1"]], ...POLLS.slice(1).map(() => [0])] });
+    return Response.json({ result: POLLS.map((_, index) =>
+      index + 1 === target ? [1, String(choice), [String(choice), "1"]] : [0]) });
   });
-  const saved = await post(browser, first, { "x-vercel-forwarded-for": ip });
-  assert.equal(saved.status, 200);
-  assert.equal(net.mock.callCount(), 1);
-  assert.deepEqual((await saved.json())[pollId], { total: 1, vote: first.clubId, counts: { [first.clubId]: 1 } });
+  for (const ballot of [first, { pollId: UNITED_POLL.id, clubId: 2 }]) {
+    const saved = await post(browser, ballot, { "x-vercel-forwarded-for": ip });
+    assert.equal(saved.status, 200);
+    assert.equal(net.mock.callCount(), 1);
+    assert.deepEqual((await saved.json())[ballot.pollId], {
+      total: 1, vote: ballot.clubId, counts: { [ballot.clubId]: 1 },
+    });
+    net.mock.resetCalls();
+  }
 });
 
 test("UAT and production use disjoint keys for totals, personal results, votes and limits", async t => {

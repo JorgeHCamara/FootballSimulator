@@ -46,6 +46,22 @@ A premium cinematic editorial football photograph for the top half of a dark foo
 
 </details>
 
+## Manchester United relegation poll
+
+The two cards use the upper and lower halves of one original stadium diptych, generated with the built-in image generator. Both halves are 1120 × 560 WebPs. The Yes and No labels, totals, vote controls and animations are separate from the artwork.
+
+<details>
+<summary>Prompt for <code>public/battles/united-down.webp</code> and <code>public/battles/united-up.webp</code></summary>
+
+Use case: stylized-concept
+Create two coordinated edge-to-edge landscape sports poster background plates as a perfect vertical diptych, one above the other. Canvas square. Each half is a 2:1 wide banner. Exact horizontal cut at 50% height, absolutely NO padding or border. Two variations on the same dramatic football night. NO WORDS, letters, logos, numbers, labels, or typography anywhere. No players.
+Each banner is a stunning ultra-realistic premium European football sports broadcast 3D render. View from the grass at night in a packed English football stadium. Dramatic curved stands, white stadium floodlights, volumetric light in the mist, photoreal wet turf foreground, dynamic cinematic contrast. A gorgeous sculptural pair of thick stacked chevrons is the ONE focal point of each shot. They float above the pitch ON THE RIGHT (center at x=73% of width), seen quite frontally in slight 3D perspective. Monumental, bold, chunky, sleek, reflective, beveled like illuminated metallic red / green tinted glass, bright glowing edges catching white rim light, slight scratches, extraordinary detail. Each pair together fills about 32% width and 64% height of its banner. Balanced composition, visual energy focused on right half, leaving the left 40% of EACH scene dark and less busy for text I will add later, but still with visible atmospheric stadium detail.
+TOP BANNER: A pair of vivid bright scarlet red DOWNWARD pointing chevrons (two wide stacked V shapes, both tips point straight DOWN) plunging into dark turf making an impact, glowing hot red sparks, a small violent burst of shattered turf and black dirt radiating out beneath them. Vertical rainfall, crimson flare smoke, dark blood-red near-black sky. Crushing defeat.
+BOTTOM BANNER: In same stadium the same thickness and scale but in luminous mint emerald green, TWO UPWARD pointing chevrons (two wide stacked inverted V shapes, both tips point straight UP), rocketing up out of a burst of bright emerald light from the pitch. Streaks of turquoise light rising and gorgeous tiny pieces of celebratory gold and mint confetti sparkling in beams of light. Joyous triumph. Deep near-black evergreen sky.
+Matched pair of sports artworks. No text. No vertical division, no frames, flat artwork edge to edge.
+
+</details>
+
 ## Brazil player poll
 
 The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question

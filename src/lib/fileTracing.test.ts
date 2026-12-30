@@ -27,6 +27,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/battleCover.tsx": ["battleArt"],
+  "src/lib/unitedPollCard.tsx": ["unitedArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
   "src/lib/cardFonts.ts": ["cards"],
@@ -106,6 +107,12 @@ describe("files traced into the server functions", () => {
     assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/opengraph-image/route"], ["barlow", "fanArt", "fanLeader"]);
     assert.deepEqual(ROUTE_FILES["/[locale]/fan-leagues/club/[clubId]/opengraph-image/route"],
       ["cards", "barlow", "fanArt", "fanBadges"]);
+  });
+
+  it("only the individual poll previews use the United stadium artwork", () => {
+    const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("unitedArt"));
+    assert.deepEqual(routes, ["/[locale]/polls/share/[id]/opengraph-image/route"]);
+    assert.deepEqual(ROUTE_FILES["/[locale]/polls/opengraph-image/route"], ["cards"]);
   });
 
   for (const [mode, art] of [["career", "careerArt"], ["my-world", "worldArt"], ["head-to-head", "battleArt"]] as const) {

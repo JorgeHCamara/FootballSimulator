@@ -13,6 +13,7 @@
   font-size: 14px;
   font-weight: 700;
 }
+.poll-nav { scroll-margin-top: 8px; }
 .poll-toolbar {
   border-bottom: 1px solid var(--fs-line);
   min-height: 64px;
@@ -36,6 +37,32 @@
 }
 .poll-menu button[aria-pressed=true]::after { transform: scaleX(1); }
 .poll-menu [data-icon=check] { color: var(--fs-lime); }
+.poll-questions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.poll-questions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  min-height: 40px;
+  border-radius: 10px;
+  background-color: var(--fs-panel);
+  color: #d4d8df;
+  border: 1px solid #ffffff24;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.poll-questions button[aria-pressed=true] {
+  background-color: #c0fa4d17;
+  border-color: #c0fa4d85;
+  color: var(--fs-lime);
+}
+.poll-questions button:hover { border-color: var(--fs-lime); }
 .poll-back { min-height: 44px; gap: 4px; }
 .poll-share { position: relative; margin-left: auto; }
 .poll-share button, .poll-change {
@@ -67,6 +94,9 @@
   align-items: start;
 }
 .poll-card { scroll-margin-top: 92px; }
+/* The page already reserves the sticky header. Keep both rows of controls
+   visible when a Home link scrolls directly to a Premier League question. */
+.poll-nav:has(.poll-questions) ~ .poll-card { scroll-margin-top: 138px; }
 .poll-card[data-active=false] { display: none; }
 .poll-card img { filter: drop-shadow(0 0 1px #ffffff85); }
 .poll-board, .poll-action {
@@ -331,6 +361,9 @@
   .poll-total { font-size: 11px; }
 }
 @media (max-width: 600px) {
+  .poll-questions { margin-bottom: 10px; }
+  .poll-questions button { flex: 1 1 auto; padding: 6px; gap: 5px; font-size: 12px; }
+  .poll-questions svg { flex: none; }
   .poll-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .poll-options label { gap: 6px; padding-inline: 7px; }
   .poll-options label > :first-child { width: 24px; height: 24px; }
@@ -371,7 +404,7 @@
 }
 /* Keep every static ballot and its five-club preview readable without JS. */
 @media (scripting: none) {
-  .poll-toolbar, .poll-action, .poll-tools, .poll-options label:nth-child(n+6) { display: none; }
+  .poll-nav, .poll-action, .poll-tools, .poll-options label:nth-child(n+6) { display: none; }
   .fan-polls .poll-card { display: block; margin-top: 16px; }
   .poll-heading h2 { text-transform: none; }
 }

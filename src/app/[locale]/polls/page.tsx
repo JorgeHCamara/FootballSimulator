@@ -7,6 +7,7 @@ import { JsonLd } from "../../../components/JsonLd.tsx";
 import { IntentLink } from "../../../components/IntentLink.tsx";
 import { getLeagueByCode } from "../../../config/leagues.ts";
 import { PollHub } from "../../../components/PollHub.tsx";
+import { LEAGUE_POLLS } from "../../../config/pollList.ts";
 import { POLLS } from "../../../config/polls.ts";
 import { POLL_SCOPE } from "../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../lib/localeGuard.ts";
@@ -42,8 +43,9 @@ export default async function PollsPage({ params }: Props) {
         mainEntity: {
           "@type": "ItemList",
           itemListOrder: "https://schema.org/ItemListUnordered",
-          itemListElement: POLLS.map(({ id, league, season, code }, i) => ({
-            "@type": "ListItem", position: i + 1, url: `${url}#${id}`, name: t("question", { league, season, code }),
+          itemListElement: POLLS.map(({ id, league, season, code, kind }, i) => ({
+            "@type": "ListItem", position: i + 1, url: `${url}#${id}`,
+            name: kind === "binary" ? t("united.question") : t("question", { league, season, code }),
           })),
         },
       }} />
@@ -61,7 +63,7 @@ export default async function PollsPage({ params }: Props) {
                 ))}
               </div>
               <ul>
-                {POLLS.map(({ code, league, country }) => (
+                {LEAGUE_POLLS.map(({ code, league, country }) => (
                   <li key={code}>
                     <IntentLink href={`/${getLeagueByCode(code)!.slug}`}>
                       <Flag code={country} width={21} />

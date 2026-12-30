@@ -72,9 +72,9 @@
     "accent": "de la afición",
     "allPolls": "Ver todas",
     "league": "Encuestas por liga",
-    "intro": "Elige un club por liga y descubre cómo han votado los demás.",
-    "seoTitle": "Encuestas de la afición 2026/27 – ¿Qué club tiene la mejor afición?",
-    "hubFirst": "¿La mejor afición?",
+    "intro": "Elige una liga y vota para ver qué opinan los demás aficionados.",
+    "seoTitle": "Encuestas de la afición 2026/27 – Descenso y mejor afición",
+    "hubFirst": "Encuestas por liga.",
     "hubAccent": "Tu voto.",
     "cardFirst": "¿Qué club tiene",
     "cardAccent": "la mejor afición?",
@@ -87,15 +87,15 @@
       },
       "voting": {
         "title": "¿Cómo se cuenta mi voto?",
-        "text": "Elige un club por liga. FootSimu recuerda tu elección en este navegador. Si cambias de opinión, tu voto pasa al nuevo club y el total se mantiene."
+        "text": "Tienes un voto por pregunta. Elige la tarjeta Sí o No para votar al instante. Para la mejor afición, elige un club y confirma tu voto. Puedes cambiar cualquier respuesta en este navegador sin aumentar el total de votos."
       },
       "results": {
         "title": "¿Qué significan los porcentajes?",
-        "text": "Después de votar verás qué porcentaje de los votos de esa liga ha recibido cada club en los tres idiomas juntos. El resultado refleja la opinión de quienes participaron. No mide la asistencia ni el ruido en el estadio."
+        "text": "Cada porcentaje indica la proporción de votos que ha recibido cada respuesta en los tres idiomas juntos. El resultado refleja la opinión de quienes votaron."
       }
     },
     "simulator": "Simular {league}",
-    "description": "¿Qué clubes tienen la mejor afición de la Premier League, la Bundesliga, LaLiga y Brasileirão? Elige un club por liga y descubre cómo han votado los demás.",
+    "description": "¿Descenderá el Manchester United? Vota sobre el futuro del United y elige a la mejor afición de la Premier League, la Bundesliga, LaLiga y el Brasileirão.",
     "question": "¿Qué club {code, select, BSA {del} other {de}} {league} {season} tiene la mejor afición?",
     "pick": "Elige un club",
     "hint": "Vota para ver todos los resultados.",
@@ -118,7 +118,17 @@
     "limit": "Demasiados intentos. Vuelve a intentarlo en un minuto.",
     "cookies": "Permite las cookies de FootSimu y recarga la página para votar.",
     "saving": "Guardando…",
-    "loading": "Cargando votos…"
+    "loading": "Cargando votos…",
+    "fansTab": "Mejor afición",
+    "united": {
+      "tab": "Descenso del United",
+      "question": "¿Descenderá el Manchester United?",
+      "yes": "Sí",
+      "no": "No",
+      "down": "El United baja",
+      "up": "El United se salva",
+      "hint": "Elige una tarjeta para votar y ver los resultados."
+    }
   },
   "Metadata": {
     "leagueTitleCalcShort": "Calculadora {of} {season}",

@@ -30,6 +30,7 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   worldArt: /\/public\/mode-world\.webp$/,
   matchArt: /\/src\/assets\/match-terraces\.webp$/,
   battleArt: /\/public\/battles\/(?:ronaldinho-vs-ronaldo|clasico)\.webp$/,
+  unitedArt: /\/public\/battles\/united-(?:down|up)\.webp$/,
   barlow: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
 };
 /** In no function at all (NEVER_TRACED in src/config/fileTracing.ts): browser badges stay static. */

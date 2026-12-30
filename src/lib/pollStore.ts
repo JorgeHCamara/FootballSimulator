@@ -3,7 +3,7 @@ import { BATTLES, battleWeek } from "../config/battles.ts";
 import { POLLS, type PollStates } from "../config/polls.ts";
 import { battleManifest, openRecord, saveRecord } from "./battleHistory.ts";
 
-// The existing wire field clubId identifies an option within its ballot, including players.
+// The existing wire field clubId identifies a club, player or binary option within its ballot.
 export type Ballot = { pollId: string; clubId: number; week?: number };
 export function isBallot(value: unknown, weekly = false): value is Ballot {
   if (!value || typeof value !== "object" || !("pollId" in value) || !("clubId" in value)) return false;
@@ -11,7 +11,7 @@ export function isBallot(value: unknown, weekly = false): value is Ballot {
   if ("week" in value && !Number.isSafeInteger(value.week)) return false;
   const poll = (weekly ? BATTLES : POLLS).find(p => p.id === value.pollId);
   if (!poll) return false;
-  const options = "players" in poll ? poll.players : poll.clubs;
+  const options = poll.kind === "binary" ? poll.options : poll.kind === "players" ? poll.players : poll.clubs;
   return options.some(option => option.id === value.clubId);
 }
 

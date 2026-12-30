@@ -19,6 +19,7 @@
  * - homeArt: the homepage hero, also used in its share image.
  * - careerArt: the player in the stadium tunnel.
  * - worldArt: the city and stadium from the My World tile.
+ * - unitedArt: the two terraces in the Manchester United poll preview.
  * - matchArt: the match programme's printed terraces.
  * - fanArt, fanLeader and fanBadges: the stand, chant leader and extra Fan Leagues badges.
  *
@@ -43,6 +44,7 @@ export const TRACED_FILES = {
   careerArt: ["./public/career-cover.webp"],
   worldArt: ["./public/mode-world.webp"],
   battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
+  unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
   matchArt: ["./src/assets/match-terraces.webp"],
   fanArt: ["./src/assets/fan-stand.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
@@ -65,7 +67,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/page": [],
   "/[locale]/polls/opengraph-image/route": ["cards"],
   "/[locale]/polls/share/[id]/page": [],
-  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards"],
+  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
   "/[locale]/head-to-head/page": [],
   "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
@@ -134,6 +136,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt, ...TRACED_FILES.fanLeader, ...TRACED_FILES.fanBadges];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.unitedArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt, ...TRACED_FILES.fanLeader, ...TRACED_FILES.fanBadges];
   return excludes;
 }

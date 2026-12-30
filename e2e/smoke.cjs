@@ -16,6 +16,7 @@ const openContinent = async (menu, name) => {
   await menu.getByRole("button", { name, exact: true }).click();
 };
 const LEAGUE = `${BASE_URL}/en/bundesliga`;
+const UNITED_POLL_ID = "manchester-united-2026-27-relegation";
 
 async function totalPoints(page) {
   const values = await page.locator('[data-testid="standings-row"] [data-testid="points"]').allInnerTexts();
@@ -3235,23 +3236,31 @@ async function step(name, fn) {
         assert.equal(await p.locator('meta[name="twitter:image"]').count(), 1);
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
-        const leagues = data.mainEntity.itemListElement;
+        const polls = data.mainEntity.itemListElement;
         assert.equal(await p.locator("[data-battle]").count(), 0);
-        assert.equal(leagues.length, 4);
-        for (const item of leagues) {
-          assert.equal(new URL(item.url).pathname, path);
-          const card = p.locator("article" + new URL(item.url).hash);
-          assert.equal(await card.locator("h2").innerText(), item.name);
-          assert.equal(await card.locator("input:visible").count(), 5);
+        assert.equal(polls.length, 5);
+        assert.equal(await p.locator(".fan-polls article:visible").count(), polls.length);
+        assert.equal(new Set(polls.map(item => item.url)).size, polls.length);
+        assert.ok(polls.some(item => new URL(item.url).hash === "#" + UNITED_POLL_ID));
+        for (const item of polls) {
+          const { pathname, hash } = new URL(item.url);
+          assert.equal(pathname, path);
+          const card = p.locator("article" + hash);
+          assert.equal(await card.locator("h2").textContent(), item.name);
+          if (hash === "#" + UNITED_POLL_ID) {
+            assert.equal(await card.locator("button[data-choice]:visible").count(), 2);
+          } else {
+            assert.equal(await card.locator("input:visible").count(), 5);
+          }
         }
         assert.equal(await p.locator('.fan-polls input[type="radio"]').count(), 78);
-        for (const item of leagues) {
+        for (const item of polls) {
           const id = new URL(item.url).hash.slice(1);
           const sharePath = `${path}/share/${id}`;
           const shared = await p.goto(BASE_URL + sharePath);
           assert.equal(shared.status(), 200);
           assert.equal(await p.locator(".fan-polls article").count(), 1);
-          assert.equal(await p.locator(".fan-polls article h2").innerText(), item.name);
+          assert.equal(await p.locator(".fan-polls article h2").textContent(), item.name);
           assert.match(await p.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
           assert.equal(await p.locator('link[rel="canonical"]').getAttribute("href"), "https://footsimu.com" + path);
           const image = await p.locator('meta[property="og:image"]').getAttribute("content");
@@ -3402,6 +3411,61 @@ async function step(name, fn) {
       await p.reload();
       await stage.locator(".score").first().waitFor();
       assert.match(await stage.locator(".lead").textContent(), /Internacional/);
+      await p.close();
+    });
+
+    await step("fan polls link United from home, switch Premier League questions and save both Yes and No", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const fans = "premier-league-2026-27-best-fans";
+      const path = BASE_URL + "/en/polls#";
+      const votes = [];
+      let state = { total: 3 };
+      await p.route("**/api/polls?totals=1", route => route.fulfill({ json: { [UNITED_POLL_ID]: { total: state.total }, [fans]: { total: 11 } } }));
+      await p.route("**/api/polls", async route => {
+        const request = route.request();
+        if (request.method() === "POST") {
+          const { pollId, clubId } = request.postDataJSON();
+          assert.equal(pollId, UNITED_POLL_ID);
+          votes.push(clubId);
+          state = { total: 4, vote: clubId, counts: { 1: 2 + Number(clubId === 1), 2: 1 + Number(clubId === 2) } };
+        }
+        await route.fulfill({ json: { [UNITED_POLL_ID]: state, [fans]: { total: 11 } } });
+      });
+      await p.goto(BASE_URL + "/en", { waitUntil: "domcontentloaded", timeout: 90000 });
+      const home = p.getByTestId("home-polls-mode");
+      await home.scrollIntoViewIfNeeded();
+      await home.locator(`a[href$="#${fans}"]`).getByText("11 votes").waitFor();
+      await home.locator(`a[href$="#${UNITED_POLL_ID}"]`).tap();
+      await p.waitForURL(path + UNITED_POLL_ID);
+      const ballot = p.locator("#" + UNITED_POLL_ID);
+      const questions = p.locator(".poll-questions");
+      const yes = ballot.locator('button[data-choice="yes"]:enabled');
+      await yes.waitFor();
+      assert.equal(await p.locator(".poll-menu").getByRole("button").count(), 4);
+      assert.equal(await ballot.locator("h2").textContent(), "Will Manchester United be relegated?");
+      await questions.getByRole("button", { name: /best fans/i }).tap();
+      await p.waitForURL(path + fans);
+      assert.equal(await p.locator("#" + fans).getByRole("radio").count(), 20);
+      assert.equal(await ballot.isVisible(), false);
+      await questions.getByRole("button", { name: /relegation/i }).tap();
+      await p.waitForURL(path + UNITED_POLL_ID);
+      assert.doesNotMatch(await ballot.innerText(), /%/);
+      const results = p.locator(`#${UNITED_POLL_ID}[data-results="true"]`);
+      await yes.tap();
+      await results.waitFor();
+      assert.deepEqual(votes, [1]);
+      assert.match(await results.innerText(), /75%/);
+      assert.match(await results.innerText(), /25%/);
+      await results.locator(".poll-change").tap();
+      await ballot.locator('button[data-choice="no"]').tap();
+      await results.waitFor();
+      assert.deepEqual(votes, [1, 2]);
+      assert.match(await results.innerText(), /50%/);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.reload();
+      await results.waitFor();
+      assert.match(await results.innerText(), /50%/);
+      assert.deepEqual(votes, [1, 2]);
       await p.close();
     });
 
@@ -4831,7 +4895,8 @@ async function step(name, fn) {
       assert.equal(await d.getByTestId("home-fan-leagues-cta").getAttribute("href"), "/en/fan-leagues");
       assert.ok(battlesMode.y + battlesMode.height < cb.y && cb.y < competitions.y && competitions.y < oddsSection.y, "simulator follows the modes before competitions");
       assert.deepEqual(await leagueCard.locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), [
-        "/en/polls", "/en/polls#premier-league-2026-27-best-fans", "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans", "/en/polls#brasileirao-2027-best-fans",
+        "/en/polls", "/en/polls#" + UNITED_POLL_ID, "/en/polls#premier-league-2026-27-best-fans",
+        "/en/polls#bundesliga-2026-27-best-fans", "/en/polls#la-liga-2026-27-best-fans", "/en/polls#brasileirao-2027-best-fans",
       ]);
       assert.equal(await d.getByTestId("home-career-cta").getAttribute("href"), "/en/career");
       assert.match(await d.getByTestId("home-my-world-facts").innerText(), /^\d+ countries · \d+ leagues · \d+ cups · Saved in your browser · No sign-up$/);
@@ -4906,10 +4971,13 @@ async function step(name, fn) {
       const leagueMenu = phone.locator(".poll-menu");
       await leagueMenu.waitFor();
       assert.equal(await leagueMenu.getByRole("button").count(), 4);
+      assert.equal(await ballots.getAttribute("id"), UNITED_POLL_ID);
+      assert.equal(await phone.locator(".poll-questions").getByRole("button").count(), 2);
       await leagueMenu.getByRole("button", { name: "Bundesliga" }).tap();
       await phone.waitForURL(`${BASE_URL}/en/polls#bundesliga-2026-27-best-fans`);
+      assert.equal(await phone.locator(".poll-questions").getByRole("button").count(), 0);
       assert.equal(await ballots.count(), 1);
-      assert.equal(await ballots.locator("h2").textContent(), "Which Bundesliga 2026/27 club has the best fans?");
+      assert.equal(await ballots.locator("h2").textContent(), "Which Bundesliga club has the best fans in 2026/27?");
       assert.equal(await ballots.getByRole("radio").count(), 18);
       await phone.getByTestId("mobile-menu-button").tap();
       await phone.getByTestId("mobile-head-to-head").tap();

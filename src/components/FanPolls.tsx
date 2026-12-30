@@ -4,45 +4,35 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { IntentLink } from "./IntentLink.tsx";
 import { useEffect, useRef, useState } from "react";
 import { COUNTRY_NAMES } from "../config/pollList.ts";
-import type { Poll, PollState, PollStates } from "../config/polls.ts";
+import type { FansPoll, Poll, PollState, PollStates } from "../config/polls.ts";
 import { foldText } from "../lib/competitionSearch.ts";
 import { ModeHeader } from "./ModeHeader.tsx";
 import { Flag } from "./Flag.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
-import { selectPoll } from "./usePollHash.ts";
+import { selectPoll, usePollHash } from "./usePollHash.ts";
+import { UnitedPoll } from "./UnitedPoll.tsx";
 
 export function FanPolls({ polls, standby = false }: {
   polls: Poll[]; standby?: boolean;
 }) {
   const t = useTranslations("Polls");
   const country = useTranslations("Countries");
-  const [current, setCurrent] = useState<Poll["id"]>();
-  const active = polls.find(poll => poll.id === current) ?? polls[0];
-  const menu = useRef<HTMLElement>(null);
+  const current = usePollHash();
+  const menu = useRef<HTMLDivElement>(null);
   const single = polls.length === 1;
   const [states, setStates] = useState<PollStates>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
 
-  // The home page links straight to individual ballots on this static page.
-  useEffect(() => {
-    function readHash() {
-      const target = polls.find(poll => poll.id === location.hash.slice(1));
-      setCurrent(target?.id);
-    }
-    readHash();
-    window.addEventListener("hashchange", readHash);
-    return () => window.removeEventListener("hashchange", readHash);
-  }, [polls]);
-
   function select(poll: Poll) {
-    setCurrent(poll.id);
     selectPoll(poll.id);
     const nav = menu.current;
     if (nav && nav.getBoundingClientRect().top < 80) nav.scrollIntoView({ block: "start" });
-    nav?.querySelector<HTMLButtonElement>('[aria-controls="' + poll.id + '"]')?.focus({ preventScroll: true });
+    const target = nav?.querySelector<HTMLButtonElement>(`.poll-questions [aria-controls="${poll.id}"]`)
+      ?? nav?.querySelector<HTMLButtonElement>(`[aria-controls~="${poll.id}"]`);
+    target?.focus({ preventScroll: true });
   }
 
   // The page is static in every language. Only this request reads the voter's cookie.
@@ -75,35 +65,64 @@ export function FanPolls({ polls, standby = false }: {
     }
   }
 
+  // Feature the prediction on entry, keeping each existing ballot addressable by its own hash.
+  const featured = polls.find(poll => poll.kind === "binary");
+  const ordered = featured ? [featured, ...polls.filter(poll => poll !== featured)] : polls;
+  const active = ordered.find(poll => poll.id === current) ?? ordered[0];
   if (!active) return null;
-  const next = polls.find(poll => poll.id !== active.id && states?.[poll.id]?.vote === undefined);
+  const leagues = new Map<Poll["code"], Poll[]>();
+  for (const poll of ordered) {
+    const group = leagues.get(poll.code);
+    if (group) group.push(poll);
+    else leagues.set(poll.code, [poll]);
+  }
+  const questions = leagues.get(active.code)!;
+  const next = ordered.find(poll => poll !== active && states?.[poll.id]?.vote === undefined);
+  const question = active.kind === "binary" ? t("united.question")
+    : t("question", { league: active.league, season: active.season, code: active.code });
   return (
     <div className="fan-polls">
       <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
         eyebrow={<><Icon name="messages-square" size={16} />{t("league")}</>}
         title={<>{t("first")} <span>{t("accent")}</span></>}
         description={t("intro")} />
-      <div className="poll-toolbar">
-        {single ? (
-          <>
-            <IntentLink className="poll-back" href="/polls">
-              <Icon name="chevron-left" size={16} />{t("allPolls")}
-            </IntentLink>
-            <span className="poll-league"><Flag code={active.country} width={21} />{active.league}</span>
-          </>
-        ) : (
-          <nav ref={menu} aria-label={t("title")} className="poll-menu">
-            {polls.map(poll => (
-              <button key={poll.id} aria-pressed={active.id === poll.id} aria-controls={poll.id}
-                onClick={() => select(poll)} title={country(COUNTRY_NAMES[poll.country])}>
-                <Flag code={poll.country} width={21} />
-                {poll.league}
-                {states?.[poll.id]?.vote !== undefined && <Icon name="check" size={15} strokeWidth={3} title={t("voted")} />}
+      <div ref={menu} className="poll-nav">
+        <div className="poll-toolbar">
+          {single ? (
+            <>
+              <IntentLink className="poll-back" href="/polls">
+                <Icon name="chevron-left" size={16} />{t("allPolls")}
+              </IntentLink>
+              <span className="poll-league"><Flag code={active.country} width={21} />{active.league}</span>
+            </>
+          ) : (
+            <nav aria-label={t("title")} className="poll-menu">
+              {[...leagues].map(([code, group]) => {
+                const poll = active.code === code ? active : group[0]!;
+                return (
+                  <button key={code} aria-pressed={active.code === code} aria-controls={group.map(p => p.id).join(" ")}
+                    onClick={() => select(poll)} title={country(COUNTRY_NAMES[poll.country])}>
+                    <Flag code={poll.country} width={21} />
+                    {poll.league}
+                    {group.every(p => states?.[p.id]?.vote !== undefined) && <Icon name="check" size={15} strokeWidth={3} title={t("voted")} />}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          <SharePoll key={active.id} id={active.id} question={question} />
+        </div>
+        {questions.length > 1 && (
+          <nav aria-label={active.league} className="poll-questions">
+            {questions.map(poll => (
+              <button key={poll.id} aria-pressed={poll.id === active.id} aria-controls={poll.id} onClick={() => select(poll)}>
+                <Icon name={poll.kind === "binary" ? "chart-column" : "messages-square"} size={16} />
+                {poll.kind === "binary" ? t("united.tab") : t("fansTab")}
+                {states?.[poll.id]?.vote !== undefined && <Icon name="check" size={14} strokeWidth={3} title={t("voted")} />}
               </button>
             ))}
           </nav>
         )}
-        <SharePoll key={active.id} id={active.id} question={t("question", { league: active.league, season: active.season, code: active.code })} />
       </div>
       {failed && (
         <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-100">
@@ -114,7 +133,10 @@ export function FanPolls({ polls, standby = false }: {
           }}>{t("retry")}</button>
         </div>
       )}
-      {polls.map(poll => (
+      {ordered.map(poll => poll.kind === "binary" ? (
+        <UnitedPoll key={poll.id} poll={poll} state={states?.[poll.id]} active={active.id === poll.id}
+          pending={pending} unavailable={failed} vote={vote} next={next} select={select} />
+      ) : (
         <PollCard key={poll.id} poll={poll} state={states?.[poll.id]} active={active.id === poll.id}
           pending={pending} unavailable={failed} vote={vote} next={next} select={select} />
       ))}
@@ -122,8 +144,8 @@ export function FanPolls({ polls, standby = false }: {
   );
 }
 
-function PollCard({ poll, state, active, pending, unavailable, vote, next, select }: {
-  poll: Poll;
+export type BallotProps<P extends Poll> = {
+  poll: P;
   state?: PollState;
   active: boolean;
   pending: boolean;
@@ -131,7 +153,9 @@ function PollCard({ poll, state, active, pending, unavailable, vote, next, selec
   vote: (pollId: string, clubId: number) => Promise<string | undefined>;
   next?: Poll;
   select: (poll: Poll) => void;
-}) {
+};
+
+function PollCard({ poll, state, active, pending, unavailable, vote, next, select }: BallotProps<FansPoll>) {
   const t = useTranslations("Polls");
   const format = useFormatter();
   const [choice, setChoice] = useState<number>();
@@ -254,7 +278,7 @@ function PollCard({ poll, state, active, pending, unavailable, vote, next, selec
             {next && (
               <button className="poll-next" onClick={() => select(next)}>
                 <span>{t("next")}</span><Flag code={next.country} width={19} />
-                <b>{next.league}</b><Icon name="arrow-right" size={17} />
+                <b>{next.kind === "binary" ? t("united.tab") : next.league}</b><Icon name="arrow-right" size={17} />
               </button>
             )}
           </>
