@@ -82,9 +82,11 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
-    // Generate all pages in one worker so each league is fetched once per build
-    // (see getLeagueData), keeping deploys under the API's 10 requests/minute.
-    staticGenerationMinPagesPerWorker: 100,
+    // UAT's prebuilt preview reads published seasons over the network. Keep
+    // those requests in one worker and retry transient failures per page.
+    ...(process.env.GITHUB_REF === "refs/heads/uat" && process.env.VERCEL_ENV === "preview"
+      ? { staticGenerationMinPagesPerWorker: 1000, staticGenerationMaxConcurrency: 3, staticGenerationRetryCount: 3 }
+      : { staticGenerationMinPagesPerWorker: 100 }),
   },
 };
 
