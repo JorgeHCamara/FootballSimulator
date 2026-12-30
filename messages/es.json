@@ -2437,6 +2437,8 @@
     "gamesContinental": "{played} de {total, plural, one {# partido} other {# partidos}} jugados, {left, plural, one {queda #} other {quedan #}}."
   },
   "OgCards": {
+    "careerTitle": "Tu carrera.",
+    "careerSlogan": "Tu legado.",
     "myWorldTitle": "Tu mundo",
     "oddsTitle": "Últimas probabilidades",
     "oddsTagline": "Quién subió y quién bajó tras cada jornada, en cada liga",

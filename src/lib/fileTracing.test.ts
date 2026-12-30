@@ -22,6 +22,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/homeCard.tsx": ["homeArt"],
+  "src/lib/careerCover.tsx": ["careerArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
@@ -98,11 +99,13 @@ describe("files traced into the server functions", () => {
     }
   });
 
-  it("the My World cover artwork only ships with the game preview", () => {
-    const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("worldArt"));
-    assert.deepEqual(routes, ["/[locale]/my-world/opengraph-image/route"]);
-    assert.deepEqual(tracingIncludes()[routeGlob(routes[0]!)], [...TRACED_FILES.barlow, ...TRACED_FILES.worldArt]);
-  });
+  for (const [mode, art] of [["career", "careerArt"], ["my-world", "worldArt"]] as const) {
+    it(`the ${mode} cover artwork only ships with its game preview`, () => {
+      const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes(art));
+      assert.deepEqual(routes, [`/[locale]/${mode}/opengraph-image/route`]);
+      assert.deepEqual(tracingIncludes()[routeGlob(routes[0]!)], [...TRACED_FILES.barlow, ...TRACED_FILES[art]]);
+    });
+  }
 
   it("the homepage preview needs only its display font and hero image, league previews need neither", () => {
     const includes = tracingIncludes();

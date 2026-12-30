@@ -2435,6 +2435,8 @@
     "gamesContinental": "{played} of {total, plural, one {# game} other {# games}} played, {left} left."
   },
   "OgCards": {
+    "careerTitle": "Your career.",
+    "careerSlogan": "Your legacy.",
     "myWorldTitle": "Your world",
     "oddsTitle": "Latest odds",
     "oddsTagline": "Who rose and who fell after each round, in every league",

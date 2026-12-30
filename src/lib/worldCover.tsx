@@ -1,24 +1,11 @@
 import { join } from "node:path";
-import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { BrandLogo } from "../components/BrandMark.tsx";
-import { barlowFont, displayUnits } from "./barlowCard.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
+import { gameCoverOverlay, type CoverCopy } from "./gameCover.tsx";
 import { OG_SIZE } from "./ogImage.tsx";
 
 const lime = "#c0fa4d";
 const night = "#020b19";
-
-function headline(text: string, accent = false) {
-  const fontSize = Math.min(146, Math.floor(550 * 1000 / displayUnits(text)));
-  return (
-    <span style={{ position: "absolute", left: text.startsWith("Y") ? 62 : 69, top: (accent ? 414 : 308) - fontSize / 2,
-      fontSize, lineHeight: 1, letterSpacing: -0.018 * fontSize, transform: "skewX(-9deg)",
-      whiteSpace: "nowrap", color: accent ? lime : "white" }}>
-      {text.toUpperCase()}
-    </span>
-  );
-}
 
 // The pin points to the centre spot of the stadium in mode-world.webp.
 function stadiumPin() {
@@ -46,24 +33,14 @@ function stadiumPin() {
 }
 
 /** Main game link only. Shared season summaries have their own result card. */
-export async function renderWorldCover({ title, slogan }: { title: string; slogan: string }) {
-  const overlay = new ImageResponse(
-    <div style={{ ...OG_SIZE, display: "flex", fontFamily: "Barlow", fontWeight: 800,
-      background: "linear-gradient(83deg, #020b19 15%, #020b19f2 38%, #020b1900 64%)" }}>
-      <div style={{ position: "absolute", display: "flex", top: 124, left: 65 }}>
-        <BrandLogo height={84} />
-      </div>
-      {headline(title + ".")}
-      {headline(slogan, true)}
-      {stadiumPin()}
-    </div>,
-    { ...OG_SIZE, fonts: [{ name: "Barlow", data: await barlowFont(), weight: 800, style: "normal" }] },
-  );
+export async function renderWorldCover(copy: CoverCopy) {
+  const overlay = await gameCoverOverlay({ ...copy, title: copy.title + "." },
+    "linear-gradient(83deg, #020b19 15%, #020b19f2 38%, #020b1900 64%)", stadiumPin());
   const png = await sharp(join(process.cwd(), "public/mode-world.webp"))
     .resize(OG_SIZE.width, OG_SIZE.height)
     .extract({ left: 0, top: 0, width: OG_SIZE.width - 60, height: OG_SIZE.height })
     .extend({ left: 60, background: night })
-    .composite([{ input: Buffer.from(await overlay.arrayBuffer()) }])
+    .composite([{ input: overlay }])
     .png({ palette: true, effort: 8, dither: 0.3 }).toBuffer();
   return new Response(new Uint8Array(png), { headers: { ...CARD_CACHE_HEADERS.final, "Content-Type": "image/png" } });
 }

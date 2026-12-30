@@ -17,6 +17,7 @@
  * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
  * - barlow: condensed type shared by homepage, My World, match and Fan Leagues cards.
  * - homeArt: the homepage hero, also used in its share image.
+ * - careerArt: the player in the stadium tunnel.
  * - worldArt: the city and stadium from the My World tile.
  * - matchArt: the match programme's printed terraces.
  * - fanArt: the scarf photo and extra club badges for Fan Leagues cards.
@@ -39,6 +40,7 @@ export const TRACED_FILES = {
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
   homeArt: ["./public/volley.webp"],
+  careerArt: ["./public/career-cover.webp"],
   worldArt: ["./public/mode-world.webp"],
   matchArt: ["./src/assets/match-terraces.webp"],
   fanArt: ["./public/fan-leagues.webp", "./public/fan-badges/*.webp"],
@@ -70,6 +72,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/quiz/page": ["xg"],
   // My World (issue #179): the page (static) hashes the history for its link; the two static files carry the data.
   "/[locale]/my-world/page": ["history", "xg"],
+  "/[locale]/career/opengraph-image/route": ["barlow", "careerArt"],
   "/[locale]/my-world/opengraph-image/route": ["barlow", "worldArt"],
   "/data/my-world/winners.json/route": ["history"],
   "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables", "squads"],
@@ -126,6 +129,6 @@ export function tracingExcludes(): Record<string, string[]> {
   const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
-  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt];
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.homeArt, ...TRACED_FILES.careerArt, ...TRACED_FILES.worldArt, ...TRACED_FILES.matchArt, ...TRACED_FILES.fanArt];
   return excludes;
 }
