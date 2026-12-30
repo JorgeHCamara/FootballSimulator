@@ -3329,6 +3329,57 @@ async function step(name, fn) {
       await p.close();
     });
 
+    await step("weekly battles open above the fold from Home and every club matchup fits on a phone", async () => {
+      const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      const states = {};
+      await p.route("**/api/polls?battles=1", route => route.fulfill({ json: { week, states } }));
+      await p.route("**/api/polls?totals=1", route => route.fulfill({ json: { "bundesliga-2026-27-best-fans": { total: 452 } } }));
+      const checkLanding = async id => {
+        // Check the actual viewport before any interaction can scroll the stage into view.
+        const stage = p.locator(`.stage[data-battle="${id}"]`);
+        await stage.waitFor();
+        await p.evaluate(() => document.fonts.ready);
+        const [header, title, battle, bar] = await Promise.all([
+          p.locator(".masthead").boundingBox(), p.locator(".pagehead h1").boundingBox(),
+          stage.boundingBox(), p.getByTestId("tab-bar").boundingBox(),
+        ]);
+        assert.ok(title.y >= header.y + header.height - 1, `${id} heading is visible below the sticky header`);
+        assert.ok(battle.y >= title.y + title.height && battle.y + battle.height <= bar.y, `${id} opens in view above the bottom tabs`);
+      };
+      await p.goto(BASE_URL + "/en", { waitUntil: "domcontentloaded", timeout: 90000 });
+      for (const section of ["players", "clubs"]) {
+        if (section === "clubs") await p.goBack({ waitUntil: "domcontentloaded", timeout: 90000 });
+        const polls = p.getByTestId("home-polls-mode");
+        await polls.scrollIntoViewIfNeeded();
+        await polls.getByText("452 votes").waitFor();
+        const cta = p.getByTestId(`home-${section}-cta`);
+        const id = await cta.getAttribute("data-rivalry");
+        assert.ok(id);
+        states[id] = { total: 7 };
+        await cta.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        assert.ok(await p.evaluate(() => scrollY > innerHeight / 2), "start well down Home");
+        await cta.tap();
+        await p.waitForURL(BASE_URL + "/en/head-to-head#" + section);
+        await p.locator(`.stage[data-battle="${id}"] .totals`).waitFor();
+        await checkLanding(id);
+      }
+      assert.equal(await p.locator(".more-head button").count(), 0);
+      const cards = p.locator(".more .card[data-battle]");
+      const boxes = await cards.evaluateAll(items => items.map(item => {
+        const { left, right, top, bottom } = item.getBoundingClientRect();
+        return { fits: left >= 0 && right <= innerWidth && right > left, top, bottom };
+      }));
+      assert.ok(boxes.length > 1 && boxes.every(box => box.fits), "all cards fit without sideways scrolling");
+      assert.ok(boxes.at(-1).top >= boxes[0].bottom, "more battles continue below the first row");
+      const last = cards.last();
+      const id = await last.getAttribute("data-battle");
+      await last.tap();
+      await p.waitForURL(BASE_URL + "/en/head-to-head#" + id);
+      await checkLanding(id);
+      await p.close();
+    });
+
     await step("weekly battles show Brazil player shirts, translated choices and shareable results", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
       const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);

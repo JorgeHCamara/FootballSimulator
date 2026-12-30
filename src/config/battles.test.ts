@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { localCrest } from "../lib/crestImage.ts";
 import { COUNTRY_NAMES } from "./pollList.ts";
-import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleShares, battleSides, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleArtwork, battleShares, battleSides, battleWeek, featuredBattle, weekDeadline } from "./battles.ts";
 
 test("weekly ballots have unique links, local artwork and translated categories and questions", () => {
   assert.equal(CLUB_BATTLES.length, 10);
@@ -13,10 +13,10 @@ test("weekly ballots have unique links, local artwork and translated categories 
   for (const battle of ballots) {
     const [a, b] = battleSides(battle);
     assert.notEqual(a.id, b.id);
+    const art = battleArtwork(battle);
+    assert.ok(existsSync(new URL("../../public" + art, import.meta.url)), art);
     if (battle.kind === "players") {
-      for (const path of [battle.artwork, battle.mobileArtwork]) {
-        assert.ok(existsSync(new URL("../../public" + path, import.meta.url)), path);
-      }
+      assert.ok(existsSync(new URL("../../public" + battle.mobileArtwork, import.meta.url)), battle.mobileArtwork);
       continue;
     }
     for (const { id } of battle.clubs) {

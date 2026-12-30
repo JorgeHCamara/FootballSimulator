@@ -31,6 +31,11 @@ export function battleName(battle: Battle) {
   return `${a.name} vs ${b.name}`;
 }
 
+export function battleArtwork(battle: Battle) {
+  if (battle.kind === "players") return battle.artwork;
+  return battle.id === "el-clasico" ? "/battles/clasico.webp" : `/battles/${battle.id}.webp`;
+}
+
 // Club registry IDs, in ballot order. Localized labels never enter vote keys.
 const madrid = { id: 86, name: "Real Madrid", color: "#dacdff" };
 const flamengo = { id: 819, name: "Flamengo", color: "#ff3033" };

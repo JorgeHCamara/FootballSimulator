@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
+import { battleArtwork, battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
 import type { PollState } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BrandLogo } from "./BrandMark.tsx";
@@ -56,23 +56,7 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, background: HTMLImageElemen
     return;
   }
 
-  // Give each end of the ground its own colours.
-  if (battle.id === "el-clasico") {
-    ctx.drawImage(background, 0, 0, 1200, 630);
-  } else {
-    battle.clubs.forEach((club, i) => {
-      ctx.save();
-      if (!i) {
-        ctx.translate(1200, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(background, background.width * .64, 0, background.width * .36, background.height, 600, 0, 600, 630);
-      ctx.globalCompositeOperation = "color";
-      ctx.fillStyle = club.color;
-      ctx.fillRect(600, 0, 600, 630);
-      ctx.restore();
-    });
-  }
+  ctx.drawImage(background, 0, 0, 1200, 630);
 
   const shade = ctx.createLinearGradient(0, 0, 0, 630);
   shade.addColorStop(0, ink + "44");
@@ -131,7 +115,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   const players = battle.kind === "players";
   const sides = battleSides(battle);
   const [background, brand, crests] = await Promise.all([
-    image(players ? battle.artwork : battle.id === "el-clasico" ? "/battles/clasico.webp" : "/poll-es.webp"),
+    image(battleArtwork(battle)),
     image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
     players ? [] : Promise.all(battle.clubs.map(club =>
       image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
