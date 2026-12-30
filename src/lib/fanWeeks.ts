@@ -64,9 +64,9 @@ function median(values: number[]): number {
 
 /** The division's minimum is frozen with the targets on Monday. Include
  * idle weeks within each history, but exclude clubs idle for the full window. */
-function divisionTargets(table: WeeklyTable, country: Country, tier: 0 | 1) {
+function divisionTargets(table: WeeklyTable, country: Country, tier: number) {
   const active: number[] = [];
-  const medians = table.divisions[country][tier].map(id => {
+  const medians = table.divisions[country][tier]!.map(id => {
     const weeks = table.priorPoints.map(week => week[id] ?? 0);
     const value = median(weeks);
     if (weeks.some(n => n > 0)) active.push(value);
@@ -76,7 +76,7 @@ function divisionTargets(table: WeeklyTable, country: Country, tier: 0 | 1) {
   return { minimum, medians };
 }
 
-export function weeklyMinimum(table: WeeklyTable, country: Country, tier: 0 | 1): number {
+export function weeklyMinimum(table: WeeklyTable, country: Country, tier: number): number {
   return divisionTargets(table, country, tier).minimum;
 }
 
@@ -93,9 +93,9 @@ export function weeklyBonuses(rankedPoints: number[]): number[] {
   });
 }
 
-export function weeklyRanking(table: WeeklyTable, country: Country, tier: 0 | 1): WeeklyRow[] {
+export function weeklyRanking(table: WeeklyTable, country: Country, tier: number): WeeklyRow[] {
   const { minimum, medians } = divisionTargets(table, country, tier);
-  const rows = table.divisions[country][tier].map((id, i) => {
+  const rows = table.divisions[country][tier]!.map((id, i) => {
     const points = table.points[id] ?? 0;
     const target = Math.max(minimum, medians[i]!);
     return { id, points, target, performance: points * 100 / target, bonus: 0 };
@@ -110,7 +110,7 @@ export function weeklyRanking(table: WeeklyTable, country: Country, tier: 0 | 1)
 }
 
 /** Only the first active club receives the title. */
-export function weekWinner(table: WeeklyTable, country: Country, tier: 0 | 1): number | undefined {
+export function weekWinner(table: WeeklyTable, country: Country, tier: number): number | undefined {
   const first = weeklyRanking(table, country, tier)[0];
   return first?.points ? first.id : undefined;
 }
@@ -146,7 +146,7 @@ export function withWeeklyBonuses(season: Season, previous: Season | undefined, 
     if (!season.weeks?.[start] && !previous?.weeks?.[start]) continue;
     const table = weekTable(state, start);
     for (const country of COUNTRIES) {
-      for (const tier of [0, 1] as const) {
+      for (const tier of table.divisions[country].keys()) {
         for (const { id, bonus } of weeklyRanking(table, country, tier)) {
           if (!bonus) break;
           result ??= { ...season, points: { ...season.points }, last: { ...season.last }, bonusPoints: {} };

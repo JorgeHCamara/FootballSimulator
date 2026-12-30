@@ -1,8 +1,12 @@
 import { clubById } from "../../../lib/clubRegistry.ts";
 
-// The extra second divisions use Fan Leagues IDs outside the registry.
+// Some third-tier clubs lack registry colours. Extra second divisions use Fan Leagues IDs.
 // Colours follow their local badges, including the parent clubs for B teams.
 const extra: Record<number, string> = {
+  64052: "#FFCC00", 20164: "#BB1122", 40387: "#0077BB", 63524: "#171717",
+  20062: "#851535", 20038: "#881133", 59879: "#171717",
+  21918: "#008749", 20017: "#0099DD", 20039: "#CC1111",
+  20065: "#FFCC00", 20379: "#008749",
   901000001: "#121212", 901000002: "#D71920", 901000003: "#0077BB", 901000004: "#DD0011",
   901000005: "#EE2222", 901000006: "#FFBB22", 901000007: "#DD3322", 901000008: "#0055B8",
   901000009: "#008749",

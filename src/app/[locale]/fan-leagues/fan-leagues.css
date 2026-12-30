@@ -207,7 +207,7 @@ main:has(.fan-leagues) {
 }
 .fl-loading { height: 480px; text-align: center; padding: 70px 0; color: var(--fs-muted); }
 .fan-leagues .section-title { font-size: clamp(23px, 2.1vw, 30px); }
-.fl-board-head { justify-content: space-between; padding: 16px 20px; }
+.fl-board-head { justify-content: space-between; padding: 16px 20px; flex-wrap: wrap; gap: 8px; }
 .fl-board-head small { white-space: nowrap; color: var(--fs-muted); font-size: .79em; }
 .fl-board-head > div {
   flex: none;
@@ -225,6 +225,10 @@ main:has(.fan-leagues) {
   border-radius: 7px;
 }
 .fl-board-head button span:last-child { display: none; }
+@media (max-width: 540px) {
+  .fl-board-head > div:has(button:nth-child(3)) { width: 100%; }
+  .fl-board-head > div:has(button:nth-child(3)) button { flex: 1; }
+}
 .fl-board-head button[aria-pressed=true] { color: var(--fs-lime); background: #262c32; }
 .fl-standings table { width: 100%; table-layout: fixed; text-align: left; }
 .fl-standings thead {

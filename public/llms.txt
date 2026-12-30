@@ -12,9 +12,9 @@ FootSimu (https://footsimu.com) covers leagues and cups in Europe, the Americas 
 
 ## Fan Leagues
 
-Fan Leagues is a free football competition where fans give their clubs points across 12 countries and 24 divisions. Each fan can give one point per country per day to a club in either division. Daily points reset at midnight UTC. No account is required.
+Fan Leagues is a free football competition where fans give their clubs points across 12 countries and 26 divisions. Each fan can give one point per country per day to a club in any division. Daily points reset at midnight UTC. No account is required.
 
-Each season lasts 60 days. The club with the most fan points wins each national title. Fan standings decide promotion and relegation independently of real football results. Up to four clubs go up and four go down in Brazil, and up to three each way elsewhere. Promotion requires at least one point.
+Each season lasts 60 days. The club with the most fan points wins each national title. Fan standings decide promotion and relegation independently of real football results. England and Brazil have three divisions. Between each pair of adjacent divisions, up to four clubs move each way in Brazil and up to three elsewhere. Promotion requires at least one point.
 
 Each country's final top-division table decides who qualifies for next season's cups. Continental cups begin in Season 2. A club's daily league points also count in its current knockout tie.
 
