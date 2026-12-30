@@ -14,12 +14,12 @@ main:has(.battles) {
   text-transform: uppercase;
 }
 .battles :where(.pagehead, .tabs, .tabs button, .help, .crestline, .crestline > *, .battle-title,
-  .derby, .middle, .pick, .team, .totals, .card, .meta, .meta small, .topic, .more-head, .more-head > div,
-  .more-head button, .after, .count, .count span, .section, .dialoghead, .close, .lime, .change) {
+  .derby, .middle, .pick, .team, .totals, .card, .meta, .meta small, .topic, .more-head,
+  .after, .count, .count span, .section, .dialoghead, .close, .lime, .change) {
   display: flex;
   align-items: center;
 }
-.battles :is(.vs i, .meta [data-icon=check], .topic svg) {
+.battles .vs i {
   color: var(--fs-lime);
 }
 .battles .pagehead { height: 112px; gap: 36px; }
@@ -51,14 +51,15 @@ main:has(.battles) {
   padding: 4px;
 }
 .battles :where(.tabs button, .help) { min-height: 38px; color: #b9bec8; font-weight: 700; gap: 8px; }
-.battles .tabs button { padding: 0 23px; min-height: 42px; border-radius: 8px; justify-content: center; font-size: 15px; }
+/* Keep the page title in view when either Home card targets a section tab. */
+.battles .tabs button { scroll-margin-top: 100px; padding: 0 23px; min-height: 42px; border-radius: 8px; justify-content: center; font-size: 15px; }
 .battles .tabs button[aria-pressed=true] { background: var(--fs-lime); color: #0e1408; box-shadow: inset 0 1px #fff5; }
 .battles .tabs button[aria-pressed=false]:hover { color: white; background: #ffffff10; }
 .battles .pagehead .help { margin-left: auto; font-size: 13px; color: #d2d7e0; }
 .battles .pagehead .help:hover { color: var(--fs-lime); }
 .battles :is(button:disabled, [aria-disabled=true]) { opacity: .62; }
 
-/* The two club colours are provided by each battle, including its carousel tile. */
+/* The main vote and the other matchup posters share a frame. */
 .battles :where(.stage, .card) {
   isolation: isolate;
   position: relative;
@@ -93,9 +94,8 @@ main:has(.battles) {
 }
 .battles .ordinary .backdrop {
   background:
-    linear-gradient(0deg, #090b12, #0b0d1588 29%, #0b101c22 54%, #0b0f1bb5),
-    linear-gradient(110deg, color-mix(in srgb, var(--a) 55%, transparent), transparent 49%, color-mix(in srgb, var(--b) 54%, transparent)),
-    url("/my-world-match.webp") center / cover;
+    linear-gradient(0deg, #060812f2, #05071155 40%, #04061233 61%, #050710b5),
+    var(--stadium) center / 100% 100% no-repeat;
 }
 .battles .crestline { position: absolute; inset: 20px 20px auto 0; gap: 10px; z-index: 1; pointer-events: none; }
 .battles .crestline button { pointer-events: auto; }
@@ -155,7 +155,7 @@ main:has(.battles) {
   margin: 24px auto 0;
 }
 .battles .team { position: relative; justify-content: end; min-width: 0; }
-.battles .team img { width: clamp(110px, 10vw, 144px); height: auto; filter: drop-shadow(0 6px 14px #0006); }
+.battles .team img { width: clamp(110px, 10vw, 144px); height: auto; filter: drop-shadow(0 0 1px #fff9) drop-shadow(0 6px 14px #0006); }
 .battles .name { font-size: 36px; letter-spacing: -.01em; transform: skew(-7deg); margin: 13px 0 17px; text-shadow: 0 2px 12px #000b; }
 .battles :where(.pick, .lime) {
   background: var(--fs-lime);
@@ -214,8 +214,8 @@ main:has(.battles) {
   background: #171c26db;
 }
 
-/* More battles */
-.battles .more-head { justify-content: space-between; margin: 28px 0 14px; }
+/* The whole poster opens a battle. Every row stays in normal document flow. */
+.battles .more-head { gap: 14px; margin: 30px 0 16px; }
 .battles .section { font-size: 30px; gap: 12px; letter-spacing: -.01em; }
 .battles .section::before {
   content: "";
@@ -226,8 +226,16 @@ main:has(.battles) {
   box-shadow: 7px 0 var(--fs-lime);
   margin: 1px 6px 0 4px;
 }
-.battles .more-head > div { gap: 8px; }
-.battles :is(.more-head button, .close) {
+.battles .more-head::after { content: ""; flex: 1; height: 1px; background: #ffffff24; }
+.battles .more-head > span {
+  font: 800 18px/1 var(--font-sport);
+  transform: skewX(-8deg);
+  color: var(--fs-lime);
+  border-radius: 6px;
+  background: #c0fa4d15;
+  padding: 4px 9px;
+}
+.battles .close {
   background: #1b2129;
   border: 1px solid #ffffff21;
   border-radius: 9px;
@@ -236,49 +244,125 @@ main:has(.battles) {
   width: 34px;
   height: 34px;
 }
-.battles :is(.more-head button, .share, .back, .change, .close):enabled:hover { background: #383e49; }
-.battles .deck {
+.battles :is(.share, .back, .change, .close):enabled:hover { background: #383e49; }
+.battles .battle-grid {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 32px) / 3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  overflow: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
 }
 .battles .card {
-  padding: 17px 19px 0;
-  scroll-snap-align: start;
+  container-type: inline-size;
   border-radius: 15px;
-  background: var(--fs-panel);
+  justify-content: space-between;
+  min-width: 0;
+  text-shadow: 0 2px 5px #000d;
+  touch-action: manipulation;
 }
-.battles .card:hover::after { box-shadow: inset 0 0 0 1px #c0fa4da8; }
-.battles .card:focus-visible { outline-offset: -3px; }
+.battles .card .poster {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .battles .card::before {
   background:
-    linear-gradient(#101219f2, #14182099 45%, #13161bd9 72%, #16191e 92%),
-    linear-gradient(110deg, color-mix(in srgb, var(--a) 74%, transparent), transparent 49%, color-mix(in srgb, var(--b) 78%, transparent)),
-    url("/my-world-match.webp") center / cover;
+    linear-gradient(#050911e8, #060a1033 26%, #06071011 43%, #050911bc 73%, #060910fa),
+    radial-gradient(ellipse at center, #06102180, transparent 75%);
 }
-.battles .meta { gap: 8px; font-weight: 700; font-size: 13px; width: 100%; text-align: left; }
-.battles .meta small { margin-left: auto; gap: 5px; color: #ccd1db; font-size: 12px; font-weight: 550; white-space: nowrap; }
-.battles .meta .flag { width: 18px; }
-.battles .pair { display: grid; grid-template-columns: 1fr 32px 1fr; align-items: center; width: 96%; margin: 20px 0 17px; }
-.battles .pair img { width: 62px; height: 62px; filter: drop-shadow(0 3px 4px #0005); margin: 0 auto 9px; }
-.battles .pair i { font-style: normal; font-size: 29px; transform: translateY(-12px) skewX(-9deg); color: #dae0ec; }
-.battles .pair b { font-size: 21px; }
-.battles .topic {
-  margin-top: auto;
-  min-height: 53px;
-  gap: 8px;
-  text-align: left;
-  border-top: 1px solid #ffffff21;
-  justify-content: space-between;
-  width: 100%;
-  font-size: 15px;
+.battles .meta {
+  gap: 7px;
+  font-size: clamp(11px,3.2cqw,13px);
   font-weight: 700;
+  width: 100%;
+  padding: 3.4cqw 4.4cqw 0;
 }
-.battles .topic svg { flex: none; }
+.battles .meta small {
+  margin-left: auto;
+  gap: 5px;
+  font-size: clamp(10px,3cqw,12px);
+  color: #ebeff5;
+  font-weight: 600;
+}
+.battles .meta .flag { width: 1.45em; }
+.battles .card[data-voted=true] .meta small { color: var(--fs-lime); font-weight: 750; }
+.battles .pair {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 12% minmax(0,1fr);
+  align-items: center;
+  width: 91%;
+  margin: 2.5cqw 0 0;
+}
+.battles .pair img {
+  width: 15cqw;
+  height: 15cqw;
+  filter: drop-shadow(0 0 1px #fffa) drop-shadow(0 3px 4px #020308a6);
+  margin: 0 auto 2cqw;
+}
+.battles .pair i {
+  position: relative;
+  align-self: center;
+  font-size: 8.8cqw;
+  transform: translateY(-3.5cqw) skewX(-9deg);
+  font-style: normal;
+  letter-spacing: -.04em;
+  text-shadow: 0 3px 5px #020308;
+}
+.battles .pair i::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 46%;
+  top: -48%;
+  height: 200%;
+  width: 1.35cqw;
+  transform: skewX(-13deg);
+  background: linear-gradient(transparent, var(--fs-lime) 30% 70%, transparent);
+}
+.battles .pair b {
+  display: block;
+  text-transform: uppercase;
+  font-size: 5.55cqw;
+  transform: skew(-8deg);
+  text-shadow: 0 2px 5px #05050a, 0 0 14px #000;
+}
+.battles .topic {
+  gap: 10px;
+  width: 100%;
+  justify-content: center;
+  padding: 2.8cqw 4.5cqw 3.7cqw;
+  font-size: clamp(12px,3.5cqw,15px);
+  font-weight: 650;
+  line-height: 1.2;
+  text-wrap: balance;
+  color: #e2e7f1;
+}
+.battles .topic::before, .battles .topic::after { content: ""; flex: 1; height: 1px; background: #ffffff38; }
+.battles .card:focus-visible { outline: 3px solid var(--fs-lime); outline-offset: 3px; }
+@media (hover: hover) {
+  .battles .card:hover::after { box-shadow: inset 0 0 0 1px var(--fs-lime); }
+  .battles .card:hover .topic { color: var(--fs-lime); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .battles .card { transition: transform .16s var(--ease-out); }
+  .battles .poster, .battles .pair img { transition: transform .4s var(--ease-out); }
+  .battles .card:active { transform: scale(.982); }
+  @media (hover: hover) {
+    .battles .card:hover .poster { transform: scale(1.06); }
+    .battles .card:hover .pair img { transform: translateY(-2px) scale(1.06); }
+  }
+}
+@media (max-width: 970px) {
+  .battles .battle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 650px) {
+  .battles .battle-grid { grid-template-columns: minmax(0, 1fr); }
+  .battles .more-head { margin: 24px 0 13px; gap: 10px; }
+  .battles .more-head > span { font-size: 16px; padding: 3px 8px; }
+  .battles .section { font-size: clamp(21px,6.4vw,27px); gap: 10px; }
+  .battles .section::before { height: 18px; width: 3px; box-shadow: 6px 0 var(--fs-lime); }
+}
 
 /* Jump between weekly features without mixing the two lists. */
 .battles .switch-section {
@@ -290,13 +374,11 @@ main:has(.battles) {
 .battles .switch-art {
   position: relative; display: flex; align-self: stretch; align-items: center; justify-content: space-around;
   width: 216px; flex: none; padding-right: 12px;
-  background:
-    linear-gradient(110deg,color-mix(in srgb,var(--a) 46%,transparent),#07112699 47%,color-mix(in srgb,var(--b) 55%,transparent)),
-    url("/my-world-match.webp") center / cover;
+  isolation: isolate;
   clip-path: polygon(0 0,100% 0,91% 100%,0 100%);
 }
 .battles .switch-art img { width: 57px; filter: drop-shadow(0 4px 6px #0409128c); }
-.battles .switch-art .shirts { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.battles .switch-art .switch-poster { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; filter: brightness(.78); }
 .battles .switch-art i { position: absolute; left: 48%; transform: translateX(-50%) skew(-8deg); font: 800 31px/1 var(--font-sport); text-shadow: 0 2px 4px black; }
 .battles .switch-copy { display: grid; gap: 6px; text-wrap: balance; }
 .battles .switch-copy small { font-size: 12px; letter-spacing: .08em; font-weight: 750; text-transform: uppercase; color: var(--fs-lime); }
@@ -341,13 +423,6 @@ main:has(.battles) {
 @media (max-width: 1190px) {
   .battles .face { max-width: 665px; }
 }
-@media (max-width: 1080px) {
-  .battles .card { padding: 16px 12px 0; }
-  .battles .meta { font-size: 12px; }
-  .battles .meta small { font-size: 11px; }
-  .battles .deck { gap: 12px; grid-auto-columns: calc((100% - 24px) / 3); }
-  .battles .topic { font-size: 14px; }
-}
 @media (max-width: 970px) {
   .battles .face { max-width: 590px; }
   .battles .name { font-size: 31px; }
@@ -358,7 +433,6 @@ main:has(.battles) {
   .battles .stage { padding-top: 57px; }
   .battles .ribbon { font-size: 14px; }
   .battles .vs b { font-size: 60px; }
-  .battles .deck { grid-auto-columns: calc((100% - 12px) / 2); }
 }
 @media (max-width: 767px) {
   main:has(.battles) { padding-inline: 16px; }
@@ -374,7 +448,6 @@ main:has(.battles) {
   .battles .switch-art { width: 31%; padding-right: 4px; }
   .battles .switch-art img { width: 33%; }
   .battles .switch-art i { font-size: 17px; }
-  .battles .switch-art .shirts { object-fit: fill; }
   .battles .switch-copy { gap: 4px; }
   .battles .switch-copy small { font-size: 10px; letter-spacing: .025em; }
   .battles .switch-copy strong { font-size: clamp(17px, 4.6vw, 23px); }
@@ -418,18 +491,12 @@ main:has(.battles) {
       linear-gradient(#07091422, transparent 38%, #06091322 48%, #03030e80 72%, #05071280),
       url("/battles/clasico-mobile.webp") center / 100% 100% no-repeat;
   }
-  .battles .more-head { margin: 23px 0 12px; }
-  .battles .more-head > div { gap: 6px; }
-  .battles .more-head button { width: 32px; height: 32px; }
-  .battles .section { font-size: 25px; gap: 10px; }
-  .battles .section::before { height: 18px; width: 3px; box-shadow: 6px 0 var(--fs-lime); }
-  .battles .deck { margin: 0 -16px; scroll-padding-inline: 16px; padding-inline: 16px; grid-auto-columns: min(86%, 340px); }
-  .battles .card { padding: 14px 15px 0; }
-  .battles .pair { margin: 14px 0 12px; }
-  .battles .pair img { width: 52px; height: 52px; margin-bottom: 7px; }
-  .battles .pair b { font-size: 19px; white-space: nowrap; }
-  .battles .pair i { font-size: 24px; }
-  .battles .topic { min-height: 45px; padding-block: 6px; }
+  /* Frame the crests with the stadium panorama, fading to clear space for the controls. */
+  .battles .ordinary .backdrop {
+    background:
+      linear-gradient(#060911 10%, #05091699 30%, #02071522 48%, #040611a6 70%, #050610 86%),
+      var(--stadium) center 45% / 108% 80% no-repeat;
+  }
   .battles .result { padding-bottom: 17px; }
   .battles .result .face { position: relative; margin-top: 21px; }
   .battles .result .team img { width: 74px; }
@@ -486,9 +553,6 @@ main:has(.battles) {
   .battles .stage { padding-inline: 10px; }
   .battles .result .name { font-size: 19px; }
   .battles .after :is(.change, .lime), .battles .tabs button { font-size: 12px; }
-  .battles .pair b { font-size: 17px; }
-  .battles .meta { gap: 5px; font-size: 11px; }
-  .battles .meta small { font-size: 10px; }
   .battles .result .score { font-size: 34px; }
 }
 @media (max-width: 345px) {

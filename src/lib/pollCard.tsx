@@ -2,12 +2,12 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { BrandLogo } from "../components/BrandMark.tsx";
-import { POLL_LIST } from "../config/pollList.ts";
+import { LEAGUE_POLLS } from "../config/pollList.ts";
 import { interFonts } from "./cardFonts.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 
-type Poll = (typeof POLL_LIST)[number];
+type Poll = (typeof LEAGUE_POLLS)[number];
 const lime = "#c0fa4d";
 
 // Frame each crowd on the right so the left side stays readable at thumbnail size.
@@ -20,7 +20,7 @@ async function backdrop(poll?: Poll) {
   if (poll) return crowd(poll).resize({ ...OG_SIZE, position: "right" }).jpeg({ quality: 95 }).toBuffer();
 
   // The hub has no featured club or league. Give each photo a diagonal slice.
-  const slices = await Promise.all(POLL_LIST.map(async (entry, i) => {
+  const slices = await Promise.all(LEAGUE_POLLS.map(async (entry, i) => {
     const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="630">
       <path fill="white" d="M110 0 H360 L250 630 H0 Z"/></svg>`);
     const left = { "gb-eng": 940, de: 1100, es: 980, br: 1300 }[entry.country];
@@ -39,7 +39,7 @@ export async function renderPollCard(copy: { first: string; accent: string; vote
       <img src={`data:image/jpeg;base64,${photo.toString("base64")}`} width={1200} height={630} alt=""
         style={{ position: "absolute", left: 0, top: 0 }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630,
-        background: "linear-gradient(90deg, #0c0e11 0%, #0c0e11fa 24%, #0c0e11e6 43%, #0c0e11aa 55%, #0c0e1100 76%)" }} />
+        background: "linear-gradient(90deg, #0c0e11 0%, #0c0e11fa 24%, #0c0e11e6 43%, #0c0e11aa 64%, #0c0e1100 79%)" }} />
       <BrandLogo height={54} />
       <div style={{ display: "flex", alignItems: "center", marginTop: 76, fontSize: 26, letterSpacing: 1.8, textTransform: "uppercase" }}>
         <div style={{ display: "flex", gap: 4, alignItems: "flex-end", marginRight: 14 }}>

@@ -17,8 +17,6 @@
     "tie": "Tudo empatado!",
     "moreClubs": "Mais duelos de clubes",
     "morePlayers": "Mais duelos de jogadores",
-    "next": "Próximos duelos",
-    "prev": "Duelos anteriores",
     "shareBattle": "Compartilhar duelo",
     "shareResult": "Compartilhar",
     "close": "Fechar",
@@ -72,9 +70,9 @@
     "accent": "da torcida",
     "allPolls": "Ver todas",
     "league": "Enquetes por liga",
-    "intro": "Escolha um clube por liga e veja como os outros torcedores votaram.",
-    "seoTitle": "Enquetes da torcida 2026/27 – Qual clube tem a melhor torcida?",
-    "hubFirst": "Torcida nº 1?",
+    "intro": "Escolha uma liga e vote para ver o que os outros torcedores acham.",
+    "seoTitle": "Enquetes da torcida 2026/27 – Rebaixamento e melhor torcida",
+    "hubFirst": "Enquetes por liga.",
     "hubAccent": "Seu voto.",
     "cardFirst": "Qual clube tem",
     "cardAccent": "a melhor torcida?",
@@ -87,15 +85,15 @@
       },
       "voting": {
         "title": "Como meu voto é contado?",
-        "text": "Escolha um clube por liga. O FootSimu guarda sua escolha neste navegador. Se mudar de ideia, seu voto passa para o novo clube e o total continua igual."
+        "text": "Você tem um voto por pergunta. Escolha o cartão Sim ou Não para votar na hora. Na enquete de melhor torcida, escolha um clube e confirme o voto. Você pode mudar sua resposta neste navegador sem aumentar o total de votos."
       },
       "results": {
         "title": "O que significam as porcentagens?",
-        "text": "Depois de votar, você vê a parcela dos votos que cada clube recebeu na liga, somando os três idiomas. O resultado reflete a opinião de quem participou. Não mede o público nem o volume da torcida."
+        "text": "Cada porcentagem mostra a parcela dos votos que a resposta recebeu nos três idiomas juntos. O resultado reflete a opinião de quem votou."
       }
     },
     "simulator": "Simular a {league}",
-    "description": "Quais clubes têm as melhores torcidas do Brasileirão, da Premier League, da Bundesliga e de LaLiga? Vote em um clube por liga e compare os resultados.",
+    "description": "O Manchester United vai ser rebaixado? Vote no destino do United e escolha a melhor torcida da Premier League, da Bundesliga, de LaLiga e do Brasileirão.",
     "question": "Qual clube {code, select, BSA {do} other {da}} {league} {season} tem a melhor torcida?",
     "pick": "Escolha um clube",
     "hint": "Vote para ver todos os resultados.",
@@ -118,7 +116,17 @@
     "limit": "Muitas tentativas. Tente de novo em um minuto.",
     "cookies": "Permita cookies do FootSimu e recarregue a página para votar.",
     "saving": "Salvando…",
-    "loading": "Carregando votos…"
+    "loading": "Carregando votos…",
+    "fansTab": "Melhor torcida",
+    "united": {
+      "tab": "Queda do United",
+      "question": "O Manchester United vai ser rebaixado?",
+      "yes": "Sim",
+      "no": "Não",
+      "down": "O United cai",
+      "up": "O United escapa",
+      "hint": "Escolha um cartão para votar e ver o resultado."
+    }
   },
   "Metadata": {
     "titlePlain": "{simulator} {season}",

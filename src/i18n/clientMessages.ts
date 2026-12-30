@@ -46,7 +46,7 @@ export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfie
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = [
   "NextUp", "Countries", "Continents",
-  { namespace: "Polls", keys: ["votes"] },
+  { namespace: "Polls", keys: ["votes", "cardVote"] },
 ] as const satisfies MessageScope;
 
 export const POLL_SCOPE = ["Polls", "Countries"] as const satisfies MessageScope;

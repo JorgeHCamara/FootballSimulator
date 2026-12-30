@@ -46,6 +46,58 @@ A premium cinematic editorial football photograph for the top half of a dark foo
 
 </details>
 
+## Club rivalry posters
+
+Both Home links target permanent section buttons above the featured matchup. The other battles form a vertical list on phones, with two or three columns on larger screens. Each poster opens its matchup. Only the vote buttons on the main matchup submit a pick.
+
+The built-in image generator produced three sets of original stadium panoramas. Each row is a separate 1056 × 352 WebP under [public/battles](../public/battles). The posters, voting screen, weekly feature and result cards share the same artwork. Club badges and localized text are separate.
+
+<details>
+<summary>Image prompts and output filenames</summary>
+
+Use the following opening for each set.
+
+Use case: ads-marketing
+Original European football broadcast art, a collection of THREE separate different photoreal horizontal stadium panoramas in a single square vertical triptych. One on top, one in middle, one on bottom. Exactly THREE equally tall wide 3:1 horizontal rows stacked vertically edge to edge with sharp straight horizontal cuts exactly at one third and two thirds height. Absolutely NO gutters, spacing, divider lines or framing. No vertical split, each row is a SINGLE continuous stadium shot.
+In EACH row the camera is in the ultras stand at a night match, amid raised hands, passionate fans in dark silhouette. Ultra-wide, polished, punchy cinematic realism. Dramatic diagonal folds of large billowing cloth supporter flags waving into the frame from the far LEFT and far RIGHT. Windblown tangible silk fabric with rich texture, deep folds and bright rim lighting. Glowing pyrotechnic smoke billowing in front of the stadium, tiny dust flecks, grandstands and a few beams of bright white floodlights cutting through the haze on either side. Heroic, theatrical and concentrated, like a high-end European derby poster. Each flag fills the outer quarter of its banner, flying out of view past the side border. CENTRAL THIRD is much darker, open negative space with midnight navy sky and hazy silhouettes of faraway stands in background, so I can overlay titles later. Deep black near the bottom of each panel.
+Keep matching proportions but each rivalry has a distinct atmosphere and flag shapes. IMPORTANT: all flags are blank single-color cloth or simple stripes as specified. Absolutely NO words, letters, numbers, symbols, crests, logos, branding, faces, players or watermarks anywhere. Pure stadium art.
+
+`north-west-derby.webp`, `superclasico.webp`, `milan-derby.webp`
+
+TOP: On the LEFT, vivid scarlet red flag with narrow black and white bands along the edge, crimson flare smoke. On the RIGHT, a deep merlot red flag with slim white piping backlit strongly with luminous turquoise teal flare smoke. Atmospheric English rivalry under white floodlights in fine rain.
+MIDDLE: On the LEFT, cobalt royal blue flag with a thick horizontal golden yellow stripe, brilliant royal blue smoke. On the RIGHT, white flag with one bold diagonal scarlet red sash, hot red smoke. Buenos Aires packed stands and tiny pieces of airborne white confetti.
+BOTTOM: On the LEFT a broad red and black vertical striped flag with crimson smoke, on the RIGHT a broad royal blue and black vertical striped flag with saturated electric blue smoke. Intense Italian night derby with stadium roof girders and tiny bright glowing embers.
+
+`classico-do-povo.webp`, `london-derby.webp`, `revierderby.webp`
+
+TOP: On the LEFT, vivid red and black horizontally striped flag against hot scarlet flare smoke, on the RIGHT a white flag with black horizontal stripes in silver and charcoal smoke. Tropical Brazilian night under imposing concrete stadium roof, white confetti drifting.
+MIDDLE: On the LEFT a scarlet red flag edged with a wide white border, crimson smoke, on the RIGHT a vibrant rich royal blue flag with very thin white edging, brilliant azure light and blue smoke. Modern English football stadium with huge floodlights and rain glinting at the edges.
+BOTTOM: On the LEFT a brilliant golden yellow flag with a broad black diagonal stripe, vivid golden smoke and embers, on the RIGHT saturated cobalt blue flag with two neat white stripes, bright deep blue smoke. Dramatic German derby with sweeping stadium rafters and thousands of tiny fan flags.
+
+`derby-paulista.webp`, `grenal.webp`, `classico-dos-milhoes.webp`
+
+TOP: On the LEFT an emerald forest green flag with a thin white stripe flying in bright green flare smoke. On the RIGHT a large black flag with two wide diagonal white stripes backlit by brilliant silver floodlights and charcoal and white smoke. Modern Brazilian night stadium, bright light flecks and green paper streamers.
+MIDDLE: On the LEFT a sky blue, thin white, and black vertical striped flag flying against electric sky blue flare smoke. On the RIGHT a giant red flag with white stripe at the edge and bright red smoke. Under giant towers of floodlights, little red sparks and rain.
+BOTTOM: On the LEFT a red and black horizontally striped flag with bright scarlet smoke, on the RIGHT a deep black flag with a single broad diagonal white sash against glowing white and silver smoke. Classic tropical Rio night in a heaving bowl stadium, sharp white confetti in the sky.
+
+</details>
+
+## Manchester United relegation poll
+
+The two cards use the upper and lower halves of one original stadium diptych, generated with the built-in image generator. Both halves are 1120 × 560 WebPs. The Yes and No labels, totals, vote controls and animations are separate from the artwork.
+
+<details>
+<summary>Prompt for <code>public/battles/united-down.webp</code> and <code>public/battles/united-up.webp</code></summary>
+
+Use case: stylized-concept
+Create two coordinated edge-to-edge landscape sports poster background plates as a perfect vertical diptych, one above the other. Canvas square. Each half is a 2:1 wide banner. Exact horizontal cut at 50% height, absolutely NO padding or border. Two variations on the same dramatic football night. NO WORDS, letters, logos, numbers, labels, or typography anywhere. No players.
+Each banner is a stunning ultra-realistic premium European football sports broadcast 3D render. View from the grass at night in a packed English football stadium. Dramatic curved stands, white stadium floodlights, volumetric light in the mist, photoreal wet turf foreground, dynamic cinematic contrast. A gorgeous sculptural pair of thick stacked chevrons is the ONE focal point of each shot. They float above the pitch ON THE RIGHT (center at x=73% of width), seen quite frontally in slight 3D perspective. Monumental, bold, chunky, sleek, reflective, beveled like illuminated metallic red / green tinted glass, bright glowing edges catching white rim light, slight scratches, extraordinary detail. Each pair together fills about 32% width and 64% height of its banner. Balanced composition, visual energy focused on right half, leaving the left 40% of EACH scene dark and less busy for text I will add later, but still with visible atmospheric stadium detail.
+TOP BANNER: A pair of vivid bright scarlet red DOWNWARD pointing chevrons (two wide stacked V shapes, both tips point straight DOWN) plunging into dark turf making an impact, glowing hot red sparks, a small violent burst of shattered turf and black dirt radiating out beneath them. Vertical rainfall, crimson flare smoke, dark blood-red near-black sky. Crushing defeat.
+BOTTOM BANNER: In same stadium the same thickness and scale but in luminous mint emerald green, TWO UPWARD pointing chevrons (two wide stacked inverted V shapes, both tips point straight UP), rocketing up out of a burst of bright emerald light from the pitch. Streaks of turquoise light rising and gorgeous tiny pieces of celebratory gold and mint confetti sparkling in beams of light. Joyous triumph. Deep near-black evergreen sky.
+Matched pair of sports artworks. No text. No vertical division, no frames, flat artwork edge to edge.
+
+</details>
+
 ## Brazil player poll
 
 The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question
