@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "code": "BRPE",
+  "year": 2027,
+  "deductions": {},
+  "fixtures": [
+    {
+      "id": 610061182,
+      "utcDate": "2027-01-02T19:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061183,
+      "utcDate": "2027-01-03T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061184,
+      "utcDate": "2027-01-03T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061185,
+      "utcDate": "2027-01-03T21:15Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061186,
+      "utcDate": "2027-01-03T20:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061187,
+      "utcDate": "2027-01-06T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061188,
+      "utcDate": "2027-01-06T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061189,
+      "utcDate": "2027-01-07T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061190,
+      "utcDate": "2027-01-08T00:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061191,
+      "utcDate": "2027-02-06T20:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061192,
+      "utcDate": "2027-01-09T19:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061193,
+      "utcDate": "2027-01-09T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061194,
+      "utcDate": "2027-01-10T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061195,
+      "utcDate": "2027-01-10T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061196,
+      "utcDate": "2027-01-10T20:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061197,
+      "utcDate": "2027-01-12T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061198,
+      "utcDate": "2027-01-13T20:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061199,
+      "utcDate": "2027-01-13T22:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061200,
+      "utcDate": "2027-01-14T00:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061201,
+      "utcDate": "2027-01-14T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061202,
+      "utcDate": "2027-01-16T19:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061203,
+      "utcDate": "2027-01-16T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061204,
+      "utcDate": "2027-01-17T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061205,
+      "utcDate": "2027-01-17T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061206,
+      "utcDate": "2027-01-17T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061207,
+      "utcDate": "2027-01-20T20:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061208,
+      "utcDate": "2027-01-20T22:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061209,
+      "utcDate": "2027-01-21T00:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061210,
+      "utcDate": "2027-01-21T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061211,
+      "utcDate": "2027-01-21T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061212,
+      "utcDate": "2027-01-23T19:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061213,
+      "utcDate": "2027-01-23T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061214,
+      "utcDate": "2027-01-24T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061215,
+      "utcDate": "2027-01-24T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061216,
+      "utcDate": "2027-01-24T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061217,
+      "utcDate": "2027-01-30T19:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061218,
+      "utcDate": "2027-01-30T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061219,
+      "utcDate": "2027-01-31T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061220,
+      "utcDate": "2027-01-31T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061221,
+      "utcDate": "2027-02-01T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061222,
+      "utcDate": "2027-02-14T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061223,
+      "utcDate": "2027-02-14T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061224,
+      "utcDate": "2027-02-14T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061225,
+      "utcDate": "2027-02-14T21:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 610061226,
+      "utcDate": "2027-02-14T21:00Z",
+      "status": "scheduled"
+    }
+  ]
+}

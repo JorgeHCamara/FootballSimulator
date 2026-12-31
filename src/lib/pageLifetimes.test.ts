@@ -106,6 +106,17 @@ const CLOCKS: Record<string, string[]> = {
   // Pages' own literals (the first two tests above).
   "app/[locale]/[league]/match/[matchSlug]/page.tsx": ["2592000"],
   "app/[locale]/[league]/odds/page.tsx": ["86400"],
+  "app/[locale]/catarinense/page.tsx": ["false"],
+  "app/[locale]/alagoano/page.tsx": ["false"],
+  "app/[locale]/paranaense/page.tsx": ["false"],
+  "app/[locale]/baiano/page.tsx": ["false"],
+  "app/[locale]/cearense/page.tsx": ["false"],
+  "app/[locale]/goiano/page.tsx": ["false"],
+  "app/[locale]/pernambucano/page.tsx": ["false"],
+  "app/[locale]/carioca/page.tsx": ["false"],
+  "app/[locale]/gaucho/page.tsx": ["false"],
+  "app/[locale]/mineiro/page.tsx": ["false"],
+  "app/[locale]/paulista/page.tsx": ["false"],
   "app/[locale]/[league]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
@@ -168,7 +179,7 @@ describe("every revalidate clock in the source is accounted for (#219)", () => {
     for (const file of sources(SRC)) {
       const text = readFileSync(file, "utf8");
       const clocks = [...text.matchAll(/\brevalidate(?::|\s*=)\s*([^,};\n]+)/g)].map((m) => m[1]!.trim());
-      if (clocks.length) found[relative(SRC, file)] = clocks;
+      if (clocks.length) found[relative(SRC, file).replaceAll("\\", "/")] = clocks;
     }
     assert.deepEqual(found, CLOCKS);
   });
@@ -195,9 +206,9 @@ describe("an unchanged rebuild gives identical output (#219)", () => {
     for (const dir of ["app", "components"]) {
       for (const file of sources(join(SRC, dir))) {
         const text = readFileSync(file, "utf8");
-        if (/^\s*["']use client["']/m.test(text) || /\/route\.ts$/.test(file)) continue;
+        if (/^\s*["']use client["']/m.test(text) || /[/\\]route\.ts$/.test(file)) continue;
         const hit = /Math\.random|randomUUID|Date\.now|new Date\(\)/.exec(text);
-        if (hit) found[relative(SRC, file)] = hit[0];
+        if (hit) found[relative(SRC, file).replaceAll("\\", "/")] = hit[0];
       }
     }
     assert.deepEqual(found, CLOCK_READS);

@@ -42,7 +42,7 @@ const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../data");
 const TIEBREAKERS: Record<string, string> = { points: "p", wins: "w", goalDifference: "d", goalsFor: "f" };
 
 /** The domestic leagues, in the site's order. */
-export const careerLeagues = (): LeagueConfig[] => LEAGUES.filter((l) => !l.continental);
+export const careerLeagues = (): LeagueConfig[] => LEAGUES.filter((l) => !l.continental && !l.estadual);
 
 /** The places of a league's zones of these kinds (a season's tables and, for tournament leagues, the annual one). */
 function places(league: LeagueConfig, kinds: readonly Zone["kind"][]): number {

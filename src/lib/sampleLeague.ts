@@ -42,7 +42,7 @@ export function sampleLeague(league: LeagueConfig, playedShare = 0.4): SampleLea
   // A continental league phase (UEFA) plays only the first rounds of a round robin:
   // each club meets 8 (or 6) different opponents.
   // So does a tournament of zones (Argentina: 16 games).
-  const rounds = league.continental || league.playoff?.seedFromGroups ? gamesPerTeam(league) : (league.teams - 1) * 2;
+  const rounds = league.estadual || league.continental || league.playoff?.seedFromGroups ? gamesPerTeam(league) : (league.teams - 1) * 2;
   const playedRounds = Math.round(rounds * playedShare);
   const weekMs = 7 * 24 * 60 * 60 * 1000;
   const start = new Date(Date.now() - playedRounds * weekMs + weekMs / 2);

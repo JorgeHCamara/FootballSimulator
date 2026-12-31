@@ -70,7 +70,7 @@ export const revalidate = 86400;
 type Params = Promise<{ locale: string; league: string }>;
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) => COMPETITIONS.map((c) => ({ locale, league: c.slug })));
+  return routing.locales.flatMap((locale) => COMPETITIONS.filter(c => !("estadual" in c && c.estadual)).map((c) => ({ locale, league: c.slug })));
 }
 
 
@@ -81,7 +81,7 @@ type Loaded = { kind: "league"; config: LeagueConfig; data: LeagueData; wording:
 
 async function load(slug: string): Promise<Loaded | undefined> {
   const competition = getCompetitionBySlug(slug);
-  if (!competition) return undefined;
+  if (!competition || (competition.kind === "league" && competition.league.estadual)) return undefined;
   if (competition.kind === "cup") {
     const data = await getCupData(competition.cup);
     // The cup as the season shown plays it (CupConfig.formats: the Copa do Brasil's rounds change with its clubs).

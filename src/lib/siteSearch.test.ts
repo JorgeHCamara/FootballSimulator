@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMPETITIONS } from "../config/competitions.ts";
 import { getLeagueByCode, HOME_LEAGUES } from "../config/leagues.ts";
-import { clubPath, slugify, withClubPages } from "./clubs.ts";
+import { clubPath, hasClubPages, slugify, withClubPages } from "./clubs.ts";
 import { clubItems, competitionItems, crestUrl, defaultItems, pageItem, rank, searchSite, type SearchItem } from "./siteSearch.ts";
 import { buildSearchIndex, clubLine, leagueClubs, searchIndexName } from "./siteSearchIndex.ts";
 
@@ -76,7 +76,7 @@ test("before anything is typed: the home page's leagues", () => {
 });
 
 test("the index: every club with a page once, each to the page withClubPages gives it", () => {
-  const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && !getLeagueByCode(c.code)!.continental);
+  const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && hasClubPages(getLeagueByCode(c.code)!));
   const keys = new Set<string>();
   let expected = 0;
   const seen = new Set<number>();

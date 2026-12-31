@@ -40,7 +40,7 @@ function imports(file: string): string[] {
   if (found) return found;
   const source = readFileSync(join(root, file), "utf8");
   found = [];
-  for (const m of source.matchAll(/(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+  for (const m of source.matchAll(/(?:import|export)\s(?!type\s)[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = (m[1] ?? m[2])!;
     if (!spec.startsWith(".")) continue;
     const target = relative(root, resolve(join(root, dirname(file)), spec)).replaceAll("\\", "/");

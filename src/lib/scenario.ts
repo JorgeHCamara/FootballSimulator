@@ -12,7 +12,7 @@ import { berthSetup, type BerthHolder } from "./berthHolders.ts";
 import { leagueFacts } from "./leagueFacts.ts";
 import { seasonRatingNoise } from "./seasonNoise.ts";
 import { domesticModelOptions, domesticPriors } from "./priors.ts";
-import { canGenerateSplit, realGroupsOf, shareCardSupported, splitRoundOf } from "./splitSetup.ts";
+import { canGenerateSplit, realGroupsOf, shareCardSupported, singleTableScenario, splitRoundOf } from "./splitSetup.ts";
 
 export { shareCardSupported };
 
@@ -76,7 +76,7 @@ export interface ScenarioSimulation {
  * table per league: real results and the predictions fixed, the rest simulated.
  */
 export function scenarioSimulation(league: LeagueConfig, data: ScenarioData, predictions: ResultMap): ScenarioSimulation | null {
-  if (!shareCardSupported(league)) return null;
+  if (!singleTableScenario(league)) return null;
   const facts = leagueFacts(league);
   if (!facts) return null;
   const { teams, fixtures } = data;
