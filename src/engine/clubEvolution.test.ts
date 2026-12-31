@@ -309,11 +309,11 @@ test("Bundesliga halves the adjustment and every improvement still adds match st
   }
 });
 
-test("only the isolated domestic leader gives up a quarter of the excess above six after turnover", () => {
+test("only the isolated domestic leader gives up 40% of the excess above six after turnover", () => {
   // Below the tier taper with no depth, so the input and effective gaps coincide.
   const squad = (id: number): Attributes => [id, 50, 65];
   for (const [completed, weight] of [[2, 0], [3, 0.25], [4, 0.5], [5, 0.75], [6, 1], [50, 1]] as const) {
-    for (const gap of [5, 6, 10, 20]) {
+    for (const gap of [5, 6, 6.5, 10, 12, 20]) {
       const rival = 80 - gap;
       const ids = [rival, 80, 55];
       const forms = topFlightForms(ids, squad, completed, "PL", 0);
@@ -322,7 +322,7 @@ test("only the isolated domestic leader gives up a quarter of the excess above s
         const raw = topFlightForm(...squad(id), completed, "PL", 0);
         const form = forms.get(id)!;
         assert.equal(form.noise, raw.noise);
-        const reduction = id === 80 ? weight * 0.25 * Math.max(0, gap - 6) : 0;
+        const reduction = id === 80 ? weight * 0.4 * Math.max(0, gap - 6) : 0;
         assert.ok(Math.abs((raw.edge - form.edge) / STEP - reduction) < 1e-10);
       }
     }
@@ -337,7 +337,7 @@ test("rotation and tier adjustment determine the best rival before the gap is na
   const gap = strength[0]! - strength[2]!;
   assert.ok(gap > 6);
   const forms = topFlightForms([0, 1, 2], id => squads[id], 6, "BL1", 0.35);
-  assert.ok(Math.abs((raw[0]!.edge - forms.get(0)!.edge) / STEP - 0.25 * (gap - 6)) < 1e-10);
+  assert.ok(Math.abs((raw[0]!.edge - forms.get(0)!.edge) / STEP - 0.4 * (gap - 6)) < 1e-10);
   assert.deepEqual(forms.get(1), raw[1]);
   assert.deepEqual(forms.get(2), raw[2]);
 });

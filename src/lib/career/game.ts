@@ -925,7 +925,7 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   const message = managerMessage(state, history, record, adjustment);
   if (message) record.manager = message;
   advanceDivisions(world, state, record);
-  developClubs(world, state, record, history, baseline, runs);
+  developClubs(world, state, record, history, baseline, runs, data.clubEventMode, record.age >= K.LAST_AGE);
   state.age++;
   return record;
 }

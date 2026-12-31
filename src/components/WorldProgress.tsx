@@ -1,17 +1,34 @@
+import { ActiveProject, ClubNews } from "./ClubNews.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { divisionFixtures, seasonScores, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
+import { clubCountry, divisionFixtures, seasonMoves, worldComplete, seasonScores, type DivisionCode, type SavedDivision, type World } from "../lib/myWorld.ts";
 import { forecast, preseason } from "../lib/worldEvolution.ts";
+import { divisionCountry, type WorldCountry } from "../lib/worldCountries.ts";
 import { worldQuality } from "../lib/worldQuality.ts";
 
 const change = (delta: number) => delta > 0 ? "+" + delta : String(delta);
 
+export function WorldClubNews({ world, index, country }: { world: World; index: number; country: WorldCountry }) {
+  const record = world.history[index]!;
+  const moves = seasonMoves(world, record);
+  return <ClubNews events={world.evolution?.events} completed={index + 1} mine={world.userClub}
+    final={worldComplete(world) && index === world.history.length - 1}
+    name={id => world.clubs[id]?.name} local={id => clubCountry(world.clubs[id]!) === country}
+    milestone={id => {
+      if (moves.some(m => m.up.includes(id))) return "promoted";
+      if (moves.some(m => m.down.includes(id))) return "relegated";
+      return record.divisions.some(d => d.rows.slice(0, 3).some(r => r[0] === id)) ? "podium" : undefined;
+    }} />;
+}
+
 export function WorldProgress({ world, code, year }: { world: World; code: DivisionCode; year: number }) {
   const t = useTranslations("World.development");
   const [open, setOpen] = useState(false);
-  const saved = world.history.find(s => s.year === year)?.divisions.find(d => d.code === code);
+  const index = world.history.findIndex(s => s.year === year);
+  const saved = world.history[index]?.divisions.find(d => d.code === code);
+  const ordinal = index < 0 ? world.history.length + 1 : index + 1;
   const current = world.divisions.find(d => d.code === code);
   if (!current || (year !== world.year && !saved?.progress)) return null;
   const rows = !open ? [] : saved ? saved.rows.map(([id], i) => {
@@ -41,6 +58,7 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
                 <div><TeamBadge team={world.clubs[id]!} size={20} textless />
                   <span className="truncate">{world.clubs[id]!.shortName}</span>
                 </div>
+                <ActiveProject events={world.evolution?.events} id={id} year={ordinal} />
               </th>
               <td>{predicted}</td>
               <td>{finish}</td>
@@ -49,6 +67,7 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
           ))}
         </tbody>
       </table>
+      {open && saved && <WorldClubNews world={world} index={index} country={divisionCountry(code)} />}
     </details>
   );
 }

@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 
 // Opt in to the longer paired panel. Keep the usual 100-season audits available.
-const finalPanel = process.env.CHECK_TITLES === "final";
-export const checkTitles = finalPanel || process.env.CHECK_TITLES === "1";
-export const balanceSeeds = Array.from({ length: 100 }, (_, i) =>
-  finalPanel ? 3950021 + i * 4001 : 350001 + i * 607);
+const panels = {
+  "1": [350001, 607],
+  final: [3950021, 4001],
+  events: [6710003, 4787],
+  phase4: [183400021, 9199],
+  leader: [512700019, 9323],
+} as const;
+const panel = process.env.CHECK_TITLES ?? "";
+export const eventMode = process.env.CLUB_EVENTS === "off" ? "off" : "full";
+export const checkTitles = Object.hasOwn(panels, panel);
+const [first, step] = checkTitles ? panels[panel as keyof typeof panels] : panels["1"];
+export const balanceSeeds = Array.from({ length: 100 }, (_, i) => first + i * step);
 
 export function concentration(titles: readonly number[]) {
   const count = new Map<number, number>();

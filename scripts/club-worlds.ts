@@ -4,7 +4,7 @@ import { createWorld, simulateOfflineSeason, WORLD_COUNTRIES, type StartPack } f
 import { worldStartPack } from "../src/lib/myWorldStart.ts";
 import { COUNTRY_LEAGUES } from "../src/lib/worldCountries.ts";
 import { worldClubQualities } from "../src/lib/worldQuality.ts";
-import { balanceSeeds, checkTitleBalance, checkTitles } from "./title-balance.ts";
+import { balanceSeeds, checkTitleBalance, checkTitles, eventMode } from "./title-balance.ts";
 import { buildCareerData, careerDataVersion } from "../src/lib/career/buildData.ts";
 import { parseCareerData } from "../src/lib/career/data.ts";
 import { registryId } from "../src/lib/clubRegistry.ts";
@@ -34,7 +34,7 @@ for (const seed of checkTitles ? balanceSeeds : [7,42,107]) {
   let elapsed=0;
   for(let year=1;year<=(checkTitles ? 50 : 100);year++){
     const start=performance.now();
-    world=simulateOfflineSeason(world);
+    world=simulateOfflineSeason(world,eventMode);
     elapsed+=performance.now()-start;
     if (![10,30,50,100].includes(year)) continue;
     const q=worldClubQualities({divisions:world.divisions,ratings:world.levels});
@@ -45,7 +45,7 @@ for (const seed of checkTitles ? balanceSeeds : [7,42,107]) {
     const n=JSON.stringify(world).length;
     const old=JSON.stringify(world,(key,value)=>key==="progress" || key==="evolution" ? undefined : value).length;
     console.log(seed,year,JSON.stringify({overall:mean([...q.values()]),rep:mean(attrs.map(a=>a[0])),resources:mean(attrs.map(a=>a[1])),
-      champions:mean(winners.map(ids=>new Set(ids).size)),size:n,added:n-old,ms:Math.round(elapsed/year)}));
+      champions:mean(winners.map(ids=>new Set(ids).size)),starts:world.evolution!.events?.starts.filter(e=>e[1]<=year).length ?? 0,size:n,added:n-old,ms:Math.round(elapsed/year)}));
   }
 }
 if (checkTitles) checkTitleBalance("My World", histories);

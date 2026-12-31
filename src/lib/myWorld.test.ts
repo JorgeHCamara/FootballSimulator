@@ -588,6 +588,22 @@ describe("My World: a season played your way", () => {
     assert.equal(picked(reset, "PL"), first.length);
   });
 
+  it("club events depend on final results regardless of how scores were entered", () => {
+    const opening = startNextSeason(playSeason(start()));
+    const first = divisionState(opening, "PL").fixtures.find(f => f.matchday === 1)!;
+    const rolled = rollScore(opening, "PL", first, createRng(8));
+    const matchday = simulateMatchday(rolled, "PL", 1, createRng(9));
+    const played = simulateRest(matchday, "PL", createRng(10));
+    const { fixtures, picks } = divisionState(played, "PL");
+    let manual = opening;
+    for (const game of fixtures) manual = setScore(manual, "PL", game, picks[game.id]!);
+    const a = playSeason(played);
+    const b = playSeason(manual);
+    assert.deepEqual(a.history, b.history);
+    assert.deepEqual(a.evolution, b.evolution);
+    assert.deepEqual(a.levels, b.levels);
+  });
+
   it("Simulate rest of season gives real-world tables season after season: no runaway champions, no hopeless bottom clubs", () => {
     // Fifteen seasons played the page's way: every league's rest of the season, then the next season.
     let world = start();
