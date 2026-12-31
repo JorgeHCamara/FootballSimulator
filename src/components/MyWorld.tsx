@@ -10,6 +10,8 @@ import type { SiteLocale } from "../config/leagues.ts";
 import type { TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
 import { WorldReview } from "./WorldReview.tsx";
+import { WorldNews } from "./WorldNews.tsx";
+import { worldNews } from "../lib/worldNews.ts";
 import { WorldProgress } from "./WorldProgress.tsx";
 import {
   clubCountry,
@@ -127,9 +129,10 @@ export function MyWorld({ packUrl, locale }: { packUrl: string; locale: SiteLoca
   };
   const undo = () => {
     const previous = past.at(-1);
-    if (!previous) return;
+    if (!previous || view.kind !== "world") return;
     setPast((list) => list.slice(0, -1));
-    keep(previous);
+    // Undo the match results, keeping the player's current news preferences.
+    keep({ ...previous, newsCountries: view.world.newsCountries });
   };
 
   if (view.kind === "loading" || !pack) return <Loading failed={packFailed} onRetry={() => setAttempt((n) => n + 1)} />;
@@ -226,6 +229,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const [confirming, setConfirming] = useState<"reset" | "simulate" | null>(null);
   // The season's review, over the tables once the season ends ("Keep viewing tables" closes it, the header opens it again).
   const [reviewOpen, setReviewOpen] = useState(Boolean(world.review));
+  const [newsIndex, setNewsIndex] = useState<number | null>(null);
   const warning = !saved && <SaveWarning mode="world" message={t("notSaved")} retry={t("retrySave")} onRetry={() => onSet(world)} />;
   // Where the visitor's club is when the season changes: its own division, on its next round, this season (while the
   // review is out, the season just finished).
@@ -316,7 +320,9 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   const startNext = () => {
     if (complete) return;
     onSet(startNextSeason(world));
-    requestAnimationFrame(returnToClub);
+    const index = world.history.length - 1;
+    if (worldNews(world, index).length) setNewsIndex(index);
+    else requestAnimationFrame(returnToClub);
   };
   // The fixtures stay on the matchday shown while its scores change (as on the league pages), even once it's complete.
   const shown = state ? (matchdays[state.code] ?? openingMatchday(state)) : 1;
@@ -338,7 +344,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
 
   return (
     <div className="world-hub" data-testid="world" data-year={world.year}>
-      {!(world.review && reviewOpen) && warning}
+      {newsIndex === null && !(world.review && reviewOpen) && warning}
       <section ref={clubTop} tabIndex={-1} className="world-dashboard" data-testid="world-club-card">
         <header className="club-mast">
           <div className="club-id">
@@ -372,11 +378,15 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
             </dl>
           )}
           <div className="club-menu">
+            {last && <button type="button" className="world-news-open" data-testid="world-news-open"
+              aria-haspopup="dialog" onClick={() => setNewsIndex(world.history.length - 1)}>
+              <Icon name="messages-square" size={17} />{t("news.nav")}
+            </button>}
             <button type="button" className="world-history" aria-label={t("path.title", { club: me.shortName })} onClick={() => {
               setTab(tab === "seasons" ? "main" : "seasons");
               if (tab !== "seasons") openWorkspace();
             }} aria-pressed={tab === "seasons"} data-testid="world-path-toggle" title={t("path.title", { club: me.shortName })}>
-              <Icon name="history" size={17} /><span>{t("path.title", { club: me.shortName })}</span>
+              <Icon name="history" size={17} /><span>{last ? t("news.seasons") : t("path.title", { club: me.shortName })}</span>
             </button>
             <button type="button" onClick={() => setConfirming("reset")} aria-label={t("newWorld.button")} title={t("newWorld.button")} data-testid="world-new-button">
               <Icon name="rotate-ccw" size={16} />
@@ -514,7 +524,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                 </div>
               )}
             </header>
-            {state && <WorldProgress world={world} code={state.code} year={year} />}
+            {state && <WorldProgress world={world} code={state.code} year={year} onNews={setNewsIndex} />}
             {cupShown ? (
               <WorldCup key={`${cupShown.code}-${world.year}`} world={world} state={cupShown} year={year} onYear={setYear} onChange={onChange} canUndo={canUndo} onUndo={onUndo} />
             ) : state ? (
@@ -549,6 +559,12 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
         cancelTestId={confirming === "simulate" ? "world-all-cancel" : "world-new-cancel"}
       />
       {world.review && last && <WorldReview warning={reviewOpen && warning} open={reviewOpen} record={last} world={world} locale={locale} onKeep={() => setReviewOpen(false)} onStart={startNext} />}
+      {newsIndex !== null && <WorldNews world={world} index={newsIndex} warning={warning}
+        onSave={newsCountries => onSet({ ...world, newsCountries })}
+        onClose={() => {
+          setNewsIndex(null);
+          if (!world.review && newsIndex === world.history.length - 1 && year === world.year) requestAnimationFrame(returnToClub);
+        }} />}
     </div>
   );
 }

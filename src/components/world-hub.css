@@ -48,6 +48,13 @@
 .club-menu button svg, .club-return svg { flex: none; }
 .club-menu button:hover, .world-finish button:hover, .season-actions button:hover, .club-return:hover { border-color: var(--fs-lime); }
 .club-menu button[aria-pressed=true] { color: var(--fs-lime); }
+.club-menu:has(.world-news-open) { grid-template-columns: auto minmax(0, auto) auto; }
+.club-menu .world-news-open, .world-news-archive { color: var(--fs-lime); }
+.world-news-archive {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 46px; font-size: 13px; font-weight: 700;
+}
+.world-news-archive:hover { background: #ffffff08; }
 .world-overview { display: grid; gap: 18px; }
 .world-overview[data-live=true] { grid-template-columns: minmax(0, 1.86fr) minmax(342px,1fr); }
 .world-strip {
@@ -187,6 +194,7 @@
 
 @media (max-width: 1100px) {
   .club-menu { grid-template-columns: 42px 42px; align-self: center; }
+  .club-menu:has(.world-news-open) { grid-template-columns: auto 42px 42px; max-width: none; }
   .club-menu p, .club-menu button span { display: none; }
   .world-strip { padding: 14px; }
 }
@@ -210,6 +218,9 @@
   .club-id > :first-child { width: 44px !important; height: 44px !important; font-size: 15px !important; }
   .club-menu { position: absolute; top: 18px; right: 0; max-width: none; }
   .club-menu, .club-menu button { min-height: 42px; }
+  .club-mast:has(.world-news-open) .club-id { padding-right: 0; }
+  .club-menu:has(.world-news-open) { position: static; width: 100%; min-width: 0; grid-template-columns: auto minmax(0, 1fr) 42px; }
+  .club-menu:has(.world-news-open) .world-history span { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .club-record { width: 100%; justify-content: space-between; }
   .club-record > div { flex: 1; padding-inline: 5px; gap: 2px; }
   .club-record dt { font-size: 10px; text-transform: none; letter-spacing: 0; }

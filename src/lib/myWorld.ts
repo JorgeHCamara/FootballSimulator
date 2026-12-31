@@ -336,6 +336,8 @@ export interface World {
   pyramid: "ENG";
   /** The countries the world plays, as chosen at setup (every league and cup of each), in the fixed order. */
   countries: WorldCountry[];
+  /** Absent follows every country in this world. An empty selection mutes club news. */
+  newsCountries?: WorldCountry[];
   id: string;
   createdAt: string;
   seed: number;

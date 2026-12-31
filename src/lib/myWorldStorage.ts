@@ -19,6 +19,11 @@ export type LoadResult = { world: World; reason?: undefined } | { world: null; r
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+function validNewsCountries(selection: unknown, countries: unknown): boolean {
+  return selection === undefined || (Array.isArray(selection) && Array.isArray(countries) &&
+    selection.length <= countries.length && new Set(selection).size === selection.length &&
+    selection.every(c => countries.includes(c)));
+}
 const isGoals = (value: unknown) => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 99;
 /** A season's scores so far (DivisionSeason.scores), or a past play-off's: game id to [home goals, away goals]. */
 const isScores = (value: unknown) => value === undefined || (isRecord(value) && Object.values(value).every((s) => Array.isArray(s) && s.length === 2 && s.every(isGoals)));
@@ -91,6 +96,7 @@ export function isWorld(value: unknown): value is World {
   if (value.levels !== undefined && !isRecord(value.levels)) return false;
   // The world's countries (absent from saves from before the choice: England's).
   if (value.countries !== undefined && !(Array.isArray(value.countries) && value.countries.length > 0 && value.countries.every((c) => typeof c === "string" && isWorldCountry(c)))) return false;
+  if (!validNewsCountries(value.newsCountries, value.countries)) return false;
   // The National League's clubs (absent from saves from before it: upgradeWorld adds it).
   if (value.nationalLeague !== undefined && !(Array.isArray(value.nationalLeague) && value.nationalLeague.every((id) => isRecord(clubs[String(id)])))) return false;
   // The cups and the FA Cup's non-league sides (absent from saves from before them: upgradeWorld draws them).
@@ -158,6 +164,8 @@ export function loadWorld(store: Store | undefined, pack?: StartPack): LoadResul
   }
   if (isRecord(value) && isRecord(value.evolution) && isNumber(value.evolution.version) && value.evolution.version > 1)
     return { world: null, reason: "future" };
+  // Discard a broken filter without losing the player's world.
+  if (isRecord(value) && !validNewsCountries(value.newsCountries, value.countries)) delete value.newsCountries;
   if (!isWorld(value)) {
     clearWorld(store);
     return { world: null, reason: "unreadable" };

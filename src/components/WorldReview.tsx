@@ -13,7 +13,7 @@ import { Icon } from "./Icon.tsx";
 import { ShareMenu } from "./ShareMenu.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { CountryPicker } from "./WorldCountryPicker.tsx";
-import { ProgressReview, WorldClubNews } from "./WorldProgress.tsx";
+import { ProgressReview } from "./WorldProgress.tsx";
 import "./world-review.css";
 
 type ReviewProps = {
@@ -285,7 +285,6 @@ export function WorldReview({ warning, open, record, world, locale, onKeep, onSt
         </div>
         <div className="recap-country" key={shown}>
           <Honours world={world} record={record} country={shown} divisions={divisions} />
-          <WorldClubNews world={world} index={world.history.length - 1} country={shown} />
           <ProgressReview world={world} divisions={divisions} />
           <Moves world={world} record={record} country={shown} />
         </div>

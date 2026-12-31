@@ -73,24 +73,67 @@ async function run(browser) {
   assert.notEqual(await read(page, WORLD), initial);
   console.log("My World quota failure and retry passed");
 
-  // Controlled news on a narrow phone, including a story outside the top three.
+  // News follows the recap. Show the entire world until the player chooses countries.
   const review = playSeason(first);
   const others = review.divisions[0].clubs.filter(id => id !== first.userClub).slice(0, 3);
-  review.evolution.events = { version: 1, starts: [[first.userClub, 2, "takeover"], ...others.map(id => [id, 2, "project"])] };
+  const spanish = review.divisions.find(d => d.code === "PD").clubs[0];
+  const englishStories = [[first.userClub, 2, "takeover"], ...others.map(id => [id, 2, "project"])];
+  review.evolution.events = { version: 1, starts: [[spanish, 2, "investment"], ...englishStories] };
   await put(page, WORLD, review);
   await page.setViewportSize({ width: 375, height: 720 });
   await page.reload();
-  const news = id("world-review").getByTestId("club-news");
-  await news.waitFor();
-  assert.match(await news.locator("p").first().innerText(), /New owners/);
-  assert.equal(await news.locator("p:visible").count(), 3);
-  await news.locator("summary").click();
-  assert.equal(await news.locator("p:visible").count(), 4);
-  assert.ok(await news.evaluate(el => el.scrollWidth <= el.clientWidth));
+  const news = id("world-news");
+  const stories = news.getByTestId("world-news-story");
+  await id("world-review").waitFor();
+  assert.equal(await news.count(), 0);
+  assert.equal(await id("world-review").getByTestId("club-news").count(), 0);
   await id("world-start-season").click();
+  await news.waitFor();
+  assert.match(await stories.first().innerText(), /New owners/i);
+  assert.equal(await stories.count(), 5);
+  assert.ok(await stories.last().isVisible());
+  assert.ok(await news.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await id("world-news-edit").click();
+  assert.ok(await id("world-news-all").isChecked());
+  await id("world-news-all").click();
+  await id("world-news-country-ESP").click();
+  await id("world-news-save").click();
+  assert.equal(await stories.count(), 1);
+  assert.match(await stories.first().innerText(), /Major investment/i);
+  const followed = JSON.parse(await read(page, WORLD));
+  assert.deepEqual(followed.newsCountries, ["ESP"]);
+  assert.equal(followed.review, false);
+  await page.reload();
+  await id("world-news-open").click();
+  await stories.first().waitFor();
+  assert.equal(await stories.count(), 1);
+  assert.match(await stories.first().innerText(), /Major investment/i);
+  await id("world-news-close").click();
   const currentProgress = id("world-progress");
   await currentProgress.locator("summary").first().click();
   await currentProgress.getByTestId("active-club-event").filter({ hasText: "New owners" }).waitFor();
+
+  // Starting from the tables skips an empty issue, while News still lets players change coverage.
+  const quiet = structuredClone(review);
+  quiet.newsCountries = followed.newsCountries;
+  quiet.evolution.events.starts = englishStories;
+  await put(page, WORLD, quiet);
+  await page.reload();
+  await id("world-review-keep").click();
+  assert.equal(await news.count(), 0);
+  await id("world-review-next").click();
+  await id("world-left-card").waitFor();
+  assert.equal(await news.count(), 0);
+  await id("world-news-open").click();
+  await news.waitFor();
+  assert.equal(await stories.count(), 0);
+  await id("world-news-edit").click();
+  await id("world-news-all").click();
+  await id("world-news-save").click();
+  assert.equal(await stories.count(), englishStories.length);
+  assert.equal(JSON.parse(await read(page, WORLD)).newsCountries, undefined);
+  await id("world-news-close").click();
+  console.log("My World news, saved coverage and empty season passed");
   await page.setViewportSize({ width: 1280, height: 720 });
   let world = first;
   for (let i = 0; i < 49; i++) world = startNextSeason(playSeason(world));
@@ -135,7 +178,9 @@ async function run(browser) {
   await years.selectOption(String(first.year + affectedYear - 2));
   const progress = id("world-progress");
   if (!await progress.evaluate(el => el.open)) await progress.locator("summary").first().click();
-  await progress.getByTestId("club-news").waitFor();
+  await progress.getByTestId("world-news-archive").click();
+  await stories.first().waitFor();
+  await id("world-news-close").click();
   await years.selectOption(String(first.year + 30));
   await id("world-fixtures").getByTestId("match-row").first().waitFor();
   await id("world-tabs").locator('[data-league="FAC"]').click();
@@ -273,9 +318,10 @@ async function run(browser) {
     }
     await put(mobile, WORLD, review);
     await mobile.reload();
-    const headline = mobile.getByTestId("world-review").getByTestId("club-news").locator("p").first();
+    await mobile.getByTestId("world-start-season").click();
+    const headline = mobile.getByTestId("world-news-story").first();
     await headline.waitFor();
-    assert.ok((await headline.innerText()).includes(messages.ClubNews.takeover));
+    assert.ok((await headline.innerText()).toLowerCase().includes(messages.ClubNews.takeover.toLowerCase()));
     await mobile.close();
     console.log(locale, "blocked first save and retry passed in both modes");
   }
