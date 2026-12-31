@@ -65,6 +65,11 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.equal(retry.status, 409);
   assert.deepEqual(await retry.json(), { ...second, error: "point_already_given" });
   const today = await state(alice);
+  assert.ok(!("recent" in today), "private polling does not carry the public replay data");
+  assert.deepEqual((await fanCardState()).recent, [
+    { id: club, at: now, previous: now - 1 },
+    { id: club, at: now - 1, previous: 0, weeklyPrevious: 0 },
+  ], "only accepted claims appear, with no weekly credit for the second browser");
   assert.deepEqual(today.season.points, { [club]: 2 });
   assert.deepEqual(today.season.last, { [club]: now });
   assert.deepEqual(today.season.weeks, { [monday(first.day)]: { points: { [club]: 1 }, last: { [club]: now - 1 } } });
@@ -116,6 +121,9 @@ test("one point per country per UTC day across both tiers, with independent stre
   now += 2 * dayMs;
   assert.equal((await state(alice)).support.ESP?.streak, 0);
   assert.equal((await (await post(alice, { ...first, day: first.day + 3 })).json()).support.ESP.streak, 1);
+  assert.deepEqual((await fanCardState()).recent?.[0], {
+    id: club, at: now, previous: (first.day + 1) * dayMs - 1, weeklyPrevious: 0,
+  }, "the previous timestamp is the last supporter point, before Monday's award");
 
   now = (first.day + SEASON_DAYS) * dayMs - 1;
   const lastDay = first.day + SEASON_DAYS - 1;
@@ -135,7 +143,11 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.ok(rolled.season.divisions.ESP[0].includes(club));
   assert.equal(rolled.support.ESP?.total, 3);
   assert.equal(rolled.support.ESP?.today, null);
+  assert.equal((await fanCardState()).recent, undefined);
   const newSeason = await (await post(alice, { ...end, season: 2 })).json();
+  assert.deepEqual((await fanCardState()).recent, [
+    { id: club, at: now, previous: 0, weeklyPrevious: 0 },
+  ], "split weeks start a new season's counters at zero");
   assert.deepEqual(newSeason.season.points, { [club]: 1 });
   assert.deepEqual(newSeason.history, [final.season]);
   const crossing = weekTable(newSeason, monday(end.day));
@@ -311,6 +323,38 @@ const remote = {
 
 // Redis EVAL sends the key count before KEYS, followed by ARGV.
 const redisArgs = (command: string[]) => command.slice(3 + Number(command[2]));
+
+test("a public snapshot replays only verified, consecutive Redis revisions in the current season", async t => {
+  Object.assign(process.env, remote);
+  const now = first.day * dayMs + 100;
+  t.mock.method(Date, "now", () => now);
+  const slots: Record<string, string> = {
+    "point:1": `1:1:${club}:${now - 2}:0:0`,
+    "point:2": `1:2:${club}:${now - 1}:${now - 2}:${now - 2}`,
+    "point:3": `1:3:${club}:${now}:${now - 1}`,
+  };
+  const net = t.mock.method(globalThis, "fetch", async () => Response.json({ result: ["",
+    ["number", "1", "start", String(first.day), "revision", "3", "divisions", JSON.stringify(INITIAL_SEASON.divisions),
+      "week:0:" + club, `1:2:${now - 1}`, ...Object.entries(slots).flat()],
+    [String(club), `1:3:${now}`], [], [], 0,
+  ] }));
+  const latest = { id: club, at: now, previous: now - 1 };
+  assert.deepEqual((await fanCardState()).recent, [
+    latest, { id: club, at: now - 1, previous: now - 2, weeklyPrevious: now - 2 },
+    { id: club, at: now - 2, previous: 0, weeklyPrevious: 0 },
+  ]);
+  assert.equal(net.mock.callCount(), 1);
+  assert.equal((await fanCardState(monday(first.day))).recent, undefined);
+  delete slots["point:2"];
+  assert.deepEqual((await fanCardState()).recent, [latest], "do not skip a missing revision");
+  for (const invalid of [`2:3:${club}:${now}:${now - 1}`, `1:67:${club}:${now}:${now - 1}`,
+    `1:3:${club}:${now - 1}:${now - 2}`, `1:3:${club}:${now}:0`, "bad"]) {
+    slots["point:3"] = invalid;
+    assert.equal((await fanCardState()).recent, undefined, invalid);
+  }
+  delete slots["point:3"];
+  assert.equal((await fanCardState()).recent, undefined, "pre-rollout data has no event times");
+});
 
 test("no deployment writes to local storage on missing credentials, unknown environments or Redis failures", async t => {
   Object.assign(process.env, { VERCEL: "1", VERCEL_ENV: "production" });

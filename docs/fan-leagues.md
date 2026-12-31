@@ -152,6 +152,29 @@ time of reaching that total and finally the fixed country order. The opening
 draw avoids pairing clubs from the same country. Later opponents follow a
 fixed bracket. Final results remain available in Past seasons.
 
+## Live from Fan Leagues
+
+The home page shares five public highlights across languages on its existing
+hourly refresh. Each item opens the club's rally, with `?rally=week` for
+weekly standings. The home page never polls the private game API.
+
+Each accepted point records its club, season, revision, time and previous
+tie-break times in one of 64 rotating `point:*` fields in the history hash.
+These fields contain no supporter or network identifiers. The same Redis
+script returns them on public live reads. Normal game polls skip them.
+
+The strip compares rankings before and after confirmed points in the
+current week and season, stopping at the first gap in the records. It also
+recognizes the exact point that reached a weekly target from the weekly
+total and its tie-break time. Relative times disappear after six hours.
+Current races, standings and invitations never borrow a point's timestamp.
+When no scores are available, the strip links directly to real clubs
+without claiming a rank, match or fan action.
+
+Run `node --test src/lib/homeFanMoments.test.ts` for ranking and selection
+cases and `node e2e/home-fan-moments.cjs` against a local sample build for
+the three languages and mobile and desktop layouts.
+
 ## Sharing and search
 
 Share a club at `/{locale}/fan-leagues/club/{clubId}`. Opening an invite

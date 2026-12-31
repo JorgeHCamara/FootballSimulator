@@ -1,8 +1,10 @@
+import { unstable_cache } from "next/cache.js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot } from "../../components/AdSlot.ts";
 import { ClientMessages } from "../../components/ClientMessages.tsx";
 import { HomeFaq } from "../../components/HomeGuide.tsx";
 import { HomeCompetitions } from "../../components/HomeCompetitions.tsx";
+import { HomeFanMoments } from "../../components/HomeFanMoments.tsx";
 import { HomeGameModes } from "../../components/HomeGameModes.tsx";
 import { HomeHero, QuickSimulator } from "../../components/HomeHero.tsx";
 import { HomeHow } from "../../components/HomeHow.tsx";
@@ -12,6 +14,8 @@ import { JsonLd } from "../../components/JsonLd.tsx";
 import { COMPETITIONS } from "../../config/competitions.ts";
 import type { SiteLocale } from "../../config/leagues.ts";
 import { HOME_NEXT_UP_SCOPE } from "../../i18n/clientMessages.ts";
+import { fanCardState } from "../../lib/fanLeagueStore.ts";
+import { homeFanMoments } from "../../lib/homeFanMoments.ts";
 import { featuredLeague } from "../../lib/homeHero.ts";
 import { heroLeagues, heroTab, loadLeague, loadOddsCards, reportLeagues } from "../../lib/homeHub.ts";
 import { homeNextUpView } from "../../lib/nextUpView.ts";
@@ -34,12 +38,19 @@ import { reportReads } from "../../lib/reportReads.ts";
  * any of those leagues doesn't rewrite it (in three languages). It's rebuilt
  * on its own clock instead, every hour (issue #240: it was 30 minutes), from
  * whatever those entries hold then: its live tables, games and odds are at most
- * 60 minutes behind the leagues' own pages. Nothing else on it moves with time (the quiz card
- * doesn't read today's quiz).
+ * 60 minutes behind the leagues' own pages. Fan Leagues uses the same hourly
+ * clock, sharing five public highlights across the three languages.
  */
 export const revalidate = 3600;
 /** Room for the featured league's outlook on a cold server (shared with its league and club pages). */
 export const maxDuration = 60;
+
+// A fresh key each UTC hour avoids serving the previous hour's stale result
+// for another entire ISR cycle. Never cache a visitor's private FanState.
+const fanHighlights = unstable_cache(
+  async (_hour: number) => homeFanMoments(await fanCardState()),
+  ["home-fan-moments-v1"], { revalidate: 3600 },
+);
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -55,8 +66,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // The hero's leagues (each once per render, shared with "Next up") and the odds cards.
   const featured = featuredLeague(lang);
   // Untracked: the page keeps its hourly clock, not the leagues' tags (see above).
-  const [loads, oddsCards] = await untracked(() =>
-    Promise.all([Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))), loadOddsCards()]),
+  const [loads, oddsCards, moments] = await untracked(() =>
+    Promise.all([
+      Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))),
+      loadOddsCards(),
+      fanHighlights(Math.floor(Date.now() / 3600000)).catch(() => homeFanMoments()),
+    ]),
   );
   const tabs = loads.map((load) => heroTab(load));
   // "Next up" and "Biggest movers": the featured league's next round and latest report or, in its off-season, the
@@ -103,6 +118,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <ClientMessages scope={HOME_NEXT_UP_SCOPE}>
         <HomeHero />
+        <HomeFanMoments locale={lang} moments={moments} />
         <HomeGameModes />
         <QuickSimulator locale={lang} tabs={tabs} />
         <NextUpHub initial={nextUp} defaultSlug={nextUp?.slug ?? featured.slug} rail={<AdSlot kind="rail" />} />
