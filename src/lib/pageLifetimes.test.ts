@@ -120,7 +120,8 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/[league]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
-  "app/[locale]/page.tsx": ["3600"],
+  // Home and its shared Fan Leagues highlights both refresh hourly.
+  "app/[locale]/page.tsx": ["3600", "3600"],
   "app/[locale]/quiz/page.tsx": ["86400"],
   // Routes' own clocks: their data, not a page's lifetime.
   "app/[locale]/[league]/match/[matchSlug]/impact/route.ts": ["IMPACT_KEEP_SECONDS"],
@@ -192,6 +193,8 @@ describe("every revalidate clock in the source is accounted for (#219)", () => {
  * listed here with why it doesn't change the output of an unchanged rebuild.
  */
 const CLOCK_READS: Record<string, string> = {
+  // The UTC hour only keys the Fan Leagues cache. The client formats times from actual event timestamps.
+  "app/[locale]/page.tsx": "Date.now",
   // The next-season banner: shown until the new season starts, a fixed date in the data, so it flips once.
   "app/[locale]/[league]/page.tsx": "Date.now",
   // The quiz's day: the UTC date, the same all day, and the page is rebuilt at its end by design.
