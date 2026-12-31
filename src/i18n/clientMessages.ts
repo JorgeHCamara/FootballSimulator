@@ -71,7 +71,7 @@ export const PAST_WINNERS_SCOPE = ["PastWinners"] as const satisfies MessageScop
 export const MY_WORLD_SCOPE = ["ClubNews", "World", "Simulator", "PastWinners", "Cup", "Zones"] as const satisfies MessageScope;
 
 /** FootSimu Career: the game's own words and the countries' names (a nested provider replaces the layout's). */
-export const CAREER_SCOPE = ["ClubNews", "Career", "Countries"] as const satisfies MessageScope;
+export const CAREER_SCOPE = ["ClubNews", "Career", "Countries", "Continents"] as const satisfies MessageScope;
 
 type Messages = Record<string, unknown>;
 

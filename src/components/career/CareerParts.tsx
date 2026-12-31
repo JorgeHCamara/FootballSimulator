@@ -16,7 +16,7 @@ import { continentalZones, leagueFinish, type Award } from "../../lib/career/com
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
-import { ActiveProject, ClubNews } from "../ClubNews.tsx";
+import { ActiveProject } from "../ClubNews.tsx";
 import { Honour } from "./Honour.tsx";
 import { useNationalName } from "./InternationalTournament.tsx";
 import { HistoricalMoments, HistoricalRecords } from "./HistoricalRecords.tsx";
@@ -41,7 +41,7 @@ const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
 /**
  * Show the club code until the local badge has loaded.
  */
-function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
+export function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
   const [loaded, setLoaded] = useState("");
   const badge = SHOW_CRESTS && localCrest(club?.crest, size);
@@ -60,7 +60,7 @@ function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16
 
 const clubName = (data: CareerData, id: number) => data.club.get(id)?.name ?? "?";
 
-function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
+export function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
   if (!code) return null;
   return (
     <svg viewBox="0 0 30 20" width={18} height={12} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="shrink-0 rounded-[2px]">
@@ -614,18 +614,6 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 <div><small>{data.league.get(season.league)?.name}</small><h3>{clubName(data, season.club)}</h3></div>
               </div>
               <ClubRecord season={season} />
-              <ClubNews career events={state.evolution?.events} completed={years.length} mine={season.club}
-                final={season.age >= K.LAST_AGE} name={id => data.club.get(id)?.name}
-                local={id => data.league.get(data.club.get(id)!.league)?.country === league?.country}
-                milestone={id => {
-                  const code = season.table.some(r => r[0] === id) ? season.league :
-                    Object.keys(season.leagues ?? {}).find(k => season.leagues![k]!.table.some(r => r[0] === id));
-                  if (!code) return undefined;
-                  const target = divisionOf(data, state, id);
-                  if (target !== code) return data.league.get(target)!.tier < data.league.get(code)!.tier ? "promoted" : "relegated";
-                  const table = code === season.league ? season.table : season.leagues![code]!.table;
-                  return table.slice(0, 3).some(r => r[0] === id) ? "podium" : undefined;
-                }} />
               <CompetitionResults year={season} view={view} />
               <HistoricalMoments view={view} age={season.age} />
               <div data-moment="">

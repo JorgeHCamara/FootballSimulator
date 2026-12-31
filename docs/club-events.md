@@ -29,7 +29,9 @@ The following rates are per eligible club per offseason. Numbers in each schedul
 
 A promotion or return to the top half after a bottom-half season can turn the wording of an investment or project into a revival when Reputation is at least 75 and exceeds Q by at least ten. Career also reports verified Champions League and Libertadores wins at preseason continental contention below 0.25. Both stories use existing evidence without another reward.
 
-My World shows three priority stories and lets the player expand the rest. Career shows one personal story when available and collapses other news. Follow-ups cover promotions, relegations, top-three finishes and a project's final season. Timelines use the first affected season as year one. No project starts after the last playable season or mandatory retirement.
+My World shows three priority stories and lets the player expand the rest. In Career, the agent asks which countries to follow after the first season recap and again after a move to another country. The default covers the club's continent. The Career save keeps the selected countries or `all` and the country of the last club the agent asked about. Players can change coverage from News between decisions.
+
+Career shows up to three matching stories after the recap, with the player's own club first and an option to see all. An empty selection of stories goes straight to the decision. Coverage affects only the display. Follow-ups cover promotions, relegations, top-three finishes and a project's final season. Timelines use the first affected season as year one. No project starts after the last playable season or mandatory retirement.
 
 The optional versioned journal stores one tuple per start and a separate list for continental breakthroughs. Save loading checks dates, types, duplicates and cooldowns without applying any installment. Keep version 1 schedules stable for active projects. The 20-season detail policy for My World match results leaves the event journal intact.
 

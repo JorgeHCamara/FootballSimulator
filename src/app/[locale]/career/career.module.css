@@ -583,6 +583,9 @@
 .page [data-board=true] [data-game-nav] { grid-column: 2; grid-row: 2; grid-template-columns: 1fr 1fr; background: #ffffff08; padding: 0; align-self: end; }
 .page [data-board=false] [data-game-nav] { margin-bottom: 12px; }
 .page [data-board=true] [data-game-nav] button { font-size: 12px; color: #d6d9e0; }
+.page [data-board=true] [data-game-nav]:has([data-testid="career-news-open"]) { grid-template-columns: 1fr 1fr 1fr; }
+.page [data-board=true] [data-game-nav] [data-testid="career-news-open"] { color: var(--mint); }
+.page [data-board=true] [data-game-nav] button:hover { background: #ffffff10; }
 .page [data-board=true] :focus-visible, .page [data-testid="career-end"] :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 .page [data-grade] { background: linear-gradient(135deg,#ffd781,#efa842); color: #412805; }
 .page [data-grade="high"] { background: linear-gradient(135deg,#9ddcfd,#64afe9); color: #0c2c49; }
@@ -713,7 +716,7 @@
   .page [data-board=true] { grid-template-columns: minmax(0,1fr); gap: 14px; }
   .page [data-side], .page [data-board=true] [data-game-nav], .page [data-ledger] { grid-column: 1; grid-row: auto; }
   .page [data-side] { grid-row: 1; }
-  .page [data-board=true] [data-game-nav] button { flex-direction: row; }
+  .page [data-board=true] [data-game-nav] button { flex-direction: column; }
   .page [data-ledger]:not(:has(button)), .page [data-ledger] [data-old=true], .page [data-ledger] [data-future] { display: none; }
   .page [data-ledger] [data-icon="trophy"] + [data-icon="trophy"] { display: none; }
   .page [data-now] > span { grid-column: 2/6; }
