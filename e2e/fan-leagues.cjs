@@ -58,7 +58,14 @@ async function check(browser, conflict) {
     [start - 35]: scores((start - 29) * DAY, 39, 50, 35, 9, 5, 4),
   };
   season.weeks = { [start]: { points: {}, last: {} } };
+  await page.route("**/_vercel/insights/**", route => route.abort());
+  await page.route("https://va.vercel-scripts.com/**", route => route.abort());
   await page.addInitScript(() => {
+    window.fanEvents = () => (window.vaq ?? [])
+      .filter(([type, event]) => type === "event" && event.name.startsWith("Fan Leagues "))
+      .map(([, { name, data }]) => [name, data]);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } });
+    Object.defineProperty(navigator, "canShare", { value: () => true });
     Object.defineProperty(navigator, "share", { value: async payload => { window.fanInvite = payload; } });
   });
   await page.route("**/api/fan-leagues*", route => {
@@ -234,8 +241,24 @@ async function check(browser, conflict) {
     assert.match(invite.text, /Fan Leagues/);
     assert.equal(invite.url, `${BASE_URL}/en/fan-leagues/club/${winner}?rally=auto&v=${Math.floor(now / 60000)}`);
     assert.equal(invite.text, await share.locator(".fl-caption").textContent());
+    await share.getByRole("button", { name: "Copy link" }).click();
+    // Exercise the actual links without opening third-party sites or saving files.
+    await share.evaluate(el => el.addEventListener("click", e => {
+      if (e.target.closest("a")) e.preventDefault();
+    }));
+    await share.getByRole("link", { name: "WhatsApp" }).click();
+    await share.getByRole("link", { name: "X", exact: true }).click();
     await share.getByRole("button", { name: "Story" }).click();
     await page.waitForFunction(() => document.querySelector(".fl-preview img")?.naturalHeight === 1920);
+    await share.getByRole("button", { name: "Share image" }).click();
+    await share.getByRole("link", { name: "Download" }).click();
+    const events = await page.evaluate(() => window.fanEvents());
+    assert.deepEqual(events, [
+      ["Fan Leagues Share", { channel: "native", locale: "en", clubId: top[1], rally: "winner", format: "link" }],
+      ...["native", "copy", "whatsapp", "x", "image", "download"].map(channel => ["Fan Leagues Share", {
+        channel, locale: "en", clubId: winner, rally: "auto", format: ["image", "download"].includes(channel) ? "story" : "link",
+      }]),
+    ]);
     assert.ok((await share.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).includes(encodeURIComponent(invite.url)));
     await page.keyboard.press("Escape");
   }
@@ -387,7 +410,7 @@ async function check(browser, conflict) {
   }
   // A forwarded invitation must target the right team before any point is spent.
   const landing = `/en/fan-leagues/club/${promoted}`;
-  await page.goto(BASE_URL + landing);
+  await page.goto(BASE_URL + landing + (conflict ? "?rally=auto&v=123" : ""));
   await confirm.waitFor();
   assert.equal(await page.locator(".fl-selection h2").textContent(), clubById.get(promoted).shortName);
   await heading("Championship", 1);
@@ -398,6 +421,10 @@ async function check(browser, conflict) {
   assert.match(await page.locator('meta[name="robots"]').first().getAttribute("content"), /noindex/);
   assert.equal(claims.length, 2, "opening an invite does not award a point");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+  if (conflict) await page.waitForFunction(() => window.fanEvents().length > 0);
+  assert.deepEqual(await page.evaluate(() => window.fanEvents()),
+    conflict ? [["Fan Leagues Rally Arrival", { locale: "en", clubId: promoted, rally: "auto" }]] : []);
 
   // The last slot goes to another supporter while our confirmation dialog is open.
   networkRace = true;

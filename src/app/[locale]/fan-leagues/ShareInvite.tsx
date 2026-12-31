@@ -4,6 +4,7 @@ import type { Locale } from "../../../i18n/routing.ts";
 import type { Club } from "../../../lib/fanLeagues.ts";
 import type { FanCopy } from "./copy.ts";
 import { cardPath, invitePath, invites, type CardIntent } from "./invite.ts";
+import { trackFanEvent, type ShareChannel } from "./fanAnalytics.ts";
 import type { FanCard } from "./rally.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
 
@@ -79,16 +80,29 @@ export function ShareInvite({ club, locale, t, card, intent }: Props) {
     setStory(next);
   }
 
+  function report(channel: ShareChannel) {
+    const image = channel === "image" || channel === "download";
+    trackFanEvent({
+      name: "Fan Leagues Share",
+      data: {
+        channel, locale, clubId: club.id, rally: "rally" in intent ? intent.rally : "winner",
+        format: image ? (story ? "story" : "post") : "link",
+      },
+    });
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      report("copy");
     } catch { setManual(true); }
   }
 
   async function share(image = false) {
     try {
       await navigator.share(image && file ? { files: [file] } : { title, text, url });
+      report(image ? "image" : "native");
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
       if (image) setCanSendFile(false);
@@ -114,17 +128,17 @@ export function ShareInvite({ club, locale, t, card, intent }: Props) {
       <button type="button" className={native ? "fl-secondary" : "fl-primary"} onClick={copy} aria-live="polite">
         <Icon name={copied ? "check" : "link"} size={16} />{copied ? labels.copied : labels.copy}
       </button>
-      <a className="fl-secondary" href={`https://wa.me/?text=${encodeURIComponent(text + "\n" + url)}`} target="_blank" rel="noopener noreferrer">
+      <a className="fl-secondary" onClick={() => report("whatsapp")} href={`https://wa.me/?text=${encodeURIComponent(text + "\n" + url)}`} target="_blank" rel="noopener noreferrer">
         <Icon name="message-circle" size={17} />WhatsApp
       </a>
-      <a className="fl-secondary" aria-label="X" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
+      <a className="fl-secondary" aria-label="X" onClick={() => report("x")} href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-label="X"><path d="M18.9 2h3.4l-7.4 8.5L23.6 22h-6.8l-5.4-7-6.1 7H1.9l7.9-9L1.5 2h7l4.9 6.5L18.9 2Zm-1.2 18H20L7.3 3.9H5L17.7 20Z" /></svg>
       </a>
     </div>
     {manual && <input aria-label={t.link} value={url} className="fl-field" readOnly onFocus={e => e.target.select()} />}
     {!issue && <div className="fl-export">
       {canSendFile && <button type="button" onClick={() => share(true)}><Icon name="send" size={16} />{labels.image}</button>}
-      <a href={preview} download={filename} aria-disabled={!preview}><Icon name="download" size={16} />{labels.save}</a>
+      <a href={preview} download={filename} onClick={() => { if (preview) report("download"); }} aria-disabled={!preview}><Icon name="download" size={16} />{labels.save}</a>
     </div>}
   </div>;
 }

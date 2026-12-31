@@ -14,6 +14,7 @@ import type { Locale } from "../../../i18n/routing.ts";
 import type { FanCopy } from "./copy.ts";
 import { InviteButton, ShareInvite } from "./ShareInvite.tsx";
 import { invites, type CardIntent } from "./invite.ts";
+import { trackFanEvent } from "./fanAnalytics.ts";
 import { fanCard } from "./rally.ts";
 import { targetLabel, weeklyCopy } from "./weeklyCopy.ts";
 
@@ -194,6 +195,27 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
   const [priorPlace, setPriorPlace] = useState<number>();
   const [fromSearch, setFromSearch] = useState<"find" | "choose">();
   const initialized = useRef(false);
+  const rallyLink = intent && "rally" in intent ? intent.rally : undefined;
+  useEffect(() => {
+    if (initialClubId == null || !rallyLink) return;
+    // Analytics hydrates in a separate Suspense boundary. track() silently
+    // drops events until its browser queue exists. Stop waiting after 10s.
+    let attempts = 0;
+    let timer: number;
+    const report = () => {
+      if (!window.va && ++attempts < 100) {
+        timer = window.setTimeout(report, 100);
+        return;
+      }
+      trackFanEvent({
+        name: "Fan Leagues Rally Arrival",
+        data: { locale, clubId: initialClubId, rally: rallyLink },
+      });
+    };
+    timer = window.setTimeout(report, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialClubId, locale, rallyLink]);
+
   const archive = state?.history.find(s => s.number === past);
   const season = archive ?? state?.season;
   const weekStart = state ? monday(Math.floor(state.now / DAY)) : 0;
