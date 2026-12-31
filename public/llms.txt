@@ -10,6 +10,22 @@ FootSimu (https://footsimu.com) covers leagues and cups in Europe, the Americas 
 - [Portuguese home](https://footsimu.com/pt): the same site in Portuguese
 - [Spanish home](https://footsimu.com/es): the same site in Spanish
 
+## Brazilian state championships (Campeonatos Estaduais) 2027
+
+Each simulator covers the first phase and the knockout rounds that decide the state title. Visitors can enter scores or simulate remaining matches. First-place chances refer to the opening phase, while title chances include the playoffs. FootSimu uses 5,000 simulated seasons for these estimates.
+
+- Campeonato Alagoano | [Campeonato Alagoano Simulator](https://footsimu.com/en/alagoano) · [Simulador do Campeonato Alagoano](https://footsimu.com/pt/alagoano) · [Simulador del Campeonato Alagoano](https://footsimu.com/es/alagoano)
+- Campeonato Baiano | [Campeonato Baiano Simulator](https://footsimu.com/en/baiano) · [Simulador do Campeonato Baiano](https://footsimu.com/pt/baiano) · [Simulador del Campeonato Baiano](https://footsimu.com/es/baiano)
+- Campeonato Carioca | [Campeonato Carioca Simulator](https://footsimu.com/en/carioca) · [Simulador do Campeonato Carioca](https://footsimu.com/pt/carioca) · [Simulador del Campeonato Carioca](https://footsimu.com/es/carioca)
+- Campeonato Catarinense | [Campeonato Catarinense Simulator](https://footsimu.com/en/catarinense) · [Simulador do Campeonato Catarinense](https://footsimu.com/pt/catarinense) · [Simulador del Campeonato Catarinense](https://footsimu.com/es/catarinense)
+- Campeonato Cearense | [Campeonato Cearense Simulator](https://footsimu.com/en/cearense) · [Simulador do Campeonato Cearense](https://footsimu.com/pt/cearense) · [Simulador del Campeonato Cearense](https://footsimu.com/es/cearense)
+- Campeonato Gaúcho | [Campeonato Gaúcho Simulator](https://footsimu.com/en/gaucho) · [Simulador do Campeonato Gaúcho](https://footsimu.com/pt/gaucho) · [Simulador del Campeonato Gaúcho](https://footsimu.com/es/gaucho)
+- Campeonato Goiano | [Campeonato Goiano Simulator](https://footsimu.com/en/goiano) · [Simulador do Campeonato Goiano](https://footsimu.com/pt/goiano) · [Simulador del Campeonato Goiano](https://footsimu.com/es/goiano)
+- Campeonato Mineiro | [Campeonato Mineiro Simulator](https://footsimu.com/en/mineiro) · [Simulador do Campeonato Mineiro](https://footsimu.com/pt/mineiro) · [Simulador del Campeonato Mineiro](https://footsimu.com/es/mineiro)
+- Campeonato Paranaense | [Campeonato Paranaense Simulator](https://footsimu.com/en/paranaense) · [Simulador do Campeonato Paranaense](https://footsimu.com/pt/paranaense) · [Simulador del Campeonato Paranaense](https://footsimu.com/es/paranaense)
+- Campeonato Paulista | [Campeonato Paulista Simulator](https://footsimu.com/en/paulista) · [Simulador do Campeonato Paulista](https://footsimu.com/pt/paulista) · [Simulador del Campeonato Paulista](https://footsimu.com/es/paulista)
+- Campeonato Pernambucano | [Campeonato Pernambucano Simulator](https://footsimu.com/en/pernambucano) · [Simulador do Campeonato Pernambucano](https://footsimu.com/pt/pernambucano) · [Simulador del Campeonato Pernambucano](https://footsimu.com/es/pernambucano)
+
 ## Fan Leagues
 
 Fan Leagues is a free football competition where fans give their clubs points across 12 countries and 26 divisions. Each fan can give one point per country per day to a club in any division. Daily points reset at midnight UTC. No account is required.

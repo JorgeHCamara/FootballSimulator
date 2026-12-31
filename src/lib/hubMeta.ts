@@ -9,6 +9,7 @@ import type { LeagueConfig, SiteLocale } from "../config/leagues.ts";
 
 /** Which set of texts a page uses: league, play-off league, continental competition, or cup. */
 export type Wording =
+  | "estadual"
   | "league"
   | "stages"
   | "promotionPath"
@@ -29,6 +30,7 @@ export function hubWording(competition: { kind: "cup"; cup: CupConfig } | { kind
   // A fixed bracket (Coppa Italia) has no draws to talk about.
   if (competition.kind === "cup") return competition.cup.rounds.some(undrawnRound) ? "cupBracket" : "cup";
   const { league } = competition;
+  if (league.estadual) return "estadual";
   return league.continental
     ? league.groups
       ? "continentalGroups"
@@ -55,6 +57,7 @@ export function hubWording(competition: { kind: "cup"; cup: CupConfig } | { kind
 }
 
 export const META_KEYS: Record<Wording, { title: string; description: string }> = {
+  estadual: { title: "leagueTitle", description: "estadualDescription" },
   league: { title: "leagueTitle", description: "leagueDescription" },
   leagueAmericas: { title: "leagueTitle", description: "leagueDescriptionAmericas" },
   leagueAsia: { title: "leagueTitle", description: "leagueDescriptionAsia" },

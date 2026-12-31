@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 
 const { routes } = JSON.parse(readFileSync(".next/prerender-manifest.json", "utf8"));
+const directory = readFileSync("public/llms.txt", "utf8");
 let total = 0;
 for (const slug of ["paulista", "carioca", "gaucho", "mineiro", "catarinense", "alagoano", "paranaense", "baiano", "cearense", "goiano", "pernambucano"]) {
   for (const lang of ["pt", "en", "es"]) {
@@ -14,6 +15,12 @@ for (const slug of ["paulista", "carioca", "gaucho", "mineiro", "catarinense", "
     assert.ok(html.includes("raw.githubusercontent.com/JorgeHCamara/FootballSimulator/season-data/"), path);
     assert.doesNotMatch(html, /href="[^"]*\/(team|match)\//);
     assert.ok(html.includes('class="sim-mast-title"') && html.includes('class="mast-season"'), path + " missing league masthead");
+    const graph = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)]
+      .flatMap(m => JSON.parse(m[1])["@graph"] ?? []);
+    const app = graph.find(item => item["@type"] === "WebApplication" && item.url?.endsWith(path));
+    assert.ok(app?.inLanguage === lang && app.description && app.isAccessibleForFree, path + " missing simulator data");
+    assert.ok(graph.some(item => item["@type"] === "BreadcrumbList" && item.itemListElement.at(-1).item === app.url), path);
+    assert.ok(directory.includes("(https://footsimu.com" + path + ")"), path + " absent from llms.txt");
     total += gzipSync(html).length;
   }
 }
