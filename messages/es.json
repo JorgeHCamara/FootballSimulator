@@ -1953,6 +1953,26 @@
     }
   },
   "World": {
+    "news": {
+      "nav": "Noticias",
+      "title": "Noticias de clubes",
+      "archive": "Ver noticias de esta temporada",
+      "seasons": "Temporadas",
+      "season": "Noticias por temporada",
+      "countries": "Países",
+      "prompt": "¿De qué países quieres recibir noticias?",
+      "all": "Todos los países",
+      "hint": "Tu selección se aplica a este mundo. Puedes cambiarla cuando quieras.",
+      "mute": "No recibirás noticias después del resumen de temporada hasta que vuelvas a seguir algún país.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "continue": "Continuar",
+      "start": "Novedad · {count} temporadas",
+      "champions": "Campeones continentales",
+      "quiet": "No hay noticias de estos países esta temporada",
+      "muted": "Noticias de clubes desactivadas",
+      "change": "Elige Países para cambiar tu selección."
+    },
     "matchCentre": {
       "season": "Progreso de la temporada",
       "next": "Próximo partido",

@@ -44,6 +44,32 @@ describe("My World: the save", () => {
     assert.deepEqual(loadWorld(store).world!.countries, ["ENG"]);
   });
 
+  it("follows all countries by default and keeps a news filter across seasons and reloads", () => {
+    const store = memoryStore();
+    const both = createWorld(pack, { league: "EL1", club: pack.leagues[2]!.teams[3]!.id, countries: ["ENG", "ESP"] }, 99);
+    assert.ok(saveWorld(store, both));
+    assert.equal(loadWorld(store).world!.newsCountries, undefined);
+    const review = playSeason({ ...both, newsCountries: ["ESP"] });
+    assert.ok(saveWorld(store, review));
+    const resumed = startNextSeason(loadWorld(store).world!);
+    assert.deepEqual(resumed.newsCountries, ["ESP"]);
+    assert.deepEqual(resumed.countries, ["ENG", "ESP"]);
+    assert.ok(saveWorld(store, { ...world, newsCountries: [] }));
+    assert.deepEqual(loadWorld(store).world!.newsCountries, []);
+    assert.ok(saveWorld(store, { ...resumed, newsCountries: undefined }));
+    assert.equal(loadWorld(store).world!.newsCountries, undefined);
+  });
+
+  it("drops malformed or inactive news choices without losing the rest of the save", () => {
+    const store = memoryStore();
+    for (const newsCountries of [null, "ENG", ["ESP"], ["ENG", "ENG"], [42]]) {
+      const invalid = { ...world, newsCountries };
+      assert.equal(isWorld(invalid), false);
+      store.setItem(WORLD_KEY, JSON.stringify(invalid));
+      assert.deepEqual(loadWorld(store).world, world);
+    }
+  });
+
   it("checks the club levels: a save from before them starts them from the ratings; levels of another shape are unreadable", () => {
     const store = memoryStore();
     const { levels: _l, ...old } = world;

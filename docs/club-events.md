@@ -29,7 +29,9 @@ The following rates are per eligible club per offseason. Numbers in each schedul
 
 A promotion or return to the top half after a bottom-half season can turn the wording of an investment or project into a revival when Reputation is at least 75 and exceeds Q by at least ten. Career also reports verified Champions League and Libertadores wins at preseason continental contention below 0.25. Both stories use existing evidence without another reward.
 
-My World shows three priority stories and lets the player expand the rest. In Career, the agent asks which countries to follow after the first season recap and again after a move to another country. The default covers the club's continent. The Career save keeps the selected countries or `all` and the country of the last club the agent asked about. Players can change coverage from News between decisions.
+My World opens club news when the player starts the next season. Each edition shows every matching story, with the player's club first. The dashboard and past seasons' ratings open the archive. Countries selects which stories appear across editions. An absent `newsCountries` field follows the whole world, and an empty list mutes automatic news. The choice survives a match undo and never changes the event journal. Seasons without matching stories skip the popup.
+
+In Career, the agent asks which countries to follow after the first season recap and again after a move to another country. The default covers the club's continent. The Career save keeps the selected countries or `all` and the country of the last club the agent asked about. Players can change coverage from News between decisions.
 
 Career shows up to three matching stories after the recap, with the player's own club first and an option to see all. An empty selection of stories goes straight to the decision. Coverage affects only the display. Follow-ups cover promotions, relegations, top-three finishes and a project's final season. Timelines use the first affected season as year one. No project starts after the last playable season or mandatory retirement.
 

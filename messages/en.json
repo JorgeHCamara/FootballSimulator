@@ -1951,6 +1951,26 @@
     }
   },
   "World": {
+    "news": {
+      "nav": "News",
+      "title": "Club news",
+      "archive": "Read this season’s news",
+      "seasons": "Seasons",
+      "season": "News by season",
+      "countries": "Countries",
+      "prompt": "Which countries do you want to follow?",
+      "all": "All countries",
+      "hint": "Your selection applies to this world. You can change it anytime.",
+      "mute": "You won’t get news after season reviews until you follow a country again.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "start": "New · {count} seasons",
+      "champions": "Continental champions",
+      "quiet": "No news from these countries this season",
+      "muted": "Club news is muted",
+      "change": "Choose Countries to change who you follow."
+    },
     "matchCentre": {
       "season": "Season progress",
       "next": "Next match",
