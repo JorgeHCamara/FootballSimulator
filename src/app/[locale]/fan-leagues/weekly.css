@@ -109,6 +109,24 @@ table.fl-week-table tr > :nth-child(5) { width: 162px; text-align: right; paddin
   text-align: center;
   line-height: 1.25;
 }
+.fl-projection .fl-target-reward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding-inline: 4px;
+  color: var(--fs-lime);
+  background: #c0fa4d12;
+}
+.fl-target-progress {
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: var(--fl-sub);
+}
+.fl-target-progress div { display: flex; justify-content: space-between; color: var(--fs-ink); }
+.fl-target-progress progress { display: block; width: 100%; height: 7px; margin: 6px 0; accent-color: var(--fl-blue); }
+.fl-target-progress[data-hit] { color: var(--fs-lime); }
+.fl-target-progress[data-hit] progress { accent-color: var(--fs-lime); }
 .fl-week-winner {
   gap: 14px;
   padding-block: 14px;

@@ -16,6 +16,13 @@ const en = (amount: number) => amount === 1 ? "season point" : "season points";
 const pt = (amount: number) => amount === 1 ? "ponto na temporada" : "pontos na temporada";
 const es = (amount: number) => amount === 1 ? "punto de temporada" : "puntos de temporada";
 
+function targetPoints(locale: Locale, gap: number) {
+  const n = gap.toLocaleString(locale);
+  if (locale === "pt") return "Mais " + n + (gap === 1 ? " ponto" : " pontos");
+  if (locale === "es") return n + (gap === 1 ? " punto más" : " puntos más");
+  return n + (gap === 1 ? " more point" : " more points");
+}
+
 export const weeklyCopy = {
   en: {
     period: "Standings period",
@@ -39,9 +46,14 @@ export const weeklyCopy = {
     projected: "Projected bonus",
     prizes: `Top ${top} bonuses`,
     firstPoint: "Give your club the first point of the week.",
-    prize: `The highest percentage of target wins. The top ${top} earn season bonuses up to their own weekly scores.`,
+    prize: "Highest percentage wins. Hit 100% for 1 season point or earn the Top 5 bonus instead.",
+    weeklyTarget: "Weekly target",
+    targetReward: "Target reward",
+    targetSecured: "Target reached. At least 1 season point secured.",
+    targetCall: (gap: number) => targetPoints("en", gap) + " to hit our target!",
+    targetProgress: (gap: number) => targetPoints("en", gap) + " to secure 1 season point",
     projections: `Your target is the higher of your club’s ${TARGET_WEEKS}-week median and this division’s minimum. You can go past 100%. Bonuses can change until Monday at 00:00 UTC.`,
-    summary: "In each division, the club that reaches the highest percentage of its weekly target wins. The top 5 clubs with points earn bonus season points. Only the winner can double the bonus by reaching 200% of the target. With a base of +10, the next four can get up to +7, +5, +3 and +2. Each bonus is capped at the club’s weekly score.",
+    summary: "In each division, the club that reaches the highest percentage of its weekly target wins. Reach your weekly target to guarantee 1 season point. A Top 5 bonus replaces this reward. The top 5 clubs with points earn bonus season points. Only the winner can double the bonus by reaching 200% of the target. With a base of +10, the next four can get up to +7, +5, +3 and +2. Each bonus is capped at the club’s weekly score.",
     bonusHeading: "Why can my bonus change?",
     bonusRules: [
       `Your projected bonus shows what you’d earn if the week ended now. It can rise or fall even if your club stays in the same place.`,
@@ -73,9 +85,14 @@ export const weeklyCopy = {
     projected: "Bônus previsto",
     prizes: `Bônus do top ${top}`,
     firstPoint: "Dê ao seu clube o primeiro ponto da semana.",
-    prize: `Vence quem atingir o maior percentual da própria meta. Os ${top} primeiros ganham bônus de até o total que marcaram na semana.`,
+    prize: "Vence o maior percentual. Atingir 100% garante 1 ponto na temporada ou o bônus do Top 5.",
+    weeklyTarget: "Meta semanal",
+    targetReward: "Bônus da meta",
+    targetSecured: "Meta atingida. Pelo menos 1 ponto garantido na temporada.",
+    targetCall: (gap: number) => targetPoints("pt", gap) + " para atingir nossa meta!",
+    targetProgress: (gap: number) => targetPoints("pt", gap) + " para garantir 1 ponto na temporada",
     projections: `A meta é o maior valor entre a mediana das últimas ${TARGET_WEEKS} semanas do clube e o mínimo da divisão. Você pode superar 100%. Os bônus podem mudar até segunda às 00:00 UTC.`,
-    summary: "Em cada divisão, vence o clube que atingir a maior porcentagem da própria meta semanal. Os 5 primeiros com pontos ganham bônus na temporada. Só o vencedor pode dobrar o bônus ao atingir 200% da meta. Com uma base de +10, os quatro seguintes podem ganhar até +7, +5, +3 e +2. O bônus de cada clube não pode superar os pontos que fez na semana.",
+    summary: "Em cada divisão, vence o clube que atingir a maior porcentagem da própria meta semanal. Atingir a meta semanal garante 1 ponto na temporada. O bônus do Top 5 substitui esse ponto. Os 5 primeiros com pontos ganham bônus na temporada. Só o vencedor pode dobrar o bônus ao atingir 200% da meta. Com uma base de +10, os quatro seguintes podem ganhar até +7, +5, +3 e +2. O bônus de cada clube não pode superar os pontos que fez na semana.",
     bonusHeading: "Por que meu bônus pode mudar?",
     bonusRules: [
       `O bônus previsto mostra quanto seu clube ganharia se a semana terminasse agora. Ele pode subir ou cair mesmo que o clube continue na mesma posição.`,
@@ -107,9 +124,14 @@ export const weeklyCopy = {
     projected: "Extra previsto",
     prizes: `Premios del top ${top}`,
     firstPoint: "Dale a tu club el primer punto de la semana.",
-    prize: `Gana quien alcance el mayor porcentaje de su meta. Los ${top} primeros reciben hasta tantos puntos extra como hayan sumado esta semana.`,
+    prize: "Gana el mayor porcentaje. Alcanza el 100% para ganar 1 punto de temporada o el premio del Top 5.",
+    weeklyTarget: "Meta semanal",
+    targetReward: "Premio por la meta",
+    targetSecured: "Meta alcanzada. Al menos 1 punto de temporada asegurado.",
+    targetCall: (gap: number) => targetPoints("es", gap) + " para alcanzar la meta!",
+    targetProgress: (gap: number) => targetPoints("es", gap) + " para asegurar 1 punto de temporada",
     projections: `La meta es el mayor valor entre la mediana del club en las últimas ${TARGET_WEEKS} semanas y el mínimo de la división. Puedes superar el 100 %. Los premios pueden cambiar hasta el lunes a las 00:00 UTC.`,
-    summary: "En cada división gana el club que alcance el mayor porcentaje de su meta semanal. Los 5 primeros con puntos reciben puntos extra para la temporada. Solo el ganador puede duplicar el premio al alcanzar el 200% de la meta. Con una base de +10, los cuatro siguientes pueden ganar hasta +7, +5, +3 y +2. Ningún club puede recibir más puntos extra de los que consiguió esa semana.",
+    summary: "En cada división gana el club que alcance el mayor porcentaje de su meta semanal. Alcanzar la meta semanal garantiza 1 punto de temporada. El premio del Top 5 sustituye ese punto. Los 5 primeros con puntos reciben puntos extra para la temporada. Solo el ganador puede duplicar el premio al alcanzar el 200% de la meta. Con una base de +10, los cuatro siguientes pueden ganar hasta +7, +5, +3 y +2. Ningún club puede recibir más puntos extra de los que consiguió esa semana.",
     bonusHeading: "¿Por qué puede cambiar mi premio?",
     bonusRules: [
       `El premio previsto muestra cuánto ganaría tu club si la semana terminara ahora. Puede subir o bajar aunque tu club siga en el mismo puesto.`,

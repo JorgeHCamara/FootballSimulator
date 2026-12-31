@@ -7,7 +7,7 @@ import { Flag } from "../../../components/Flag.tsx";
 import { foldText } from "../../../lib/competitionSearch.ts";
 import { EUROPE, SOUTH_AMERICA, SEASON_DAYS, clubTier, promotionLimit, rank, type Club, type Country, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
 import { DAY, useFanState, type LiveState } from "./useFanState.ts";
-import { monday, weeklyRanking, weekTable, weekWinner } from "../../../lib/fanWeeks.ts";
+import { monday, targetGap, weeklyRanking, weekTable, weekWinner } from "../../../lib/fanWeeks.ts";
 import { Standings } from "./Standings.tsx";
 import { ContinentalCups, CUP_NAMES, CUP_ZONE, activeCup, places } from "./ContinentalCups.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
@@ -15,7 +15,7 @@ import type { FanCopy } from "./copy.ts";
 import { InviteButton, ShareInvite } from "./ShareInvite.tsx";
 import { invites, type CardIntent } from "./invite.ts";
 import { competitionCard, fanCard } from "./rally.ts";
-import { weeklyCopy } from "./weeklyCopy.ts";
+import { targetLabel, weeklyCopy } from "./weeklyCopy.ts";
 
 type Props = { t: FanCopy; locale: Locale; leagues: League[] };
 type Panel = "rules" | "history" | "find" | "choose" | "countries" | "club" | "success";
@@ -292,11 +292,14 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
     <Icon name="search" size={17} /><span>{t.search}</span>
   </button>;
   const seasonName = `${t.season} ${season?.number ?? "–"}`;
+  const weeklyRows = showWeek && week && selection
+    ? weeklyRanking(week, selection.league.country, selection.tier) : undefined;
   const position = selected && table && selection
-    ? showWeek && week
-      ? weeklyRanking(week, selection.league.country, selection.tier).findIndex(row => row.id === selected.id) + 1
+    ? weeklyRows
+      ? weeklyRows.findIndex(row => row.id === selected.id) + 1
       : rank(table, selection.league.country, selection.tier).indexOf(selected.id) + 1
     : undefined;
+  const progress = position ? weeklyRows?.[position - 1] : undefined;
   const earnedBonus = selected && table?.bonusPoints?.[selected.id];
   const stats = selected && table && selection && <>
     <div className="fl-club-crest"><FanBadge team={selected} size={84} eager />
@@ -313,6 +316,11 @@ export function FanLeagues({ t, leagues, locale, initialClubId, intent }: Props 
         {!!earnedBonus && <small className="fl-bonus-split">{w.breakdown(table.points[selected.id]! - earnedBonus, earnedBonus)}</small>}
       </span>
     </div>
+    {progress && <div className="fl-target-progress" data-hit={progress.points >= progress.target || undefined}>
+      <div><b>{w.weeklyTarget}</b><b>{targetLabel(locale, progress.points)} / {targetLabel(locale, progress.target)}</b></div>
+      <progress aria-label={w.weeklyTarget} max={progress.target} value={Math.min(progress.points, progress.target)} />
+      {targetGap(progress) ? w.targetProgress(targetGap(progress)) : w.targetSecured}
+    </div>}
     {selectedRally && <div className="fl-rally">
       <strong>{selectedRally.headline}</strong>
       <span>{selectedRally.detail && selectedRally.detail + " · "}{selectedRally.period}</span>

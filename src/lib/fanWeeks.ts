@@ -110,6 +110,16 @@ export function weeklyBonuses(rankedPoints: number[], leaderTarget = Infinity): 
   });
 }
 
+/** Whole points still needed to reach the exact (possibly fractional) target. */
+export function targetGap(row: Pick<WeeklyRow, "points" | "target">) {
+  return Math.max(0, Math.ceil(row.target) - row.points);
+}
+
+// A Top 5 payout replaces the target reward, even when both would be +1.
+function weeklyAward(prizes: number[], index: number, points: number, target: number) {
+  return prizes[index] ?? (points >= target ? 1 : 0);
+}
+
 export function weeklyRanking(table: WeeklyTable, country: Country, tier: number): WeeklyRow[] {
   const { minimum, medians } = divisionTargets(table, country, tier);
   const rows = table.divisions[country][tier]!.map((id, i) => {
@@ -122,7 +132,7 @@ export function weeklyRanking(table: WeeklyTable, country: Country, tier: number
   rows.sort((a, b) => b.points * a.target - a.points * b.target
     || (table.last[a.id] ?? 0) - (table.last[b.id] ?? 0));
   const prizes = weeklyBonuses(rows.map(row => row.points), rows[0]?.target);
-  rows.forEach((row, i) => { row.bonus = prizes[i] ?? 0; });
+  rows.forEach((row, i) => { row.bonus = weeklyAward(prizes, i, row.points, row.target); });
   return rows;
 }
 
@@ -146,7 +156,8 @@ export function projectedWeeklyBonus(rows: WeeklyRow[], row: WeeklyRow, extra: n
   const index = others.filter(other => other.points * row.target >= points * other.target).length;
   const scores = others.map(other => other.points);
   scores.splice(index, 0, points);
-  return weeklyBonuses(scores, index === 0 ? row.target : others[0]?.target)[index] ?? 0;
+  const prizes = weeklyBonuses(scores, index === 0 ? row.target : others[0]?.target);
+  return weeklyAward(prizes, index, points, row.target);
 }
 
 /** Use the exact target, including half points, and hold all rivals steady. */
@@ -175,7 +186,7 @@ export function withWeeklyBonuses(season: Season, previous: Season | undefined, 
     for (const country of COUNTRIES) {
       for (const tier of table.divisions[country].keys()) {
         for (const { id, bonus } of weeklyRanking(table, country, tier)) {
-          if (!bonus) break;
+          if (!bonus) continue;
           result ??= { ...season, points: { ...season.points }, last: { ...season.last }, bonusPoints: {} };
           result.points[id] = (result.points[id] ?? 0) + bonus;
           result.bonusPoints[id] = (result.bonusPoints[id] ?? 0) + bonus;

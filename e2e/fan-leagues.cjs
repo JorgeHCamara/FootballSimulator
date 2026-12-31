@@ -147,7 +147,7 @@ async function check(browser, conflict) {
   assert.equal(await rows.first().locator("strong").innerText(), "10");
   assert.equal(await rows.first().locator(".fl-performance").innerText(), "166.7%");
   assert.deepEqual((await rows.locator(".fl-target").allTextContents()).slice(0, 6), ["6", "35", "9", "50", "6", "48"]);
-  assert.deepEqual(await rows.locator(".fl-projection b").allTextContents(), ["+10", "+7", "+5", "+3", "+2"]);
+  assert.deepEqual(await rows.locator(".fl-projection b").allTextContents(), ["+10", "+7", "+5", "+3", "+2", "Target reward +1"]);
   assert.equal(await rows.locator(".fl-position[data-zone]").count(), 1);
   assert.deepEqual(await places("leader"), [1]);
   const weekTime = await page.locator(".fl-week-clock time").getAttribute("datetime");
@@ -183,9 +183,15 @@ async function check(browser, conflict) {
   assert.match(await page.locator(".fl-rally-prize").textContent(), /Win the week.*\+50 season points/);
   await page.keyboard.press("Escape");
   await rows.nth(5).locator(".fl-name").click();
+  assert.match(await page.locator(".fl-target-progress").innerText(), /Target reached.*1 season point secured/i);
   assert.match(await page.locator(".fl-rally").innerText(), /2 more points could put us in the Top 5/i);
   assert.match(await page.locator(".fl-rally-prize").textContent(), /Reach the Top 5.*\+2 season points/);
   assert.equal(await page.locator(".fl-celebrate").count(), 1, "last week's winner keeps the celebration");
+  await page.keyboard.press("Escape");
+  await rows.nth(6).locator(".fl-name").click();
+  assert.match(await page.locator(".fl-target-progress").innerText(), /6 more points to secure 1 season point/i);
+  assert.match(await page.locator(".fl-rally").innerText(), /6 more points to hit our target/i);
+  assert.match(await page.locator(".fl-rally-prize").textContent(), /Target reward.*\+1 season point/);
   await page.keyboard.press("Escape");
   await tiers.nth(1).click();
   assert.equal(await award.count(), 0);

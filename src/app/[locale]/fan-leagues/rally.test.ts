@@ -147,6 +147,21 @@ test("the performance leader can win with fewer fan points and the unpaid club s
   assertWeeklyContext(won);
 });
 
+test("weekly rallies pick the shorter goal and prefer fifth on equal gaps", () => {
+  const { state, clubs, points } = sixClubRace([20, 19, 18, 17, 10, 9], [10, 10, 10, 10, 10, 10]);
+  for (const locale of ["en", "pt", "es"] as const) {
+    const card = fanCard(locale, state, FAN_LEAGUES, clubs[5]!, week)!;
+    assert.equal(card.headline, weeklyCopy[locale].targetCall(1));
+    assert.equal(card.bonus?.label, weeklyCopy[locale].targetReward);
+    assert.equal(card.bonus?.amount, "+1");
+    assertWeeklyContext(card);
+  }
+  points[clubs[4]!.id] = 9;
+  const tied = fanCard("en", state, FAN_LEAGUES, clubs[5]!, week)!;
+  assert.equal(tied.bonus?.label, "Reach the Top 5");
+  assert.equal(tied.headline, "1 more point could put us in the Top 5!");
+});
+
 test("a chaser sees its own capped prize at the target, then the same cap on a winning celebration", () => {
   const { state, clubs, points } = sixClubRace([140, 130, 120, 100, 50, 10], [50, 50, 50, 50, 50, 1]);
   const chaser = clubs[5]!;
@@ -155,8 +170,13 @@ test("a chaser sees its own capped prize at the target, then the same cap on a w
   assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[4]!, week)!.bonus?.amount, "+141");
   const chase = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
   assertWeeklyContext(chase);
-  assert.equal(chase.headline, "4 more points could put us in the Top 5!");
-  assert.match(chase.message, /Reach the Top 5 · \+14 season points/);
+  assert.equal(chase.headline, "3 more points to hit our target!");
+  assert.match(chase.message, /Target reward · \+1 season point/);
+  points[chaser.id] = 13;
+  const secured = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
+  assert.ok(secured.message.includes(weeklyCopy.en.targetSecured));
+  assert.equal(secured.headline, "1 more point could put us in the Top 5!");
+  assert.match(secured.message, /Reach the Top 5 · \+14 season points/);
   points[chaser.id] = 14;
   const fifth = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
   assert.equal(fifth.bonus?.label, "Win the week");

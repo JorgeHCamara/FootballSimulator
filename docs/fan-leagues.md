@@ -90,11 +90,19 @@ example, second through fifth place can each earn at most two bonus points.
 | 4th | 30% | +3 |
 | 5th | 20% | +2 |
 
+Meeting the exact weekly target guarantees at least one season point.
+Clubs finishing sixth or lower earn one point if they hit their target.
+Clubs in the Top 5 receive only their placement prize. The target reward
+never stacks with it. Both settle at the weekly cutoff and neither counts
+toward cup scores or future targets. A target of 8.5 takes 9 points to reach.
+
 Projected bonuses change with the standings and division median until the
 week closes. Weekly rallies show the current position and progress toward
 the target. The scarf and headline use club colours. The gold badge shows
 the prize for the goal in the headline. The leader chases the next milestone until 200%, then defends first. Places
-two through five chase first, and other clubs chase a Top 5 place.
+two through five chase first. Other clubs chase their target if they need
+fewer points to reach it than to take fifth. Once the target is reached,
+or if both goals are equally close, they chase the Top 5.
 Calculate the bonus by adding the points needed, holding rivals steady,
 then recalculating the order, median and caps. Each gap is the
 smallest number of points that strictly beats the rival’s current ratio.

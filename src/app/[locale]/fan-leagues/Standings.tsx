@@ -3,7 +3,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { FanBadge } from "./FanBadge.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
 import { promotionCount, promotionLimit, qualification, rank, type Club, type League, type Season } from "../../../lib/fanLeagues.ts";
-import { leaderMultiplier, nextMilestone, weeklyMinimum, weeklyRanking, type WeeklyTable } from "../../../lib/fanWeeks.ts";
+import { leaderMultiplier, nextMilestone, WEEKLY_SHARES, weeklyMinimum, weeklyRanking, type WeeklyTable } from "../../../lib/fanWeeks.ts";
 import type { FanCopy } from "./copy.ts";
 import { performanceLabel, targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 import { CUP_NAMES, CUP_ZONE, places } from "./ContinentalCups.tsx";
@@ -193,7 +193,9 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
               </small>}
             </td>
             {row && <td className="fl-projection">
-              {row.bonus ? <b title={w.bonus(row.bonus)}>+{row.bonus >= 10000 ? compact.format(row.bonus) : row.bonus.toLocaleString(locale)}</b> : "–"}
+              {row.bonus && index >= WEEKLY_SHARES.length ? <b className="fl-target-reward" title={w.targetSecured}>
+                <Icon name="target" size={12} /><span className="sr-only">{w.targetReward} </span>+1
+              </b> : row.bonus ? <b title={w.bonus(row.bonus)}>+{row.bonus >= 10000 ? compact.format(row.bonus) : row.bonus.toLocaleString(locale)}</b> : "–"}
             </td>}
             <td><button type="button" className="fl-plus" aria-label={`${available ? t.support : t.club} · ${club.shortName}`} onClick={() => showClub(club)}>
               {available ? "+1" : <Icon name={mine ? "check" : "chevron-right"} size={17} />}
