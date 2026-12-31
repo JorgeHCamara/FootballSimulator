@@ -99,6 +99,7 @@ const APP = "src/app/[locale]";
 
 /** Pages with client components of their own: which scope wraps which of them (the page itself: all of it). */
 const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[] }[]> = {
+  [C("StatePage.tsx")]: [{ scope: LEAGUE_SCOPE, name: "LEAGUE_SCOPE", roots: [C("StateSimulator.tsx")] }],
   [`${APP}/[league]/page.tsx`]: [
     { scope: CUP_SCOPE, name: "CUP_SCOPE", roots: [C("CupSimulator.tsx")] },
     // The recent past winners (issue #257) are rendered inside the league simulator's provider (its Past Winners view).

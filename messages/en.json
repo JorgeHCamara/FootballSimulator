@@ -133,6 +133,11 @@
     "homeTitle": "Football Simulator – Leagues & Cups Worldwide",
     "homeDescription": "Simulate {count} football leagues and cups for free. Predict scores, watch the league table update and play out every knockout round through to the final.",
     "homeSocialTitle": "Football Simulator",
+    "estadualDescription": "{simulator} {season}. Predict scores, see the standings and simulate the knockouts to find out who wins the state title.",
+    "stateGuide": "How does the {league} {season} simulator work?",
+    "stateFormat": "In this Brazilian state championship, {teams} clubs play {games} matches each in the first phase. Enter your scores or simulate the remaining games through the final.",
+    "stateChances": "First place refers to the first phase. Title chances include the knockout rounds. Both are estimates based on the results in your simulation.",
+    "otherStates": "Other Brazilian state championships",
     "leagueTitle": "{simulator} {season} – Predict the Table",
     "leagueDescription": "{simulator} {season}: enter your scores or simulate the rest, with a live table and title, Europe and relegation chances.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: enter your scores or simulate the rest, with live conference tables and every club's play-off chances.",
@@ -187,6 +192,7 @@
     }
   },
   "Nav": {
+    "stateChampionships": "State Championships",
     "home": "Home",
     "language": "Language",
     "leagues": "Leagues",

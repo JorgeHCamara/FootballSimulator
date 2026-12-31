@@ -1,5 +1,6 @@
 // Server/build only. Send individual Teams to the browser, never the catalogue.
 import records from "../data/registry/clubs.json" with { type: "json" };
+import states from "../data/registry/2027.json" with { type: "json" };
 import rosters from "../data/registry/2026.json" with { type: "json" };
 import { serieCClubId, serieCLocalId } from "./providerIds.ts";
 import { competitionIds } from "../data/registry/competitions.ts";
@@ -22,7 +23,7 @@ export interface Club {
 
 type Code = keyof typeof competitionIds;
 const clubs = new Map<number, Club>(records.map(c => [c.id, c]));
-const seasons = new Map<number, typeof rosters>([[2026, rosters]]);
+const seasons = new Map<number, typeof rosters>([[2026, rosters], [2027, states]]);
 export const registrySeason = 2026;
 
 export function clubById(id: number): Readonly<Club> | undefined {

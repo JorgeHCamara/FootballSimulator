@@ -98,7 +98,7 @@ export function FixtureList(props: Props) {
     if (board && kickOff) setZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, [board, kickOff]);
   // Group by the same local calendar day as the kickoff, even around midnight UTC.
-  const dates = fixtures.map(f => zone && Number.isFinite(Date.parse(f.utcDate))
+  const dates = fixtures.map(f => !f.kickoffTbd && zone && Number.isFinite(Date.parse(f.utcDate))
     ? format.dateTime(new Date(f.utcDate), { weekday: "short", day: "numeric", month: "short", timeZone: zone })
     : "");
   const totals = new Map<string, { done: number; total: number }>();
@@ -626,7 +626,7 @@ export function MatchRow({ grouped = false, fixture, home, away, prediction, onS
             <span className="font-semibold">{label}</span>
           ) : (
             <span>
-              <KickOff utcDate={fixture.utcDate} />
+              <KickOff utcDate={fixture.kickoffTbd ? "" : fixture.utcDate} />
               {label && <span className="font-semibold"> · {label}</span>}
             </span>
           )}
@@ -823,7 +823,7 @@ function CompactGame({
     <div className="desk-game min-w-0 flex-1 max-sm:contents">
       {(kickOff || label) && (
         <div className="fixture-time mb-0.5 flex items-center gap-1.5 text-[10px] max-sm:order-1 max-sm:mb-0 max-sm:min-w-0 max-sm:flex-1 text-zinc-500 dark:text-zinc-400">
-          {kickOff && <KickOff grouped={grouped} utcDate={fixture.utcDate} />}
+          {kickOff && <KickOff grouped={grouped} utcDate={fixture.kickoffTbd ? "" : fixture.utcDate} />}
           {label && <span className="font-semibold">{kickOff ? `· ${label}` : label}</span>}
         </div>
       )}

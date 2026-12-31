@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "code": "BRPR",
+  "year": 2027,
+  "deductions": {},
+  "fixtures": [
+    {
+      "id": 570002615,
+      "utcDate": "2027-01-03T14:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002616,
+      "utcDate": "2027-01-03T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002612,
+      "utcDate": "2027-01-04T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002617,
+      "utcDate": "2027-01-05T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002614,
+      "utcDate": "2027-01-06T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002613,
+      "utcDate": "2027-01-06T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002621,
+      "utcDate": "2027-01-09T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002619,
+      "utcDate": "2027-01-09T21:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002618,
+      "utcDate": "2027-01-10T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002620,
+      "utcDate": "2027-01-10T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002623,
+      "utcDate": "2027-01-10T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002622,
+      "utcDate": "2027-01-11T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002625,
+      "utcDate": "2027-01-13T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002627,
+      "utcDate": "2027-01-13T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002624,
+      "utcDate": "2027-01-13T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002628,
+      "utcDate": "2027-01-13T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002629,
+      "utcDate": "2027-01-14T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002626,
+      "utcDate": "2027-01-14T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002633,
+      "utcDate": "2027-01-16T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002632,
+      "utcDate": "2027-01-16T21:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002630,
+      "utcDate": "2027-01-17T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002634,
+      "utcDate": "2027-01-17T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002631,
+      "utcDate": "2027-01-17T21:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002635,
+      "utcDate": "2027-01-17T21:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002637,
+      "utcDate": "2027-01-19T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002639,
+      "utcDate": "2027-01-20T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002640,
+      "utcDate": "2027-01-20T22:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002636,
+      "utcDate": "2027-01-20T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002641,
+      "utcDate": "2027-01-20T23:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002638,
+      "utcDate": "2027-01-20T23:30Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002642,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002643,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002644,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002645,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002646,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 570002647,
+      "utcDate": "2027-01-23T19:00Z",
+      "status": "scheduled"
+    }
+  ],
+  "groups": [
+    {
+      "id": "A",
+      "teamIds": [
+        17333,
+        17715,
+        3458,
+        4909,
+        3453,
+        900000010
+      ]
+    },
+    {
+      "id": "B",
+      "teamIds": [
+        21384,
+        900000011,
+        3456,
+        18187,
+        900000012,
+        900000013
+      ]
+    }
+  ]
+}

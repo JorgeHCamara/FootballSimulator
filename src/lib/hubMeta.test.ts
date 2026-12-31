@@ -36,6 +36,17 @@ describe("competition pages' titles and descriptions fit (issue #182)", () => {
     });
   }
 
+  it("state pages describe their own knockout format in all three languages", () => {
+    const directory = readFileSync(new URL("../../public/llms.txt", import.meta.url), "utf8");
+    for (const locale of ["en", "pt", "es"] as const) {
+      const descriptions = new Map(all(locale).map(m => [m.slug, m.description]));
+      for (const league of COMPETITIONS.filter(c => "estadual" in c && c.estadual)) {
+        assert.match(descriptions.get(league.slug)!, /knockouts|mata-mata|eliminatorias/i);
+        assert.ok(directory.includes("(https://footsimu.com/" + locale + "/" + league.slug + ")"));
+      }
+    }
+  });
+
   it("no name twice: brackets only hold another name of the competition (Carabao Cup, Campeonato Brasileiro)", () => {
     for (const locale of ["en", "pt", "es"] as const) {
       for (const m of all(locale)) {

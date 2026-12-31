@@ -190,7 +190,7 @@ export function LeagueSimulator({
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
-  const page = Boolean(info);
+  const page = Boolean(info || (league.estadual && heading));
   const [hydrated, setHydrated] = useState(readOnly);
   // The view shown (src/lib/leagueView.ts), kept in the address's hash: the table first (the server's HTML), then
   // the address's own (#chances from the Past Winners page, #projected, #rounds, #matches) once loaded.
@@ -328,7 +328,7 @@ export function LeagueSimulator({
     // The round of the earliest unplayed kick-off (a postponed game with its old matchday doesn't hold the links back).
     const nextRound = [...unplayed].sort((x, y) => Date.parse(x.utcDate) - Date.parse(y.utcDate) || x.id - y.id)[0]?.matchday;
     return (f: Fixture) => {
-      if (!real.has(f.id) || f.matchday !== nextRound) return undefined;
+      if (league.estadual || !real.has(f.id) || f.matchday !== nextRound) return undefined;
       const slug = matchSlug(league, f, teamMap.get(f.homeId), teamMap.get(f.awayId));
       return slug ? matchPath(league, slug) : undefined;
     };
@@ -862,7 +862,7 @@ export function LeagueSimulator({
             model,
             standings: standingsOptions,
             // The knockout phase makes each continental run several times slower, so half as many (as for cups).
-            iterations: league.continental || playoff?.seedFromGroups || (playoff?.title && !league.groups) ? ITERATIONS / 2 : ITERATIONS,
+            iterations: league.continental || playoff?.seedFromGroups || (playoff?.title && (!league.groups || league.estadual)) ? ITERATIONS / 2 : ITERATIONS,
             seed: 2026,
             // A split's groups once known: each its own games, from its carried points.
             ...(phase?.members
@@ -890,7 +890,7 @@ export function LeagueSimulator({
             // Continental competitions: the chance of winning it takes the knockout phase too.
             // Also a title play-off seeded from groups (Argentina): the chance of winning the tournament.
             // and a title play-off of a single table (Colombia).
-            ...((league.continental || playoff?.seedFromGroups || (playoff?.title && !league.groups)) && playoff
+            ...((league.continental || playoff?.seedFromGroups || (playoff?.title && (!league.groups || league.estadual))) && playoff
               ? {
                   playoff: {
                     config: playoff,
@@ -898,7 +898,7 @@ export function LeagueSimulator({
                     ...(externalSeeds ? { external: externalSeeds } : {}),
                     ...(playoff.seedFromGroups?.campaign && phase?.members ? { campaign: phase.firstTable } : {}),
                     // A split's groups all played (Série C): the final's clubs are settled, so its predicted legs stand.
-                    ...(phase?.members && seasonComplete
+                    ...((phase?.members || league.estadual) && seasonComplete
                       ? { known: Object.fromEntries(legIds.flatMap((id) => (season.predictions[id] ? [[id, season.predictions[id]!]] : []))) }
                       : {}),
                   },

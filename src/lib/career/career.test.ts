@@ -50,7 +50,7 @@ const ambitious = (s: CareerState) => {
 };
 
 describe("FootSimu Career's data file", () => {
-  const domestic = LEAGUES.filter((l) => !l.continental);
+  const domestic = LEAGUES.filter((l) => !l.continental && !l.estadual);
 
   it("has all 36 leagues and every club of their committed copies, once", () => {
     assert.equal(data.leagues.length, 36);

@@ -135,6 +135,11 @@
     "homeTitle": "Simulador de Fútbol – Ligas y Copas de Todo el Mundo",
     "homeDescription": "Simula gratis {count} ligas y copas de fútbol. Pronostica los resultados, mira cómo cambia la clasificación y juega las eliminatorias hasta la final.",
     "homeSocialTitle": "Simulador de Fútbol",
+    "estadualDescription": "{simulator} {season}. Pronostica marcadores, consulta la clasificación y simula las eliminatorias hasta la final estatal.",
+    "stateGuide": "¿Cómo funciona el simulador del {league} {season}?",
+    "stateFormat": "En este campeonato estatal de Brasil participan {teams} clubes. Cada uno juega {games} partidos en la primera fase. Introduce tus resultados o simula los partidos restantes hasta la final.",
+    "stateChances": "El primer puesto corresponde a la primera fase. Las probabilidades de ganar el título incluyen las eliminatorias. Ambas estimaciones tienen en cuenta los resultados de tu simulación.",
+    "otherStates": "Otros campeonatos estatales de Brasil",
     "leagueTitle": "{simulator} {season} – Predice la Clasificación",
     "leagueDescription": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y probabilidades de título, Europa y descenso.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: pon tus marcadores o simula el resto, con las tablas de conferencia en vivo y las opciones de playoffs.",
@@ -189,6 +194,7 @@
     }
   },
   "Nav": {
+    "stateChampionships": "Campeonatos estatales",
     "home": "Inicio",
     "language": "Idioma",
     "leagues": "Ligas",
