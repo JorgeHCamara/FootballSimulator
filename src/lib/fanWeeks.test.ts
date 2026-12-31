@@ -3,7 +3,52 @@ import { test } from "node:test";
 import { INITIAL_SEASON } from "../config/fanLeagues.ts";
 import { DAY } from "./fanLeagueState.ts";
 import { advance, COUNTRIES, rank, SEASON_DAYS } from "./fanLeagues.ts";
-import { MIN_WEEKLY_BONUS, monday, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+import { MIN_WEEKLY_BONUS, TARGET_REWARDS_START, monday, nextMilestone, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+
+test("closed weeks keep the old Top 5 payouts when the rollout week settles", () => {
+  const season = structuredClone(INITIAL_SEASON);
+  const start = TARGET_REWARDS_START;
+  season.startDay = start - 7;
+  const ids = season.divisions.BRA[2]!.slice(0, 6);
+  const scores = (leader: number) => ({
+    points: Object.fromEntries([leader, 16, 13, 12, 10, 8].map((n, i) => [ids[i]!, n])),
+    last: Object.fromEntries(ids.map((id, i) => [id, i + 1])),
+  });
+  season.weeks = { [start - 7]: scores(42), [start]: scores(84) };
+  const bonuses = (day: number) => weeklyRanking(weekTable({ season, history: [] }, day), "BRA", 2)
+    .slice(0, 6).map(row => row.bonus);
+  assert.deepEqual(bonuses(start - 7), [13, 9, 6, 4, 3, 0]);
+  assert.deepEqual(bonuses(start), [25, 9, 6, 4, 3, 1]);
+  const settled = withWeeklyBonuses(season, undefined, start + 7);
+  assert.deepEqual(ids.map(id => settled.bonusPoints?.[id]), [38, 18, 12, 8, 6, 1]);
+});
+
+test("leader milestones multiply only first place, rounding once before the earned-points cap", () => {
+  for (const [points, expected] of [[19, 10], [20, 13], [29, 13], [30, 15], [39, 15], [40, 20], [60, 20]]) {
+    assert.deepEqual(weeklyBonuses([points!, 10, 10, 10, 10], 20), [expected, 7, 5, 3, 2]);
+  }
+  assert.deepEqual(weeklyBonuses([7, 1, 1, 1], 6), [6, 1, 1, 1, 0]);
+  assert.deepEqual(weeklyBonuses([12, 30, 30, 30, 30], 6), [12, 8, 6, 4, 2]);
+  assert.equal(weeklyBonuses([30, 11, 10, 9], 20)[0], 16); // 10.5 × 1.5
+});
+
+test("next prize uses the future median, exact thresholds and the same cap as settlement", () => {
+  const rows = [7, 1, 1, 1].map((points, id) => ({ points, id, target: 6, performance: points * 100 / 6, bonus: 0 }));
+  assert.deepEqual(nextMilestone(rows), { gap: 2, percent: 150, bonus: 8 });
+  const first = rows[0]!;
+  first.points = 9;
+  assert.deepEqual(nextMilestone(rows), { gap: 3, percent: 200, bonus: 10 });
+  first.points = 12;
+  assert.equal(nextMilestone(rows), undefined);
+  first.points = 8;
+  first.target = 8.5;
+  assert.deepEqual(nextMilestone(rows.slice(0, 2)), { gap: 1, percent: 100, bonus: 6 });
+  first.points = 9;
+  assert.deepEqual(nextMilestone(rows.slice(0, 2)), { gap: 4, percent: 150, bonus: 11 });
+  first.points = 0;
+  assert.equal(nextMilestone([first]), undefined);
+  assert.equal(nextMilestone([]), undefined);
+});
 
 test("a UTC week runs from Monday through Sunday, including across year boundaries", () => {
   const first = Date.UTC(2026, 11, 28) / 86400000;
@@ -117,15 +162,49 @@ test("a smaller club can beat the points leader on its four-week median and all 
   assert.deepEqual(rows.map(r => r.id), [clubs[4], clubs[1], clubs[3], clubs[0], clubs[5], clubs[2], clubs[6]]);
   assert.deepEqual(rows.map(r => r.target), [6, 35, 9, 50, 6, 48, 6]);
   assert.deepEqual(rows.map(r => Math.round(r.performance)), [167, 149, 133, 126, 117, 115, 0]);
-  assert.deepEqual(rows.map(r => r.bonus), [10, 7, 5, 3, 2, 0, 0]);
+  assert.deepEqual(rows.map(r => r.bonus), [10, 7, 5, 3, 2, 1, 0]);
   assert.equal(weekWinner(current, "ENG", 0), clubs[4]);
   assert.equal(pointsToPass(rows[1]!, rows[0]!), 7, "59/35 beats 10/6");
   assert.equal(pointsToPass(rows[5]!, rows[4]!), 2, "56/48 would only tie 7/6");
   assert.equal(projectedWeeklyBonus(rows, rows[5]!, 2), 2);
   assert.equal(withWeeklyBonuses(season, previous, start + 6).bonusPoints, undefined);
   const settled = withWeeklyBonuses(season, previous, start + 7);
-  assert.deepEqual(settled.bonusPoints, { ...totals(3, 7), [clubs[3]!]: 5, [clubs[4]!]: 10, [clubs[5]!]: 2 });
-  assert.deepEqual(settled.points, totals(66, 59, 55, 17, 20, 9));
+  assert.deepEqual(settled.bonusPoints, { ...totals(3, 7, 1), [clubs[3]!]: 5, [clubs[4]!]: 10, [clubs[5]!]: 2 });
+  assert.deepEqual(settled.points, totals(66, 59, 56, 17, 20, 9));
+});
+
+test("target rewards include all finishers from sixth down, never stack and respect fractional targets", () => {
+  const start = monday(21000);
+  const season = structuredClone(INITIAL_SEASON);
+  season.startDay = start - 14;
+  const ids = season.divisions.ENG[0];
+  const totals = (...values: number[]) => Object.fromEntries(values.map((value, i) => [ids[i]!, value]));
+  const points = totals(16, 15, 14, 13, 12, 8, 6, 8);
+  const last = totals(1, 2, 3, 4, 5, 6, 7, 8);
+  const eighth = ids[7]!;
+  season.weeks = {
+    [start - 14]: { points: { [eighth]: 8 }, last: { [eighth]: 1 } },
+    [start - 7]: { points: { [eighth]: 9 }, last: { [eighth]: 2 } },
+    [start]: { points, last },
+  };
+  season.points = { ...points, [eighth]: 25 };
+  season.roundPoints = { [ids[5]!]: [8], [ids[6]!]: [6] };
+  const current = weekTable({ season, history: [] }, start);
+  const rows = weeklyRanking(current, "ENG", 0);
+  // The median of the eight active scores is 12.5. The leader is capped at 16.
+  assert.deepEqual(rows.slice(0, 8).map(r => r.bonus), [16, 9, 6, 4, 3, 1, 1, 0]);
+  assert.equal(rows[7]!.target, 8.5);
+  assert.equal(projectedWeeklyBonus(rows, rows[7]!, 1), 1);
+  assert.equal(projectedWeeklyBonus(rows, rows[7]!, 10), 3);
+  const before = withWeeklyBonuses(season, undefined, start + 6);
+  const closed = withWeeklyBonuses(season, undefined, start + 7);
+  assert.equal(before.points[ids[5]!], 8);
+  assert.equal(closed.points[ids[5]!], 9);
+  assert.equal(closed.points[ids[6]!], 7);
+  assert.equal(closed.points[eighth], before.points[eighth]);
+  assert.equal(closed.points[ids[4]!], 15);
+  assert.deepEqual(closed.roundPoints, season.roundPoints);
+  assert.deepEqual(withWeeklyBonuses(closed, undefined, start + 7), closed);
 });
 
 test("targets use the available weeks at launch, count zero weeks and stay fixed until Monday", () => {

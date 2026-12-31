@@ -1,6 +1,8 @@
 import { DAY, type FanState } from "./fanLeagueState.ts";
 import { COUNTRIES, SEASON_DAYS, type Country, type Season } from "./fanLeagues.ts";
 
+// Pin to the first production week (Monday UTC) so later reads preserve closed awards.
+export const TARGET_REWARDS_START = Date.UTC(2026, 11, 28) / DAY;
 export const TARGET_WEEKS = 4;
 export const MIN_WEEKLY_TARGET = 6;
 export const TARGET_FLOOR_PERCENT = 25;
@@ -8,6 +10,7 @@ export const MIN_WEEKLY_BONUS = 5;
 export const WEEKLY_SHARES = [100, 70, 50, 30, 20] as const;
 
 export type WeeklyTable = Season & {
+  startDay: number;
   /** Raw supporter totals from completed weeks, newest first. */
   priorPoints: Season["points"][];
 };
@@ -80,17 +83,44 @@ export function weeklyMinimum(table: WeeklyTable, country: Country, tier: number
   return divisionTargets(table, country, tier).minimum;
 }
 
+const milestones = [
+  { percent: 100, multiplier: 1.25 },
+  { percent: 150, multiplier: 1.5 },
+  { percent: 200, multiplier: 2 },
+] as const;
+
+export function leaderMultiplier(points: number, target: number) {
+  let multiplier = 1;
+  for (const step of milestones) {
+    if (points * 100 < target * step.percent) break;
+    multiplier = step.multiplier;
+  }
+  return multiplier;
+}
+
 /** Pass every club's weekly points in performance order. An active Top 5
  * finish earns at least one point even if its percentage rounds to zero. */
-export function weeklyBonuses(rankedPoints: number[]): number[] {
+export function weeklyBonuses(rankedPoints: number[], leaderTarget = Infinity): number[] {
   const winner = rankedPoints[0] ?? 0;
   const base = Math.min(winner, Math.max(MIN_WEEKLY_BONUS, median(rankedPoints.filter(n => n > 0))));
   let ceiling = winner;
   return WEEKLY_SHARES.map((share, i) => {
-    const prize = Math.max(1, Math.round(base * share / 100));
+    // Only first gets the multiplier. Keep the unrounded base for every other share.
+    const amount = i === 0 ? base * leaderMultiplier(winner, leaderTarget) : base * share / 100;
+    const prize = Math.max(1, Math.round(amount));
     ceiling = Math.min(ceiling, rankedPoints[i] ?? 0, prize);
     return ceiling;
   });
+}
+
+/** Whole points still needed to reach the exact (possibly fractional) target. */
+export function targetGap(row: Pick<WeeklyRow, "points" | "target">) {
+  return Math.max(0, Math.ceil(row.target) - row.points);
+}
+
+// A Top 5 payout replaces the target reward, even when both would be +1.
+function weeklyAward(prizes: number[], index: number, points: number, target: number) {
+  return prizes[index] ?? (points >= target ? 1 : 0);
 }
 
 export function weeklyRanking(table: WeeklyTable, country: Country, tier: number): WeeklyRow[] {
@@ -104,8 +134,11 @@ export function weeklyRanking(table: WeeklyTable, country: Country, tier: number
   // Monday's starting order when two clubs reached the same ratio together.
   rows.sort((a, b) => b.points * a.target - a.points * b.target
     || (table.last[a.id] ?? 0) - (table.last[b.id] ?? 0));
-  const prizes = weeklyBonuses(rows.map(row => row.points));
-  rows.forEach((row, i) => { row.bonus = prizes[i] ?? 0; });
+  const targetRewards = table.startDay >= TARGET_REWARDS_START;
+  const prizes = weeklyBonuses(rows.map(row => row.points), targetRewards ? rows[0]?.target : undefined);
+  rows.forEach((row, i) => {
+    row.bonus = targetRewards ? weeklyAward(prizes, i, row.points, row.target) : (prizes[i] ?? 0);
+  });
   return rows;
 }
 
@@ -129,7 +162,18 @@ export function projectedWeeklyBonus(rows: WeeklyRow[], row: WeeklyRow, extra: n
   const index = others.filter(other => other.points * row.target >= points * other.target).length;
   const scores = others.map(other => other.points);
   scores.splice(index, 0, points);
-  return weeklyBonuses(scores)[index] ?? 0;
+  const prizes = weeklyBonuses(scores, index === 0 ? row.target : others[0]?.target);
+  return weeklyAward(prizes, index, points, row.target);
+}
+
+/** Use the exact target, including half points, and hold all rivals steady. */
+export function nextMilestone(rows: WeeklyRow[]) {
+  const leader = rows[0];
+  if (!leader?.points) return;
+  const step = milestones.find(m => leader.points * 100 < leader.target * m.percent);
+  if (!step) return;
+  const gap = Math.ceil(leader.target * step.percent / 100) - leader.points;
+  return { gap, percent: step.percent, bonus: projectedWeeklyBonus(rows, leader, gap) };
 }
 
 /**
@@ -148,7 +192,7 @@ export function withWeeklyBonuses(season: Season, previous: Season | undefined, 
     for (const country of COUNTRIES) {
       for (const tier of table.divisions[country].keys()) {
         for (const { id, bonus } of weeklyRanking(table, country, tier)) {
-          if (!bonus) break;
+          if (!bonus) continue;
           result ??= { ...season, points: { ...season.points }, last: { ...season.last }, bonusPoints: {} };
           result.points[id] = (result.points[id] ?? 0) + bonus;
           result.bonusPoints[id] = (result.bonusPoints[id] ?? 0) + bonus;
