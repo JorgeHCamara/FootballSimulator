@@ -113,6 +113,7 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/baiano/page.tsx": ["false"],
   "app/[locale]/cearense/page.tsx": ["false"],
   "app/[locale]/goiano/page.tsx": ["false"],
+  "app/[locale]/pernambucano/page.tsx": ["false"],
   "app/[locale]/carioca/page.tsx": ["false"],
   "app/[locale]/gaucho/page.tsx": ["false"],
   "app/[locale]/mineiro/page.tsx": ["false"],

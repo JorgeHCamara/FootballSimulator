@@ -9,6 +9,8 @@ import { localFiles } from "../lib/seasonStore.ts";
 import { parseStoredSeason } from "../lib/storedSeason.ts";
 import { alternates, OG_LOCALE, SITE_NAME, twitterCard } from "../lib/site.ts";
 import { ClientMessages } from "./ClientMessages.tsx";
+import { Link } from "../i18n/navigation.ts";
+import { Icon } from "./Icon.tsx";
 import { Flag } from "./Flag.tsx";
 import { StateSimulator } from "./StateSimulator.tsx";
 
@@ -37,18 +39,23 @@ export function statePage(code: StateCode) {
     setRequestLocale(locale);
     const { season, overrides } = await localFiles(code, year);
     const { data } = parseStoredSeason(league, year, season, overrides);
-    return <>
-      <header className="mb-4 flex items-center gap-2.5" data-testid="league-heading">
-        <Flag code={league.flag} width={30} />
-        <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-          {league.simulatorName[locale as SiteLocale]} <span className="lp-season">{year}</span>
-        </h1>
-      </header>
+    const [t, seo] = await Promise.all([getTranslations("Simulator"), getTranslations("Seo")]);
+    const heading = <>
+      <nav aria-label={seo("breadcrumb")} data-testid="league-heading">
+        <Link href="/" aria-label={seo("breadcrumbHome")}><Icon name="house" size={15} /></Link>
+        <Icon name="chevron-right" size={13} />
+        <Flag code={league.flag} width={21} />
+        <span>{t("leagueSimulator")}</span>
+        <span className="mast-season">{year}</span>
+      </nav>
+      <h1 aria-label={league.simulatorName[locale as SiteLocale] + " " + year}>{league.name}</h1>
+    </>;
+    return (
       <ClientMessages scope={LEAGUE_SCOPE}>
-        <StateSimulator league={clientLeague(league)} seed={data} url={url}
+        <StateSimulator heading={heading} league={clientLeague(league)} seed={data} url={url}
           priorStrengths={domesticPriors(code, year)} matchParams={leagueMatchParams(league, year)} />
       </ClientMessages>
-    </>;
+    );
   }
   return { Page, generateMetadata };
 }

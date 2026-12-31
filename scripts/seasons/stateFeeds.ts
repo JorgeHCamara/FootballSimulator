@@ -6,6 +6,7 @@ export const sources = {
   BRPR: "https://federacaopr.com.br/campeonato/profissional/2027/103/",
   BRBA: "https://www.fbf.org.br/competicoes/1/2027/465",
   BRCE: ce + "games-byRound&phase=796&championship=439&orderBy=data_hora&relation=homeTeam,awayTeam,round,referee,stadium,broadcastingStation",
+  BRPE: "https://fpf-pe.com.br/pt/competicoes/jogos.php?q=1904",
   BRGO: "https://www.fgf.esp.br/pt/competicoes/jogos.php?q=1907",
 };
 type Code = keyof typeof sources;
@@ -23,6 +24,10 @@ const clubs: Record<Code, Record<string, number>> = {
     41: 9969, 40: 6272, 92: 35322, 66: 22561, 198: 21865, 43: 10983,
     45: 900000019, 49: 900000020, 42: 900000021, 64: 900000022,
   },
+  BRPE: {
+    20010: 7635, 35768: 900000031, 35760: 900000032, 59116: 131681, 21797: 900000033,
+    20039: 4929, 20023: 7633, 20112: 900000034, 55531: 20896, 20330: 900000035,
+  },
   BRGO: {
     "VILA NOVA": 9973, ANÁPOLIS: 18424, "ATLÉTICO GOIANIENSE SAF": 10357, GOIÁS: 3395,
     "AGRO ESPORTE SAF": 900000023, "RIO VERDE": 900000024, APARECIDENSE: 900000025, "ANAPOLINA S.A.F.": 900000026,
@@ -35,7 +40,7 @@ function match(code: Code, phase: Phase, matchday: number, ref: number, names: s
   const [homeId, awayId] = names.map(n => clubs[code][n.trim().normalize().toUpperCase()]);
   if (!homeId || !awayId || homeId === awayId || names.length !== 2) throw new Error(code + " unknown clubs " + names);
   if (!Number.isInteger(ref) || ref <= 0 || ref >= 10000000) throw new Error(code + " bad match number");
-  const id = { BRPR: 57, BRBA: 58, BRCE: 59, BRGO: 60 }[code] * 10000000 + ref;
+  const id = { BRPR: 57, BRBA: 58, BRCE: 59, BRGO: 60, BRPE: 61 }[code] * 10000000 + ref;
   const time = Date.parse(local + ":00-03:00");
   if (!local.startsWith("2027-") || new Date(time - 10800000).toISOString().slice(0, 16) !== local)
     throw new Error("Invalid date " + id);
@@ -149,6 +154,50 @@ export function goiano(html: string, phase: Phase = "table", now = Date.now(), t
   return games.concat(pending);
 }
 
+// FPF table revision 02 (28 December) supersedes four times in the initial cards.
+// Match only the superseded values so later rescheduling still flows through.
+const revisedKickoffs: Record<number, [string, string]> = {
+  61183: ["2027-01-02T19:00", "2027-01-03T20:30"],
+  61186: ["2027-01-03T20:30", "2027-01-03T17:00"],
+  61187: ["2027-01-06T18:30", "2027-01-06T16:00"],
+  61196: ["2027-01-10T20:00", "2027-01-10T17:00"],
+};
+
+// The FPF identifies clubs by CBF number in its match-card crest URLs.
+// Match IDs remain stable when the federation changes the time or venue.
+export function pernambucano(cards: string, phase: Phase = "table", now = Date.now()) {
+  const games: Match[] = [];
+  for (const block of cards.split('title-rodada">').slice(1)) {
+    for (const card of block.split('position-relative pr-jogos">').slice(1)) {
+      const ref = Number(/jogo\.php\?id=1904&(?:amp;)?jogo=(\d+)/.exec(card)?.[1]);
+      const names = [...card.matchAll(/\/clubes\/(\d+)\/escudo\./g)].map(m => m[1]!);
+      const goals = [...card.matchAll(/<span class="text-(?:end|start)">([^<]*)</g)].map(m => m[1]!.trim());
+      const d = /(\d\d)\/(\d\d) - (\d\d)h(\d\d)/.exec(card);
+      if (!d) throw new Error("Review FPF kickoff " + ref);
+      const local = "2027-" + d[2] + "-" + d[1] + "T" + d[3] + ":" + d[4];
+      const revision = revisedKickoffs[ref];
+      games.push(match("BRPE", phase, parseInt(block, 10), ref, names,
+        revision && revision[0] === local ? revision[1] : local, goals, now));
+    }
+  }
+  if (phase === "table" && games.length !== 45) throw new Error("Incomplete FPF Turno Frevo");
+  return games;
+}
+
+async function frevo() {
+  const games: Match[] = [];
+  for (const [id, phase] of [[4662, "table"], [4663, "quarterFinals"], [4664, "semiFinals"], [4665, "final"]] as const) {
+    const body = new URLSearchParams({ idcampeonato: "1904", idfase: String(id), rodada: "1" });
+    const response = await page("https://fpf-pe.com.br/pt/competicoes/jogos_ajax_ver2.php", body);
+    const cards = JSON.parse(response).html;
+    // Future rounds can be empty. federationFacts still requires every registered game.
+    const round = pernambucano(cards, phase);
+    games.push(...round);
+    if (round.some(g => !g.fact.score) || !round.length) break;
+  }
+  return games;
+}
+
 async function page(url: string, body?: URLSearchParams) {
   const res = await fetch(url, { signal: AbortSignal.timeout(20000), ...(body ? { method: "POST", body } : {}) });
   if (!res.ok) throw new Error(url + " HTTP " + res.status);
@@ -156,6 +205,7 @@ async function page(url: string, body?: URLSearchParams) {
 }
 
 export async function fetchMatches(code: Code) {
+  if (code === "BRPE") return frevo();
   const url = sources[code];
   const html = await page(url);
   if (code === "BRPR") return paranaense(html);

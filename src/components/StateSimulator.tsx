@@ -6,7 +6,7 @@ import type { LeagueData } from "../lib/leagueData.ts";
 import { statePublication } from "../lib/statePublication.ts";
 import { LeagueSimulator } from "./LeagueSimulator.tsx";
 
-type Props = Pick<ComponentProps<typeof LeagueSimulator>, "league" | "priorStrengths" | "matchParams"> &
+type Props = Pick<ComponentProps<typeof LeagueSimulator>, "heading" | "league" | "priorStrengths" | "matchParams"> &
   { seed: LeagueData; url: string };
 
 export function StateSimulator({ seed, url, ...props }: Props) {
@@ -31,7 +31,7 @@ export function StateSimulator({ seed, url, ...props }: Props) {
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, [url, seed, props.league]);
 
-  return <div data-state-source={failed ? "fallback" : data === seed ? "seed" : "published"}>
+  return <div className="sim-hub" data-state-source={failed ? "fallback" : data === seed ? "seed" : "published"}>
     {failed && <p role="status" className="mb-3 text-sm">
       {locale === "pt" ? "Não foi possível atualizar os resultados. Os dados podem estar desatualizados." :
         locale === "es" ? "No se pudieron actualizar los resultados. Los datos pueden estar desactualizados." :

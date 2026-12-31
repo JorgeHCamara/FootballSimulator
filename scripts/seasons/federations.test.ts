@@ -1,4 +1,6 @@
-import { baiano, cearense, goiano, paranaense } from "./stateFeeds.ts";
+import { readFileSync } from "node:fs";
+import { updateSeason } from "./update.ts";
+import { pernambucano, baiano, cearense, goiano, paranaense } from "./stateFeeds.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
@@ -98,4 +100,32 @@ test("FGF late fixtures retain the PDF pairing IDs once posted", () => {
   assert.equal(games[0]!.fact.id, 609000000);
   assert.equal(games[0]!.fact.utcDate, "2027-01-31T19:00Z");
   assert.equal(games[0]!.fact.kickoffTbd, undefined);
+});
+
+test("FPF Turno Frevo rejects outages and reads a completed knockout match", () => {
+  assert.throws(() => pernambucano("Jogos indisponíveis no momento."), /Incomplete/);
+  const card = 'title-rodada">1ª Rodada<div class="position-relative pr-jogos">' +
+    'SAB, 27/02 - 16h30 - Ilha do Retiro<img src="/clubes/20010/escudo.jpg">' +
+    '<span class="text-end">2</span><span class="text-start">0</span>' +
+    '<img src="/clubes/35768/escudo.jpg"><a href="jogo.php?id=1904&jogo=61182">';
+  const game = pernambucano(card, "semiFinals", Date.parse("2027-02-28"))[0]!;
+  assert.deepEqual([game.homeId, game.awayId, game.fact.utcDate], [7635, 900000031, "2027-02-27T19:30Z"]);
+  assert.deepEqual(game.fact.score, { home: 2, away: 0 });
+  assert.throws(() => pernambucano(card.replace("35768", "00000"), "semiFinals"));
+});
+
+test("Pernambucano can start from the FPF schedule and retains its last publication on failure", async () => {
+  const league = getLeagueByCode("BRPE")!;
+  const seed = { season: JSON.parse(readFileSync("src/data/seasons/BRPE/2027.json", "utf8")),
+    overrides: JSON.parse(readFileSync("src/data/overrides/BRPE.json", "utf8")) };
+  const outage = { name: "FPF", async fetch(): Promise<never> { throw new Error("Unavailable"); } };
+  const publish = (now: string, prior?: string) => updateSeason(league, 2027, seed, prior, [outage], Date.parse(now), () => {});
+  const initial = await publish("2026-12-30");
+  assert.equal(initial.failed, false);
+  assert.equal(initial.changed, true);
+  await assert.rejects(publish("2027-01-04"), /No validated feed/);
+  const later = await publish("2027-01-04", initial.text);
+  assert.equal(later.text, initial.text);
+  assert.equal(later.changed, false);
+  assert.equal(later.failed, true);
 });

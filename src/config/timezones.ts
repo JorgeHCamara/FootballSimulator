@@ -36,6 +36,7 @@ export const LEAGUE_TIME_ZONES: Partial<Record<CompetitionCode, string>> = {
   BRBA: "America/Bahia",
   BRCE: "America/Fortaleza",
   BRGO: "America/Sao_Paulo",
+  BRPE: "America/Recife",
   BRRS: "America/Sao_Paulo",
   BSB: "America/Sao_Paulo",
   BSC: "America/Sao_Paulo",

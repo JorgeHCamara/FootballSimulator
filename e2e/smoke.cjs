@@ -583,7 +583,7 @@ async function step(name, fn) {
       assert.equal(await states.getAttribute("aria-expanded"), "true");
       assert.deepEqual(await menu.locator("#menu-br ul a").allInnerTexts(), [
         "Campeonato Paulista", "Campeonato Carioca", "Campeonato Gaúcho", "Campeonato Mineiro", "Campeonato Catarinense", "Campeonato Alagoano",
-        "Campeonato Paranaense", "Campeonato Baiano", "Campeonato Cearense", "Campeonato Goiano",
+        "Campeonato Paranaense", "Campeonato Baiano", "Campeonato Cearense", "Campeonato Goiano", "Campeonato Pernambucano",
       ]);
       await states.press("Enter");
       assert.equal(await menu.locator("#menu-br ul a").count(), 0);

@@ -20,7 +20,7 @@ const states = LEAGUES.filter(l => l.estadual);
 const read = (path: string) => JSON.parse(readFileSync("src/data/" + path + ".json", "utf8"));
 
 test("2027 state selection preserves independent seasons and club identities", () => {
-  assert.equal(states.length, 10);
+  assert.equal(states.length, 11);
   assert.deepEqual(selectedSeasons("estaduais:2027"), states.map(l => l.code + ":2027"));
   assert.equal(selectedSeasons("all:2026").length, 48);
   assert.equal(resolveClubId("espn", 18126), 17326);
@@ -66,13 +66,13 @@ for (const league of states) test(league.code + " plays from the official schedu
   });
   const opening = bracket()[0]!;
   assert.deepEqual(new Set(opening.flatMap(t => [t.higher.teamId, t.lower.teamId])),
-    new Set((tables?.flatMap(t => t.slice(0, 4)) ?? rows.slice(0, opening.length * 2)).map(row => row.teamId)));
+    new Set((tables?.flatMap(t => t.slice(0, 4)) ?? rows.slice(league.code === "BRPE" ? 2 : 0, league.code === "BRPE" ? 6 : opening.length * 2)).map(row => row.teamId)));
   const draw: { id: number; round: string; homeId: number; awayId: number; matchday: number }[] = [];
   for (const f of seed.fixtures) {
     delete f.kickoffTbd;
     Object.assign(f, { status: "finished", score: results[f.id] });
   }
-  for (const [i, count] of [4, 2, 1].slice(-league.playoff!.rounds.length).entries()) {
+  for (const [i, count] of [league.code === "BRPE" ? 2 : 4, 2, 1].slice(-league.playoff!.rounds.length).entries()) {
     const ties = bracket()[i]!;
     assert.equal(ties.length, count);
     for (const tie of ties) {

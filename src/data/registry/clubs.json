@@ -974,7 +974,7 @@
   {"id":20871,"name":"Rumilly Vallières","shortName":"Rumilly","tla":"RUV","country":"France","crest":"/badges/v1/64/20871.webp","colors":{"primary":"#10234A","secondary":"#FFFFFF"},"city":"Rumilly","founded":2018,"capacity":1500,"stadium":"Stade des Grangettes"},
   {"id":20876,"name":"Loon Plage FC","shortName":"Loon Plage","tla":"LOO","country":"France","crest":"/badges/v1/64/20876.webp","colors":{"primary":"#0055B8","secondary":"#D71920"},"city":"Loon-Plage","stadium":"Stade Marcel Rosseel","capacity":1000,"founded":1993},
   {"id":20889,"name":"Independiente Petrolero","shortName":"CI Petrolero","tla":"CIP","country":"Bolivia","crest":"/badges/v1/64/20889.webp","colors":{"primary":"#D71920","secondary":"#FFFFFF"},"city":"Sucre","founded":1932,"stadium":"Estadio Olímpico Patria","capacity":32000},
-  {"id":20896,"name":"Retró","shortName":"Retró","tla":"RET","country":"Brazil","crest":"/badges/v1/64/20896.webp","colors":{"primary":"#FFDA00","secondary":"#0055B8"},"city":"Camaragibe","founded":2016,"stadium":"Arena Pernambuco","capacity":44300},
+  {"id":20896,"name":"Retrô","shortName":"Retrô","tla":"RET","country":"Brazil","crest":"/badges/v1/64/20896.webp","colors":{"primary":"#FFDA00","secondary":"#0055B8"},"city":"Camaragibe","founded":2016,"stadium":"Arena Pernambuco","capacity":44300},
   {"id":20897,"name":"Porto Velho","shortName":"Porto Velho","tla":"PVH","country":"Brazil","crest":"/badges/v1/64/20897.webp","colors":{"primary":"#0055B8","secondary":"#D71920"},"city":"Porto Velho","founded":2018,"stadium":"Aluízio Ferreira","capacity":5000},
   {"id":20906,"name":"Austin FC","shortName":"Austin","tla":"ATX","country":"USA","crest":"/badges/v1/64/20906.webp","colors":{"primary":"#008749","secondary":"#121212"},"city":"Austin","founded":2018,"stadium":"Q2 Stadium","capacity":20738},
   {"id":20983,"name":"Real Sociedad II","shortName":"Real Sociedad II","tla":"RSO2","country":"Spain","crest":"/badges/v1/64/20983.webp","colors":{"primary":"#0055B8","secondary":"#FFFFFF"},"city":"San Sebastián","founded":1955,"stadium":"Zubieta","capacity":2500},
@@ -1269,5 +1269,10 @@
   {"id":900000027,"name":"Goiatuba","shortName":"Goiatuba","tla":"GOI","country":"Brazil","crest":"/badges/v1/64/900000027.webp","city":"Goiatuba","colors":{"primary":"#194DB3","secondary":"#FFFFFF"}},
   {"id":900000028,"name":"CRAC","shortName":"CRAC","tla":"CRA","country":"Brazil","crest":"/badges/v1/64/900000028.webp","city":"Catalão","colors":{"primary":"#0055B8","secondary":"#FFFFFF"}},
   {"id":900000029,"name":"Goianésia","shortName":"Goianésia","tla":"GNS","country":"Brazil","crest":"/badges/v1/64/900000029.webp","city":"Goianésia","colors":{"primary":"#0D60C2","secondary":"#FFFFFF"}},
-  {"id":900000030,"name":"Jataiense","shortName":"Jataiense","tla":"JAT","country":"Brazil","crest":"/badges/v1/64/900000030.webp","city":"Jataí","colors":{"primary":"#008749","secondary":"#FFFFFF"}}
+  {"id":900000030,"name":"Jataiense","shortName":"Jataiense","tla":"JAT","country":"Brazil","crest":"/badges/v1/64/900000030.webp","city":"Jataí","colors":{"primary":"#008749","secondary":"#FFFFFF"}},
+  {"id":900000031,"name":"Decisão","shortName":"Decisão","tla":"DEC","country":"Brazil","crest":"/badges/v1/64/900000031.webp","city":"Goiana","colors":{"primary":"#003D83","secondary":"#FFFFFF"}},
+  {"id":900000032,"name":"Íbis","shortName":"Íbis","tla":"IBI","country":"Brazil","crest":"/badges/v1/64/900000032.webp","city":"Paulista","colors":{"primary":"#CE1723","secondary":"#111111"}},
+  {"id":900000033,"name":"Petrolina","shortName":"Petrolina","tla":"PET","country":"Brazil","crest":"/badges/v1/64/900000033.webp","city":"Petrolina","colors":{"primary":"#007E40","secondary":"#E22331"}},
+  {"id":900000034,"name":"Central","shortName":"Central","tla":"CEN","country":"Brazil","crest":"/badges/v1/64/900000034.webp","city":"Caruaru","colors":{"primary":"#111111","secondary":"#FFFFFF"}},
+  {"id":900000035,"name":"Vitória-PE","shortName":"Vitória-PE","tla":"VIT","country":"Brazil","crest":"/badges/v1/64/900000035.webp","city":"Vitória de Santo Antão","colors":{"primary":"#1656AC","secondary":"#CD1A29"}}
 ]

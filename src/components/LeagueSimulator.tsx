@@ -190,7 +190,7 @@ export function LeagueSimulator({
   const t = useTranslations("Simulator");
   const lang = useLocale() as SiteLocale;
   const readOnly = scenario !== undefined;
-  const page = Boolean(info);
+  const page = Boolean(info || (league.estadual && heading));
   const [hydrated, setHydrated] = useState(readOnly);
   // The view shown (src/lib/leagueView.ts), kept in the address's hash: the table first (the server's HTML), then
   // the address's own (#chances from the Past Winners page, #projected, #rounds, #matches) once loaded.

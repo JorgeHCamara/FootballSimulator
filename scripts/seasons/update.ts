@@ -182,6 +182,12 @@ export async function updateSeason(
   if (partial) return partial;
   // An outage must not prevent independently reviewed corrections. Never
   // bootstrap an ongoing competition from an old snapshot during an outage.
+  // The FPF published its reviewed Turno Frevo schedule before activating results.
+  // Only bootstrap this snapshot before kickoff. Later outages keep owned results.
+  if (!prior && key === "BRPE:2027" && season.fixtures.every(g => g.status === "scheduled" && Date.parse(g.utcDate) > now)) {
+    report("Using reviewed FPF schedule before the first kickoff");
+    return finish(base, false);
+  }
   if (!prior) throw new Error("No validated feed for initial publication");
   return finish(base, true);
 }

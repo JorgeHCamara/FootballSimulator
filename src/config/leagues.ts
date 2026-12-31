@@ -51,7 +51,7 @@ export interface Zone {
 
 /** Competition codes (football-data.org codes, plus BSB and BSC for Brasileirão Séries B and C, COLB for Colombia's Primera B, and MLS). */
 type EspnState = "BRSP" | "BRRJ" | "BRRS" | "BRMG";
-export type StateCode = EspnState | "BRSC" | "BRAL" | "BRPR" | "BRBA" | "BRCE" | "BRGO";
+export type StateCode = EspnState | "BRSC" | "BRAL" | "BRPR" | "BRBA" | "BRCE" | "BRGO" | "BRPE";
 export type CompetitionCode = StateCode | "PL" | "ELC" | "EL1" | "EL2" | "PD" | "SD" | "BL1" | "BL2" | "SA" | "SB" | "FL1" | "FL2" | "DJL" | "PPL" | "DED" | "BSA" | "BSB" | "BSC" | "MLS" | "UCL" | "UEL" | "UECL" | "LIB" | "SUD" | "ARG" | "PN" | "CHI" | "COL" | "COLB" | "URU" | "PAR" | "MX" | "ECU" | "PER" | "SPL" | "J1" | "SPFL" | "TSL" | "BPL" | "GSL" | "ABL";
 
 /** A league on ESPN's public feed. */
@@ -303,6 +303,7 @@ function federationState(code: Exclude<StateCode, EspnState>, slug: string, name
   const sc = code === "BRSC";
   const pr = code === "BRPR";
   const go = code === "BRGO";
+  const pe = code === "BRPE";
   const teams = pr || go ? 12 : code === "BRAL" ? 8 : 10;
   const title = "Campeonato " + name;
   return {
@@ -315,12 +316,17 @@ function federationState(code: Exclude<StateCode, EspnState>, slug: string, name
       const label = { en: "Group " + id, pt: "Grupo " + id, es: "Grupo " + id };
       return { id, name: label, shortName: label, espnName: label.en };
     }) } : {}),
-    zones: [{ kind: "titlePlayoffs", from: 1, to: go ? 8 : 4 },
-      ...(pr ? [] : [{ kind: "relegation" as const, from: teams === 10 ? 9 : teams, to: teams }])],
+    zones: [{ kind: "titlePlayoffs", from: 1, to: go ? 8 : pe ? 6 : 4 },
+      ...(pr || pe ? [] : [{ kind: "relegation" as const, from: teams === 10 ? 9 : teams, to: teams }])],
     playoff: {
-      title, cumulativeSeeding: !sc,
+      title, cumulativeSeeding: !sc && !pe,
       ...(pr ? { groupStage: { count: 2, rounds: 2 } } : {}),
-      rounds: [
+      rounds: pe ? [
+        // FPF REC arts. 16–22. The semifinals follow the fixed B/C bracket even after an upset.
+        { key: "quarterFinals", legs: 2, pairs: [[3, 6], [4, 5]], levelTie: "penalties", noExtraTime: true },
+        { key: "semiFinals", legs: 1, entrants: [1, 2], fixedBracket: true, levelTie: "penalties", noExtraTime: true },
+        { key: "final", legs: 2, levelTie: "penalties", noExtraTime: true },
+      ] : [
         ...(pr || go ? [{ key: "quarterFinals" as const, legs: pr ? 2 as const : 1 as const,
           levelTie: "penalties" as const, noExtraTime: true,
           pairs: (pr ? [[1, 4], [2, 3]] : [[1, 8], [2, 7], [3, 6], [4, 5]]) as [number, number][] }] : []),
@@ -1131,6 +1137,7 @@ export const LEAGUES: readonly LeagueConfig[] = [
   federationState("BRBA", "baiano", "Baiano"),
   federationState("BRCE", "cearense", "Cearense"),
   federationState("BRGO", "goiano", "Goiano"),
+  federationState("BRPE", "pernambucano", "Pernambucano"),
   {
     code: "MLS",
     slug: "mls",
