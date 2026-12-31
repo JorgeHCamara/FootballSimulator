@@ -582,8 +582,8 @@ async function step(name, fn) {
       assert.ok(await brazil.locator("ul:popover-open").isVisible());
       assert.equal(await states.getAttribute("aria-expanded"), "true");
       assert.deepEqual(await menu.locator("#menu-br ul a").allInnerTexts(), [
-        "Campeonato Paulista", "Campeonato Carioca", "Campeonato Gaúcho", "Campeonato Mineiro", "Campeonato Catarinense", "Campeonato Alagoano",
-        "Campeonato Paranaense", "Campeonato Baiano", "Campeonato Cearense", "Campeonato Goiano", "Campeonato Pernambucano",
+        "Campeonato Alagoano", "Campeonato Baiano", "Campeonato Carioca", "Campeonato Catarinense", "Campeonato Cearense",
+        "Campeonato Gaúcho", "Campeonato Goiano", "Campeonato Mineiro", "Campeonato Paranaense", "Campeonato Paulista", "Campeonato Pernambucano",
       ]);
       await states.press("Enter");
       assert.equal(await menu.locator("#menu-br ul a").count(), 0);

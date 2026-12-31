@@ -34,6 +34,7 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
   const t = useTranslations("Countries");
   const pathname = usePathname();
   const nav = useTranslations("Nav");
+  const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
   const states = group.leagues.filter(l => "estadual" in l && l.estadual);
   const active = states.some(l => pathname === `/${l.slug}` || pathname.startsWith(`/${l.slug}/`));
@@ -130,7 +131,7 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
                   aria-label={nav("stateChampionships")}
                   className="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 >
-                  {states.map(competitionLink)}
+                  {[...states].sort((a, b) => a.name.localeCompare(b.name, locale)).map(competitionLink)}
                 </ul>
               )}
             </li>
