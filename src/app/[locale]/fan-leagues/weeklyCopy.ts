@@ -58,7 +58,7 @@ export const weeklyCopy = {
     bonusRules: [
       `Your projected bonus shows what you’d earn if the week ended now. It can rise or fall even if your club stays in the same place.`,
       `The base bonus depends on the median weekly score in your division. Only clubs with points count. The bonus starts at ${MIN_WEEKLY_BONUS} or more, but it can’t exceed the leader’s score. Places 2 to 5 get a share of that amount.`,
-      `Only first place gets a multiplier. The base is multiplied by 1.25 at 100% of the target, 1.5 at 150% and 2 at 200%. The result is rounded to the nearest point and capped at the club’s weekly score.`,
+      `Only first place gets a multiplier. The multiplier rises to 1.25× at 100% of the target, 1.5× at 150% and a maximum of 2× at 200% or above. The result is rounded to the nearest point and capped at the club’s weekly score.`,
       `If the base bonus rises from +10 to +20, second place can earn up to +14 instead of +7. A club with 12 weekly points can earn at most +12.`,
       `Bonuses become final on Monday at 00:00 UTC. They count only toward the season table.`,
     ],
@@ -97,7 +97,7 @@ export const weeklyCopy = {
     bonusRules: [
       `O bônus previsto mostra quanto seu clube ganharia se a semana terminasse agora. Ele pode subir ou cair mesmo que o clube continue na mesma posição.`,
       `O bônus base depende da mediana das pontuações semanais da divisão. Só entram no cálculo os clubes com pontos. O valor parte de ${MIN_WEEKLY_BONUS}, mas não pode superar a pontuação do líder. Do 2º ao 5º lugar, cada clube recebe uma parcela desse valor.`,
-      `Só o líder recebe um multiplicador sobre a base. Ele vale 1,25× ao atingir 100% da meta, 1,5× aos 150% e 2× aos 200%. O bônus é arredondado para o ponto mais próximo e limitado à pontuação semanal do clube.`,
+      `Só o líder recebe um multiplicador sobre a base. Ele vale 1,25× ao atingir 100% da meta, 1,5× aos 150% e atinge o máximo de 2× ao alcançar 200% ou mais. O bônus é arredondado para o ponto mais próximo e limitado à pontuação semanal do clube.`,
       `Se o bônus base subir de +10 para +20, o segundo colocado pode ganhar até +14 em vez de +7. Se fez 12 pontos na semana, ganha no máximo +12.`,
       `Os bônus são definidos na segunda-feira às 00:00 UTC e só contam para a classificação da temporada.`,
     ],
@@ -128,7 +128,7 @@ export const weeklyCopy = {
     weeklyTarget: "Meta semanal",
     targetReward: "Premio por la meta",
     targetSecured: "Meta alcanzada. Al menos 1 punto de temporada asegurado.",
-    targetCall: (gap: number) => targetPoints("es", gap) + " para alcanzar la meta!",
+    targetCall: (gap: number) => "¡" + targetPoints("es", gap) + " para alcanzar la meta!",
     targetProgress: (gap: number) => targetPoints("es", gap) + " para asegurar 1 punto de temporada",
     projections: `La meta es el mayor valor entre la mediana del club en las últimas ${TARGET_WEEKS} semanas y el mínimo de la división. Puedes superar el 100 %. Los premios pueden cambiar hasta el lunes a las 00:00 UTC.`,
     summary: "En cada división gana el club que alcance el mayor porcentaje de su meta semanal. Alcanzar la meta semanal garantiza 1 punto de temporada. El premio del Top 5 sustituye ese punto. Los 5 primeros con puntos reciben puntos extra para la temporada. Solo el ganador puede duplicar el premio al alcanzar el 200% de la meta. Con una base de +10, los cuatro siguientes pueden ganar hasta +7, +5, +3 y +2. Ningún club puede recibir más puntos extra de los que consiguió esa semana.",
@@ -136,7 +136,7 @@ export const weeklyCopy = {
     bonusRules: [
       `El premio previsto muestra cuánto ganaría tu club si la semana terminara ahora. Puede subir o bajar aunque tu club siga en el mismo puesto.`,
       `El premio base depende de la mediana de las puntuaciones semanales de la división. Solo cuentan los clubes con puntos. El premio parte de ${MIN_WEEKLY_BONUS}, pero no puede superar la puntuación del líder. Del segundo al quinto, cada club recibe una parte de esa cantidad.`,
-      `Solo el líder recibe un multiplicador sobre la base. Es de 1,25× al llegar al 100% de la meta, 1,5× al 150% y 2× al 200%. El premio se redondea al punto más cercano y no supera los puntos semanales del club.`,
+      `Solo el líder recibe un multiplicador sobre la base. Es de 1,25× al llegar al 100% de la meta, 1,5× al 150% y alcanza un máximo de 2× al llegar al 200% o más. El premio se redondea al punto más cercano y no supera los puntos semanales del club.`,
       `Si el premio base sube de +10 a +20, el segundo puede ganar hasta +14 en lugar de +7. Si sumó 12 puntos esta semana, recibe como máximo +12.`,
       `Los premios se fijan el lunes a las 00:00 UTC y solo cuentan para la clasificación de la temporada.`,
     ],

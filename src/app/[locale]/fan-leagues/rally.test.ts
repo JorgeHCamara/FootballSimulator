@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { FAN_LEAGUES, INITIAL_SEASON } from "../../../config/fanLeagues.ts";
 import { DAY } from "../../../lib/fanLeagueState.ts";
 import { advance, cupBracket, SEASON_DAYS, type Season } from "../../../lib/fanLeagues.ts";
-import { monday } from "../../../lib/fanWeeks.ts";
+import { monday, TARGET_REWARDS_START } from "../../../lib/fanWeeks.ts";
 import { cardIntent, cardPath, invitePath } from "./invite.ts";
 import { competitionCard, fanCard, type FanCard } from "./rally.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
@@ -44,6 +44,17 @@ function assertWeeklyContext(card: FanCard) {
   if (!card.headline.includes("%")) assert.doesNotMatch(card.message, /%/);
   assert.doesNotMatch(card.message, /#\d|\d\s*\/\s*\d|1st place|1º lugar|1\.er puesto|undefined/);
 }
+
+test("last week's winner card keeps its original prize during rollout", () => {
+  const { state, clubs } = sixClubRace([42, 16, 13, 12, 10, 8], [26, 16, 13, 12, 10, 8]);
+  const winner = TARGET_REWARDS_START - 7;
+  const weeks = state.season.weeks!;
+  state.season.startDay = winner - 7;
+  state.season.weeks = { [winner]: weeks[start]!, [winner - 7]: weeks[start - 7]! };
+  state.now = TARGET_REWARDS_START * DAY;
+  const card = fanCard("en", state, FAN_LEAGUES, clubs[0]!, { winner });
+  assert.equal(card?.bonus?.amount, "+13");
+});
 
 test("all current clubs have a crowd colour and a readable headline", () => {
   for (const { clubs } of FAN_LEAGUES) for (const team of clubs) {
