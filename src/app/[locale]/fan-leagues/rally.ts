@@ -3,7 +3,7 @@ import { fanCopy } from "./copy.ts";
 import type { Locale } from "../../../i18n/routing.ts";
 import { DAY, type FanState } from "../../../lib/fanLeagueState.ts";
 import { CUPS, clubTier, cupBracket, promotionCount, promotionLimit, rank, SEASON_DAYS, type Club, type Cup, type League, type Season } from "../../../lib/fanLeagues.ts";
-import { monday, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
+import { monday, nextMilestone, pointsToPass, projectedWeeklyBonus, WEEKLY_SHARES, weeklyRanking, weekTable } from "../../../lib/fanWeeks.ts";
 import { invites, type CardIntent } from "./invite.ts";
 import { targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 
@@ -214,8 +214,9 @@ export function competitionCard(locale: Locale, state: Snapshot, leagues: League
   const leading = index === 0 && row.bonus > 0;
   const rival = rows[row.bonus ? 0 : WEEKLY_SHARES.length - 1]!;
   const gap = leading ? 0 : pointsToPass(row, rival);
-  const amount = projectedWeeklyBonus(rows, row, gap);
-  const label = winner ? t.earned : leading ? t.defendPrize : row.bonus ? t.firstPrize : t.qualify;
+  const next = leading && !winner ? nextMilestone(rows) : undefined;
+  const amount = next?.bonus ?? projectedWeeklyBonus(rows, row, gap);
+  const label = winner ? t.earned : next ? award.atMilestone(next.percent) : leading ? t.defendPrize : row.bonus ? t.firstPrize : t.qualify;
   const bonus = { amount: "+" + amount.toLocaleString(locale), unit: award.bonusUnit(amount), label };
   const prize = `${label} · ${award.bonus(amount)}`;
   const range = weekRange(locale, start);
@@ -226,7 +227,7 @@ export function competitionCard(locale: Locale, state: Snapshot, leagues: League
     return { kind: "winner", status, headline, period, message, bonus };
   }
 
-  const headline = leading ? t.defend : t.weeklyCall(gap, row.bonus > 0);
+  const headline = next ? award.milestone(next.gap, next.percent) : leading ? t.defend : t.weeklyCall(gap, row.bonus > 0);
   const detail = weeklyPosition(locale, index + 1, row.points, row.target);
   const period = range + deadline(start + 7);
   const message = `${club.shortName} · ${headline}\n${detail}\n${prize}\n${t.ask}\nFan Leagues · ${period}`;

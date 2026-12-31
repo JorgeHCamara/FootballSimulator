@@ -69,13 +69,20 @@ totals** in the division this week. Raise it to 5 if lower, then cap
 the base at the winner’s weekly score. For example, a median of 32 and
 a winner with 10 weekly points give a base of 10.
 
+Only first place gets a performance multiplier. Below 100% of target it is
+1×. At 100%, 150% and 200% it rises to 1.25×, 1.5× and 2× respectively.
+Compare the exact ratio. Multiply the unrounded base, then round once
+and cap the award at the winner's own weekly points. For example, 7 points
+against a target of 6 with a base of 5 earns +6. At 9 points that becomes
++8 if the base stays the same. Places 2 to 5 use the original base.
+
 Apply each share before rounding to the nearest whole season point, with
 half points rounded up. Every active Top 5 finisher earns at least one
 point. Each award is capped at the club’s own weekly score and the award
 for the place above. If the runner-up earns only two weekly points, for
 example, second through fifth place can each earn at most two bonus points.
 
-| Weekly finish | Share of base | Example with a base of 10 and no further caps |
+| Weekly finish | Share of base | Example below 100% with a base of 10 and no further caps |
 | --- | ---: | ---: |
 | 1st | 100% | +10 |
 | 2nd | 70% | +7 |
@@ -86,8 +93,8 @@ example, second through fifth place can each earn at most two bonus points.
 Projected bonuses change with the standings and division median until the
 week closes. Weekly rallies show the current position and progress toward
 the target. The scarf and headline use club colours. The gold badge shows
-the prize for the goal in the headline. The leader defends first, places
-two through five chase first, and other clubs chase a Top 5 finish.
+the prize for the goal in the headline. The leader chases the next milestone until 200%, then defends first. Places
+two through five chase first, and other clubs chase a Top 5 place.
 Calculate the bonus by adding the points needed, holding rivals steady,
 then recalculating the order, median and caps. Each gap is the
 smallest number of points that strictly beats the rival’s current ratio.

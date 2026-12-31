@@ -3,7 +3,34 @@ import { test } from "node:test";
 import { INITIAL_SEASON } from "../config/fanLeagues.ts";
 import { DAY } from "./fanLeagueState.ts";
 import { advance, COUNTRIES, rank, SEASON_DAYS } from "./fanLeagues.ts";
-import { MIN_WEEKLY_BONUS, monday, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+import { MIN_WEEKLY_BONUS, monday, nextMilestone, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+
+test("leader milestones multiply only first place, rounding once before the earned-points cap", () => {
+  for (const [points, expected] of [[19, 10], [20, 13], [29, 13], [30, 15], [39, 15], [40, 20], [60, 20]]) {
+    assert.deepEqual(weeklyBonuses([points!, 10, 10, 10, 10], 20), [expected, 7, 5, 3, 2]);
+  }
+  assert.deepEqual(weeklyBonuses([7, 1, 1, 1], 6), [6, 1, 1, 1, 0]);
+  assert.deepEqual(weeklyBonuses([12, 30, 30, 30, 30], 6), [12, 8, 6, 4, 2]);
+  assert.equal(weeklyBonuses([30, 11, 10, 9], 20)[0], 16); // 10.5 × 1.5
+});
+
+test("next prize uses the future median, exact thresholds and the same cap as settlement", () => {
+  const rows = [7, 1, 1, 1].map((points, id) => ({ points, id, target: 6, performance: points * 100 / 6, bonus: 0 }));
+  assert.deepEqual(nextMilestone(rows), { gap: 2, percent: 150, bonus: 8 });
+  const first = rows[0]!;
+  first.points = 9;
+  assert.deepEqual(nextMilestone(rows), { gap: 3, percent: 200, bonus: 10 });
+  first.points = 12;
+  assert.equal(nextMilestone(rows), undefined);
+  first.points = 8;
+  first.target = 8.5;
+  assert.deepEqual(nextMilestone(rows.slice(0, 2)), { gap: 1, percent: 100, bonus: 6 });
+  first.points = 9;
+  assert.deepEqual(nextMilestone(rows.slice(0, 2)), { gap: 4, percent: 150, bonus: 11 });
+  first.points = 0;
+  assert.equal(nextMilestone([first]), undefined);
+  assert.equal(nextMilestone([]), undefined);
+});
 
 test("a UTC week runs from Monday through Sunday, including across year boundaries", () => {
   const first = Date.UTC(2026, 11, 28) / 86400000;

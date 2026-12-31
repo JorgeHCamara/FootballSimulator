@@ -60,6 +60,23 @@
   font: 800 28px/1 var(--font-sport);
   text-transform: uppercase;
 }
+.fl-week-prize strong b {
+  display: inline-block;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #c0fa4d18;
+  color: var(--fs-lime);
+  font: 800 14px/1.1 var(--font-body, sans-serif);
+}
+.fl-milestone {
+  grid-column: 2 / -1;
+  margin-top: 5px;
+  color: var(--fl-gold);
+  font-weight: 750;
+  text-wrap: pretty;
+}
 .fl-week-prize span { max-width: 39ch; text-align: right; text-wrap: balance; }
 .fl-standings:has(.fl-week-table) { container-type: inline-size; }
 table.fl-week-table tr > :nth-child(3) { width: max(20%, 154px); display: table-cell; }
