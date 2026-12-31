@@ -133,8 +133,10 @@ describe("the messages each route sends to the browser", () => {
     const pages = pagesUnder(APP);
     assert.ok(pages.length >= 15, "the pages are found");
     for (const page of pages) {
-      const scoped = SCOPED[page] ?? [];
-      const source = read(page);
+      // The state championship routes export the same page factory, including its provider.
+      const provider = read(page).includes("components/StatePage.tsx") ? C("StatePage.tsx") : page;
+      const scoped = SCOPED[provider] ?? [];
+      const source = read(provider);
       // What a page renders outside its scopes has only the layout's messages.
       const roots = scoped.flatMap((s) => s.roots);
       const outside = roots.includes(page) ? [] : [...reach([page], roots)];
@@ -143,7 +145,7 @@ describe("the messages each route sends to the browser", () => {
         assert.ok(source.includes(name), `${page} wraps its client components in ${name}`);
         assert.deepEqual(missing(reach(wrapped), scope), [], `${page}: ${name}`);
       }
-      if (/<ClientMessages/.test(source)) assert.ok(SCOPED[page], `${page} has a scope this test doesn't know`);
+      if (/<ClientMessages/.test(source)) assert.ok(SCOPED[provider], `${page} has a scope this test doesn't know`);
     }
   });
 
