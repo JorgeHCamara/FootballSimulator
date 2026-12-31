@@ -3,7 +3,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { FanBadge } from "./FanBadge.tsx";
 import type { Locale } from "../../../i18n/routing.ts";
 import { promotionCount, promotionLimit, qualification, rank, type Club, type League, type Season } from "../../../lib/fanLeagues.ts";
-import { weeklyMinimum, weeklyRanking, type WeeklyTable } from "../../../lib/fanWeeks.ts";
+import { leaderMultiplier, nextMilestone, WEEKLY_SHARES, weeklyMinimum, weeklyRanking, type WeeklyTable } from "../../../lib/fanWeeks.ts";
 import type { FanCopy } from "./copy.ts";
 import { performanceLabel, targetLabel, weeklyCopy, weekRange } from "./weeklyCopy.ts";
 import { CUP_NAMES, CUP_ZONE, places } from "./ContinentalCups.tsx";
@@ -36,7 +36,10 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
   const thisWeek = !archive && weekly;
   const standings = thisWeek ? week : season;
   const weeklyRows = thisWeek ? weeklyRanking(week, country, tier) : undefined;
-  const projected = weeklyRows?.[0]?.bonus;
+  const leader = weeklyRows?.[0];
+  const projected = leader?.bonus;
+  const next = weeklyRows && nextMilestone(weeklyRows);
+  const multiplier = leader && leaderMultiplier(leader.points, leader.target);
   // Keep every bar on the same scale, extending it when a club beats its target.
   const scale = Math.max(100, weeklyRows?.[0]?.performance ?? 0);
   const barWidth = (percent: number) => `${percent / scale * 100}%`;
@@ -102,9 +105,16 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
       <Icon name="trophy" size={26} />
       <div>
         <h3>{w.clubOfWeek}{projected ? " · " + w.projected : ""}</h3>
-        <strong>{projected ? w.bonus(projected) : w.prizes}</strong>
+        <strong>{projected ? w.bonus(projected) : w.prizes}
+          {multiplier && multiplier > 1 && <b>{multiplier.toLocaleString(locale)}×</b>}
+        </strong>
       </div>
       <span>{projected ? w.prize : w.firstPoint}</span>
+      {leader && projected ? <div className="fl-milestone">
+        {byId.get(leader.id)!.shortName} · {next
+          ? w.milestone(next.gap, next.percent) + " · " + w.bonus(next.bonus)
+          : w.maxMultiplier}
+      </div> : null}
     </div>}
     {last && winner && <div className="fl-week-winner">
       <FanBadge team={winner} size={40} eager />
@@ -183,7 +193,9 @@ export function Standings({ t, locale, season, league, tier, today, limited, arc
               </small>}
             </td>
             {row && <td className="fl-projection">
-              {row.bonus ? <b title={w.bonus(row.bonus)}>+{row.bonus >= 10000 ? compact.format(row.bonus) : row.bonus.toLocaleString(locale)}</b> : "–"}
+              {row.bonus && index >= WEEKLY_SHARES.length ? <b className="fl-target-reward" title={w.targetSecured}>
+                <Icon name="target" size={12} /><span className="sr-only">{w.targetReward} </span>+1
+              </b> : row.bonus ? <b title={w.bonus(row.bonus)}>+{row.bonus >= 10000 ? compact.format(row.bonus) : row.bonus.toLocaleString(locale)}</b> : "–"}
             </td>}
             <td><button type="button" className="fl-plus" aria-label={`${available ? t.support : t.club} · ${club.shortName}`} onClick={() => showClub(club)}>
               {available ? "+1" : <Icon name={mine ? "check" : "chevron-right"} size={17} />}

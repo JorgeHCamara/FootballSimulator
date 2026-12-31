@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { FAN_LEAGUES, INITIAL_SEASON } from "../../../config/fanLeagues.ts";
 import { DAY } from "../../../lib/fanLeagueState.ts";
 import { advance, cupBracket, SEASON_DAYS, type Season } from "../../../lib/fanLeagues.ts";
-import { monday } from "../../../lib/fanWeeks.ts";
+import { monday, TARGET_REWARDS_START } from "../../../lib/fanWeeks.ts";
 import { cardIntent, cardPath, invitePath } from "./invite.ts";
 import { fanCard, type FanCard } from "./rally.ts";
 import { weeklyCopy } from "./weeklyCopy.ts";
@@ -41,8 +41,20 @@ function sixClubRace(current: number[], previous: number[]) {
 function assertWeeklyContext(card: FanCard) {
   if (card.kind === "winner") assert.equal(card.detail, undefined);
   else assert.ok(card.detail && card.message.includes(card.detail));
-  assert.doesNotMatch(card.message, /#\d|\d\s*\/\s*\d|%|1st place|1º lugar|1\.er puesto|undefined/);
+  if (!card.headline.includes("%")) assert.doesNotMatch(card.message, /%/);
+  assert.doesNotMatch(card.message, /#\d|\d\s*\/\s*\d|1st place|1º lugar|1\.er puesto|undefined/);
 }
+
+test("last week's winner card keeps its original prize during rollout", () => {
+  const { state, clubs } = sixClubRace([42, 16, 13, 12, 10, 8], [26, 16, 13, 12, 10, 8]);
+  const winner = TARGET_REWARDS_START - 7;
+  const weeks = state.season.weeks!;
+  state.season.startDay = winner - 7;
+  state.season.weeks = { [winner]: weeks[start]!, [winner - 7]: weeks[start - 7]! };
+  state.now = TARGET_REWARDS_START * DAY;
+  const card = fanCard("en", state, FAN_LEAGUES, clubs[0]!, { winner });
+  assert.equal(card?.bonus?.amount, "+13");
+});
 
 test("all current clubs have a crowd colour and a readable headline", () => {
   for (const { clubs } of FAN_LEAGUES) for (const team of clubs) {
@@ -89,6 +101,22 @@ test("a named rival must be above the club with strictly more points in the same
   assert.equal(status(), "1st in England’s fan table");
 });
 
+test("the leader rallies for its next milestone and defends at 200%", () => {
+  const { state, clubs, points } = sixClubRace([7, 1, 1, 1, 0, 0], [6, 6, 6, 6, 6, 6]);
+  const leader = clubs[0]!;
+  for (const locale of ["en", "pt", "es"] as const) {
+    const card = fanCard(locale, state, FAN_LEAGUES, leader, week)!;
+    assert.match(card.headline, /^.*2 .*150%/);
+    assert.equal(card.bonus?.amount, "+8");
+    assert.ok(card.message.includes(weeklyCopy[locale].bonus(8)));
+    assertWeeklyContext(card);
+  }
+  points[leader.id] = 12;
+  const max = fanCard("en", state, FAN_LEAGUES, leader, week)!;
+  assert.equal(max.headline, "Help us stay on top!");
+  assert.equal(max.bonus?.amount, "+10");
+});
+
 test("a weekly rally shows the live gap, position, progress and deadline", () => {
   const state = sample();
   const card = fanCard("en", state, FAN_LEAGUES, sporting, week)!;
@@ -102,7 +130,7 @@ test("a weekly rally shows the live gap, position, progress and deadline", () =>
   assert.doesNotMatch(fanCard("en", state, FAN_LEAGUES, sporting, week)!.period, /23:59 UTC/);
   state.season.weeks![start]!.points[sporting.id] = 29;
   assert.equal(fanCard("en", state, FAN_LEAGUES, sporting, week)!.headline, "7 more points could put us in first place!");
-  assert.match(fanCard("en", state, FAN_LEAGUES, benfica, week)!.headline, /stay on top/);
+  assert.match(fanCard("en", state, FAN_LEAGUES, benfica, week)!.headline, /10 more points to reach 150%/);
   const empty = fanCard("en", state, FAN_LEAGUES, club(second[0]!), week)!;
   assert.equal(empty.headline, "1 more point could put us in the Top 5!");
   assert.match(empty.message, /Reach the Top 5 · \+1 season point\n/);
@@ -113,7 +141,7 @@ test("the performance leader can win with fewer fan points and the unpaid club s
   const { state, clubs } = sixClubRace([100, 80, 60, 40, 20, 10], [100, 20, 40, 32, 26, 20]);
   // The division median is 50. The second-highest scorer is first at 400% of its target.
   const projected = clubs.map(c => fanCard("en", state, FAN_LEAGUES, c, week)!);
-  assert.deepEqual(projected.map(c => c.bonus?.amount), ["+50", "+50", "+60", "+70", "+70", "+10"]);
+  assert.deepEqual(projected.map(c => c.bonus?.amount), ["+100", "+80", "+120", "+129", "+105", "+10"]);
   assert.match(projected[1]!.headline, /stay on top/);
   projected.forEach(assertWeeklyContext);
   assert.equal(projected[1]!.bonus?.label, "Defend your lead");
@@ -125,8 +153,23 @@ test("the performance leader can win with fewer fan points and the unpaid club s
   state.now = (start + 7) * DAY;
   assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[0]!, { winner: start }), undefined);
   const won = fanCard("en", state, FAN_LEAGUES, clubs[1]!, { winner: start })!;
-  assert.match(won.message, /Bonus earned · \+50 season points/);
+  assert.match(won.message, /Bonus earned · \+80 season points/);
   assertWeeklyContext(won);
+});
+
+test("weekly rallies pick the shorter goal and prefer fifth on equal gaps", () => {
+  const { state, clubs, points } = sixClubRace([20, 19, 18, 17, 10, 9], [10, 10, 10, 10, 10, 10]);
+  for (const locale of ["en", "pt", "es"] as const) {
+    const card = fanCard(locale, state, FAN_LEAGUES, clubs[5]!, week)!;
+    assert.equal(card.headline, weeklyCopy[locale].targetCall(1));
+    assert.equal(card.bonus?.label, weeklyCopy[locale].targetReward);
+    assert.equal(card.bonus?.amount, "+1");
+    assertWeeklyContext(card);
+  }
+  points[clubs[4]!.id] = 9;
+  const tied = fanCard("en", state, FAN_LEAGUES, clubs[5]!, week)!;
+  assert.equal(tied.bonus?.label, "Reach the Top 5");
+  assert.equal(tied.headline, "1 more point could put us in the Top 5!");
 });
 
 test("a chaser sees its own capped prize at the target, then the same cap on a winning celebration", () => {
@@ -134,11 +177,16 @@ test("a chaser sees its own capped prize at the target, then the same cap on a w
   const chaser = clubs[5]!;
 
   // A quarter of 50 rounds up to 13. Passing fifth's 100% takes 14 points.
-  assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[4]!, week)!.bonus?.amount, "+125");
+  assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[4]!, week)!.bonus?.amount, "+141");
   const chase = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
   assertWeeklyContext(chase);
-  assert.equal(chase.headline, "4 more points could put us in the Top 5!");
-  assert.match(chase.message, /Reach the Top 5 · \+14 season points/);
+  assert.equal(chase.headline, "3 more points to hit our target!");
+  assert.match(chase.message, /Target reward · \+1 season point/);
+  points[chaser.id] = 13;
+  const secured = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
+  assert.ok(secured.message.includes(weeklyCopy.en.targetSecured));
+  assert.equal(secured.headline, "1 more point could put us in the Top 5!");
+  assert.match(secured.message, /Reach the Top 5 · \+14 season points/);
   points[chaser.id] = 14;
   const fifth = fanCard("en", state, FAN_LEAGUES, chaser, week)!;
   assert.equal(fifth.bonus?.label, "Win the week");
@@ -147,7 +195,7 @@ test("a chaser sees its own capped prize at the target, then the same cap on a w
   // 37/13 beats 140/50. The winner's score also caps the base for second place.
   points[chaser.id] = 37;
   assert.equal(fanCard("en", state, FAN_LEAGUES, chaser, week)!.bonus?.amount, "+37");
-  assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[0]!, week)!.bonus?.amount, "+110");
+  assert.equal(fanCard("en", state, FAN_LEAGUES, clubs[0]!, week)!.bonus?.amount, "+143");
   state.now = (start + 7) * DAY;
   const win = fanCard("en", state, FAN_LEAGUES, chaser, { winner: start })!;
   assert.match(win.message, /Bonus earned · \+37 season points/);
@@ -185,7 +233,7 @@ test("weekly cards separate the prize from the race and use the same localized b
     const win = fanCard(locale, state, FAN_LEAGUES, sporting, { winner: start - 7 })!;
     assert.notEqual(race.bonus?.label, win.bonus?.label);
     const automatic = fanCard(locale, state, FAN_LEAGUES, sporting, auto)!;
-    for (const [card, amount] of [[race, 33], [win, 29], [automatic, 33]] as const) {
+    for (const [card, amount] of [[race, 36], [win, 32], [automatic, 36]] as const) {
       assertWeeklyContext(card);
       assert.ok(card.message.includes(sporting.shortName));
       assert.ok(card.message.includes(card.headline));

@@ -527,9 +527,9 @@ test("Monday awards use the previous season's four-week medians, including zeros
   const leaders = weeklyRanking(week, "ENG", 0).slice(0, 2);
   assert.deepEqual(leaders.map(row => [row.id, row.target, row.performance]), [[ids[1], 6, 200], [ids[0], 10, 140]]);
   assert.equal(weekWinner(week, "ENG", 0), ids[1], "12 / 6 beats 14 / 10 despite last week's outlier");
-  const bonus = { [ids[1]!]: 10, [ids[0]!]: 7, [ids[2]!]: 5, [ids[3]!]: 3, [ids[4]!]: 2 };
+  const bonus = { [ids[1]!]: 12, [ids[0]!]: 7, [ids[2]!]: 5, [ids[3]!]: 3, [ids[4]!]: 2 };
   assert.deepEqual(closed.season.bonusPoints, bonus);
-  assert.deepEqual(closed.season.points, scores([21, 22, 16, 13, 11, 8, 7]));
+  assert.deepEqual(closed.season.points, scores([21, 24, 16, 13, 11, 8, 7]));
   assert.deepEqual(closed.season.roundPoints, live.season.roundPoints);
   const card = await fanCardState(start);
   assert.deepEqual(card.season, closed.season);
