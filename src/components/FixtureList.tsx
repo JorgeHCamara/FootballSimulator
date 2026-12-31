@@ -25,6 +25,7 @@ export interface PlayoffView {
   promotedTo?: string;
   /** Title play-off: the competition its winner is champion of (e.g. "MLS Cup"). */
   title?: string;
+  estadual?: boolean;
   /** Short group (conference) names, for slots like "1st in the East". */
   groupNames?: string[];
   /** The winner goes on to play another league's club (Ligue 2 v Ligue 1's 16th). */
@@ -480,7 +481,7 @@ function PlayoffTies({ playoff, teams, predictions, onScore, onSimulate, kickOff
                         lp: Math.min(pens.home, pens.away),
                       }) + " "}
                     {r === (playoff.titleRound ?? lastRound) && playoff.title
-                      ? t("playoffChampion", { winner: teams.get(outcome.winner)?.shortName ?? "", title: playoff.title }) +
+                      ? t(playoff.estadual ? "statePlayoffChampion" : "playoffChampion", { winner: teams.get(outcome.winner)?.shortName ?? "", title: playoff.title }) +
                         // Champion and promoted (Primera Nacional's final).
                         (playoff.titleRound !== undefined && playoff.promotedTo
                           ? ` ${t("playoffPromoted", { winner: teams.get(outcome.winner)?.shortName ?? "", promotedTo: playoff.promotedTo })}`

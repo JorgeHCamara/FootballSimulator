@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { createTranslator } from "next-intl";
 import { LEAGUES } from "../config/leagues.ts";
 import { runMonteCarlo } from "../engine/montecarlo.ts";
 import { outlookSetup } from "./clubOutlook.ts";
@@ -16,6 +17,22 @@ import { shareCardSupported } from "./splitSetup.ts";
 
 const states = LEAGUES.filter(l => l.estadual);
 const read = (path: string) => JSON.parse(readFileSync("src/data/" + path + ".json", "utf8"));
+
+test("state playoff headings and winner messages use masculine articles", () => {
+  for (const locale of ["pt", "es", "en"]) {
+    const messages = JSON.parse(readFileSync("messages/" + locale + ".json", "utf8"));
+    const t = createTranslator({ locale, messages, namespace: "Simulator" });
+    for (const league of states) {
+      const title = league.playoff!.title!;
+      const heading = { title, year: "2027" };
+      const result = { title, winner: "ABC" };
+      assert.equal(t("stateChampionTitle", heading), locale === "pt" ? "Campeão do " + title + " 2027"
+        : locale === "es" ? "Campeón del " + title + " 2027" : t("championTitle", heading));
+      assert.equal(t("statePlayoffChampion", result), locale === "pt" ? "ABC é campeão do " + title + "!"
+        : locale === "es" ? "¡ABC gana el " + title + "!" : t("playoffChampion", result));
+    }
+  }
+});
 
 test("2027 state selection preserves independent seasons and club identities", () => {
   assert.equal(states.length, 11);
