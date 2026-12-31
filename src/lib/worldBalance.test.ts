@@ -171,7 +171,7 @@ test("My World narrows an isolated lead before form, preserves cup strength and 
     world.evolution!.clubs[id] = [50, 65, 0];
   }
   const league = worldDepths(world, first)!;
-  assert.ok(Math.abs(league.get(leader)!.edge + STEP) < 1e-10);
+  assert.ok(Math.abs(league.get(leader)!.edge + 1.6 * STEP) < 1e-10);
   assert.equal(worldDepths(world, first, "cup")!.get(leader)!.edge, 0);
   const fixture = divisionState(world, "PL").fixtures.find(f => f.homeId === leader)!;
   const manual = { home: 0, away: 4 };

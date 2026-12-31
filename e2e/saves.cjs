@@ -40,7 +40,7 @@ async function run(browser) {
   const { createRng } = await import("../src/engine/rng.ts");
   const { buildCareerData, careerDataVersion } = await import("../src/lib/career/buildData.ts");
   const { parseCareerData } = await import("../src/lib/career/data.ts");
-  const { newCareer } = await import("../src/lib/career/game.ts");
+  const { newCareer, choose } = await import("../src/lib/career/game.ts");
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(12000);
   const errors = [];
@@ -73,6 +73,25 @@ async function run(browser) {
   assert.notEqual(await read(page, WORLD), initial);
   console.log("My World quota failure and retry passed");
 
+  // Controlled news on a narrow phone, including a story outside the top three.
+  const review = playSeason(first);
+  const others = review.divisions[0].clubs.filter(id => id !== first.userClub).slice(0, 3);
+  review.evolution.events = { version: 1, starts: [[first.userClub, 2, "takeover"], ...others.map(id => [id, 2, "project"])] };
+  await put(page, WORLD, review);
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.reload();
+  const news = id("world-review").getByTestId("club-news");
+  await news.waitFor();
+  assert.match(await news.locator("p").first().innerText(), /New owners/);
+  assert.equal(await news.locator("p:visible").count(), 3);
+  await news.locator("summary").click();
+  assert.equal(await news.locator("p:visible").count(), 4);
+  assert.ok(await news.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await id("world-start-season").click();
+  const currentProgress = id("world-progress");
+  await currentProgress.locator("summary").first().click();
+  await currentProgress.getByTestId("active-club-event").filter({ hasText: "New owners" }).waitFor();
+  await page.setViewportSize({ width: 1280, height: 720 });
   let world = first;
   for (let i = 0; i < 49; i++) world = startNextSeason(playSeason(world));
   const rng = createRng(86);
@@ -92,6 +111,7 @@ async function run(browser) {
   const completed = await read(page, WORLD);
   const archive = JSON.parse(completed);
   assert.equal(archive.history.length, 50);
+  assert.ok(archive.evolution.events.starts.every(e => e[1] <= 50));
   for (const [i, record] of archive.history.entries()) {
     assert.equal(record.divisions.length, 15);
     assert.ok(record.divisions.every(d => d.rows.length && d.progress.length === d.rows.length && !!d.games === (i >= 30)));
@@ -111,6 +131,11 @@ async function run(browser) {
   await id("world-past-no-fixtures").waitFor();
   await id("world-progress").locator("summary").click();
   await id("world-progress").locator("tbody tr").first().waitFor();
+  const [, affectedYear] = archive.evolution.events.starts[0];
+  await years.selectOption(String(first.year + affectedYear - 2));
+  const progress = id("world-progress");
+  if (!await progress.evaluate(el => el.open)) await progress.locator("summary").first().click();
+  await progress.getByTestId("club-news").waitFor();
   await years.selectOption(String(first.year + 30));
   await id("world-fixtures").getByTestId("match-row").first().waitFor();
   await id("world-tabs").locator('[data-league="FAC"]').click();
@@ -123,6 +148,17 @@ async function run(browser) {
   const body = buildCareerData();
   const data = parseCareerData(body, careerDataVersion(body));
   const career = newCareer(data, { name: "Test", number: 9, foot: "right", position: "ST", country: "England", speed: "intense", seed: 42 });
+  // Use a real pending offer, then set just its event label for this fixture.
+  let offers = choose(data, career, 0);
+  while (!offers.retired && !offers.decision.options.some(o => o.kind === "club")) offers = choose(data, offers, 0);
+  const target = offers.decision.options.find(o => o.kind === "club");
+  offers.evolution.events = { version: 1, starts: [[target.club, offers.evolution.seasons + 1, "generation"]] };
+  await put(page, CAREER, offers);
+  await page.goto(base + "/en/career");
+  await id("career-resume").click();
+  const project = id("career-offer").getByTestId("active-club-event").first();
+  await project.waitFor();
+  assert.match(await project.innerText(), /Golden generation.*Season 1 of 4/i);
   await put(page, CAREER, career);
   await page.goto(base + "/en/career");
   await id("career-resume").click();
@@ -134,7 +170,7 @@ async function run(browser) {
   assert.ok(JSON.parse(await read(page, CAREER)).youth);
   await id("career-retry-save").click();
   await id("career-unsaved").waitFor({ state: "detached" });
-  let exhausted = false;
+  let exhausted = false, sawNews = false;
   for (let i = 0; i < 60 && !await id("career-end").isVisible(); i++) {
     const testQuota = !exhausted && await page.evaluate(k => JSON.parse(localStorage.getItem(k)).age === 34, CAREER);
     const before = testQuota ? await read(page, CAREER) : null;
@@ -159,11 +195,18 @@ async function run(browser) {
       await id("tournament-continue").click();
     }
     if (await id("career-reveal").isVisible()) {
+      const stories = id("career-reveal").getByTestId("club-news");
+      if (!sawNews && await stories.locator("summary").isVisible()) {
+        await stories.locator("summary").click();
+        assert.ok(await stories.locator("details p").first().isVisible());
+        sawNews = true;
+      }
       await id("career-reveal").press("Escape");
       await id("career-reveal").waitFor({ state: "detached" });
     }
   }
   assert.ok(exhausted);
+  assert.ok(sawNews);
   await id("career-end").waitFor();
   const retired = await read(page, CAREER);
   assert.equal(JSON.parse(retired).age, 41);
@@ -175,6 +218,9 @@ async function run(browser) {
   assert.equal(await read(page, CAREER), retired);
   const remaining = await fill(page);
   await release(page);
+  const journal = JSON.stringify(archive.evolution.events).length + JSON.stringify(JSON.parse(retired).evolution.events).length;
+  console.log({ journal });
+  assert.ok(journal < 25000);
   const used = capacity - remaining;
   console.log({ chromium: browser.version(), world: completed.length, career: retired.length, capacity, used, remaining,
     percent: (100 * used / capacity).toFixed(2) });
@@ -222,6 +268,11 @@ async function run(browser) {
       await alert.waitFor({ state: "detached" });
       assert.ok(await read(mobile, key));
     }
+    await put(mobile, WORLD, review);
+    await mobile.reload();
+    const headline = mobile.getByTestId("world-review").getByTestId("club-news").locator("p").first();
+    await headline.waitFor();
+    assert.ok((await headline.innerText()).includes(messages.ClubNews.takeover));
     await mobile.close();
     console.log(locale, "blocked first save and retry passed in both modes");
   }

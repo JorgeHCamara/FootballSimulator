@@ -171,6 +171,8 @@ it("completes exactly 50 seasons, preserving every table and the latest 20 seaso
     if (i < 49) current = startNextSeason(current);
   }
   assert.equal(current.history.length, 50);
+  assert.ok(current.evolution!.events!.starts.length > 0);
+  assert.ok(current.evolution!.events!.starts.every(e => e[1] <= 50));
   assert.ok(worldComplete(current));
   assert.equal(current.review, true);
   assert.ok(saveWorld(store, current));
@@ -217,4 +219,21 @@ it("a failed My World save preserves the previous bytes until retry succeeds", (
   assert.equal(store.getItem(WORLD_KEY), previous);
   assert.ok(saveWorld(store, next));
   assert.equal(loadWorld(store).world!.history.length, 1);
+});
+
+it("the playable and offline event schedules agree and do not rewrite the season just played", () => {
+  const first = playSeason(world);
+  assert.deepEqual(startNextSeason(first), simulateOfflineSeason(world));
+  const control = simulateOfflineSeason(world, "off");
+  assert.deepEqual(first.history[0]!.divisions, control.history[0]!.divisions);
+  const store = memoryStore();
+  let current = first;
+  for (let i = 0; i < 8 && !current.evolution?.events; i++) current = playSeason(startNextSeason(current));
+  assert.ok(current.evolution?.events?.starts.length);
+  assert.ok(saveWorld(store, current));
+  const resumed = loadWorld(store).world!;
+  assert.deepEqual(playSeason(startNextSeason(resumed)), playSeason(startNextSeason(current)));
+  const legacy = structuredClone(current);
+  delete legacy.evolution!.events;
+  assert.equal(upgradeWorld(legacy).evolution!.events, undefined);
 });

@@ -3,7 +3,25 @@ import { test } from "node:test";
 import { INITIAL_SEASON } from "../config/fanLeagues.ts";
 import { DAY } from "./fanLeagueState.ts";
 import { advance, COUNTRIES, rank, SEASON_DAYS } from "./fanLeagues.ts";
-import { MIN_WEEKLY_BONUS, monday, nextMilestone, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+import { MIN_WEEKLY_BONUS, TARGET_REWARDS_START, monday, nextMilestone, pointsToPass, projectedWeeklyBonus, weeklyBonuses, weeklyMinimum, weeklyRanking, weekTable, weekWinner, withWeeklyBonuses } from "./fanWeeks.ts";
+
+test("closed weeks keep the old Top 5 payouts when the rollout week settles", () => {
+  const season = structuredClone(INITIAL_SEASON);
+  const start = TARGET_REWARDS_START;
+  season.startDay = start - 7;
+  const ids = season.divisions.BRA[2]!.slice(0, 6);
+  const scores = (leader: number) => ({
+    points: Object.fromEntries([leader, 16, 13, 12, 10, 8].map((n, i) => [ids[i]!, n])),
+    last: Object.fromEntries(ids.map((id, i) => [id, i + 1])),
+  });
+  season.weeks = { [start - 7]: scores(42), [start]: scores(84) };
+  const bonuses = (day: number) => weeklyRanking(weekTable({ season, history: [] }, day), "BRA", 2)
+    .slice(0, 6).map(row => row.bonus);
+  assert.deepEqual(bonuses(start - 7), [13, 9, 6, 4, 3, 0]);
+  assert.deepEqual(bonuses(start), [25, 9, 6, 4, 3, 1]);
+  const settled = withWeeklyBonuses(season, undefined, start + 7);
+  assert.deepEqual(ids.map(id => settled.bonusPoints?.[id]), [38, 18, 12, 8, 6, 1]);
+});
 
 test("leader milestones multiply only first place, rounding once before the earned-points cap", () => {
   for (const [points, expected] of [[19, 10], [20, 13], [29, 13], [30, 15], [39, 15], [40, 20], [60, 20]]) {

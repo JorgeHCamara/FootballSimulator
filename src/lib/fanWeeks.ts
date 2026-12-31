@@ -1,6 +1,8 @@
 import { DAY, type FanState } from "./fanLeagueState.ts";
 import { COUNTRIES, SEASON_DAYS, type Country, type Season } from "./fanLeagues.ts";
 
+// Pin to the first production week (Monday UTC) so later reads preserve closed awards.
+export const TARGET_REWARDS_START = Date.UTC(2026, 11, 28) / DAY;
 export const TARGET_WEEKS = 4;
 export const MIN_WEEKLY_TARGET = 6;
 export const TARGET_FLOOR_PERCENT = 25;
@@ -8,6 +10,7 @@ export const MIN_WEEKLY_BONUS = 5;
 export const WEEKLY_SHARES = [100, 70, 50, 30, 20] as const;
 
 export type WeeklyTable = Season & {
+  startDay: number;
   /** Raw supporter totals from completed weeks, newest first. */
   priorPoints: Season["points"][];
 };
@@ -131,8 +134,11 @@ export function weeklyRanking(table: WeeklyTable, country: Country, tier: number
   // Monday's starting order when two clubs reached the same ratio together.
   rows.sort((a, b) => b.points * a.target - a.points * b.target
     || (table.last[a.id] ?? 0) - (table.last[b.id] ?? 0));
-  const prizes = weeklyBonuses(rows.map(row => row.points), rows[0]?.target);
-  rows.forEach((row, i) => { row.bonus = weeklyAward(prizes, i, row.points, row.target); });
+  const targetRewards = table.startDay >= TARGET_REWARDS_START;
+  const prizes = weeklyBonuses(rows.map(row => row.points), targetRewards ? rows[0]?.target : undefined);
+  rows.forEach((row, i) => {
+    row.bonus = targetRewards ? weeklyAward(prizes, i, row.points, row.target) : (prizes[i] ?? 0);
+  });
   return rows;
 }
 

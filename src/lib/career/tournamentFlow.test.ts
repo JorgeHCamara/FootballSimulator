@@ -30,10 +30,16 @@ test("a call-up opens the draw before world awards, potential updates and offers
   assert.equal(choose(data, draw, 0), draw);
   assert.equal(finishTournament(data, draw), draw);
 
+  // The domestic season has already closed. Tournament decisions cannot
+  // reroll the next season's projects or apply a second installment.
+  const evolution = stored(draw).evolution!;
+  assert.ok(evolution.events?.starts.length);
+  assert.equal(evolution.seasons, 1);
   const recap = advanceTournament(draw, "skip");
   assert.ok(currentTournament(recap)?.done);
   assert.equal(advanceTournament(recap), recap);
   const finished = finishTournament(data, recap);
+  assert.deepEqual(stored(finished).evolution, evolution);
   const result = seasons(finished)[0]!;
   assert.ok(result.awards?.some(a => a.kind === "fifa"));
   assert.equal(result.international?.apps, year.international.apps + result.tournament!.apps);
