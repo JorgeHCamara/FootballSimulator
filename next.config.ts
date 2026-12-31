@@ -40,6 +40,7 @@ const careerData = existsSync(careerDir) ? readdirSync(careerDir).find((f) => /^
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   env: { NEXT_PUBLIC_SEARCH_INDEX: searchIndex ? `/search/${searchIndex}` : "", NEXT_PUBLIC_CAREER_DATA: careerData ? `/career/${careerData}` : "" },
   // Leaves room for the football-data.org rate-limit wait (up to ~65s, twice)
   // when many league pages are generated at once during a build.
@@ -58,6 +59,12 @@ const nextConfig: NextConfig = {
         destination: `/:locale/:league/${page}/opengraph-image`,
         permanent: true,
       })),
+      // Keep old state detail links off the dynamic league handlers.
+      ...["team/:teamSlug", "match/:matchSlug", "odds", "odds/:round"].map((page) => ({
+        source: `/:locale(en|es|pt)/:league(paulista|carioca|gaucho|mineiro|catarinense|alagoano|paranaense|baiano|cearense|goiano)/${page}`,
+        destination: "/:locale/:league",
+        permanent: false,
+      })),
       ...clubRedirects(),
       LEGACY_CHANCE_REDIRECT,
     ];
@@ -75,9 +82,11 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
-    // Generate all pages in one worker so each league is fetched once per build
-    // (see getLeagueData), keeping deploys under the API's 10 requests/minute.
-    staticGenerationMinPagesPerWorker: 100,
+    // UAT's prebuilt preview reads published seasons over the network. Keep
+    // those requests in one worker and retry transient failures per page.
+    ...(process.env.GITHUB_REF === "refs/heads/uat" && process.env.VERCEL_ENV === "preview"
+      ? { staticGenerationMinPagesPerWorker: 1000, staticGenerationMaxConcurrency: 3, staticGenerationRetryCount: 3 }
+      : { staticGenerationMinPagesPerWorker: 100 }),
   },
 };
 

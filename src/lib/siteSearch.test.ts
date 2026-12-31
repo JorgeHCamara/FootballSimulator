@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COMPETITIONS } from "../config/competitions.ts";
 import { getLeagueByCode, HOME_LEAGUES } from "../config/leagues.ts";
-import { clubPath, slugify, withClubPages } from "./clubs.ts";
+import { registeredSlug, registryId } from "./clubRegistry.ts";
+import { clubPath, hasClubPages, slugify, withClubPages } from "./clubs.ts";
 import { clubItems, competitionItems, crestUrl, defaultItems, pageItem, rank, searchSite, type SearchItem } from "./siteSearch.ts";
 import { buildSearchIndex, clubLine, leagueClubs, searchIndexName } from "./siteSearchIndex.ts";
 
@@ -62,6 +63,12 @@ test("ranking: the exact name, then its start, then a word's start, then anywher
   assert.deepEqual(searchSite(items("en"), "zzzz"), []);
 });
 
+test("the exact Spanish Head-to-Head name opens the mode before the Carabao Cup", () => {
+  const results = searchSite([...items("es"), pageItem("/head-to-head", "Cara a cara")], "cara a cara");
+  assert.equal(results[0]?.items[0]?.href, "/head-to-head");
+  assert.ok(results.some(group => group.items.some(item => item.href === "/efl-cup")));
+});
+
 test("before anything is typed: the home page's leagues", () => {
   assert.deepEqual(
     defaultItems("en").map((i) => i.href),
@@ -70,21 +77,21 @@ test("before anything is typed: the home page's leagues", () => {
 });
 
 test("the index: every club with a page once, each to the page withClubPages gives it", () => {
-  const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && !getLeagueByCode(c.code)!.continental);
+  const leagues = COMPETITIONS.filter((c) => "code" in c && getLeagueByCode(c.code) && hasClubPages(getLeagueByCode(c.code)!));
   const keys = new Set<string>();
-  let expected = 0;
+  const expected = new Set<number>();
 
   for (const c of leagues) {
     const league = getLeagueByCode(c.code)!;
     const teams = leagueClubs(league, false);
     assert.ok(teams.length > 0, `${league.code}: clubs in the index`);
-    const pages = withClubPages(league, teams);
+    const pages = withClubPages(league, teams, team => registeredSlug(league.code, registryId(league.code, team.id)));
     for (const team of pages) {
-      expected++;
+      expected.add(registryId(league.code, team.id));
       keys.add(clubPath(league, team.slug!));
     }
   }
-  assert.equal(clubs.length, expected);
+  assert.equal(clubs.length, expected.size);
   assert.equal(new Set(clubs.map((c) => c.href)).size, clubs.length, "no club twice");
   for (const club of clubs) assert.ok(keys.has(club.href), `${club.name}: ${club.href} is a club page`);
   // A drift copy's own page paths are what the index links to.

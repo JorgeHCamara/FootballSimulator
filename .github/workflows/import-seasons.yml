@@ -41,7 +41,7 @@ jobs:
       # execute code from the separate data branch or install dependencies.
       - name: Validate and import league facts
         env:
-          FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026' }}
+          FOOTSIMU_STORED_SEASONS: ${{ vars.FOOTSIMU_STORED_SEASONS || 'all:2026,estaduais:2027' }}
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
           REVALIDATE_TOKEN: ${{ vars.FOOTSIMU_SEASON_NOTIFY != 'false' && secrets.REVALIDATE_TOKEN || '' }}
           SITE_URL: ${{ vars.SITE_URL || 'https://footsimu.com' }}

@@ -4,7 +4,7 @@ import { LEAGUES, type LeagueConfig } from "../config/leagues.ts";
 import { TEAM_OVERRIDES } from "../config/teamOverrides.ts";
 import type { Team } from "../engine/types.ts";
 import { hasClubPages, slugify, withClubPages } from "./clubs.ts";
-import { clubAliases, registeredSlug, registryId, registrySeason, rosterTeams } from "./clubRegistry.ts";
+import { clubAliases, registeredSlug, registryId, rosterYear, rosterTeams } from "./clubRegistry.ts";
 import { sampleTeams } from "./sampleTeams.ts";
 import { foldText } from "./competitionSearch.ts";
 
@@ -20,7 +20,7 @@ import { foldText } from "./competitionSearch.ts";
 export function leagueClubs(league: LeagueConfig, sample: boolean): Team[] {
   if (!hasClubPages(league)) return [];
   if (sample && !league.firstParty) return withClubPages(league, sampleTeams(league));
-  return withClubPages(league, rosterTeams(league.code, registrySeason),
+  return withClubPages(league, rosterTeams(league.code, rosterYear(league.code)),
     team => registeredSlug(league.code, registryId(league.code, team.id)));
 }
 

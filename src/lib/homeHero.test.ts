@@ -135,11 +135,11 @@ describe("home hero: the title-chances card", () => {
 });
 
 describe("home hero: the buttons and the words", () => {
-  it("one headline per language (two lines), with the badge, the link and the trust line", () => {
+  it("one headline per language (two lines), with the actions and the trust line", () => {
     const expected: Record<SiteLocale, Record<string, string>> = {
-      en: { trustUpdated: "Updated hourly", headlineA: "Predict the table.", headlineB: "Play the season.", explore: "Explore competitions", trustFree: "Free", trustNoSignup: "No sign-up", colTitle: "Title chance", colChampion: "Champion" },
-      pt: { trustUpdated: "Atualização a cada hora", headlineA: "Preveja a tabela.", headlineB: "Jogue a temporada.", explore: "Explorar competições", trustFree: "Grátis", trustNoSignup: "Sem cadastro", colTitle: "Chance de título", colChampion: "Campeão" },
-      es: { trustUpdated: "Actualizado cada hora", headlineA: "Predice la tabla.", headlineB: "Juega la temporada.", explore: "Explorar competiciones", trustFree: "Gratis", trustNoSignup: "Sin registro", colTitle: "Prob. de título", colChampion: "Campeón" },
+      en: { start: "Start simulating", headlineA: "Football.", headlineB: "Your way.", explore: "Competitions", trustFree: "Free", trustNoSignup: "No sign-up", colTitle: "Title chance", colChampion: "Champion" },
+      pt: { start: "Simular agora", headlineA: "Futebol.", headlineB: "Do seu jeito.", explore: "Competições", trustFree: "Grátis", trustNoSignup: "Sem cadastro", colTitle: "Chance de título", colChampion: "Campeão" },
+      es: { start: "Simular ahora", headlineA: "Fútbol.", headlineB: "A tu manera.", explore: "Competiciones", trustFree: "Gratis", trustNoSignup: "Sin registro", colTitle: "Prob. de título", colChampion: "Campeón" },
     };
     for (const locale of ["en", "pt", "es"] as const) {
       const home = messages(locale).Home;

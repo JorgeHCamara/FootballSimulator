@@ -24,6 +24,8 @@ function merge(base: Document, facts: Fact[], report: (message: string) => void)
       if (!isDeepStrictEqual(old.score, fact.score) || !isDeepStrictEqual(old.penalties, fact.penalties)) report("Review conflicting result for " + old.id + " (kept stored score)");
       return old;
     }
+    if (fact.kickoffTbd) return old;
+    if (old.kickoffTbd) return { ...fact, ...(old.venue ? { venue: old.venue } : {}) };
     if (old.status === "live" && fact.status === "scheduled" && Date.parse(fact.utcDate) === Date.parse(old.utcDate))
       return old;
     const utcDate = Date.parse(fact.utcDate) === Date.parse(old.utcDate) ? old.utcDate : fact.utcDate;
@@ -134,7 +136,7 @@ export async function updateSeason(
   // A completed league phase is not the end of a cup. Keep looking for
   // previously unseen draws between rounds until a final has been recorded.
   const complete = "real" in checked ? checked.real.some(t => t.round === "final")
-    : !("continental" in league && league.continental) || season.draw?.some(g => g.round === "final") || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
+    : !(("continental" in league && league.continental) || ("estadual" in league && league.estadual)) || season.draw?.some(g => g.round === "final") || checked.data.postseason?.some(f => f.id === leagueLayouts[key]?.finalId);
   if (complete && season.fixtures.every(f => f.score)) return finish(base, false);
   // Isolate bad individual rows only after a validated publication. First
   // imports and newly registered fixtures still require a complete feed.

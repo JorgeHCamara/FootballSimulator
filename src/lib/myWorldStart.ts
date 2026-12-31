@@ -94,7 +94,7 @@ export async function worldStartPack(): Promise<StartPack> {
   leagues.sort((a, b) => WORLD_LEAGUES.indexOf(a.code) - WORLD_LEAGUES.indexOf(b.code));
   cups.sort((a, b) => WORLD_CUPS.indexOf(a.code) - WORLD_CUPS.indexOf(b.code));
   missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const history = clubHistory(LEAGUES.filter(l => !l.continental));
+  const history = clubHistory(LEAGUES.filter(l => !l.continental && !l.estadual));
   const heritage: Record<number, number> = {};
   for (const [id, canonical] of realIds) {
     const value = history(canonical);

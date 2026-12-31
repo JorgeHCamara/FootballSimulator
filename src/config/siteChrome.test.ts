@@ -26,7 +26,11 @@ describe("the footer's and header's static words", () => {
     home: ["Nav", "home"],
     latestOdds: ["Nav", "latestOdds"],
     myWorld: ["Nav", "myWorld"],
+    career: ["Nav", "career"],
     cups: ["Nav", "cups"],
+    polls: ["Nav", "polls"],
+    headToHead: ["Nav", "headToHead"],
+    fanLeagues: ["Nav", "fanLeagues"],
     quizTitle: ["Home", "quizTitle"],
     europe: ["Continents", "Europe"],
   } as const;

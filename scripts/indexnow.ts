@@ -8,13 +8,15 @@
 //
 // INDEXNOW_STATE: the last run's list (default .indexnow/urls.json; the workflow keeps it in the Actions cache, never
 // in the repository). Without one (the first run), every address in the sitemap is sent once.
-// INDEXNOW_BASE: the site to read (default https://footsimu.com). A failed request is logged; the script still exits 0
-// so it never fails another job.
+// INDEXNOW_BASE: the site to read (default https://footsimu.com). Only production https://footsimu.com is submitted.
+// Addresses are filtered to the core pages and competition pages (src/lib/indexNow.ts). A failed request is logged;
+// the script still exits 0 so it never fails another job.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { INDEXNOW_BATCH, INDEXNOW_ENDPOINT, INDEXNOW_HOST, INDEXNOW_KEY, INDEXNOW_KEY_LOCATION } from "../src/config/indexNow.ts";
+import { INDEXNOW_BATCH, INDEXNOW_HOST } from "../src/config/indexNow.ts";
 import { batches, diffSitemaps, parseSitemap, sitemapPieces, toSubmit, type SitemapState } from "../src/lib/indexNowDiff.ts";
+import { filterIndexNowUrls, isProductionIndexNowSite, pingIndexNow } from "../src/lib/indexNow.ts";
 
 const base = (process.env.INDEXNOW_BASE ?? `https://${INDEXNOW_HOST}`).replace(/\/$/, "");
 const statePath = process.env.INDEXNOW_STATE ?? ".indexnow/urls.json";
@@ -46,36 +48,30 @@ async function readState(): Promise<SitemapState | undefined> {
 const current = await liveSitemap();
 const previous = await readState();
 const diff = diffSitemaps(previous, current);
-const urls = toSubmit(diff);
+const urls = filterIndexNowUrls(toSubmit(diff));
 console.log(
   `${Object.keys(current).length} addresses in the sitemap at ${base}; ${previous ? `last run's list: ${Object.keys(previous).length}` : "no last run (first run: all of them)"}.`,
 );
-console.log(`new ${diff.added.length}, changed ${diff.changed.length}, removed ${diff.removed.length}, unchanged ${diff.unchanged.length}: ${urls.length} to send.`);
+console.log(`new ${diff.added.length}, changed ${diff.changed.length}, removed ${diff.removed.length}, unchanged ${diff.unchanged.length}: ${urls.length} to send after the IndexNow allow-list.`);
 
 let ok = true;
-for (const [i, urlList] of batches(urls, INDEXNOW_BATCH).entries()) {
-  if (dryRun) {
-    console.log(`[dry run] request ${i + 1}: ${urlList.length} addresses`);
-    for (const url of urlList) console.log(`  ${url}`);
-    continue;
-  }
-  try {
-    const res = await fetch(INDEXNOW_ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ host: INDEXNOW_HOST, key: INDEXNOW_KEY, keyLocation: INDEXNOW_KEY_LOCATION, urlList }),
-    });
-    // 200: received; 202: received, the key is still being checked. Anything else is logged, not thrown.
-    console.log(`request ${i + 1}: ${urlList.length} addresses, HTTP ${res.status}${res.ok ? "" : ` ${(await res.text()).slice(0, 300)}`}`);
-    ok &&= res.ok;
-  } catch (error) {
-    console.log(`request ${i + 1}: ${urlList.length} addresses, failed: ${String(error)}`);
-    ok = false;
+if (!dryRun && !isProductionIndexNowSite(base)) {
+  console.warn(`IndexNow skipped: ${base} is not production https://${INDEXNOW_HOST}`);
+} else {
+  for (const [i, urlList] of batches(urls, INDEXNOW_BATCH).entries()) {
+    if (dryRun) {
+      console.log(`[dry run] request ${i + 1}: ${urlList.length} addresses`);
+      for (const url of urlList) console.log(`  ${url}`);
+      continue;
+    }
+    const result = await pingIndexNow({ site: base, urls: urlList });
+    console.log(`request ${i + 1}: ${urlList.length} addresses, ${result.sent ? `HTTP ${result.status}` : result.skipped ?? "failed"}`);
+    ok &&= result.sent || urlList.length === 0;
   }
 }
 
 // The new list is kept when everything was sent (else the next run sends these again), or on a dry run when asked.
-if ((!dryRun && ok) || (dryRun && process.env.INDEXNOW_SAVE_DRY_RUN === "1")) {
+if ((!dryRun && ok && isProductionIndexNowSite(base)) || (dryRun && process.env.INDEXNOW_SAVE_DRY_RUN === "1")) {
   await mkdir(dirname(statePath), { recursive: true });
   await writeFile(statePath, JSON.stringify(current));
   console.log(`saved ${Object.keys(current).length} addresses to ${statePath}`);

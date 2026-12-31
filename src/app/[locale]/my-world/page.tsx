@@ -9,7 +9,7 @@ import { WorldPlayingFlag } from "../../../components/WorldPlayingFlag.tsx";
 import type { SiteLocale } from "../../../config/leagues.ts";
 import { MY_WORLD_SCOPE } from "../../../i18n/clientMessages.ts";
 import { WORLD_START_PATH, worldWinnersUrl } from "../../../lib/worldStatic.ts";
-import { MY_WORLD_LISTED, OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { MY_WORLD_LISTED, OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 import { PLAY_ANCHOR } from "../../../lib/worldHero.ts";
 
 /**
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     // Unlisted while it is reworked: not indexed either.
     ...(MY_WORLD_LISTED ? {} : { robots: { index: false, follow: true } }),
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/my-world`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
@@ -44,10 +44,11 @@ export default async function Page({ params }: { params: Params }) {
   // Each league's real Past Winners: a static file, its address with a hash of its content (src/lib/worldStatic.ts).
   const winnersUrl = worldWinnersUrl();
   return (
-    <div className="space-y-3.5" data-testid="my-world">
+    // The early save check sets data-world-playing on this wrapper before hydration.
+    <div className="world-screen" data-testid="my-world" suppressHydrationWarning>
       {/* A world already being played: the hero goes, its H1 kept for screen readers (before the hero, so it never shows). */}
       <WorldPlayingFlag />
-      {/* The hero: the page's one H1, the mode in a few words, a button to the game below. */}
+      {/* The hero: the page's one H1, the mode in a few words and the guide. */}
       <WorldHero />
       {/* The game's own words, the league simulator's (its fixtures and dice) and the cups': the rest of the site's client messages aren't needed inside it. */}
       <div id={PLAY_ANCHOR} className="scroll-mt-4">

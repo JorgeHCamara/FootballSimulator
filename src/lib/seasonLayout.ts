@@ -1,4 +1,4 @@
-import { PLAYOFF_ID_BASE } from "../engine/playoffs.ts";
+import { attachDraw, validateRegistration } from "./seasonDraw.ts";
 import type { Fixture, Score } from "../engine/types.ts";
 import { cupForSeason, type CupConfig, type CupRoundKey } from "../config/cups.ts";
 // Server and importer only. The schedule owns table matchdays. This index adds
@@ -13,6 +13,16 @@ export type DrawRegistration = Slot & { round: CupRoundKey | "knockoutPlayoff" }
 
 export function drawRounds(competition: Competition, year: number) {
   if (isCup(competition)) return cupForSeason(competition, year).rounds;
+  if (competition.estadual) {
+    if (!competition.espn) return competition.playoff!.rounds.map(({ key, legs }) => ({
+      key: key as DrawRegistration["round"], legs, espnSlug: undefined,
+    }));
+    const stages = competition.espn.stages!;
+    if (!("table" in stages)) throw new Error("Expected one state championship");
+    return competition.playoff!.rounds.map(({ key, legs }, i) => ({
+      key: key as DrawRegistration["round"], espnSlug: stages.knockout[i]!, legs,
+    }));
+  }
   if (!["UCL", "UEL", "UECL"].includes(competition.code)) return [];
   const slugs: Record<string, string> = {
     knockoutPlayoff: "knockout-round-playoffs", roundOf16: "round-of-16",
@@ -21,15 +31,6 @@ export function drawRounds(competition: Competition, year: number) {
   return competition.playoff!.rounds.map(({ key, legs }) => ({
     key: key as DrawRegistration["round"], espnSlug: slugs[key]!, legs,
   }));
-}
-
-function validateRegistration(game: DrawRegistration, teams: readonly number[], legs: number) {
-  const { id, homeId, awayId, matchday } = game;
-  if (Object.keys(game).some(key => !["round", "id", "homeId", "awayId", "matchday"].includes(key)) ||
-      ![id, homeId, awayId, matchday].every(n => Number.isSafeInteger(n) && n > 0) ||
-      id >= PLAYOFF_ID_BASE || matchday > legs || homeId === awayId ||
-      !teams.includes(homeId) || !teams.includes(awayId))
-    throw new Error("Invalid draw registration " + id);
 }
 
 export function seasonLayout(league: LeagueConfig, year: number, draw: DrawRegistration[] = []) {
@@ -56,21 +57,7 @@ export function seasonLayout(league: LeagueConfig, year: number, draw: DrawRegis
     const season = stage?.name ? stage.name + " " + (stage.yearOffset === undefined ? label : year + stage.yearOffset) : label;
     return { seasonKey, season, stage, games, playoffs, teamIds: schedule.teamIds };
   });
-  if (draw.length) {
-    const rounds = drawRounds(league, year);
-    const table = tables[0]!;
-    const teams = table.games.flatMap(g => [g.homeId, g.awayId]);
-    for (const game of draw) {
-      const index = rounds.findIndex(r => r.key === game.round);
-      if (byId.has(game.id) || index < 0) throw new Error("Invalid playoff game " + game.id);
-      validateRegistration(game, teams, rounds[index]!.legs ?? 1);
-      // The engine numbers playoff matchdays across the whole knockout phase.
-      const matchday = rounds.slice(0, index).reduce((n, r) => n + (r.legs ?? 1), game.matchday);
-      const slot = { id: game.id, homeId: game.homeId, awayId: game.awayId, matchday };
-      table.playoffs.push(slot);
-      byId.set(game.id, slot);
-    }
-  }
+  if (draw.length) attachDraw(draw, drawRounds(league, year), tables[0]!, byId);
   // Config orders tournaments latest first. All tables in these reviewed
   // seasons are published, including Liga MX's next calendar year.
   return { meta, tables, byId };

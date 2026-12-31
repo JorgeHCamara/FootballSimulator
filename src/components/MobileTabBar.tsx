@@ -21,9 +21,9 @@ export function MobileTabBar() {
   const tabs: { key: Tab; href: string; icon: IconName; label: string }[] = [
     { key: "home", href: "/", icon: "house", label: t("home") },
     { key: "leagues", href: `/#${COMPETITIONS_ANCHOR}`, icon: "table-2", label: t("leagues") },
-    { key: "career", href: "/career", icon: "gamepad-2", label: t("career") },
     ...(MY_WORLD_LISTED ? [{ key: "myWorld" as const, href: "/my-world", icon: "globe" as const, label: t("myWorld") }] : []),
-    { key: "quiz", href: "/quiz", icon: "circle-help", label: t("quiz") },
+    { key: "career", href: "/career", icon: "gamepad-2", label: t("career") },
+    { key: "fanLeagues", href: "/fan-leagues", icon: "flag", label: t("fanLeagues") },
   ];
   return (
     <nav aria-label={t("mainNav")} className="tabbar-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white md:hidden dark:border-zinc-800 dark:bg-zinc-950" data-testid="tab-bar">
@@ -31,7 +31,7 @@ export function MobileTabBar() {
         {tabs.map((tab) => {
           const current = here === tab.key;
           return (
-            <li key={tab.key} className="min-w-0 flex-1">
+            <li key={tab.key} className="min-w-max flex-1 px-0.5">
               <IntentLink
                 href={tab.href}
                 aria-current={current ? "page" : undefined}

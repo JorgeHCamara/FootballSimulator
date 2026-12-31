@@ -1,12 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { continents, isCup, isCupLike, isFederation, type ContinentGroup, type CountryGroup } from "../config/competitions.ts";
 import { Link, usePathname } from "../i18n/navigation.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { Flag } from "./Flag.tsx";
-import { Icon, type IconName } from "./Icon.tsx";
+import { Icon } from "./Icon.tsx";
+import { QuizLink } from "./QuizLink.tsx";
 
 const CLOSE_DELAY_MS = 150;
 
@@ -32,6 +33,68 @@ export function useContinentGroups(): ContinentGroup[] {
 export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" }: { group: CountryGroup; onPick: () => void; large?: boolean; idPrefix?: string }) {
   const t = useTranslations("Countries");
   const pathname = usePathname();
+  const nav = useTranslations("Nav");
+  const [expanded, setExpanded] = useState(false);
+  const states = group.leagues.filter(l => "estadual" in l && l.estadual);
+  const active = states.some(l => pathname === `/${l.slug}` || pathname.startsWith(`/${l.slug}/`));
+
+  const trigger = useRef<HTMLButtonElement>(null);
+  const flyout = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    const panel = flyout.current;
+    if (!expanded || !button || !panel) return;
+
+    // Keep the list inside the menu for focus and pointer handling. The top
+    // layer lets it float outside the mobile menu's scrolling container.
+    panel.showPopover();
+    const place = () => {
+      const rect = button.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const right = rect.right + width <= window.innerWidth - 8;
+      const left = large ? rect.left : right ? rect.right : rect.left - width;
+      const top = !large ? rect.top : rect.bottom + height <= window.innerHeight - 8
+        ? rect.bottom : rect.top - height;
+      panel.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + "px";
+      panel.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + "px";
+    };
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && !button.contains(event.target) && !panel.contains(event.target)) {
+        setExpanded(false);
+      }
+    };
+    place();
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [expanded, large]);
+
+  function competitionLink(league: CountryGroup["leagues"][number]) {
+    const current = pathname === `/${league.slug}`;
+    return (
+      <li key={league.code}>
+        <Link
+          href={`/${league.slug}`}
+          prefetch={"estadual" in league && league.estadual ? false : undefined}
+          aria-current={current ? "page" : undefined}
+          onClick={onPick}
+          className={`block rounded-lg px-2 ${states.includes(league) ? "" : "whitespace-nowrap"} ${large ? "py-2 text-base" : "py-1.5 text-sm"} hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${current ? "bg-pitch-50 font-semibold text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : ""}`}
+        >
+          {league.name}
+        </Link>
+      </li>
+    );
+  }
+
   return (
     <div>
       <p className="flex items-center gap-2 px-2 pb-1 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
@@ -40,17 +103,36 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
       </p>
       <ul id={`${idPrefix}-${group.flag}`}>
         {group.leagues.map((league) => {
-          const current = pathname === `/${league.slug}`;
+          if (!states.includes(league)) return competitionLink(league);
+          if (league !== states[0]) return null;
           return (
-            <li key={league.code}>
-              <Link
-                href={`/${league.slug}`}
-                aria-current={current ? "page" : undefined}
-                onClick={onPick}
-                className={`block whitespace-nowrap rounded-lg px-2 ${large ? "py-2 text-base" : "py-1.5 text-sm"} hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${current ? "bg-pitch-50 font-semibold text-pitch-700 dark:bg-pitch-900/40 dark:text-pitch-100" : ""}`}
+            <li key="estaduais" onKeyDown={(event) => {
+              if (expanded && event.key === "Escape") {
+                event.stopPropagation();
+                setExpanded(false);
+                trigger.current?.focus();
+              }
+            }}>
+              <button
+                type="button"
+                ref={trigger}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+                className={`flex w-full items-center justify-between gap-1 rounded-lg px-2 text-left hover:bg-pitch-50 dark:hover:bg-pitch-900/40 ${large ? "py-2 text-base" : "py-1.5 text-sm"} ${active ? "font-semibold text-pitch-700 dark:text-pitch-100" : ""}`}
               >
-                {league.name}
-              </Link>
+                {nav("stateChampionships")}
+                <Icon name={large ? "chevron-down" : "chevron-right"} size={14} className={`shrink-0 transition ${expanded ? "rotate-180" : ""}`} />
+              </button>
+              {expanded && (
+                <ul
+                  ref={flyout}
+                  popover="manual"
+                  aria-label={nav("stateChampionships")}
+                  className="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-60 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                >
+                  {states.map(competitionLink)}
+                </ul>
+              )}
             </li>
           );
         })}
@@ -61,12 +143,12 @@ export function CountryColumn({ group, onPick, large = false, idPrefix = "menu" 
 
 type Panel = "leagues" | "cups";
 
-/** A nav pill's classes (src/app/globals.css: .nav-pill, short on every page). */
+/** A nav pill's classes (src/app/identity.css: .nav-pill, short on every page). */
 const pill = (active: boolean) => (active ? "nav-pill nav-pill-on" : "nav-pill");
 
 /**
  * The header's nav pills, from lg up: Leagues and Cups open their menus, then
- * Career, My World and the quiz. Leagues: the continents on the left,
+ * the game modes. Leagues: the continents on the left,
  * the chosen one's countries on the right, each with its leagues only; Cups:
  * the continental competitions and every domestic cup (each competition in
  * one menu). A menu opens on mouse hover, or on click/tap/Enter; closes on
@@ -100,7 +182,13 @@ export function LeagueMenu() {
   // Close on Esc and on clicks/taps outside the menu.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (menuRef.current?.contains(document.activeElement)) {
+        menuRef.current.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+      }
+      setOpen(null);
+    };
     const onPointer = (e: PointerEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setOpen(null);
     };
@@ -132,7 +220,7 @@ export function LeagueMenu() {
     .flatMap((g) => g.countries.filter((c) => !isFederation(c)))
     .flatMap((c) => c.leagues.filter(isCup).map((cup) => ({ cup, country: c })));
 
-  const trigger = (panel: Panel, label: string, icon: IconName) => (
+  const trigger = (panel: Panel, label: string) => (
     <li
       // Hover only for real mice: a tap also fires pointer-enter, and would otherwise open the menu and then toggle it shut on the click.
       onPointerEnter={(e) => {
@@ -154,7 +242,6 @@ export function LeagueMenu() {
         className={pill(open === panel || active[panel])}
         data-testid={`menu-${panel}-button`}
       >
-        <Icon name={icon} size={18} />
         {label}
         <Icon name="chevron-down" size={14} className={`transition ${open === panel ? "rotate-180" : ""}`} />
       </button>
@@ -227,25 +314,29 @@ export function LeagueMenu() {
     </li>
   );
 
-  const link = (href: string, label: string, icon: IconName, testId: string, here: boolean) => (
-    <li>
-      <Link href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
-        <Icon name={icon} size={18} />
-        {label}
-      </Link>
-    </li>
-  );
+  const link = (href: string, label: string, testId: string, here: boolean) => {
+    const Target = href === "/quiz" ? QuizLink : Link;
+    return (
+      <li>
+        <Target href={href} aria-current={here ? "page" : undefined} className={pill(here)} data-testid={testId}>
+          {label}
+        </Target>
+      </li>
+    );
+  };
 
   return (
-    <nav aria-label={nav("mainNav")} className="hidden lg:ml-auto lg:block">
-      <ul ref={menuRef} className="flex items-center gap-0.5" data-testid="league-menu">
-        {trigger("leagues", nav("leagues"), "table-2")}
-        {trigger("cups", nav("cups"), "trophy")}
-        {link("/career", nav("career"), "gamepad-2", "nav-career", pathname === "/career")}
-        {/* My World: a club's seasons up the pyramids (unlisted for now, see MY_WORLD_LISTED). */}
-        {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "globe", "nav-my-world", pathname === "/my-world")}
-        {/* The daily quiz. */}
-        {link("/quiz", nav("quiz"), "circle-help", "nav-quiz", pathname === "/quiz")}
+    <nav aria-label={nav("mainNav")} className="main-nav hidden lg:block" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
+      <ul ref={menuRef} className="main-nav-list" data-testid="league-menu">
+        {link("/", nav("home"), "nav-home", pathname === "/")}
+        {trigger("leagues", nav("leagues"))}
+        {trigger("cups", nav("cups"))}
+        {MY_WORLD_LISTED && link("/my-world", nav("myWorld"), "nav-my-world", pathname === "/my-world")}
+        {link("/career", nav("career"), "nav-career", pathname === "/career")}
+        {link("/fan-leagues", nav("fanLeagues"), "nav-fan-leagues", pathname === "/fan-leagues" || pathname.startsWith("/fan-leagues/club/"))}
+        {link("/quiz", nav("quiz"), "nav-quiz", pathname === "/quiz")}
+        {link("/polls", nav("polls"), "nav-polls", pathname === "/polls")}
+        {link("/head-to-head", nav("headToHead"), "nav-head-to-head", pathname === "/head-to-head")}
       </ul>
     </nav>
   );

@@ -26,7 +26,11 @@ export interface SiteChrome {
   home: string;
   latestOdds: string;
   myWorld: string;
+  career: string;
   cups: string;
+  polls: string;
+  headToHead: string;
+  fanLeagues: string;
   quizTitle: string;
   europe: string;
 }
@@ -47,7 +51,11 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Home",
     latestOdds: "Latest odds",
     myWorld: "My World",
+    career: "Career",
     cups: "Cups",
+    polls: "Fan Polls",
+    headToHead: "Head-to-Head",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Daily quiz",
     europe: "Europe",
   },
@@ -66,7 +74,11 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Início",
     latestOdds: "Últimas probabilidades",
     myWorld: "Meu mundo",
+    career: "Carreira",
     cups: "Copas",
+    polls: "Enquetes da torcida",
+    headToHead: "Duelos",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Quiz diário",
     europe: "Europa",
   },
@@ -85,7 +97,11 @@ export const SITE_CHROME: Record<SiteLocale, SiteChrome> = {
     home: "Inicio",
     latestOdds: "Últimas probabilidades",
     myWorld: "Mi mundo",
+    career: "Carrera",
     cups: "Copas",
+    polls: "Encuestas de la afición",
+    headToHead: "Cara a cara",
+    fanLeagues: "Fan Leagues",
     quizTitle: "Quiz diario",
     europe: "Europa",
   },

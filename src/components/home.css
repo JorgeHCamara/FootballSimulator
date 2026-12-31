@@ -1,0 +1,179 @@
+main:has(> .home) {
+  max-width: none;
+  padding: 0 max(var(--gutter), calc((100% - var(--site-width)) / 2)) 32px;
+  overflow-x: clip;
+}
+.home > section + section, .home > div + section, .home > section + div {
+  margin-top: clamp(38px, 4vw, 60px);
+}
+.home > .kickoff + section { margin-top: 12px; }
+.kickoff {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(406px, 34vw, 494px);
+  padding-block: clamp(38px, 3.5vw, 52px);
+}
+/* The WebP fades to transparent around the player and stadium. */
+.kickoff-art {
+  position: absolute;
+  z-index: -2;
+  width: min(96vw, 1460px);
+  max-width: none;
+  height: auto;
+  top: 0;
+  right: max(calc(50% - 50vw), -106px);
+  pointer-events: none;
+}
+.kickoff-copy h1 {
+  font: 800 clamp(76px, 7.9vw, 116px)/.9 var(--font-sport);
+  text-transform: uppercase;
+  letter-spacing: -.023em;
+  transform: skewX(-9deg);
+  transform-origin: left bottom;
+  color: white;
+}
+.kickoff-copy { width: 46%; }
+.kickoff-copy h1 { margin-left: -.015em; }
+.kickoff-copy h1 span { color: var(--fs-lime); display: block; }
+html:not([lang="en"]) .kickoff-copy h1 { font-size: clamp(62px, 6.9vw, 101px); }
+.kickoff-copy p {
+  color: #d1d4db;
+  max-width: 445px;
+  margin-block: 23px 26px;
+  line-height: 1.56;
+  font-size: clamp(16px, 1.24vw, 18px);
+  text-wrap: pretty;
+}
+.kickoff-actions, .kickoff-actions a, .stadium-play, .stadium-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kickoff-actions { gap: 14px; }
+.kickoff-actions a, .stadium-play, .stadium-open {
+  justify-content: center;
+  min-height: 50px;
+  border-radius: 9px;
+  padding: 11px 22px;
+  font-size: 15px;
+  font-weight: 730;
+  letter-spacing: -.015em;
+  text-align: center;
+  transition: background-color .18s, transform .2s var(--ease-out), border-color .18s;
+}
+.kickoff-start, .stadium-play { background: var(--fs-lime); color: var(--fs-page); }
+.kickoff-start svg, .stadium-play svg { fill: currentColor; }
+.kickoff-start:hover, .stadium-play:enabled:hover, a.stadium-play:hover { background: #d5ff83; }
+.kickoff-explore { background: #232529ba; border: 1px solid #ffffff40; color: white; }
+.kickoff-explore:hover { background: #34373d; border-color: #ffffff70; }
+.kickoff-actions a:active, .stadium-play:active { transform: scale(.97); }
+
+.quick-sim { box-shadow: 0 12px 30px -16px #000b; }
+
+.quick-sim {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 6%;
+  padding: clamp(22px, 3vw, 42px);
+  background: var(--fs-panel);
+  border: 1px solid var(--fs-line);
+  border-radius: 16px;
+  scroll-margin-top: 20px;
+}
+.quick-guide h2 { font-size: clamp(32px, 3.2vw, 48px); }
+.quick-guide p { margin: 18px 0; line-height: 1.65; color: #c8cbd4; text-wrap: pretty; }
+.quick-guide li { display: flex; gap: 8px; font-size: 14px; line-height: 2; align-items: center; }
+.quick-guide li svg { color: var(--fs-lime); }
+.sim-card { padding: 20px; border-radius: 12px; background: var(--fs-page); min-width: 0; }
+.stadium-selector, .stadium-actions, .stadium-change, .sim-card .winner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stadium-selector { justify-content: space-between; }
+.stadium-selector .cp-trigger { width: 100%; max-width: 320px; }
+.stadium-selector > b { color: #d4d7df; font-size: 14px; }
+.stadium-status { margin: 10px 0 15px; font-size: 13px; color: var(--fs-muted); }
+.stadium-pending { min-height: 300px; display: grid; place-items: center; }
+.sim-card [role=alert] { padding: 12px 0; color: #ffd297; font-size: 14px; }
+.sim-card .hero-row { height: 44px; border-color: #ffffff1a; }
+.stadium-actions { margin-top: 16px; }
+.stadium-play { flex: 1; min-height: 46px; }
+.stadium-play:disabled { opacity: .65; }
+.stadium-actions button:last-child { height: 46px; width: 46px; border-radius: 9px; }
+.stadium-open { margin: 6px auto -10px; width: fit-content; font-size: 14px; min-height: 44px; font-weight: 600; }
+.stadium-open:hover { color: var(--fs-lime); }
+.stadium-change { justify-content: flex-end; color: #bcc8d4; font-weight: 700; gap: 6px; }
+.stadium-change[data-direction="1"] { color: var(--fs-lime); }
+.stadium-change[data-direction="-1"] { color: #ff988d; }
+.sim-card .winner { color: #ffdb74; gap: 4px; font-size: 13px; }
+.sim-card [data-kind=simulated] { overflow: clip; }
+.sim-card [data-kind=simulated] tbody tr:first-child { background: #ffbf2015; }
+@media (prefers-reduced-motion: no-preference) {
+  .kickoff-copy h1 { animation: take-field .5s var(--ease-out); }
+  .kickoff-copy p, .kickoff-actions { animation: take-field .44s .06s var(--ease-out) backwards; }
+  .sim-card [data-kind=simulated] .hero-row { animation: rise-table .55s var(--ease-out) both; }
+  .sim-card .winner svg { animation: win-cup .55s .3s both; }
+}
+@keyframes take-field { from { opacity: .3; translate: -14px 0; } }
+@keyframes rise-table { from { transform: translateY(calc(var(--move) * 100%)); opacity: .2; } }
+@keyframes win-cup { 0% { transform: scale(.3); } 60% { transform: scale(1.4) rotate(-12deg); } }
+
+@media (max-width: 1120px) {
+  .kickoff-copy { width: 49%; }
+  .kickoff-art {
+    width: 98vw;
+    top: 50%;
+    translate: 0 -50%;
+    mask-image: linear-gradient(transparent, black 6%);
+  }
+  .kickoff-copy p { max-width: 375px; }
+  .kickoff-actions a { padding: 10px 18px; font-size: 14px; min-height: 46px; }
+  .quick-sim { gap: 3%; grid-template-columns: minmax(230px,.62fr) minmax(0,1.4fr); }
+}
+@media (max-width: 960px) {
+  .kickoff { min-height: 0; }
+  .kickoff-copy h1 { font-size: 7.85vw; }
+  html:not([lang="en"]) .kickoff-copy h1 { font-size: 6.8vw; }
+  .kickoff-copy p { font-size: 15px; margin-block: 18px; max-width: 35vw; }
+  .kickoff-actions { gap: 9px; }
+  .kickoff-actions a { font-size: 13px; gap: 7px; padding-inline: 13px; }
+  .quick-sim { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .quick-guide ul { display: flex; flex-wrap: wrap; gap: 5px 16px; }
+  .quick-guide p { margin: 10px 0; font-size: 14px; }
+}
+@media (max-width: 740px) {
+  .kickoff { display: block; padding-block: 0 22px; }
+  .kickoff-art {
+    top: 0;
+    right: calc(-1 * var(--gutter));
+    width: 100vw;
+    height: min(60vw, 340px);
+    translate: none;
+    object-fit: cover;
+    object-position: right top;
+    mask-image: linear-gradient(to top, transparent, black 35%);
+  }
+  .kickoff-copy { width: 100%; padding-top: min(46vw, 260px); }
+  .kickoff-copy h1, html:not([lang="en"]) .kickoff-copy h1 {
+    font-size: clamp(52px, 14.2vw, 80px);
+    line-height: .94;
+  }
+  .kickoff-copy p { max-width: 440px; font-size: 15px; margin: 15px 0 18px; }
+  .kickoff-actions a { padding-inline: 7px; flex: 1; font-size: clamp(12px, 3.5vw, 15px); }
+  .quick-sim { background: none; padding: 0; border: none; box-shadow: none; }
+  .sim-card { padding: 12px; background: var(--fs-panel); border: 1px solid var(--fs-line); }
+  .quick-guide li, .stadium-selector > b { font-size: 12px; gap: 4px; }
+  .stadium-selector .cp-trigger { padding: 0 8px; font-size: 13px; gap: 6px; }
+  .sim-card .hero-row { font-size: 13px; height: 40px; }
+  .sim-card .hero-bar { width: 34px; }
+  .stadium-play { font-size: 14px; padding-inline: 8px; }
+}
+@media (max-width: 359px) {
+  .kickoff-actions a { gap: 4px; }
+  .kickoff-actions svg { width: 14px; }
+  .sim-card .hero-bar { width: 26px; }
+}

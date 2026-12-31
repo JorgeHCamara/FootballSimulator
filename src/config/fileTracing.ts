@@ -15,6 +15,9 @@
  * - xg: src/lib/xgStore.ts and src/lib/impactCache.ts (every league model
  *   with xG in its ratings);
  * - cards: src/lib/cardFonts.ts and src/lib/cardCrests.ts (fonts and offline PNGs).
+ * - fanArt: the terrace artwork shared by Fan Leagues cards.
+ * - barlow: the display font for Fan Leagues, Head-to-Head and United poll cards.
+ * - unitedArt: the two terraces in the Manchester United poll preview.
  *
  * The snapshots and the xG are the deployment's own copy: the running site
  * reads the published ones from the repository (src/lib/publishedData.ts) and
@@ -32,6 +35,12 @@ export const TRACED_FILES = {
   snapshots: ["./src/data/snapshots/**/*"],
   xg: ["./src/data/xg/**/*"],
   cards: ["./src/assets/fonts/**/*", "./src/assets/card-badges/*.png"],
+  fanArt: ["./src/assets/fan-stand.webp"],
+  barlow: ["./src/assets/type/barlow-condensed-card.woff"],
+  unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
+  battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
+  fanLeader: ["./src/assets/fan-leader.webp"],
+  fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
 
 /** Files no function carries, though a function's code names their folder: the site's own crests (see above). */
@@ -45,7 +54,16 @@ export type TracedGroup = keyof typeof TRACED_FILES;
  * sitemap piece), and the groups of files it reads. Entries not listed read none.
  */
 export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
+  "/[locale]/fan-leagues/opengraph-image/route": ["barlow", "fanArt", "fanLeader"],
+  "/[locale]/fan-leagues/club/[clubId]/opengraph-image/route": ["cards", "barlow", "fanArt", "fanBadges"],
+  "/[locale]/polls/page": [],
+  "/[locale]/polls/opengraph-image/route": ["cards"],
+  "/[locale]/polls/share/[id]/page": [],
+  "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
+  "/[locale]/head-to-head/page": [],
+  "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
+  "/[locale]/opengraph-image/route": ["cards"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
   "/api/next-round/[locale]/[slug]/route": ["snapshots", "xg"],
   // The home page's "Simulate rest of season" pack: its league's data (with xG) and outlook, as the home page reads them.
@@ -57,6 +75,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/data/my-world/start.json/route": ["xg", "history", "honours", "leagueTables", "squads"],
   "/[locale]/odds/page": ["snapshots", "xg"],
   "/[locale]/[league]/page": ["history", "snapshots", "xg"],
+  "/[locale]/[league]/opengraph-image/route": ["cards"],
   "/[locale]/[league]/past-winners/page": ["history"],
   // Its card (issue #180): drawn at build time, one per Past Winners page (the history files say which).
   "/[locale]/[league]/past-winners/opengraph-image/route": ["history"],
@@ -105,5 +124,9 @@ export function tracingIncludes(): Record<string, string[]> {
  * reads published xG, but the shared reader also traces odds snapshots.
  */
 export function tracingExcludes(): Record<string, string[]> {
-  return Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  const excludes: Record<string, string[]> = Object.fromEntries(Object.entries(ROUTE_FILES).map(([entry, groups]) => [routeGlob(entry), [...NEVER_TRACED, ...(entry === "/data/my-world/start.json/route" ? TRACED_FILES.snapshots : []), ...(groups.includes("cards") ? [] : TRACED_FILES.cards)]]));
+  // Pages without their own preview inherit the homepage image metadata.
+  // Only image routes need the renderer's assets, including on otherwise unlisted pages.
+  excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.fanArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.unitedArt];
+  return excludes;
 }

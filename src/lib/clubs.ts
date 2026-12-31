@@ -24,7 +24,7 @@ export function slugify(name: string): string {
 }
 
 /** Leagues with a page per club: the domestic ones (a continental competition's clubs have theirs in their own league). */
-export const hasClubPages = (league: LeagueConfig) => !league.continental;
+export const hasClubPages = (league: LeagueConfig) => !league.continental && !league.estadual;
 
 /** The path of a club's page, without the locale: "/premier-league/team/arsenal". */
 export const clubPath = (league: Pick<LeagueConfig, "slug">, slug: string) => `/${league.slug}/team/${slug}`;

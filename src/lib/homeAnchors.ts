@@ -5,16 +5,16 @@ export const COMPETITIONS_ANCHOR = "competitions";
 export const FILTER_INPUT_ID = "competition-filter";
 
 /** The mobile tab bar's sections (src/components/MobileTabBar.tsx). */
-export type Tab = "home" | "leagues" | "career" | "myWorld" | "quiz";
+export type Tab = "home" | "leagues" | "myWorld" | "career" | "fanLeagues";
 
 const SLUGS = new Set(COMPETITIONS.map((c) => c.slug));
 
-/** Which tab a page (its path without the locale) belongs to: none for the about, privacy and contact pages. */
+/** Which shortcut represents the current page, if any, given the path without its locale. */
 export function tabOf(pathname: string): Tab | undefined {
   if (pathname === "/") return "home";
-  if (pathname === "/career") return "career";
   if (pathname === "/my-world") return "myWorld";
-  if (pathname === "/quiz") return "quiz";
+  if (pathname === "/career") return "career";
+  if (pathname === "/fan-leagues" || pathname.startsWith("/fan-leagues/club/")) return "fanLeagues";
   if (SLUGS.has(pathname.split("/")[1] ?? "")) return "leagues";
   return undefined;
 }

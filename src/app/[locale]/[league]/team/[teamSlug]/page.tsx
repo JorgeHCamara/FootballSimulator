@@ -33,7 +33,7 @@ import { byKickoff, KIND_ORDER, type CompetitionGame } from "../../../../../lib/
 import { ordinal, percent, placeRange } from "../../../../../lib/clubText.ts";
 import { inIndexWindow, matchPath, matchSlug } from "../../../../../lib/matches.ts";
 import { chanceLinkRel, clubPageIndexed, matchLinkRel, matchPageIndexed } from "../../../../../lib/indexPolicy.ts";
-import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../../../../lib/site.ts";
+import { HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, twitterCard } from "../../../../../lib/site.ts";
 import { biggestSwing, clubTrend, nextGames } from "../../../../../lib/clubTrend.ts";
 import { latestReportPath, readSnapshots, seasonReports } from "../../../../../lib/oddsReports.ts";
 import { relatedCompetitions } from "../../../../../lib/competitionNow.ts";
@@ -84,7 +84,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ...(clubPageIndexed(loaded.league, loaded.data) ? {} : { robots: { index: false, follow: true } }),
     // The card comes from the opengraph-image and twitter-image files next to this page.
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}${path}`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 

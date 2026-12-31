@@ -32,6 +32,11 @@ export const nationalCodes: Record<string, string> = {
 };
 const teamsByCode = new Map(teams.map(team => [team.code, team]));
 
+/** Rating used by the tournament draw before the player's own contribution. */
+export function nationalStrength(country: string) {
+  return teamsByCode.get(nationalCodes[country]!)?.strength;
+}
+
 export function nationalRegion(country: string) {
   return teamsByCode.get(nationalCodes[country]!)?.region;
 }

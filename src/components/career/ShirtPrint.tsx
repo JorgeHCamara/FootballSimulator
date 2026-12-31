@@ -16,7 +16,7 @@ const digits = [
 
 // Only rasterize the print area of the 1024 × 1536 portrait, in its native coordinates.
 const width = 320, height = 360;
-function print(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string, number: number) {
+export function printShirt(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string, number: number) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
   ctx.drawImage(shirt, 350, 800, width, height, 0, 0, width, height);
@@ -68,7 +68,7 @@ export function ShirtPrint({ name, number }: { name: string; number: number }) {
   const photo = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const image = photo.current!;
-    const draw = () => { if (canvas.current && image.naturalWidth) print(canvas.current, image, name, number); };
+    const draw = () => { if (canvas.current && image.naturalWidth) printShirt(canvas.current, image, name, number); };
     if (image.complete) draw();
     else image.addEventListener("load", draw);
     return () => image.removeEventListener("load", draw);

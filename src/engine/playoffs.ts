@@ -87,6 +87,8 @@ export interface PlayoffRoundConfig {
 }
 
 export interface PlayoffConfig {
+  /** Re-rank survivors by their combined table and knockout record. */
+  cumulativeSeeding?: boolean;
   rounds: readonly PlayoffRoundConfig[];
   /**
    * Base of the ties' synthetic fixture ids (PLAYOFF_ID_BASE by default): a
@@ -437,6 +439,29 @@ function tableIndex(table: readonly StandingRow[]) {
   return index;
 }
 
+// Shootouts decide advancement, never points or goal difference.
+function campaignPositions(rows: readonly StandingRow[], rounds: PlayoffTie[][], results: ResultMap) {
+  const totals = new Map(rows.map(row => [row.teamId, { ...row }]));
+  for (const round of rounds) for (const tie of round) for (const leg of tie.legs) {
+    const score = scoreOf(leg, results);
+    if (!score) continue;
+    for (const id of [leg.homeId, leg.awayId]) {
+      const row = totals.get(id);
+      if (!row) continue;
+      const home = id === leg.homeId;
+      const goals = home ? score.home : score.away;
+      const diff = goals - (home ? score.away : score.home);
+      row.points += diff > 0 ? 3 : diff === 0 ? 1 : 0;
+      if (diff > 0) row.won++;
+      row.goalDifference += diff;
+      row.goalsFor += goals;
+    }
+  }
+  const ordered = [...totals.values()].sort((a, b) => b.points - a.points || b.won - a.won ||
+    b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || a.position - b.position);
+  return new Map(ordered.map((row, i) => [row.teamId, i + 1]));
+}
+
 export function buildBracket(
   rows: readonly StandingRow[],
   config: PlayoffConfig,
@@ -470,7 +495,8 @@ export function buildBracket(
 
     const ties: PlayoffTie[] = [];
     for (const { group, table, previous } of sets) {
-      const { positionOf, atPosition } = tableIndex(table);
+      const { positionOf: original, atPosition } = tableIndex(table);
+      const positionOf = config.cumulativeSeeding && r > 0 ? campaignPositions(table, rounds, results) : original;
       const teamAt = (position: number) => (options.seasonComplete ? (atPosition.get(position) ?? null) : null);
       const bySlot = (position: number): PlayoffSide => ({ teamId: teamAt(position), position, ...(group !== undefined ? { group } : {}) });
 

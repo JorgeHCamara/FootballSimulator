@@ -117,6 +117,7 @@ function criterionValue(criterion: Tiebreaker, overall: Totals, h2h: Totals | un
       return overall.goalsFor;
     case "awayGoalsFor":
       return overall.awayGoalsFor;
+    case "headToHeadTwoTeams":
     case "headToHeadPoints":
       return h2h?.points ?? 0;
     case "headToHeadGoalDifference":
@@ -157,7 +158,7 @@ function rankGroup(
   }
 
   let h2h: Map<TeamId, Totals> | undefined;
-  if (isHeadToHead(criterion)) {
+  if (isHeadToHead(criterion) && (criterion !== "headToHeadTwoTeams" || group.length === 2)) {
     const members = new Set(group);
     h2h = accumulate(
       matches().filter((m) => members.has(m.homeId) && members.has(m.awayId)),
@@ -202,7 +203,7 @@ export function byKickoff<T extends Fixture>(fixtures: readonly T[]): T[] {
 }
 
 /** A club's last five played games (oldest first) from its side: W, D or L. `fixtures` in kick-off order (byKickoff). */
-function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: ResultMap): FormResult[] {
+export function buildForm(teamId: TeamId, fixtures: readonly Fixture[], results: ResultMap): FormResult[] {
   const form: FormResult[] = [];
   for (const f of fixtures) {
     if (f.homeId !== teamId && f.awayId !== teamId) continue;

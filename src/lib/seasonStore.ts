@@ -24,7 +24,7 @@ export function usesSeasonBranch(code: string, year: number, env: Record<string,
 
 // The local review path reads the checkout. Published deployments use the
 // remote source and should not carry backup seasons in every function.
-async function localFiles(code: string, year: number) {
+export async function localFiles(code: string, year: number) {
   const root = process.cwd() + "/src/data/";
   const [season, overrides] = await Promise.all([
     readFile(/* turbopackIgnore: true */ root + "seasons/" + code + "/" + year + ".json", "utf8"),
@@ -38,7 +38,7 @@ async function localFiles(code: string, year: number) {
 export function useStoredSeason(code: string, year: number, env: Record<string, string | undefined> = process.env) {
   const key = code + ":" + year;
   return env.FOOTSIMU_SAMPLE_DATA !== "1" && isStoredKey(key) &&
-    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? (seasonRoot(env) === "data" ? "all:2026" : "")).includes(key);
+    selectedSeasons(env.FOOTSIMU_STORED_SEASONS ?? (seasonRoot(env) === "data" ? "all:2026,estaduais:2027" : "")).includes(key);
 }
 
 /** A calendar rollover alone cannot activate an unreviewed year. */

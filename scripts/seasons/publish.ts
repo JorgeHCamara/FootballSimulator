@@ -4,11 +4,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { CUPS } from "../../src/config/cups.ts";
 import { getLeagueByCode } from "../../src/config/leagues.ts";
-import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
+import { isCup, unpackSeason, selectedSeasons, isStoredKey, storedKeys, stateKeys, SEASON_BRANCH_URL, seasonPath } from "../../src/lib/seasonFiles.ts";
 import { parseStoredCup } from "../../src/lib/storedCup.ts";
 import { parseStoredSeason } from "../../src/lib/storedSeason.ts";
 import { dataBranch } from "./dataBranch.ts";
+import { pingIndexNow } from "../../src/lib/indexNow.ts";
 import { espnImporter, footballDataImporter, type Importer } from "./importers.ts";
+import { federationImporter, federationUrls } from "./federations.ts";
 import { updateSeason } from "./update.ts";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -27,7 +29,8 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
     try {
       const previous = branch.read(league.code, year);
       // UAT may initialise the store, never update an existing publication.
-      if (bootstrap && branch.exists) {
+      // Existing deployments may initialise only the newly reviewed 2027 states.
+      if (bootstrap && branch.exists && (previous || !stateKeys.includes(key))) {
         if (!previous) throw new Error("Missing published season " + key);
         const { season, overrides } = unpackSeason(previous);
         if (isCup(league)) parseStoredCup(league, year, season, overrides);
@@ -39,13 +42,16 @@ export async function publishSeasons(cwd: string, keys: string[], importers: Imp
         season: JSON.parse(await readFile(directory + "seasons/" + key.replace(":", "/") + ".json", "utf8")),
         overrides: JSON.parse(await readFile(directory + "overrides/" + code + ".json", "utf8")),
       };
-      const result = await updateSeason(league, year, seed, previous, importers,
+      // Both the temporary UAT bridge and the permanent workflow use this dispatch.
+      const sources = Object.hasOwn(federationUrls, league.code) ? [federationImporter] : importers;
+      const result = await updateSeason(league, year, seed, previous, sources,
         now, message => console.warn(key + " " + message));
       if (result.failed) failures.push(key);
       console.log(key, result.changed ? "validated changes" : "unchanged");
       if (!result.changed) continue;
       branch.stage(league.code, year, result.text);
-      if (result.scope) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
+      // Static Estaduais read the publication in the browser. No Vercel invalidation or IndexNow ping.
+      if (result.scope && !stateKeys.includes(key) && !(process.env.UAT_SHA && year !== 2026)) notices.push({ code: league.code, year, sha: digest(result.text), scope: result.scope });
     } catch (error) {
       failures.push(key);
       console.error(key + " publication blocked:", error);
@@ -78,7 +84,7 @@ export async function notify(notice: Notice, site: string, token: string, fetche
 async function main() {
   const bootstrap = process.argv.includes("--bootstrap");
   const push = bootstrap || process.argv.includes("--publish");
-  const keys = bootstrap ? storedKeys : selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026"));
+  const keys = bootstrap ? storedKeys : selectedSeasons(process.env.FOOTSIMU_STORED_SEASONS ?? (push ? "" : "all:2026,estaduais:2027"));
   const importers = [espnImporter];
   if (process.env.FOOTBALL_DATA_API_KEY) importers.push(footballDataImporter(process.env.FOOTBALL_DATA_API_KEY));
   const { commit, notices, failures } = await publishSeasons(process.cwd(), keys, importers, push, Date.now(), bootstrap);
@@ -94,16 +100,22 @@ async function main() {
   }
   const site = process.env.SITE_URL || "https://footsimu.com";
   let pending = notices;
+  const confirmedCodes: string[] = [];
   for (let attempt = 0; pending.length && attempt < 8; attempt++) {
     if (attempt) await sleep(60000);
     const retry: Notice[] = [];
     for (const notice of pending) {
       const confirmed = await notify(notice, site, token).catch(() => false);
       if (!confirmed) retry.push(notice);
-      else console.log(notice.code + " cache revalidation confirmed");
+      else {
+        console.log(notice.code + " cache revalidation confirmed");
+        confirmedCodes.push(notice.code);
+      }
     }
     pending = retry;
   }
+  // Production IndexNow ping: GitHub-hosted, never a Vercel function, never fails the publication.
+  if (confirmedCodes.length) await pingIndexNow({ site, leagueCodes: confirmedCodes });
   if (pending.length) throw new Error("Unconfirmed publications: " + JSON.stringify(pending));
 }
 

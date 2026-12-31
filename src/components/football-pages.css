@@ -1,48 +1,51 @@
 /* Match and club pages share typography, pitch colours and surface contrast. */
 main:has(.football-page) {max-width:1232px;padding-top:14px}
 .football-page {
-  --surface:light-dark(#fff,#101922);
-  --well:light-dark(#edf3f7,#1a2734);
-  --line:light-dark(#dae3ea,#273746);
-  --muted:light-dark(#506278,#a4b9cd);
-  --green:light-dark(#007351,#56eab6);
-  --mint:#58efb6;
-  --blue:light-dark(#325bd0,#88aaff);
-  --gold:light-dark(#905411,#ffd16a);
-  --rose:light-dark(#bd3044,#ff8294);
-  --hero:linear-gradient(90deg,#001e24bf,#06132266 50%,#07152bbf),linear-gradient(transparent,#07121ef5);
-  --radius:18px;
+  --surface:var(--fs-panel);
+  --well:var(--fs-raised);
+  --line:var(--fs-line);
+  --muted:var(--fs-muted);
+  --mint:var(--fs-lime);
+  --blue:#91b7ff;
+  --gold:#ffd16a;
+  --rose:#ff8294;
+  --radius:14px;
   font-variant-numeric:tabular-nums;
   & > nav, & > header > nav {margin-bottom:12px;color:var(--muted);font-size:12px}
   :is(.panel,.match-detail>section,[data-testid=match-impact],[data-testid=match-impact-loading],.match-method) {
     padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   }
-  h2 {font:800 20px/1.22 var(--font-display);letter-spacing:-.025em}
-  h2 svg {color:var(--green)}
+  h2 {font:800 24px/1.12 var(--font-sport);letter-spacing:.005em;text-transform:uppercase}
+  h2 svg {color:var(--fs-lime)}
   :is(.football-cta,.btn-g) {
-    background:var(--mint);color:#06251f;display:inline-flex;align-items:center;gap:8px;justify-content:center;
-    padding:0 18px;min-height:44px;border-radius:12px;font-size:14px;font-weight:800;line-height:1.2;
-    &:hover {background:#89ffcf}
+    background:var(--mint);color:#11150e;display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    padding:0 18px;min-height:44px;border-radius:9px;font-size:14px;font-weight:800;line-height:1.2;
+    &:hover {background:#d7ff86}
   }
-  :focus-visible {outline:2px solid var(--green);outline-offset:2px}
+  :focus-visible {outline:2px solid var(--fs-lime);outline-offset:2px}
   .sub {font-size:12px;color:var(--muted);line-height:1.5}
-  .lnk {color:var(--green);font-weight:700}
+  .lnk {color:var(--fs-lime);font-weight:700}
 }
 .match-hub > * + :not(.match-stage) {margin-top:16px}
 .match-stage {
-  border-radius:22px;color:white;border:1px solid #263a4d;
-  background:var(--hero),url(/match-night.webp) center 57% / cover;
+  border-radius:16px;color:white;border:1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 38%,transparent 108px,#fafcff12 109px 110px,transparent 111px),
+    linear-gradient(90deg,transparent calc(50% - 1px),#fafcff0e calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+    radial-gradient(ellipse at 0 50%,#c0fa4d20,transparent 45%),
+    radial-gradient(ellipse at 100% 50%,#6996ff29,transparent 45%),
+    repeating-linear-gradient(115deg,#ffffff04 0 36px,transparent 36px 72px),var(--surface);
   padding:20px 26px 24px;
   a:hover {color:var(--mint)}
 }
 .match-meta {
-  display:flex;align-items:center;justify-content:center;gap:8px 18px;flex-wrap:wrap;font-size:13px;font-weight:600;color:#d1e0ee;
+  display:flex;align-items:center;justify-content:center;gap:8px 18px;flex-wrap:wrap;font-size:13px;font-weight:600;color:#dfe2e9;
   a, [data-testid=match-venue] {display:flex;align-items:center;gap:8px}
   a {color:white}
 }
 .match-pitch {display:grid;align-items:center;max-width:1024px;margin:24px auto}
 .match-pitch h1,.match-centre {grid-area:1/1}
-.match-pitch h1 {display:grid;grid-template-columns:1fr 28% 1fr;font:800 clamp(21px,2.1vw,32px)/1.13 var(--font-display);letter-spacing:-.035em}
+.match-pitch h1 {display:grid;grid-template-columns:1fr 28% 1fr;font:800 clamp(27px,2.8vw,40px)/1.06 var(--font-sport);letter-spacing:-.01em;text-transform:uppercase;overflow-wrap:anywhere}
 .match-side {
   min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;
   &:last-child {grid-column:3}
@@ -50,9 +53,9 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
 }
 .match-centre {
   position:relative;justify-self:center;width:28%;text-align:center;display:flex;align-items:center;flex-direction:column;gap:5px;
-  > b,.match-roll small {color:#c6d9e8;font-size:13px;font-weight:650}
-  time > b {font-weight:600;font-size:14px;color:#d7e5f0}
-  time > span, strong {font:800 clamp(32px,3vw,48px)/1.08 var(--font-display);letter-spacing:-.035em}
+  > b,.match-roll small {color:var(--muted);font-size:13px;font-weight:650}
+  time > b {font-weight:600;font-size:14px;color:#dfe2e9}
+  time > span, strong {font:800 clamp(42px,4vw,64px)/1 var(--font-sport);letter-spacing:-.01em}
   &:has([data-roll]) time {display:none}
   > [data-testid=match-final-score] ~ time > span {display:none}
 }
@@ -67,23 +70,23 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   @keyframes roll-reveal {from {opacity:0;transform:translateY(-8px) scale(.9)}}
 }
 .match-forecast {
-  max-width:960px;margin:auto;background:#061421da;border:1px solid #ffffff24;border-radius:16px;padding:16px 22px;
-  h2 {color:#c3d3df;font:700 12px var(--font-sans);letter-spacing:.04em;text-align:center;margin-bottom:6px}
+  max-width:960px;margin:auto;background:#0c0e11e8;border:1px solid #ffffff24;border-radius:12px;padding:16px 22px;
+  h2 {color:var(--muted);font:700 12px var(--font-sans);letter-spacing:.04em;text-align:center;margin-bottom:6px}
   [data-outcome=home] {color:var(--mint)}
   [data-outcome=draw] {color:#e3ebf4}
-  [data-outcome=away] {color:#91b7ff}
-  [data-testid=match-verdict] {border:0;background:none;padding:0;justify-content:center;color:#c7d9ea;margin-top:12px;font-size:13px}
+  [data-outcome=away] {color:var(--blue)}
+  [data-testid=match-verdict] {border:0;background:none;padding:0;justify-content:center;color:#dfe2e9;margin-top:12px;font-size:13px}
   [data-testid=match-verdict] b {color:white}
   [data-testid=match-verdict] svg {color:var(--mint)}
 }
 .match-prices {
-  display:grid;grid-template-columns:1fr auto 1fr;gap:16px;font:800 26px/1.1 var(--font-display);
+  display:grid;grid-template-columns:1fr auto 1fr;gap:16px;font:800 30px/1.1 var(--font-sport);
   div {display:flex;align-items:center;gap:10px}
   div:last-child {flex-direction:row-reverse}
   p {font:600 13px var(--font-sans);color:white}
   + div {height:8px;margin-top:12px}
   + div span:first-child {background:var(--mint)}
-  + div span:last-child {background:#80abff}
+  + div span:last-child {background:var(--blue)}
 }
 .match-detail {
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
@@ -93,7 +96,7 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   tbody th {color:var(--muted)}
   tbody tr {border-color:var(--line)}
   [data-testid=match-form-table] > div:last-child {margin-top:auto}
-  a {color:var(--green);font-size:13px}
+  a {color:var(--fs-lime);font-size:13px}
 }
 [data-testid=match-xg] {background:var(--well);padding:12px 16px;border-radius:12px}
 [data-testid=match-scores] {
@@ -101,7 +104,7 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   li {flex:1;margin:0;min-height:36px;font-weight:700}
   b {padding:4px 0;text-align:center;background:var(--well);border-radius:8px}
   li > span:nth-child(2) {background:var(--well);margin-inline:8px}
-  li > span:nth-child(2) span {background:var(--green)}
+  li > span:nth-child(2) span {background:var(--fs-lime)}
   li[data-winner=draw] > span:nth-child(2) span {background:var(--muted)}
   li[data-winner=away] > span:nth-child(2) span {background:var(--blue)}
 }
@@ -112,13 +115,13 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   [data-scenario] > div > div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px}
   [data-scenario] > div p:first-child {min-width:0;color:var(--muted);grid-row:span 2}
   [data-scenario] > div p:last-child {text-align:right}
-  [data-tone=better] {color:var(--green)}
+  [data-tone=better] {color:var(--fs-lime)}
   [data-tone=worse] {color:var(--rose)}
 }
 [data-testid=match-impact] > p {color:var(--muted);line-height:1.6}
 .match-hub:has([data-roll=home]) [data-scenario=home],
 .match-hub:has([data-roll=away]) [data-scenario=away],
-.match-hub:has([data-roll=draw]) [data-scenario=draw] {box-shadow:0 0 0 2px var(--green)}
+.match-hub:has([data-roll=draw]) [data-scenario=draw] {box-shadow:0 0 0 2px var(--fs-lime)}
 .match-method {
   display:flex;gap:20px;align-items:center;
   p {color:var(--muted)}
@@ -131,35 +134,38 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   .match-method a {width:100%}
 }
 .club-stage {
-  border-radius:22px;border:1px solid #263a4d;
-  background:linear-gradient(90deg,#021521df,#04152945),url(/stadium-hero.webp) center 55% / cover;
-  dl {display:flex;justify-content:space-evenly;text-align:center;padding:18px 0;background:#071522ed;border-radius:0 0 21px 21px;border-top:1px solid #ffffff20}
+  border-radius:16px;border:1px solid var(--line);
+  background:
+    linear-gradient(110deg,var(--surface) 20%,#16191e4d),
+    url("./tactics.svg") right top -38px / 76% auto no-repeat,
+    linear-gradient(135deg,#16191e 52%,#2a381b);
+  dl {display:flex;justify-content:space-evenly;text-align:center;padding:18px 0;background:var(--surface);border-radius:0 0 15px 15px;border-top:1px solid #ffffff20}
   dl>div {flex:auto;border-left:1px solid #ffffff25}
   dl>div:first-child {border:0}
-  dt {color:#b7c9d8;font-weight:650;font-size:12px}
-  dd {color:white;font:800 23px/1.1 var(--font-display);margin-top:6px}
+  dt {color:var(--muted);font-weight:650;font-size:12px}
+  dd {color:white;font:800 28px/1.1 var(--font-sport);margin-top:6px}
   dl>div:first-child dd {color:var(--mint)}
-  small {font:600 12px var(--font-sans);color:#b7c9d8}
+  small {font:600 12px var(--font-sans);color:var(--muted)}
   [data-testid=club-form] {justify-content:center;padding-block:2px}
 }
 .club-banner {padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .club-profile {
   display:grid;grid-template-columns:auto 1fr;gap:18px 22px;align-items:center;
-  h1 {color:white;font:850 clamp(32px,3vw,45px)/1.1 var(--font-display);letter-spacing:-.04em;margin-top:5px;overflow-wrap:anywhere}
+  h1 {color:white;font:800 clamp(38px,4vw,58px)/1.04 var(--font-sport);letter-spacing:-.01em;text-transform:uppercase;margin-top:5px;overflow-wrap:anywhere}
   > :first-child {filter:drop-shadow(0 5px 12px #0005)}
   > div:nth-child(2) a {display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mint);font-weight:700}
   > div:nth-child(2) a:hover {text-decoration:underline}
 }
 .club-actions {
   grid-column:2;display:flex;gap:10px;
-  .club-share {display:flex;align-items:center;justify-content:center;gap:7px;background:#091b28ac;border:1px solid #ffffff50;color:white;
-    height:44px;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700}
-  .club-share:hover {background:#1b3448}
+  .club-share {display:flex;align-items:center;justify-content:center;gap:7px;background:var(--well);border:1px solid #ffffff50;color:white;
+    height:44px;border-radius:9px;padding:0 16px;font-size:14px;font-weight:700}
+  .club-share:hover {border-color:var(--mint)}
 }
 .club-next {
-  width:38%;flex:none;background:#061522e8;border:1px solid #ffffff40;border-radius:16px;padding:14px 18px;color:white;font-weight:700;
-  &:hover {background:#092530;border-color:var(--mint)}
-  > div:first-child {display:flex;align-items:center;justify-content:space-between;gap:5px;color:#c1d4ea;font-size:12px}
+  width:38%;flex:none;background:#0c0e11eb;border:1px solid #ffffff30;border-radius:12px;padding:14px 18px;color:white;font-weight:700;
+  &:hover {background:var(--well);border-color:var(--mint)}
+  > div:first-child {display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--muted);font-size:12px}
   time {display:block;text-align:right;flex:none}
   b {color:white}
   > span {display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;color:var(--mint);border-top:1px solid #ffffff22;padding-top:10px}
@@ -170,28 +176,28 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   > :first-child {text-align:right}
 }
 .club-hub {
-  .ctabs-bar {background:light-dark(var(--color-page),#09090b);border-color:var(--line);padding:4px 0 0}
+  .ctabs-bar {top:var(--header-height);background:var(--fs-page);border-color:var(--line);padding:4px 0 0}
   .ctabs {border:0;background:none;padding:0;border-radius:0;gap:4px}
   .ctabs a {border-radius:0;padding:14px;color:var(--muted);border-bottom:3px solid transparent;font-size:14px}
-  .ctabs a:hover {color:var(--green)}
-  .ctabs a[aria-selected=true] {color:var(--green);background:none;box-shadow:none;border-color:currentColor}
+  .ctabs a:hover {color:var(--fs-lime)}
+  .ctabs a[aria-selected=true] {color:var(--fs-lime);background:none;box-shadow:none;border-color:currentColor}
   .ctabs span {padding:2px 6px;background:var(--well);border-radius:6px;font-size:11px;opacity:1}
   h2+.sub {margin-top:5px}
-  h2 {font-size:19px}
+  .ctab {scroll-margin-top:60px}
   .tile,.kpi,.seg,.comp-tabs,.field {background:var(--well);border-color:var(--line)}
   .seg button,.comp-tabs button {min-height:34px;color:var(--muted)}
-  .seg [aria-pressed=true],.comp-tabs [aria-selected=true] {background:var(--surface);color:var(--green)}
-  .seg button:hover,.comp-tabs button:hover {color:var(--green)}
+  .seg [aria-pressed=true],.comp-tabs [aria-selected=true] {background:var(--surface);color:var(--fs-lime)}
+  .seg button:hover,.comp-tabs button:hover {color:var(--fs-lime)}
   .kpi-n {font:800 20px/1.2 var(--font-display);margin-top:4px}
   .kpi-l,.fx-date,.fx-d,.trend-legend .text-zinc-500 {color:var(--muted)}
-  .fx-win,.tile .text-pitch-600 {color:var(--green)}
+  .fx-win,.tile .text-pitch-600 {color:var(--fs-lime)}
   .fx-loss {color:var(--rose)}
   [data-testid=club-share-card] {
     background:var(--surface);border-color:var(--line);border-radius:var(--radius);gap:clamp(18px,3vw,40px);
     > a {border-color:var(--line);border-radius:12px}
-    > a:hover {border-color:var(--green)}
-    h3 {font:800 22px/1.2 var(--font-display);letter-spacing:-.025em}
-    h3 svg {color:var(--green)}
+    > a:hover {border-color:var(--fs-lime)}
+    h3 {font:800 24px/1.12 var(--font-sport);letter-spacing:.005em;text-transform:uppercase}
+    h3 svg {color:var(--fs-lime)}
     p {color:var(--muted);max-width:44ch;margin-block:10px 18px}
     @media(min-width:640px) {> a {width:52%;max-width:620px}}
   }
@@ -203,31 +209,31 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   .tile {border:0;padding:12px}
   [data-testid=club-chance-links] {gap:6px;margin-top:14px}
   [data-testid=club-chance-links] a,.chip,.now-links a {background:var(--well);display:flex;align-items:center;gap:7px;border:0;padding:9px 11px;border-radius:9px;font-size:12px;color:inherit}
-  [data-testid=club-chance-links] a:hover,.chip:hover,.now-links a:hover {color:var(--green);text-decoration:none}
+  [data-testid=club-chance-links] a:hover,.chip:hover,.now-links a:hover {color:var(--fs-lime);text-decoration:none}
   .kg li {padding-block:12px;border-color:var(--line)}
   [data-testid=club-honours-strip],[data-testid=club-honours] {background:linear-gradient(135deg,#d4a12015,transparent 55%),var(--surface)}
   [data-testid=club-honours] h2 svg,[data-testid=club-honours-strip] h2 svg {color:var(--gold)}
   [data-testid=club-others] ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
   .chip {height:100%;white-space:normal}
-  [data-testid=club-planner] {background:linear-gradient(115deg,#04c58b20,transparent 55%),var(--surface)}
-  progress {display:block;width:100%;height:8px;margin-top:12px;accent-color:var(--green)}
-  [data-testid=club-projected] {color:var(--green)}
+  [data-testid=club-planner] {background:linear-gradient(115deg,#c0fa4d14,transparent 55%),var(--surface)}
+  progress {display:block;width:100%;height:8px;margin-top:12px;accent-color:var(--fs-lime)}
+  [data-testid=club-projected] {color:var(--fs-lime)}
   [data-testid=club-filters] {padding:12px}
   .btn-o,.field {min-height:40px;border-color:var(--line)}
   .fx-card {background:var(--surface);border-color:var(--line);border-radius:14px;padding:15px}
   .fx-card:hover {border-color:var(--muted)}
   .pk {height:35px;width:35px;border-radius:8px;font-size:13px}
   .pk[aria-pressed=false] {background:var(--well);color:var(--muted)}
-  .pk[aria-pressed=false]:hover {color:var(--green);box-shadow:0 0 0 1px currentColor}
+  .pk[aria-pressed=false]:hover {color:var(--fs-lime);box-shadow:0 0 0 1px currentColor}
 }
 .finish-chart {
-  output {display:block;color:var(--green);font:750 16px var(--font-display);text-align:center;margin-bottom:10px}
+  output {display:block;color:var(--fs-lime);font:750 16px var(--font-display);text-align:center;margin-bottom:10px}
   .finish-columns,.finish-axis {display:flex;gap:4px}
   .finish-columns {height:161px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
   .dist-col {border-radius:6px 6px 0 0;padding-top:22px}
   .dist-pct,.dist-bar {flex-shrink:0}
-  .dist-col[aria-pressed=true] {background:color-mix(in srgb,var(--green) 10%,transparent)}
-  .dist-col[aria-pressed=true] .dist-bar {box-shadow:inset 0 2px var(--green)}
+  .dist-col[aria-pressed=true] {background:color-mix(in srgb,var(--fs-lime) 10%,transparent)}
+  .dist-col[aria-pressed=true] .dist-bar {box-shadow:inset 0 2px var(--fs-lime)}
   .dist-bar {border-radius:5px 5px 0 0}
   .dist-n {font-size:11px;padding-top:6px}
 }
@@ -239,7 +245,7 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
 }
 [data-testid=club-distribution] .tile {padding:9px 2px}
 [data-testid=club-distribution] .kpi-n {font-size:15px}
-.match-centre time small {display:block;font:600 12px var(--font-sans);letter-spacing:normal;color:#b7c9d8}
+.match-centre time small {display:block;font:600 12px var(--font-sans);letter-spacing:normal;color:var(--muted)}
 .match-method a span {text-align:center;padding-block:8px}
 @media(max-width:960px) {
   .club-banner {padding:20px}
@@ -254,19 +260,19 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   .football-page {
     --radius:15px;
     :is(.panel,.match-detail>section,[data-testid=match-impact],[data-testid=match-impact-loading],.match-method) {padding:15px}
-    h2 {font-size:17px}
+    h2 {font-size:21px}
   }
-  .match-stage {padding:14px 10px 10px;border-radius:18px}
+  .match-stage {padding:14px 10px 10px;border-radius:14px}
   .match-meta {font-size:12px;gap:5px 12px}
   .match-pitch {margin:18px auto;position:relative;min-height:92px}
   .match-pitch:has(.match-roll) {padding-bottom:56px}
-  .match-pitch h1 {font-size:clamp(13px,3.6vw,18px);grid-template-columns:1fr 32% 1fr;letter-spacing:-.01em}
+  .match-pitch h1 {font-size:clamp(16px,4.8vw,24px);grid-template-columns:1fr 32% 1fr;letter-spacing:-.01em}
   .match-side {gap:10px}
   .match-side > :first-child,.club-profile > :first-child {width:54px!important;height:54px!important;font-size:18px!important}
   .match-centre {
     position:static;width:32%;
     time>b,.match-roll small,>b {font-size:11px;line-height:1.15}
-    time>span,strong {font-size:clamp(23px,6.5vw,34px)}
+    time>span,strong {font-size:clamp(27px,7vw,38px)}
     time small {font-size:10px}
   }
   .match-roll .roll-actions {position:absolute;bottom:0;inset-inline:0;display:flex}
@@ -290,7 +296,7 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   .match-scenarios [data-scenario] > div {grid-template-columns:minmax(0,1fr);gap:4px}
   .club-banner {display:grid;grid-template-columns:minmax(0,1fr);padding:16px;gap:14px}
   .club-profile {
-    h1 {font-size:26px;line-height:1.05}
+    h1 {font-size:31px;line-height:1.05}
     >div:nth-child(2) a {font-size:12px}
   }
   .club-actions .football-cta {flex:auto;padding:0 8px;font-size:13px;text-align:center}
@@ -342,4 +348,14 @@ main:has(.football-page) {max-width:1232px;padding-top:14px}
   .club-stage dt {font-size:10px}
   .club-banner {padding:13px}
   .match-detail [data-result] {width:14px;height:16px}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .football-page :is(.football-cta,.club-next,.club-share,.ctabs a,.fx-card,.pk,.chip) {
+    transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+  }
+  .club-next > span svg {transition:translate .18s ease}
+  .club-next:hover > span svg {translate:3px}
+  .match-prices + div {transform-origin:left;animation:match-split .36s ease-out}
+  @keyframes match-split {from {scale:0 1}}
 }

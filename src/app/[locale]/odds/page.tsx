@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./odds-hub.css";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Flag } from "../../../components/Flag.tsx";
 import { Icon } from "../../../components/Icon.tsx";
@@ -10,7 +11,7 @@ import { percent } from "../../../lib/clubText.ts";
 import { latestReports } from "../../../lib/oddsPage.ts";
 import { latestReportPath } from "../../../lib/oddsReports.ts";
 import { dateLocale, reportText } from "../../../lib/oddsText.ts";
-import { OG_LOCALE, SITE_NAME, alternates } from "../../../lib/site.ts";
+import { OG_LOCALE, SITE_NAME, alternates, twitterCard } from "../../../lib/site.ts";
 import { reportReads } from "../../../lib/reportReads.ts";
 
 /**
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: alternates(locale, "/odds"),
     openGraph: { type: "website", siteName: SITE_NAME, title, description, url: `/${locale}/odds`, locale: OG_LOCALE[locale] },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: twitterCard({ title, description }),
   };
 }
 
@@ -54,45 +55,45 @@ export default async function OddsHubPage({ params }: { params: Params }) {
   const day = (date: string) => new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 
   return (
-    <div className="space-y-8" data-testid="odds-hub">
-      <header className="space-y-2">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-          <Icon name="trending-up" size={28} className="shrink-0 text-pitch-600" />
-          {t("hubTitle")}
-        </h1>
-        <p className="max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t("hubIntro")}</p>
+    <div className="odds-hub" data-testid="odds-hub">
+      <header>
+        <h1>{t("hubTitle")}</h1>
+        <p>{t("hubIntro")}</p>
       </header>
       {CONTINENTS.map((continent) => {
         const own = items.filter(({ loaded }) => continentOf(loaded.league.country) === continent);
         if (!own.length) return null;
         return (
           <section key={continent} className="space-y-3">
-            <h2 className="text-lg font-bold tracking-tight">{tc(continent)}</h2>
+            <h2>{tc(continent)}</h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {own.map(({ loaded, text }) => {
                 const { league, report, teams } = loaded;
                 const leader = text.leader;
                 const team = leader ? teams.get(leader.teamId) : undefined;
+                const chance = leader?.values[report.lead.kind]?.now;
                 return (
                   <li key={league.code}>
                     <IntentLink
                       href={latestReportPath(league)}
-                      className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 hover:border-pitch-600 dark:border-zinc-800 dark:bg-zinc-900"
+                      className="odds-preview"
                       data-testid="odds-hub-item"
                     >
-                      <span className="flex items-center gap-2 font-bold">
-                        <Flag code={league.flag} width={20} />
+                      <span className="flex items-center gap-2.5 font-bold">
+                        <Flag code={league.flag} width={23} />
                         <span className="min-w-0 truncate">{league.name}</span>
+                        <Icon name="arrow-right" size={18} className="ml-auto shrink-0" />
                       </span>
-                      <span className="text-xs text-zinc-500">
+                      <span className="odds-preview-date">
                         {text.round} · {day(report.snapshot.date)}
                       </span>
-                      {leader && team && (
-                        <span className="mt-auto flex items-center gap-2 text-sm">
-                          <TeamBadge team={team} size={20} />
+                      {team && chance !== undefined && (
+                        <span className="odds-preview-leader">
+                          <TeamBadge team={team} size={24} />
                           <span className="min-w-0 flex-1 truncate">{team.shortName}</span>
-                          <span className="shrink-0 text-xs text-zinc-500">{report.lead.kind === "continental" ? text.topic(report.lead) : text.t(`category.${report.lead.kind}`)}</span>
-                          <span className="shrink-0 font-bold tabular-nums">{percent(leader.values[report.lead.kind]!.now, lang)}</span>
+                          <small>{report.lead.kind === "continental" ? text.topic(report.lead) : text.t(`category.${report.lead.kind}`)}</small>
+                          <strong>{percent(chance, lang)}</strong>
+                          <span aria-hidden className="odds-preview-rail"><span style={{ width: `${chance * 100}%` }} /></span>
                         </span>
                       )}
                     </IntentLink>

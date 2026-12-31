@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { settledKey as settledRecordKey } from "./settledMatch.ts";
@@ -17,7 +17,7 @@ import { settledKey as settledRecordKey } from "./settledMatch.ts";
  * data-cache entry in a module both reach is keyedByParts.
  */
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
+const root = resolve(import.meta.dirname, "../..");
 
 const importsOf = new Map<string, string[]>();
 function imports(file: string): string[] {
@@ -28,7 +28,7 @@ function imports(file: string): string[] {
   for (const m of source.matchAll(/(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = (m[1] ?? m[2])!;
     if (!spec.startsWith(".")) continue;
-    const target = relative(root, resolve(join(root, dirname(file)), spec));
+    const target = posix.join(posix.dirname(file), spec);
     if (existsSync(join(root, target)) && statSync(join(root, target)).isFile()) found.push(target);
   }
   importsOf.set(file, found);
@@ -42,7 +42,7 @@ function reachable(entries: readonly string[]): Set<string> {
   return seen;
 }
 
-const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap((name) => (statSync(join(root, dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
+const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap((name) => (statSync(join(root, dir, name)).isDirectory() ? walk(posix.join(dir, name)) : [posix.join(dir, name)]));
 const app = walk("src/app").filter((f) => /\.tsx?$/.test(f));
 /** The pages' bundle: pages and layouts. */
 const pages = reachable(app.filter((f) => /\/(page|layout|not-found)\.tsx?$/.test(f)));

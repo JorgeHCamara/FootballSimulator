@@ -15,7 +15,7 @@ test("all reviewed domestic tables and playoffs load offline with their register
   t.after(() => { process.env = old; });
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-20T12:00Z") });
   const network = t.mock.method(globalThis, "fetch", async () => { throw new Error("unexpected network"); });
-  const leagues = LEAGUES.filter(l => !l.continental && !l.firstParty);
+  const leagues = LEAGUES.filter(l => !l.continental && !l.estadual && !l.firstParty);
   assert.deepEqual(new Set(domesticKeys), new Set(leagues.map(l => l.code + ":2026")));
   for (const league of LEAGUES) {
     assert.equal(useStoredSeason(league.code, 2026), leagues.includes(league));

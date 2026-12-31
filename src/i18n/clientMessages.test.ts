@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { describe, it } from "node:test";
-import { CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
+import { BATTLE_SCOPE, CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SCOPE, LEAGUE_SCOPE, MY_WORLD_SCOPE, PAST_WINNERS_SCOPE, pickMessages, POLL_SCOPE, SHARE_MENU_KEYS, SHARE_MENU_SCOPE, SHARE_PAGE_SCOPE, type MessageScope } from "./clientMessages.ts";
 
 /*
  * Every route sends the browser only the messages its client components use
@@ -12,7 +12,7 @@ import { CAREER_SCOPE, CLUB_PAGE_SCOPE, CUP_SCOPE, HOME_NEXT_UP_SCOPE, LAYOUT_SC
  * messages would show their keys instead.
  */
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
+const root = resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 const importsOf = new Map<string, string[]>();
@@ -24,7 +24,8 @@ function imports(file: string): string[] {
   for (const m of read(file).matchAll(/(?:import|export)\s(?!type\s)[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = (m[1] ?? m[2])!;
     if (!spec.startsWith(".")) continue;
-    const target = relative(root, resolve(join(root, dirname(file)), spec));
+    // Keep module names in the same slash-separated form as SCOPED on Windows too.
+    const target = posix.join(posix.dirname(file), spec);
     if (existsSync(join(root, target)) && statSync(join(root, target)).isFile()) found.push(target);
   }
   importsOf.set(file, found);
@@ -91,13 +92,14 @@ function missing(files: Iterable<string>, scope: MessageScope): string[] {
 }
 
 const pagesUnder = (dir: string): string[] =>
-  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? pagesUnder(join(dir, d.name)) : d.name === "page.tsx" || d.name === "not-found.tsx" ? [join(dir, d.name)] : []));
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? pagesUnder(posix.join(dir, d.name)) : d.name === "page.tsx" || d.name === "not-found.tsx" ? [posix.join(dir, d.name)] : []));
 
 const C = (name: string) => `src/components/${name}`;
 const APP = "src/app/[locale]";
 
 /** Pages with client components of their own: which scope wraps which of them (the page itself: all of it). */
 const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[] }[]> = {
+  [C("StatePage.tsx")]: [{ scope: LEAGUE_SCOPE, name: "LEAGUE_SCOPE", roots: [C("StateSimulator.tsx")] }],
   [`${APP}/[league]/page.tsx`]: [
     { scope: CUP_SCOPE, name: "CUP_SCOPE", roots: [C("CupSimulator.tsx")] },
     // The recent past winners (issue #257) are rendered inside the league simulator's provider (its Past Winners view).
@@ -108,7 +110,10 @@ const SCOPED: Record<string, { scope: MessageScope; name: string; roots: string[
   [`${APP}/[league]/odds/[round]/page.tsx`]: [{ scope: SHARE_MENU_SCOPE, name: "SHARE_MENU_SCOPE", roots: [C("OddsReportView.tsx")] }],
   [`${APP}/[league]/share/[code]/page.tsx`]: [{ scope: SHARE_PAGE_SCOPE, name: "SHARE_PAGE_SCOPE", roots: [`${APP}/[league]/share/[code]/page.tsx`] }],
   [`${APP}/[league]/past-winners/page.tsx`]: [{ scope: PAST_WINNERS_SCOPE, name: "PAST_WINNERS_SCOPE", roots: [C("PastWinners.tsx")] }],
-  [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("HomeHero.tsx"), C("NextUpHub.tsx")] }],
+  [`${APP}/page.tsx`]: [{ scope: HOME_NEXT_UP_SCOPE, name: "HOME_NEXT_UP_SCOPE", roots: [C("HomeHero.tsx"), C("NextUpHub.tsx"), C("HomePolls.tsx")] }],
+  [`${APP}/polls/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/page.tsx`] }],
+  [`${APP}/head-to-head/page.tsx`]: [{ scope: BATTLE_SCOPE, name: "BATTLE_SCOPE", roots: [`${APP}/head-to-head/page.tsx`] }],
+  [`${APP}/polls/share/[id]/page.tsx`]: [{ scope: POLL_SCOPE, name: "POLL_SCOPE", roots: [`${APP}/polls/share/[id]/page.tsx`] }],
   [`${APP}/my-world/page.tsx`]: [{ scope: MY_WORLD_SCOPE, name: "MY_WORLD_SCOPE", roots: [C("MyWorld.tsx")] }],
   [`${APP}/career/page.tsx`]: [{ scope: CAREER_SCOPE, name: "CAREER_SCOPE", roots: [C("career/CareerGame.tsx")] }],
 };
@@ -128,8 +133,10 @@ describe("the messages each route sends to the browser", () => {
     const pages = pagesUnder(APP);
     assert.ok(pages.length >= 15, "the pages are found");
     for (const page of pages) {
-      const scoped = SCOPED[page] ?? [];
-      const source = read(page);
+      // The state championship routes export the same page factory, including its provider.
+      const provider = read(page).includes("components/StatePage.tsx") ? C("StatePage.tsx") : page;
+      const scoped = SCOPED[provider] ?? [];
+      const source = read(provider);
       // What a page renders outside its scopes has only the layout's messages.
       const roots = scoped.flatMap((s) => s.roots);
       const outside = roots.includes(page) ? [] : [...reach([page], roots)];
@@ -138,7 +145,7 @@ describe("the messages each route sends to the browser", () => {
         assert.ok(source.includes(name), `${page} wraps its client components in ${name}`);
         assert.deepEqual(missing(reach(wrapped), scope), [], `${page}: ${name}`);
       }
-      if (/<ClientMessages/.test(source)) assert.ok(SCOPED[page], `${page} has a scope this test doesn't know`);
+      if (/<ClientMessages/.test(source)) assert.ok(SCOPED[provider], `${page} has a scope this test doesn't know`);
     }
   });
 
@@ -147,7 +154,7 @@ describe("the messages each route sends to the browser", () => {
   });
 
   it("every namespace and key a scope sends exists in EN, PT and ES", () => {
-    for (const scope of [LAYOUT_SCOPE, HOME_NEXT_UP_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, CLUB_PAGE_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
+    for (const scope of [LAYOUT_SCOPE, HOME_NEXT_UP_SCOPE, POLL_SCOPE, BATTLE_SCOPE, LEAGUE_SCOPE, CUP_SCOPE, SHARE_MENU_SCOPE, CLUB_PAGE_SCOPE, SHARE_PAGE_SCOPE, PAST_WINNERS_SCOPE, MY_WORLD_SCOPE] as MessageScope[]) {
       for (const locale of locales) {
         for (const entry of scope) {
           const namespace = typeof entry === "string" ? entry : entry.namespace;

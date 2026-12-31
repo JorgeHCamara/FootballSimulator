@@ -74,7 +74,7 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
   // A chance in its cell, over a bar as long as the chance (the win column's bar against the favourite's).
   const cell = (p: number, isWin: boolean) => (
     <span className="relative block overflow-hidden rounded-md px-2 py-1 text-center tabular-nums">
-      {result && <span className={`absolute inset-y-0 left-0 ${isWin ? "bg-amber-400/25" : "bg-blue-500/15"}`} style={{ width: `${Math.min(100, ((isWin ? p / maxWin : p) * 100)).toFixed(0)}%` }} />}
+      {result && <span className={isWin ? "cup-cell cup-cell-win" : "cup-cell"} style={{ width: `${Math.min(100, ((isWin ? p / maxWin : p) * 100)).toFixed(0)}%` }} />}
       <span className={`relative ${isWin ? "font-extrabold text-zinc-900 dark:text-white" : "font-semibold text-zinc-700 dark:text-zinc-200"}`}>{result ? pct(p) : "…"}</span>
     </span>
   );
@@ -101,8 +101,8 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
           ))}
         </select>
       </div>
-      {/* A round per column: on a phone it may slide sideways, without a scrollbar and never up and down (issue #175). */}
-      <div className="no-scrollbar overflow-x-auto overflow-y-hidden">
+      {/* The team column stays visible while the rounds scroll past on narrow screens. */}
+      <div className="overflow-x-auto overflow-y-hidden">
         <table className="lp-table">
           <thead>
             <tr>
@@ -155,11 +155,9 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
   const ticks = Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => i * step);
   const top100 = ticks.at(-1) || 1;
   const tick = (v: number) => format.number(v, { style: "percent", maximumFractionDigits: step < 0.01 ? 1 : 0 });
-  // The favourite amber, the second blue, the rest green (the mockup's colours).
-  const tone = (i: number) => (i === 0 ? "bg-amber-500" : i === 1 ? "bg-blue-500" : "bg-emerald-500");
 
   return (
-    <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+    <div className="cup-odds grid gap-4 lg:grid-cols-12 lg:items-start">
       {/* The top contenders as CSS bars (no chart library), by the chance picked in the switch, beside the table. */}
       <section className="lp-card p-4 sm:p-5 lg:col-span-5" data-testid="cup-contenders">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -179,17 +177,17 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
         </div>
         {result ? (
           <div className="mt-4">
-            <ol className="space-y-1.5 text-[11px]">
-              {top.map((id, i) => {
+            <ol className="cup-ranking">
+              {top.map((id) => {
                 const team = teams.get(id);
                 return (
                   <li key={id} className="cup-bar-row" title={`${team?.shortName ?? ""}: ${pct(value(id))}`}>
-                    <span className="flex min-w-0 items-center justify-end gap-1.5 text-zinc-600 dark:text-zinc-400">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {team && <TeamBadge team={team} size={22} />}
                       <span className="truncate">{team?.shortName ?? ""}</span>
-                      {team && <TeamBadge team={team} size={16} />}
                     </span>
                     <span className="cup-chart-track">
-                      <span className={`block h-full rounded ${tone(i)}`} style={{ width: `${((value(id) / top100) * 100).toFixed(1)}%` }} />
+                      <span className="cup-chart-fill" style={{ width: `${((value(id) / top100) * 100).toFixed(1)}%` }} />
                     </span>
                     <span className="text-right font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">{pct(value(id))}</span>
                   </li>
@@ -214,7 +212,7 @@ export function CupChances({ cup, input, teams, divisions, alive, fromRound }: P
             <span className="animate-pulse">{ts("calculating")}</span>
           </p>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-zinc-400" data-testid="cup-chances-note">
+        <p className="mt-3 text-xs leading-relaxed text-zinc-400" data-testid="cup-chances-note">
           {result ? (
             <>
               {t("basedOn", { count: format.number(result.iterations) })} {t(cup.rounds.slice(fromRound + 1).every(undrawnRound) ? "chancesNoteBracket" : "chancesNote")}

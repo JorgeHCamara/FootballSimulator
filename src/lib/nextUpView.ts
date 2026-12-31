@@ -63,11 +63,16 @@ export interface NextUpView {
 const capitalise = (text: string, locale: SiteLocale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 const whole = (share: number) => Math.round(share * 100);
 
-/** A league's view, from its data and outlook (as its pages read them) and its latest odds report. */
-async function leagueView(league: LeagueConfig, data: LeagueData, outlook: LeagueOutlook | null, report: LoadedReport | undefined, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
+/** A league's latest odds report (undefined: none, or it didn't load). */
+type ReadReport = (league: LeagueConfig) => Promise<LoadedReport | undefined>;
+
+const readLatestReport: ReadReport = async (league) => (hasClubPages(league) && !league.firstParty ? loadReport(league.slug).catch(() => undefined) : undefined);
+
+/** A league's view, from its data and outlook (as its pages read them) and its latest odds report, read only once it has a round to come. */
+async function leagueView(league: LeagueConfig, data: LeagueData, outlook: LeagueOutlook | null, readReport: ReadReport, locale: SiteLocale, now: number): Promise<NextUpView | undefined> {
   const next = leagueNextRound(league, data, outlook, now);
   if (!next || !("matchday" in next.round)) return undefined;
-  const odds = await getTranslations({ locale, namespace: "Odds" });
+  const [odds, report] = await Promise.all([getTranslations({ locale, namespace: "Odds" }), readReport(league)]);
   const round = odds("round", { n: next.round.matchday });
   return { ...base(next, round), ...(report?.latest ? { movers: await leagueMovers(report, locale) } : {}) };
 }
@@ -156,13 +161,25 @@ export async function loadNextUpView(competition: CompetitionConfig, locale: Sit
   const data = await getLeagueData(league);
   // Null for a competition the site has no season outlook of (a continental one): its games, without chances.
   const outlook = await sharedLeagueOutlook(league, data);
-  const report = hasClubPages(league) && !league.firstParty ? await loadReport(league.slug).catch(() => undefined) : undefined;
-  return leagueView(league, data, outlook, report, locale, now);
+  return leagueView(league, data, outlook, readLatestReport, locale, now);
 }
 
-/** The home page's default view: from what the page has already read (the hero's league load and the featured league's report). */
-export async function homeNextUpView(load: { league: LeagueConfig; data?: LeagueData; outlook: LeagueOutlook | null }, report: LoadedReport | undefined, locale: SiteLocale, now = Date.now()): Promise<NextUpView | undefined> {
-  if (!load.data || !load.outlook) return undefined;
-  const view = await leagueView(load.league, load.data, load.outlook, report && report.league.code === load.league.code ? report : undefined, locale, now);
-  return view && withInitial(view, locale);
+/**
+ * The home page's default view: the first of the hero's leagues (the
+ * language's featured one first) with a round to come, from what the page has
+ * already read, and that same league's latest report. So a featured league in
+ * its off-season hands both "Next up" and "Biggest movers" to the next one,
+ * and one report is read whichever league it is.
+ */
+export async function homeNextUpView(
+  loads: readonly { league: LeagueConfig; data?: LeagueData; outlook: LeagueOutlook | null }[],
+  locale: SiteLocale,
+  now = Date.now(),
+  readReport: ReadReport = readLatestReport,
+): Promise<NextUpView | undefined> {
+  for (const { league, data, outlook } of loads) {
+    const view = data && outlook ? await leagueView(league, data, outlook, readReport, locale, now) : undefined;
+    if (view) return withInitial(view, locale);
+  }
+  return undefined;
 }

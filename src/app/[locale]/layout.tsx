@@ -13,7 +13,7 @@ import { COMPETITIONS } from "../../config/competitions.ts";
 import { LAYOUT_SCOPE, pickMessages } from "../../i18n/clientMessages.ts";
 import { routing } from "../../i18n/routing.ts";
 import { fontVariables } from "../../lib/fonts.ts";
-import { ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates } from "../../lib/site.ts";
+import { ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, HREFLANG, OG_LOCALE, SITE_NAME, SITE_URL, alternates, twitterCard } from "../../lib/site.ts";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -21,7 +21,7 @@ export function generateStaticParams() {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#166534",
+  themeColor: "#0c0e11",
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       description,
       url: `/${locale}`,
     },
-    twitter: { card: "summary_large_image", title: t("homeTitle"), description },
+    twitter: twitterCard({ title: t("homeTitle"), description }),
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
     verification: { google: GOOGLE_SITE_VERIFICATION },
     // AdSense's site ownership tag, once a publisher id is set.
@@ -60,11 +60,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const clientMessages = pickMessages(await getMessages(), LAYOUT_SCOPE);
 
   return (
-    <html lang={HREFLANG[locale]} className={fontVariables}>
+    <html data-theme="dark" data-scroll-behavior="smooth" lang={HREFLANG[locale]} className={fontVariables}>
       <body className="min-h-screen">
         <NextIntlClientProvider messages={clientMessages}>
           <SiteHeader locale={locale as SiteLocale} />
-          <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">{children}</main>
           <SiteFooter locale={locale as SiteLocale} year={new Date().getFullYear()} sprite={flagSpriteUrl()} />
         </NextIntlClientProvider>
         <Analytics />

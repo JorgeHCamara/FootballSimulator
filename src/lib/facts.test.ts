@@ -9,7 +9,7 @@ import { LEAGUES } from "../config/leagues.ts";
 import { hasClubPages } from "./clubs.ts";
 import { getLeagueByCode } from "../config/leagues.ts";
 import { leagueFacts } from "./leagueFacts.ts";
-import { adsTxt, adsenseClient } from "./site.ts";
+import { adsTxt, adsenseClient, SITE_URL } from "./site.ts";
 import { clubAndMatchPaths } from "./clubPage.ts";
 import { seasonSettled } from "./indexPolicy.ts";
 
@@ -122,12 +122,20 @@ describe("the sitemap", () => {
     assert.ok(!entries.some((e) => e.url.endsWith("/en/primeira-liga/past-winners")), "no page for a league without a history file");
   });
 
-  it("lists the daily quiz in every language", async () => {
-    const entries = await sitemap();
+  it("lists Fan Polls, Head-to-Head, Fan Leagues and the daily quiz in every language", async () => {
+    const entries = (await sitemapEntries(SITE_SITEMAP)) ?? [];
+    assert.equal(entries.filter(entry => entry.url.includes("/fan-leagues")).length, 3, "only canonical Fan Leagues pages");
     for (const locale of ["en", "pt", "es"]) {
-      const quiz = entries.find((e) => e.url.endsWith(`/${locale}/quiz`));
-      assert.ok(quiz, `${locale}/quiz`);
-      assert.equal(quiz.changeFrequency, "daily");
+      for (const page of ["polls", "head-to-head", "fan-leagues", "quiz"]) {
+        const entry = entries.find((e) => e.url.endsWith(`/${locale}/${page}`));
+        assert.ok(entry, `${locale}/${page}`);
+        assert.equal(entry.changeFrequency, "daily");
+        assert.deepEqual(entry.alternates?.languages, {
+          en: `${SITE_URL}/en/${page}`,
+          pt: `${SITE_URL}/pt/${page}`,
+          es: `${SITE_URL}/es/${page}`,
+        });
+      }
     }
   });
 
@@ -145,7 +153,7 @@ describe("the sitemap", () => {
     assert.ok(!clubs.some((e) => e.url.includes("/champions-league/")), "no club pages for continental competitions");
     for (const locale of ["pt", "es"]) assert.equal(clubs.filter((e) => e.url.includes(`/${locale}/`)).length, clubs.length / 3);
     const first = clubs[0]!;
-    assert.deepEqual(Object.keys(first.alternates!.languages!).sort(), ["en", "es", "pt-BR"]);
+    assert.deepEqual(Object.keys(first.alternates!.languages!).sort(), ["en", "es", "pt"]);
     assert.equal(new Set(clubs.map((e) => e.url)).size, clubs.length, "no duplicates");
   });
 

@@ -5,7 +5,7 @@ import type { SiteLocale } from "../config/leagues.ts";
 import { SITE_CHROME } from "../config/siteChrome.ts";
 import { COMPETITIONS_ANCHOR } from "../lib/homeAnchors.ts";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
-import { BrandMark } from "./BrandMark.tsx";
+import { BrandLogo } from "./BrandMark.tsx";
 import { FooterLeagues, type FooterLeague } from "./FooterLeagues.tsx";
 import { FooterLinks, type FooterColumn } from "./FooterLinks.tsx";
 import { Icon } from "./Icon.tsx";
@@ -49,17 +49,22 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
     if (all.length > picks.length) links.push([`/#${COMPETITIONS_ANCHOR}`, chrome.more.replace("{count}", String(all.length - picks.length))]);
     return [title, links];
   };
-  const sections: (readonly [string, string])[] = [["/odds", chrome.latestOdds], ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []), ["/quiz", chrome.quizTitle]];
+  const sections: (readonly [string, string])[] = [
+    ["/odds", chrome.latestOdds],
+    ...(MY_WORLD_LISTED ? [["/my-world", chrome.myWorld] as const] : []),
+    ["/career", chrome.career],
+    ["/fan-leagues", chrome.fanLeagues],
+    ["/quiz", chrome.quizTitle],
+    ["/polls", chrome.polls],
+    ["/head-to-head", chrome.headToHead],
+  ];
   return (
     <>
-      <footer className="tabbar-clearance mt-12 bg-night pt-10 text-[13.5px] text-[#a7c4b5]">
-        <div className="mx-auto max-w-6xl px-4">
+      <footer className="site-footer tabbar-clearance mt-12 bg-night pt-10 text-[13.5px]">
+        <div className="footer-inner">
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.3fr_repeat(4,1fr)]">
             <div className="col-span-2 md:col-span-1">
-              <p className="flex items-center gap-2.5 font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">
-                <BrandMark size={34} />
-                FootSimu
-              </p>
+              <p className="wordmark"><BrandLogo /></p>
               <p className="mt-3 max-w-xs">{t("tagline")}</p>
               <p className="mt-2 max-w-xs">{t("disclaimer")}</p>
             </div>
@@ -88,7 +93,7 @@ export function SiteFooter({ locale, year, sprite }: { locale: SiteLocale; year:
               </div>
             </details>
           </nav>
-          <p className="mt-6 border-t border-white/10 py-5 text-xs text-[#8fae9f]">
+          <p className="mt-6 border-t border-white/10 py-5 text-xs text-zinc-400">
             © {year} FootSimu ·{" "}
             <a href="https://www.football-data.org/" className="footer-link" rel="noopener">
               {t("attribution")}

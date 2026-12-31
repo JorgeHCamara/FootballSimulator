@@ -11,6 +11,7 @@ import { cupLayout, drawRounds, seasonLayout, singleLegWinner, type DrawRegistra
 export type Fact = {
   id: number;
   utcDate: string;
+  kickoffTbd?: true;
   status: "scheduled" | "live" | "finished" | "awarded" | "postponed" | "suspended";
   score?: Score;
   penalties?: Score;
@@ -178,7 +179,7 @@ export const espnImporter: Importer = {
 export function footballDataImporter(apiKey: string): Importer {
   return {
     name: "football-data.org",
-    supports: league => !isCup(league) && !league.espnOnly,
+    supports: league => !isCup(league) && !league.estadual && !league.espnOnly,
     async fetch(league, year) {
       if (isCup(league) || league.espnOnly) throw new Error("Unsupported backup competition");
       const { matches } = await fetchMatches(league.code, apiKey, { signal: AbortSignal.timeout(20000) }, { maxRetries: 0 });

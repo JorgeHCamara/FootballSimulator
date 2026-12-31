@@ -1,17 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SiteLocale } from "../config/leagues.ts";
 import { playoffCancelled } from "../engine/playoffs.ts";
-import type { Fixture, Score, Team, TeamId } from "../engine/types.ts";
+import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
 import { ordinal } from "../lib/clubText.ts";
 import {
   bracketOpen,
   COUNTRY_CUPS,
   COUNTRY_LEAGUES,
   divisionCountry,
-  currentTable,
+  divisionState,
   pastDivision,
   playoffConfigOf,
   playoutOf,
@@ -23,44 +23,77 @@ import {
   simulateMatchday,
   simulatePlayoffs,
   simulateRest,
-  tableRows,
   type DivisionCode,
   type DivisionState,
   type World,
   type WorldCountry,
 } from "../lib/myWorld.ts";
 import { isWorldCup, type WorldCupCode } from "../lib/worldCups.ts";
+import { TOURNAMENT_ROUNDS } from "../lib/worldZones.ts";
 import { worldWinners } from "../lib/worldWinners.ts";
 import { isSplitDivision, serieCFinalZones, serieCFormat, serieCTables, type SerieCPhase } from "../lib/worldSerieC.ts";
 import { groupOfRound, GROUP_ROUND_BASE } from "../engine/split.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { FixtureList, PLAYOFF_MATCHDAY, PLAYOUT_MATCHDAY } from "./FixtureList.tsx";
+import { WorldFixtures } from "./WorldFixtures.tsx";
+import { PLAYOFF_MATCHDAY, PLAYOUT_MATCHDAY } from "./FixtureList.tsx";
 import { Icon } from "./Icon.tsx";
 import { PastWinners } from "./PastWinners.tsx";
 import { useRealWinners } from "./PastWinnersProvider.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
-import { WorldTable } from "./WorldTable.tsx";
+import { rowsWithForm, WorldTable } from "./WorldTable.tsx";
 import { ZoneColumns, zoneStageShown } from "./WorldZones.tsx";
 
 /** A country's competitions as tabs: one button per league, then its cups. */
-export function DivisionTabs({ country, value, onChange, label, testId }: { country: WorldCountry; value: DivisionCode | WorldCupCode | null; onChange: (code: DivisionCode | WorldCupCode) => void; label: string; testId: string }) {
+export function DivisionTabs({ country, value, onChange, label, testId, remaining, onOpen }: {
+  onOpen: () => void;
+  country: WorldCountry;
+  value: DivisionCode | WorldCupCode | null;
+  onChange: (code: DivisionCode | WorldCupCode) => void;
+  label: string;
+  testId: string;
+  remaining?: Partial<Record<DivisionCode | WorldCupCode, number>>;
+}) {
   const t = useTranslations("World");
   const codes = [...COUNTRY_LEAGUES[country], ...COUNTRY_CUPS[country]];
+  const strip = useRef<HTMLDivElement>(null);
   return (
-    <div role="tablist" aria-label={label} className="flex flex-wrap items-center gap-1" data-testid={testId} data-country={country}>
-      {codes.map((code) => (
-        <button
-          key={code}
-          type="button"
-          role="tab"
-          aria-selected={value === code}
-          onClick={() => onChange(code)}
-          className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition max-sm:min-h-9 ${value === code ? "bg-pitch-600 text-white shadow-sm" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"}`}
-          data-league={code}
-        >
-          {t(isWorldCup(code) ? `cups.${code}.name` : `leagues.${code}.name`)}
-        </button>
-      ))}
+    <div ref={strip} role="tablist" aria-label={label} className="world-divisions" data-testid={testId} data-country={country}>
+      {codes.map((code) => {
+        const count = remaining?.[code];
+        const description = count === undefined ? undefined : t("left.count", { count });
+        return (
+          <button
+            key={code}
+            type="button"
+            role="tab"
+            aria-selected={value === code}
+            tabIndex={value === code || (!value && code === codes[0]) ? 0 : -1}
+            onKeyDown={(event) => {
+              const at = codes.indexOf(code);
+              const target = {
+                ArrowDown: (at + 1) % codes.length,
+                ArrowUp: (at + codes.length - 1) % codes.length,
+                ArrowRight: (at + 1) % codes.length,
+                ArrowLeft: (at + codes.length - 1) % codes.length,
+                Home: 0, End: codes.length - 1,
+              }[event.key];
+              if (target === undefined) return;
+              event.preventDefault();
+              strip.current?.querySelectorAll("button")[target]?.focus();
+              onChange(codes[target]!);
+            }}
+            aria-description={description}
+            title={description}
+            onClick={() => { onChange(code); onOpen(); }}
+            data-league={code}
+            data-testid={count !== undefined ? "world-left" : undefined}
+            data-left={count}
+          >
+            <Icon name={isWorldCup(code) ? "trophy" : "table-2"} size={15} />
+            {t(isWorldCup(code) ? `cups.${code}.name` : `leagues.${code}.name`)}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -79,7 +112,7 @@ function splitRounds(t: ReturnType<typeof useTranslations<"World">>, matchdays: 
 }
 
 /** Série C's tables in progress: the first phase (one table or two groups), then the second phase's groups. */
-function SerieCTables({ split, code, world }: { split: SerieCPhase; code: DivisionCode; world: World }) {
+function SerieCTables({ split, results, code, world }: { split: SerieCPhase; results: ResultMap; code: DivisionCode; world: World }) {
   const t = useTranslations("World");
   const letter = (g: number | null) => String.fromCharCode(65 + (g ?? 0));
   return (
@@ -87,7 +120,7 @@ function SerieCTables({ split, code, world }: { split: SerieCPhase; code: Divisi
       {serieCTables(split).map((table) => (
         <WorldTable
           key={`${table.kind}-${table.group}`}
-          rows={tableRows(table.rows)}
+          rows={rowsWithForm(table.rows, table.kind === "second" ? split.secondFixtures : split.firstFixtures, results)}
           code={code}
           clubs={world.clubs}
           highlight={world.userClub}
@@ -132,19 +165,38 @@ export function WorldToolbar({ world, year, country, onYear, winners, onWinners,
 }) {
   const pw = useTranslations("PastWinners");
   const sim = useTranslations("Simulator");
+  const [atFixtures, setAtFixtures] = useState(false);
+  useEffect(() => {
+    const target = document.getElementById("fixtures");
+    if (!league || winners || !target) return;
+    const compact = window.matchMedia("(max-width: 1023.98px)");
+    const observer = new IntersectionObserver(([entry]) => {
+      setAtFixtures(compact.matches && !!entry?.isIntersecting);
+    }, { rootMargin: "-175px 0px -35% 0px" });
+    observer.observe(target);
+    const sync = () => {
+      observer.unobserve(target);
+      observer.observe(target);
+    };
+    compact.addEventListener("change", sync);
+    return () => {
+      compact.removeEventListener("change", sync);
+      observer.disconnect();
+    };
+  }, [league, winners, year]);
   return (
     <div className="world-toolbar" data-testid="world-toolbar">
       <SeasonPicker world={world} year={year} country={country} onYear={(y) => {
         onWinners(false);
         onYear(y);
       }} />
-      <div className="flex" role="group">
-        <button type="button" aria-pressed={!winners} onClick={() => { onWinners(false); document.querySelector(".world-grid")?.scrollIntoView(); }} className="sim-tab" data-testid="world-table-view">
-          {label}
+      <div className="world-views" role="group">
+        <button type="button" aria-pressed={!winners && !atFixtures} onClick={() => { onWinners(false); document.querySelector(".world-grid, .world-cup-stage")?.scrollIntoView(); }} className="sim-tab" data-testid="world-table-view">
+          <Icon name={league ? "table-2" : "calendar-check"} size={16} /> {label}
         </button>
-        {league && !winners && <button type="button" className="sim-tab lg:hidden" onClick={() => document.getElementById("fixtures")?.scrollIntoView()}>{sim("jumpFixtures")} ↓</button>}
-        <button type="button" aria-pressed={winners} onClick={() => onWinners(true)} className="sim-tab" data-testid="world-past-winners">
-          {pw("title")}
+        {league && !winners && <button type="button" className="sim-tab lg:hidden" aria-pressed={atFixtures} onClick={() => document.getElementById("fixtures")?.scrollIntoView()}><Icon name="calendar-days" size={16} /> {sim("jumpFixtures")}</button>}
+        <button type="button" aria-pressed={winners} title={pw("title")} onClick={() => onWinners(true)} className="sim-tab" data-testid="world-past-winners">
+          <Icon name="trophy" size={16} /> <span>{pw("title")}</span>
         </button>
       </div>
       {actions}
@@ -195,8 +247,8 @@ function SeasonPicker({ world, year, onYear, country }: { world: World; year: nu
     <Picker
       icon={<>
         <Icon name="calendar-days" size={14} className="shrink-0 text-zinc-500 max-sm:hidden" />
-        <span aria-hidden className="sm:hidden">{worldSeasonLabel(world, year, country)}</span>
-        <Icon name="chevron-down" size={14} className="sm:hidden" />
+        <span aria-hidden className="min-[1140px]:hidden">{worldSeasonLabel(world, year, country)}</span>
+        <Icon name="chevron-down" size={14} className="min-[1140px]:hidden" />
       </>}
       label={t("seasonSelect")}
       value={String(year)}
@@ -271,18 +323,16 @@ function PastSeason({ world, year, code }: { world: World; year: number; code: D
       </div>
       <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
         {past.fixtures ? (
-          <FixtureList
-            compact
+          <WorldFixtures
             matchday={matchday}
             matchdays={matchdays}
             onMatchdayChange={setMatchday}
             {...(splitRounds(t, matchdays, year, code) ? { roundLabels: splitRounds(t, matchdays, year, code)! } : {})}
-            fixtures={past.fixtures.filter((f) => f.matchday === matchday)}
+            fixtures={past.fixtures}
             teams={teams}
             predictions={{}}
             onScore={() => {}}
             onSimulate={() => {}}
-            kickOff={false}
             readOnly
             {...(playoff && past.bracket.length
               ? { playoff: { bracket: past.bracket, seasonComplete: true, ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}) } }
@@ -343,7 +393,7 @@ export function WorldSeason({
   const [realTable, setRealTable] = useState(false);
   // Only the opening season can be compared with an imported real table.
   const compare = !!world.divisions.find((d) => d.code === code)?.games && !state.zones && !state.split;
-  const baseline = useMemo(() => compare && realTable ? currentTable(resetDivision(world, code), code) : null, [world, code, compare, realTable]);
+  const standings = useMemo(() => compare && realTable ? divisionState(resetDivision(world, code), code) : state, [world, code, state, compare, realTable]);
   const playoff = state.playoff;
   // A pyramid play-off's places before its clubs are known: "16th in the Bundesliga" v "3rd in the 2. Bundesliga".
   const tie = pyramidPlayoffOf(code);
@@ -381,12 +431,20 @@ export function WorldSeason({
   const onPlayout = matchday === PLAYOUT_MATCHDAY;
   // A zone league's tournament on show (its play-off is the one "Simulate matchday" plays there).
   const zoneStage = state.zones ? state.zones.stages[zoneStageShown(state.zones, code, matchday, playoffStage)]! : undefined;
-  const games = useMemo(() => state.fixtures.filter((f) => f.matchday === matchday), [state.fixtures, matchday]);
+  const roundComplete = !onPlayoff && !onPlayout && !state.fixtures.some((f) => f.matchday === matchday && !state.results[f.id] && f.homeId > 0 && f.awayId > 0);
+  const next = openingMatchday(state);
+  const jumpNext = roundComplete && !state.done && next !== matchday;
+  const nextLabel = next === PLAYOFF_MATCHDAY
+    ? sim("playoffs")
+    : next === PLAYOUT_MATCHDAY
+      ? sim("playOut")
+      : state.zones?.stages.length === 2 && next > TOURNAMENT_ROUNDS
+        ? t("zones.round", { round: next - TOURNAMENT_ROUNDS })
+        : splitRounds(t, [next], world.year, code)?.[next] ?? sim("matchday", { number: next });
   const picked = Object.keys(picks).length > 0;
 
   const onScore = (fixture: Fixture, score: Score | null) => onChange(setScore(world, code, fixture, score));
 
-  const grid = "world-grid";
   const toolbar = (actions?: ReactNode) => (
     <WorldToolbar
       world={world}
@@ -402,10 +460,10 @@ export function WorldSeason({
   );
   if (winners && !real) {
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
-        <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-500" data-testid="world-winners-loading">
-          <Icon name="loader-circle" size={18} className="animate-spin" />
+        <div className="world-loading" role="status" data-testid="world-winners-loading">
+          <Icon name="loader-circle" size={18} className="motion-safe:animate-spin" />
           {t("winnersLoading")}
         </div>
       </div>
@@ -414,9 +472,9 @@ export function WorldSeason({
   if (winners && real) {
     const rows = worldWinners(world, code, real[code] ?? null);
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
-        <div className="min-w-0" data-testid="world-winners">
+        <div className="league-desk" id="view-winners" data-testid="world-winners">
           <PastWinners key={code} rows={rows} comingSoon={!real[code]} />
         </div>
       </div>
@@ -424,9 +482,9 @@ export function WorldSeason({
   }
   if (year !== world.year) {
     return (
-      <div className="space-y-3.5">
+      <div className="world-competition">
         {toolbar()}
-        <div className={grid}>
+        <div className="world-grid">
           <PastSeason key={`${year}-${code}`} world={world} year={year} code={code} />
         </div>
       </div>
@@ -457,11 +515,18 @@ export function WorldSeason({
       <button
         type="button"
         className="sim-btn sim-btn-primary"
-        onClick={() => onChange(onPlayoff || onPlayout ? simulatePlayoffs(world, code, undefined, zoneStage?.index) : simulateMatchday(world, code, matchday))}
-        disabled={(onPlayoff && (zoneStage ? !zoneStage.complete || zoneStage.decided : !state.playoffKnown)) || (onPlayout && !state.leagueComplete) || state.done}
+        onClick={() => {
+          if (jumpNext) {
+            setPlayoffStage(null);
+            onMatchday(next);
+            return;
+          }
+          onChange(onPlayoff || onPlayout ? simulatePlayoffs(world, code, undefined, zoneStage?.index) : simulateMatchday(world, code, matchday));
+        }}
+        disabled={(roundComplete && !jumpNext) || (onPlayoff && (zoneStage ? !zoneStage.complete || zoneStage.decided : !state.playoffKnown)) || (onPlayout && !state.leagueComplete) || state.done}
         data-testid="world-simulate-matchday"
       >
-        <Icon name="dices" size={16} /> {sim("simulateMatchday")}
+        <Icon name={jumpNext ? "arrow-right" : "dices"} size={17} /> {jumpNext ? nextLabel : sim("simulateMatchday")}
       </button>
       <button type="button" className="sim-btn" onClick={() => onChange(simulateRest(world, code))} disabled={state.done} data-testid="world-simulate-rest">
         <Icon name="fast-forward" size={16} /> {sim("simulateRestShort")}
@@ -475,87 +540,86 @@ export function WorldSeason({
     </div>
   );
   return (
-    <div className="space-y-3.5">
-    {toolbar(actions)}
-    <div className={grid}>
-      {zoneColumns}
-      {!zoneColumns && (
-      <div className="min-w-0 space-y-3.5 lg:col-start-1 lg:row-start-1">
-        {state.split ? (
-          <SerieCTables split={state.split} code={code} world={world} />
-        ) : (
-          <WorldTable
-            key={code}
-            rows={baseline ?? tableRows(state.rows)}
-            {...(compare ? { comparison: { active: realTable, toggle: setRealTable } } : {})}
-            code={code}
-            clubs={world.clubs}
-            highlight={world.userClub}
-            final={false}
-            testId="world-table"
-          />
+    <div className="world-competition">
+      {toolbar(actions)}
+      <div className="world-grid">
+        {zoneColumns}
+        {!zoneColumns && (
+          <div className="min-w-0 space-y-3.5 lg:col-start-1 lg:row-start-1">
+            {state.split ? (
+              <SerieCTables split={state.split} results={state.results} code={code} world={world} />
+            ) : (
+              <WorldTable
+                key={code}
+                rows={rowsWithForm(standings.rows, standings.fixtures, standings.results)}
+                {...(compare ? { comparison: { active: realTable, toggle: setRealTable } } : {})}
+                code={code}
+                clubs={world.clubs}
+                highlight={world.userClub}
+                final={false}
+                testId="world-table"
+              />
+            )}
+            {playoff?.promotedTo && (
+              <PromotedClubs
+                bracket={state.bracket}
+                rows={state.eligibleRows}
+                teams={teams}
+                predictions={picks}
+                seasonComplete={state.playoffKnown}
+                directPromotion={playoff.directPromotion ?? []}
+                promotedTo={playoff.promotedTo}
+                nextSeason={worldSeasonLabel(world, world.year + 1, divisionCountry(code))}
+                cancelled={playoffOff}
+                {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
+              />
+            )}
+          </div>
         )}
-        {playoff?.promotedTo && (
-          <PromotedClubs
-            bracket={state.bracket}
-            rows={state.eligibleRows}
-            teams={teams}
-            predictions={picks}
-            seasonComplete={state.playoffKnown}
-            directPromotion={playoff.directPromotion ?? []}
-            promotedTo={playoff.promotedTo}
-            nextSeason={worldSeasonLabel(world, world.year + 1, divisionCountry(code))}
-            cancelled={playoffOff}
-            {...(playoff.directIfClear ? { clearPosition: playoff.directIfClear.position } : {})}
-          />
+        {!zoneColumns && (
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
+            <WorldFixtures
+              matchday={matchday}
+              matchdays={matchdays}
+              onMatchdayChange={onMatchday}
+              {...(splitRounds(t, matchdays, world.year, code) ? { roundLabels: splitRounds(t, matchdays, world.year, code)! } : {})}
+              fixtures={state.fixtures}
+              results={state.results}
+              teams={teams}
+              predictions={picks}
+              onScore={onScore}
+              onSimulate={(fixture) => onChange(rollScore(world, code, fixture))}
+              {...(playoff
+                ? {
+                    playoff: {
+                      bracket: state.bracket,
+                      seasonComplete: state.playoffKnown,
+                      ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}),
+                      ...(slotLabels ? { slotLabels } : {}),
+                      ...(playoffOff && playoff.directIfClear ? { cancelled: playoff.directIfClear } : {}),
+                    },
+                  }
+                : {})}
+              {...(state.playout
+                ? { playout: { bracket: state.playoutBracket, seasonComplete: state.leagueComplete, ...(playoutNote ? { cancelledNote: playoutNote } : {}) } }
+                : {})}
+            />
+          </div>
         )}
-      </div>
-      )}
-      {!zoneColumns && (
-      <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
-        <FixtureList
-          compact
-          matchday={matchday}
-          matchdays={matchdays}
-          onMatchdayChange={onMatchday}
-          {...(splitRounds(t, matchdays, world.year, code) ? { roundLabels: splitRounds(t, matchdays, world.year, code)! } : {})}
-          fixtures={games}
-          teams={teams}
-          predictions={picks}
-          onScore={onScore}
-          onSimulate={(fixture) => onChange(rollScore(world, code, fixture))}
-          kickOff={false}
-          {...(playoff
-            ? {
-                playoff: {
-                  bracket: state.bracket,
-                  seasonComplete: state.playoffKnown,
-                  ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}),
-                  ...(slotLabels ? { slotLabels } : {}),
-                  ...(playoffOff && playoff.directIfClear ? { cancelled: playoff.directIfClear } : {}),
-                },
-              }
-            : {})}
-          {...(state.playout
-            ? { playout: { bracket: state.playoutBracket, seasonComplete: state.leagueComplete, ...(playoutNote ? { cancelledNote: playoutNote } : {}) } }
-            : {})}
+        <ConfirmDialog
+          open={confirmReset}
+          danger
+          title={t("resetTitle", { league: t(`leagues.${code}.name`) })}
+          message={t(world.divisions.some((d) => d.code === code && d.games) ? "resetConfirmFirst" : "resetConfirm", { in: t(`leagues.${code}.in`) })}
+          confirmLabel={t("resetAction")}
+          cancelLabel={sim("cancel")}
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            onChange(resetDivision(world, code));
+            setConfirmReset(false);
+          }}
         />
       </div>
-      )}
-      <ConfirmDialog
-        open={confirmReset}
-        danger
-        title={t("resetTitle", { league: t(`leagues.${code}.name`) })}
-        message={t(world.divisions.some((d) => d.code === code && d.games) ? "resetConfirmFirst" : "resetConfirm", { in: t(`leagues.${code}.in`) })}
-        confirmLabel={t("resetAction")}
-        cancelLabel={sim("cancel")}
-        onCancel={() => setConfirmReset(false)}
-        onConfirm={() => {
-          onChange(resetDivision(world, code));
-          setConfirmReset(false);
-        }}
-      />
-    </div>
     </div>
   );
 }

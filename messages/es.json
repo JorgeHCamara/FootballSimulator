@@ -30,12 +30,145 @@
       "withdrawal": "La falta de fondos podría dificultar la continuidad de la plantilla."
     }
   },
+  "Battles": {
+    "seoTitle": "Cara a cara – Leyendas del fútbol y grandes clásicos",
+    "description": "¿Ronaldinho o Ronaldo? ¿Real Madrid o Barcelona? Vota en los duelos semanales de jugadores y clubes, consulta los resultados y comparte tu elección.",
+    "tab": "Cara a cara",
+    "players": "Jugadores",
+    "clubs": "Clubes",
+    "help": "Cómo funciona",
+    "weekly": "Duelo semanal",
+    "featured": "Destacado",
+    "ends": "Termina en",
+    "time": "{days}d {hours}h {mins}min",
+    "vote": "Votar",
+    "voteFor": "Votar por {club}",
+    "mine": "Tu voto",
+    "lead": "{club} gana por {count, plural, one {# voto} other {# votos}}",
+    "tie": "¡Empate!",
+    "moreClubs": "Más duelos de clubes",
+    "morePlayers": "Más duelos de jugadores",
+    "shareBattle": "Compartir duelo",
+    "shareResult": "Compartir",
+    "close": "Cerrar",
+    "challenge": "¿A quién votas?",
+    "picked": "Elegí a {club}. ¿Y tú?",
+    "download": "Descargar imagen",
+    "cardError": "No se pudo crear la imagen. Puedes compartir el enlace.",
+    "shareLink": "Compartir enlace",
+    "copyLink": "Copiar enlace",
+    "howVote": "Elige un jugador o un club para ver el resultado. Tienes un voto por duelo en este navegador y puedes cambiarlo hasta el cierre.",
+    "howWeek": "Cada lunes a las 00:00 UTC empieza una ronda con dos duelos destacados, uno de jugadores y otro de clubes. Los votos de todos los idiomas se cuentan juntos.",
+    "howShare": "Comparte el enlace o descarga la imagen con tu elección y el resultado actual.",
+    "reset": "Ha empezado una nueva ronda. Elige un lado para volver a votar.",
+    "preview": "Vista previa",
+    "previewError": "No se pudo generar la imagen de vista previa.",
+    "captains": "Capitanes campeones del mundo",
+    "emphasis": {
+      "beckenbauer-vs-matthaus": "más grande",
+      "ronaldinho-vs-ronaldo": "más grande"
+    },
+    "names": {
+      "el-clasico": "El Clásico",
+      "north-west-derby": "Derbi del Noroeste",
+      "superclasico": "Superclásico",
+      "milan-derby": "Derbi de Milán",
+      "classico-do-povo": "Clássico do Povo",
+      "london-derby": "Derbi de Londres",
+      "revierderby": "Revierderby",
+      "derby-paulista": "Derbi paulista",
+      "grenal": "Gre-Nal",
+      "classico-dos-milhoes": "Clássico dos Milhões"
+    },
+    "questions": {
+      "beckenbauer-vs-matthaus": "¿Quién fue más grande con Alemania?",
+      "ronaldinho-vs-ronaldo": "¿Quién fue más grande con Brasil?",
+      "el-clasico": "¿Qué club es más grande?",
+      "north-west-derby": "¿Qué club es más grande?",
+      "superclasico": "¿Quién tiene la mejor hinchada?",
+      "milan-derby": "¿Quién manda en Milán?",
+      "classico-do-povo": "¿Qué hinchada canta más fuerte?",
+      "london-derby": "¿Quién manda en Londres?",
+      "revierderby": "¿Dónde hay mejor ambiente?",
+      "derby-paulista": "¿Quién manda en São Paulo?",
+      "grenal": "¿Quién manda en Porto Alegre?",
+      "classico-dos-milhoes": "¿Quién tiene la mejor hinchada?"
+    }
+  },
+  "Polls": {
+    "title": "Encuestas de la afición",
+    "first": "Encuestas",
+    "accent": "de la afición",
+    "allPolls": "Ver todas",
+    "league": "Encuestas por liga",
+    "intro": "Elige una liga y vota para ver qué opinan los demás aficionados.",
+    "seoTitle": "Encuestas de la afición 2026/27 – Descenso y mejor afición",
+    "hubFirst": "Encuestas por liga.",
+    "hubAccent": "Tu voto.",
+    "cardFirst": "¿Qué club tiene",
+    "cardAccent": "la mejor afición?",
+    "cardVote": "Vota ahora",
+    "guideTitle": "Cómo funcionan las encuestas",
+    "guide": {
+      "support": {
+        "title": "¿Qué distingue a una gran afición?",
+        "text": "Piensa en quienes viajan entre semana para ver a su equipo fuera de casa o cantan aún más fuerte después de encajar un gol. ¿Qué afición te gustaría tener en tu grada?"
+      },
+      "voting": {
+        "title": "¿Cómo se cuenta mi voto?",
+        "text": "Tienes un voto por pregunta. Elige la tarjeta Sí o No para votar al instante. Para la mejor afición, elige un club y confirma tu voto. Puedes cambiar cualquier respuesta en este navegador sin aumentar el total de votos."
+      },
+      "results": {
+        "title": "¿Qué significan los porcentajes?",
+        "text": "Cada porcentaje indica la proporción de votos que ha recibido cada respuesta en los tres idiomas juntos. El resultado refleja la opinión de quienes votaron."
+      }
+    },
+    "simulator": "Simular {league}",
+    "description": "¿Descenderá el Manchester United? Vota sobre el futuro del United y elige a la mejor afición de la Premier League, la Bundesliga, LaLiga y el Brasileirão.",
+    "question": "¿Qué club {code, select, BSA {del} other {de}} {league} {season} tiene la mejor afición?",
+    "pick": "Elige un club",
+    "hint": "Vota para ver todos los resultados.",
+    "next": "Siguiente encuesta",
+    "search": "Buscar club",
+    "empty": "No se encontraron clubes",
+    "clear": "Borrar búsqueda",
+    "votes": "{count, plural, one {# voto} other {# votos}}",
+    "voted": "Has votado",
+    "yourVote": "Tu voto",
+    "submit": "Votar",
+    "change": "Cambiar voto",
+    "cancel": "Cancelar",
+    "share": "Compartir encuesta",
+    "copied": "Enlace copiado",
+    "copy": "Copia este enlace",
+    "unavailable": "La votación no está disponible temporalmente.",
+    "retry": "Reintentar",
+    "failed": "No se pudo guardar tu voto. Inténtalo de nuevo.",
+    "limit": "Demasiados intentos. Vuelve a intentarlo en un minuto.",
+    "cookies": "Permite las cookies de FootSimu y recarga la página para votar.",
+    "saving": "Guardando…",
+    "loading": "Cargando votos…",
+    "fansTab": "Mejor afición",
+    "united": {
+      "tab": "Descenso del United",
+      "question": "¿Descenderá el Manchester United?",
+      "yes": "Sí",
+      "no": "No",
+      "down": "El United baja",
+      "up": "El United se salva",
+      "hint": "Elige una tarjeta para votar y ver los resultados."
+    }
+  },
   "Metadata": {
     "leagueTitleCalcShort": "Calculadora {of} {season}",
     "leagueTitleCalc": "Simulador y calculadora {of} {season}",
     "titlePlain": "{simulator} {season}",
-    "homeTitle": "Simulador de Fútbol – LaLiga, Premier League, Brasileirão",
-    "homeDescription": "Simulador de fútbol gratis con {count} competiciones: simula el resto de LaLiga, la Premier League o el Brasileirão con probabilidades en directo.",
+    "homeTitle": "Simulador de Fútbol – Ligas y Copas de Todo el Mundo",
+    "homeDescription": "Simula gratis {count} ligas y copas de fútbol. Pronostica los resultados, mira cómo cambia la clasificación y juega las eliminatorias hasta la final.",
+    "homeTagline": "{count} ligas y copas de todo el mundo",
+    "homeCardAction": "Simula gratis",
+    "leagueCardPrompt": "Predice la tabla.",
+    "cupCardPrompt": "Elige al campeón.",
     "leagueTitle": "{simulator} {season} – Predice la Clasificación",
     "leagueDescription": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y probabilidades de título, Europa y descenso.",
     "leagueDescriptionPlayoffs": "{simulator} {season}: pon tus marcadores o simula el resto, con las tablas de conferencia en vivo y las opciones de playoffs.",
@@ -55,15 +188,51 @@
     "tournamentsDescription": "{simulator} {season}: simula cada torneo y sus playoffs, con la tabla anual y los cupos internacionales.",
     "liguillaDescription": "{simulator} {season}: simula el resto y la Liguilla hasta la final, con las opciones de Liguilla y de título.",
     "leagueDescriptionAsia": "{simulator} {season}: pon tus marcadores o simula el resto, con tabla en vivo y opciones de título, Champions de Asia y descenso.",
-    "reducidoDescription": "{simulator} {season}: simula las dos zonas, la final y el Reducido, con opciones de título, ascenso y descenso."
+    "reducidoDescription": "{simulator} {season}: simula las dos zonas, la final y el Reducido, con opciones de título, ascenso y descenso.",
+    "latam": {
+      "colombia_primera_a": {
+        "title": "Simulador Liga BetPlay {season} y calculadora",
+        "h1": "Simulador Liga BetPlay",
+        "description": "Simulador y calculadora de la Liga BetPlay {season}: tabla en vivo, playoffs y opciones de título en 10.000 simulaciones."
+      },
+      "peru_liga_1": {
+        "title": "Simulador Liga 1 Perú {season} y calculadora",
+        "h1": "Simulador Liga 1 Perú",
+        "description": "Simulador y calculadora de la Liga 1 Perú {season}: tabla en vivo, cupos a Libertadores y descenso en 10.000 simulaciones."
+      },
+      "copa_do_brasil": {
+        "title": "Simulador Copa de Brasil {season}",
+        "h1": "Simulador Copa de Brasil",
+        "description": "Simulador de la Copa de Brasil {season}: simula cada ronda hasta la final y mira las opciones de título de cada club."
+      },
+      "copa_libertadores": {
+        "title": "Simulador Copa Libertadores {season}",
+        "h1": "Simulador Copa Libertadores",
+        "description": "Simulador de la Copa Libertadores {season}: simula los grupos y las eliminatorias, con las opciones de título de cada club."
+      },
+      "ecuador_ligapro": {
+        "title": "Simulador Liga Pro Ecuador {season} y calculadora",
+        "h1": "Simulador Liga Pro Ecuador",
+        "description": "Simulador y calculadora de la Liga Pro Ecuador {season}: tabla en vivo, hexagonal y descenso en 10.000 simulaciones."
+      },
+      "liga_mx": {
+        "title": "Simulador Liga MX {season} y calculadora",
+        "h1": "Simulador Liga MX",
+        "description": "Simulador y calculadora de la Liga MX {season}: tabla en vivo, Liguilla y opciones de título en 10.000 simulaciones."
+      }
+    }
   },
   "Nav": {
+    "stateChampionships": "Campeonatos estatales",
     "home": "Inicio",
     "language": "Idioma",
     "leagues": "Ligas",
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
     "latestOdds": "Últimas probabilidades",
+    "polls": "Encuestas de la afición",
+    "headToHead": "Cara a cara",
+    "fanLeagues": "Fan Leagues",
     "quiz": "Quiz",
     "career": "Carrera",
     "myWorld": "Mi mundo",
@@ -81,9 +250,11 @@
     "mainNav": "Navegación principal",
     "continental": "Continentales",
     "domesticCups": "Copas nacionales",
-    "regions": "Regiones"
+    "regions": "Regiones",
+    "searchShort": "Buscar"
   },
   "Home": {
+    "gameModesTitle": "Modos de juego",
     "subheading": "Elige una liga, escribe tus pronósticos o deja que el simulador juegue los partidos restantes, y mira cómo cambia la clasificación en directo.",
     "teams": "{count} equipos",
     "open": "Simular",
@@ -116,9 +287,9 @@
     "finalTable": "Tabla final de {season}",
     "points": "{count} pts",
     "cardCta": "Abrir el simulador",
-    "headlineA": "Predice la tabla.",
-    "headlineB": "Juega la temporada.",
-    "lede": "Elige los resultados o simula la recta final de {count} ligas y copas.",
+    "headlineA": "Fútbol.",
+    "headlineB": "A tu manera.",
+    "lede": "Pronostica resultados, simula temporadas y descubre quién gana en {count} ligas y copas del mundo.",
     "tabsLabel": "Elige una liga",
     "afterRound": "Tras la {round}",
     "colPosition": "Posición",
@@ -137,7 +308,7 @@
     "resetAnnounce": "La tabla real ha vuelto.",
     "openSimulator": "Abrir el simulador completo",
     "seasonOver": "Temporada terminada",
-    "explore": "Explorar competiciones",
+    "explore": "Competiciones",
     "heroFailed": "No se pudo cargar la simulación. Vuelve a intentarlo o abre el simulador completo.",
     "heroChange": "Cambio",
     "simLoading": "Simulando…",
@@ -157,9 +328,38 @@
     "showOthers": "Mostrar las otras {count}",
     "regionsLabel": "Regiones",
     "howTitle": "Cómo funciona el simulador",
-    "aboutLink": "Acerca de FootSimu"
+    "aboutLink": "Acerca de FootSimu",
+    "start": "Simular ahora",
+    "worldAction": "Crear mi mundo",
+    "careerAction": "Empezar carrera",
+    "fansAction": "Apoyar a mi club",
+    "quizAction": "Jugar al quiz de hoy",
+    "leaguePrompt": "¿Qué club tiene la mejor afición?",
+    "worldBrief": "Lleva a tu club a lo más alto cada temporada.",
+    "careerBrief": "Tienes 16 años. ¿Llegarás a la selección?",
+    "quizBrief": "Seis preguntas al día.\n¿Acertarás las seis?",
+    "pollMode": "Encuestas",
+    "fanLeaguesBrief": "Dale un punto al día a tu club y lucha por el título.",
+    "quickTitle": "Simulador rápido",
+    "quickDesc": "Elige una liga y simula los partidos restantes. Repite para comparar resultados o abre la tabla completa para introducir tus marcadores."
   },
   "Simulator": {
+    "shortOdds": "Pronósticos",
+    "leaderPoints": "{club} 1.º ({points} pts)",
+    "gamesLeft": "{count, plural, one {queda # partido} other {quedan # partidos}}",
+    "leagueSimulator": "Simulador de liga",
+    "cupSimulator": "Simulador de copa",
+    "seasonProgress": "Progreso de temporada",
+    "roundProgress": "{round}, {percent}% completada",
+    "scoredGames": "{done} / {total} {total, plural, one {partido} other {partidos}}",
+    "completedTies": "{done} / {total} {total, plural, one {eliminatoria} other {eliminatorias}}",
+    "leagueStage": "Fase de liga",
+    "groupStage": "Fase de grupos",
+    "tournamentStages": "Fases de la competición",
+    "simulateKnockout": "Simular eliminatorias",
+    "finishStage": "Completar {stage}",
+    "pathToFinal": "Camino a la final",
+    "teamPending": "Por definir",
     "standingsHeading": "Clasificación",
     "actualTable": "Real",
     "mySimulation": "Simulación",
@@ -465,7 +665,9 @@
     "cupSummaryFinal": "Final en {venue}",
     "heroSummaryClear": "{leader} 1º ({points} pts), {gap} pts por delante de {second}",
     "heroSummaryLevel": "{leader} 1º ({points} pts), igualado con {second}",
-    "heroSummaryLeft": "{count, plural, one {# partido restante} other {# partidos restantes}}"
+    "heroSummaryLeft": "{count, plural, one {# partido restante} other {# partidos restantes}}",
+    "datasetName": "Conjunto de datos de la simulación ({league} {season})",
+    "datasetDescription": "Simulación Monte Carlo en vivo de {league} {season} en FootSimu, con las opciones de cada club a partir de los resultados reales hasta ahora."
   },
   "Faq": {
     "league": [
@@ -809,6 +1011,7 @@
     "sortLabel": "Ordenar las probabilidades"
   },
   "Cup": {
+    "clubsRemaining": "{count, plural, one {# club en juego} other {# clubes en juego}}",
     "fixtures": "Partidos",
     "simulateRound": "Simular ronda",
     "simulateAll": "Simular hasta la final",
@@ -1015,8 +1218,22 @@
     "privacy": {
       "title": "Política de privacidad",
       "description": "Cómo trata FootSimu tus datos: pronósticos guardados en tu navegador, estadísticas sin cookies y, cuando los haya, anuncios de Google.",
-      "updated": "Última actualización: 4 de noviembre de 2026",
+      "updated": "Última actualización: 30 de diciembre de 2026",
       "sections": [
+        {
+          "h": "Encuestas de la afición y Cara a cara",
+          "p": [
+            "Al abrir las Encuestas de la afición o Cara a cara, FootSimu guarda una cookie temporal con un identificador aleatorio. Al votar, la cookie se conserva un año y guardamos tu elección con un identificador codificado distinto para cada encuesta. Así puedes cambiar tu voto sin duplicarlo. Solo se publican los totales. Para limitar intentos repetidos, usamos un código temporal generado a partir de tu dirección IP o del identificador del navegador."
+          ]
+        },
+        {
+          "h": "Fan Leagues",
+          "p": [
+            "Fan Leagues usa una cookie con un identificador aleatorio para limitar la participación a un punto por país y día en cada navegador. Guardamos una versión codificada del identificador junto con el último país que apoyaste y, por país, el último club al que apoyaste, la fecha de tu último punto (UTC), tu racha y el total de puntos. La cookie y este registro caducan tras 365 días sin dar un punto.",
+            "Para mantener el juego limpio, guardamos un código diario generado a partir de tu dirección IP, identificadores codificados de los navegadores y los clubes apoyados. Estos registros no contienen la dirección IP original y caducan a medianoche UTC. Para evitar intentos repetidos, usamos durante 60 segundos un código distinto generado a partir de tu dirección IP o del identificador del navegador.",
+            "Los resultados públicos incluyen los puntos de cada club, la hora de su último punto, las tablas de las ligas, los clasificados para las copas y los marcadores de cada ronda."
+          ]
+        },
         {
           "h": "Quiénes somos",
           "p": [
@@ -1539,16 +1756,16 @@
     "metaDescription": "Seis preguntas al día sobre campeones y descensos del pasado y las opciones de esta temporada, en 10.000 temporadas simuladas. Gratis, en tres idiomas.",
     "eyebrow": "Quiz diario · {date}",
     "title": "El quiz de fútbol de hoy",
-    "intro": "{count} preguntas. Desde los campeones del pasado hasta las probabilidades de hoy. Un reto cada día.",
-    "champion": "{league} {season}: ¿quién fue campeón?",
-    "runnerUp": "{league} {season}: ¿quién fue subcampeón?",
-    "relegated": "{league} {season}: ¿cuál de estos clubes descendió?",
-    "higher": "{league} {season}: ¿quién terminó por delante?",
+    "intro": "{count} preguntas sobre campeones y pronósticos de la temporada.",
+    "champion": "¿Quién fue campeón?",
+    "runnerUp": "¿Quién fue subcampeón?",
+    "relegated": "¿Cuál de estos clubes descendió?",
+    "higher": "¿Quién terminó por delante?",
     "likelier": {
-      "title": "{league}: ¿quién tiene más opciones de ser campeón esta temporada?",
-      "zone": "{league}: ¿quién tiene más opciones de terminar en puestos de {zone} esta temporada?",
-      "promotion": "{league}: ¿quién tiene más opciones de ascender esta temporada?",
-      "relegation": "{league}: ¿quién tiene más opciones de descender esta temporada?"
+      "title": "¿Quién tiene más opciones de ser campeón?",
+      "zone": "¿Quién tiene más opciones de terminar en puestos de {zone}?",
+      "promotion": "¿Quién tiene más opciones de ascender?",
+      "relegation": "¿Quién tiene más opciones de descender?"
     },
     "contextPast": "{league} · {season}",
     "contextLive": "{league} · esta temporada",
@@ -1558,9 +1775,16 @@
       "runnerUp": "{club} fue subcampeón con {points} puntos.",
       "relegated": "{club} terminó {place} y descendió.",
       "higher": "{club} terminó {place}; {other}, {otherPlace}.",
-      "likelier": "En {count} temporadas simuladas del resto de esta: {a} {pctA}, {b} {pctB}."
+      "likelier": "En {count} simulaciones, la probabilidad fue del {pctA} para {a} y del {pctB} para {b}."
     },
     "question": "Pregunta {n} de {total}",
+    "scorecard": "Marcador",
+    "correct": "Aciertos",
+    "incorrect": "Errores",
+    "review": "Repasa tus respuestas",
+    "yourPick": "Tu elección",
+    "answer": "Respuesta correcta",
+    "yourScore": "Tu resultado",
     "right": "¡Correcto!",
     "wrong": "No esta vez.",
     "next": "Siguiente",
@@ -1724,6 +1948,30 @@
     }
   },
   "World": {
+    "matchCentre": {
+      "season": "Progreso de la temporada",
+      "next": "Próximo partido",
+      "regular": "Partidos de liga",
+      "upcoming": "Próximamente",
+      "play": "Jugar jornada",
+      "custom": "Fijar marcador",
+      "commit": "Aplicar marcador",
+      "goals": "Goles de {club}",
+      "hint": "Simula los partidos pendientes de esta jornada.",
+      "compete": "Competiciones",
+      "all": "Simular todo",
+      "allTitle": "¿Simular todos los partidos pendientes?",
+      "allText": "Se simularán todos los partidos pendientes de ligas, eliminatorias y copas. Se mantendrán tus marcadores. Puedes deshacer la simulación antes de cerrar la temporada.",
+      "round": "Partido de liga {n}",
+      "return": "Volver al club",
+      "previous": "Partido anterior",
+      "following": "Partido siguiente",
+      "record": "Balance de liga",
+      "points": "{n} pts",
+      "won": "Victoria",
+      "draw": "Empate",
+      "lost": "Derrota"
+    },
     "slogan": "Tus reglas.",
     "metaTitle": "Mi mundo: lleva a tu club a lo más alto",
     "metaDescription": "Elige un club de Inglaterra, España, Alemania, Italia, Brasil o Argentina y juega temporada tras temporada de ligas y copas, con ascensos y descensos.",
@@ -2003,6 +2251,18 @@
       "method": "Las valoraciones van de 1 a 99. La previsión se basa en la fuerza de pretemporada. La proyección actual incluye los resultados importados e introducidos. Se combinan los grupos antes de las eliminatorias.",
       "movement": "Cambiar de división puede afectar al nivel. Las subidas y bajadas solo incluyen a quienes siguen en la misma división. Un guion indica que el club salió de las ligas jugables."
     },
+    "recap": {
+      "position": "Posición",
+      "points": "Puntos",
+      "wins": "Victorias",
+      "draws": "Empates",
+      "losses": "Derrotas",
+      "results": "Resultados de liga",
+      "match": "Partido {n} de {total}",
+      "bestWin": "Mayor victoria",
+      "moves": "Ascensos y descensos",
+      "returning": "{club} vuelve a {league} la próxima temporada."
+    },
     "review": {
       "title": "La temporada {season} terminó",
       "C": "¡Campeón! {club} ganó {league}.",
@@ -2232,6 +2492,8 @@
     "gamesContinental": "{played} de {total, plural, one {# partido} other {# partidos}} jugados, {left, plural, one {queda #} other {quedan #}}."
   },
   "OgCards": {
+    "fanTitle": "Tu club te necesita.",
+    "fanSlogan": "Apoya a tu club cada día.",
     "myWorldTitle": "Mi mundo",
     "myWorldTagline": "Lleva a tu club a lo más alto del fútbol, temporada tras temporada",
     "oddsTitle": "Últimas probabilidades",
@@ -2242,6 +2504,90 @@
     "pastWinnersTaglineCup": "Campeón y subcampeón de cada final"
   },
   "Career": {
+    "records": {
+      "leagueOnly": "Solo partidos de liga",
+      "matchedMark": "Marca igualada",
+      "passedMark": "Marca superada",
+      "title": "Récords históricos",
+      "compare": "Compara tus cifras",
+      "summary": "{beaten, plural, =1 {# superado} other {# superados}} · {matched, plural, =1 {# igualado} other {# igualados}}",
+      "about": "Selección de récords del fútbol masculino hasta 2025. Pulsa en el nombre del jugador para ver la fuente. Los totales de clubes pueden incluir amistosos. En ligas solo cuentan los goles de liga y en el Mundial se excluyen las eliminatorias de clasificación.",
+      "apps": "Partidos",
+      "goals": "Goles",
+      "season": "Goles en una temporada",
+      "edition": "Goles en una edición",
+      "wins": "Premios",
+      "you": "Tú",
+      "toMatch": "{count} para igualar",
+      "broken": "Récord superado",
+      "equal": "Récord igualado",
+      "source": "Fuente de las cifras de {player}",
+      "reached": "A los {age} años",
+      "period": "Periodo {period}"
+    },
+    "legacy": {
+      "title": "Legado de tu carrera",
+      "breakdown": "Cómo sumaste puntos",
+      "tier": {
+        "greatest": "El mejor de todos los tiempos",
+        "legend": "Leyenda del fútbol",
+        "worldClass": "Carrera de talla mundial",
+        "exceptional": "Carrera excepcional",
+        "distinguished": "Carrera destacada",
+        "successful": "Carrera de éxito",
+        "professional": "Profesional consolidado",
+        "modest": "Carrera modesta",
+        "unfulfilled": "Potencial sin alcanzar"
+      },
+      "badge": {
+        "saviour": "Héroe de la permanencia",
+        "promotion": "Héroe del ascenso",
+        "hero": "Héroe nacional",
+        "superstar": "Estrella mundial",
+        "winner": "Ganador nato",
+        "wonderkid": "Joven prodigio",
+        "late": "Talento tardío",
+        "comeback": "Rey de la remontada",
+        "wall": "El muro",
+        "globetrotter": "Trotamundos",
+        "servant": "Fiel al club"
+      },
+      "factor": {
+        "performance": "Rendimiento individual",
+        "ability": "Nivel máximo y regularidad",
+        "club": "Logros en clubes",
+        "international": "Carrera en la selección",
+        "awards": "Premios individuales",
+        "expectations": "Superar las expectativas",
+        "loyalty": "Lealtad y apoyo de la afición",
+        "longevity": "Longevidad"
+      },
+      "detail": {
+        "performance": "Rendimiento en tu posición, minutos y nivel de la liga",
+        "ability": "Media máxima y tus seis mejores temporadas con minutos habituales",
+        "club": "Títulos, ascensos y puestos entre los tres primeros en los que participaste",
+        "international": "Partidos internacionales y aportación en grandes torneos",
+        "awards": "Premios mundiales y títulos de máximo goleador",
+        "expectations": "Permanencia, títulos y resultados por encima del pronóstico inicial",
+        "loyalty": "Años en el club y vínculo con la afición",
+        "longevity": "Temporadas con participación habitual en el primer equipo"
+      },
+      "card": {
+        "open": "Compartir tarjeta de carrera",
+        "download": "Descargar PNG",
+        "share": "Compartir",
+        "shareX": "Publicar en X",
+        "copy": "Copiar texto",
+        "copied": "Copiado",
+        "preparing": "Creando tu tarjeta…",
+        "error": "No se pudo crear la tarjeta. Inténtalo de nuevo.",
+        "shareError": "No se pudo compartir. Aún puedes descargar el PNG.",
+        "peak": "Pico de carrera",
+        "scope": "Carrera en clubes",
+        "shareText": "{name} terminó una carrera en FootSimu: {apps} partidos, {goals} goles, {trophies} títulos, pico de OVR {peak}. Juega la tuya en {url} @FootSimu",
+        "shareTextLive": "{name} en FootSimu Career: {apps} partidos, {goals} goles, {trophies} títulos, pico de OVR {peak}. Juega la tuya en {url} @FootSimu"
+      }
+    },
     "fans": {
       "stands": "Desde la grada",
       "status": {

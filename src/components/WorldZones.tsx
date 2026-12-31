@@ -4,13 +4,14 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Zone } from "../config/leagues.ts";
 import type { Fixture, ResultMap, Score, Team, TeamId } from "../engine/types.ts";
-import { divisionConfig, tableRows, worldSeasonLabel, type DivisionCode, type World } from "../lib/myWorld.ts";
+import { divisionConfig, worldSeasonLabel, type DivisionCode, type World } from "../lib/myWorld.ts";
 import { stageOfMatchday, TOURNAMENT_ROUNDS, type ZoneSeason, type ZoneStage } from "../lib/worldZones.ts";
-import { FixtureList, PLAYOFF_MATCHDAY, type PlayoffView } from "./FixtureList.tsx";
+import { WorldFixtures } from "./WorldFixtures.tsx";
+import { PLAYOFF_MATCHDAY, type PlayoffView } from "./FixtureList.tsx";
 import { Icon } from "./Icon.tsx";
 import { PromotedClubs } from "./PromotedClubs.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
-import { WorldTable } from "./WorldTable.tsx";
+import { rowsWithForm, WorldTable } from "./WorldTable.tsx";
 
 /*
  * Argentina's zone leagues in My World (src/lib/worldZones.ts): each zone's
@@ -121,49 +122,46 @@ export function ZoneColumns({
   const qualifiedNote = champions.length
     ? ts("annualQualifiedNote", { champions: champions.map((c) => ts("annualChampion", { club: world.clubs[c.id]?.name ?? "", tournament: c.tournament })).join(", ") })
     : undefined;
-  const button = (active: boolean) =>
-    `min-h-8 rounded-md px-3 text-sm font-semibold ${active ? "bg-white shadow-sm dark:bg-zinc-900" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300"}`;
   return (
     <>
       <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1" data-testid="world-zones" data-league={code}>
-        <div className="flex flex-wrap items-center gap-2">
-        {season.stages.length > 1 && (
-          <div role="tablist" className="flex w-fit gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800" data-testid="world-tournaments">
-            {season.stages.map((s) => (
-              <button key={s.index} type="button" role="tab" aria-selected={!annual && s.index === index} className={button(!annual && s.index === index)} onClick={() => pick(s)} data-stage={s.key}>
-                {tournament(s)}
-              </button>
-            ))}
-            {season.annual && (
-              <button type="button" role="tab" aria-selected={annual} className={button(annual)} onClick={() => setAnnual(true)} data-stage="annual">
-                {t("zones.annual")}
-              </button>
-            )}
-          </div>
-        )}
-        {/* The zone switch, as the league page's. */}
-        {zoneSwitch && !annual && (
-          <div className="flex max-w-full overflow-x-auto rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800" role="group" aria-label={t("zones.switch")} data-testid="world-zone-switch">
-            {zoneNames.map((name, z) => (
-              <button
-                key={z}
-                type="button"
-                aria-pressed={z === zone}
-                className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold ${z === zone ? "bg-white shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"}`}
-                onClick={() => setZone(z)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="world-zone-views">
+          {season.stages.length > 1 && (
+            <div role="tablist" className="lp-seg" data-testid="world-tournaments">
+              {season.stages.map((s) => (
+                <button key={s.index} type="button" role="tab" aria-selected={!annual && s.index === index} onClick={() => pick(s)} data-stage={s.key}>
+                  {tournament(s)}
+                </button>
+              ))}
+              {season.annual && (
+                <button type="button" role="tab" aria-selected={annual} onClick={() => setAnnual(true)} data-stage="annual">
+                  {t("zones.annual")}
+                </button>
+              )}
+            </div>
+          )}
+          {/* The zone switch, as the league page's. */}
+          {zoneSwitch && !annual && (
+            <div className="lp-seg" role="group" aria-label={t("zones.switch")} data-testid="world-zone-switch">
+              {zoneNames.map((name, z) => (
+                <button
+                  key={z}
+                  type="button"
+                  aria-pressed={z === zone}
+                  onClick={() => setZone(z)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {annual && season.annual ? (
-          <WorldTable rows={tableRows(season.annual)} code={code} clubs={world.clubs} highlight={world.userClub} final={false} testId="world-annual-table" zones={annualZones} title={t("zones.annual")} {...(qualified.size && league.annual?.championsQualify ? { qualified, ...(qualifiedNote ? { qualifiedNote } : {}) } : {})} />
+          <WorldTable rows={rowsWithForm(season.annual, fixtures, results)} code={code} clubs={world.clubs} highlight={world.userClub} final={false} testId="world-annual-table" zones={annualZones} title={t("zones.annual")} {...(qualified.size && league.annual?.championsQualify ? { qualified, ...(qualifiedNote ? { qualifiedNote } : {}) } : {})} />
         ) : (
           stage.tables.map((rows, z) =>
             zoneSwitch && z !== zone ? null : (
-              <WorldTable key={z} rows={tableRows(rows)} code={code} clubs={world.clubs} highlight={world.userClub} final={false} testId="world-zone-table" {...(zoneSwitch ? {} : { title: zoneNames[z] ?? "" })} />
+              <WorldTable key={z} rows={rowsWithForm(rows, stage.fixtures, results)} code={code} clubs={world.clubs} highlight={world.userClub} final={false} testId="world-zone-table" {...(zoneSwitch ? {} : { title: zoneNames[z] ?? "" })} />
             ),
           )
         )}
@@ -208,21 +206,20 @@ export function ZoneColumns({
         )}
       </div>
       <div className="min-w-0 lg:col-start-2 lg:row-start-1" id="fixtures" data-testid="world-fixtures">
-        <FixtureList
-          compact
+        <WorldFixtures
           matchday={shown}
           matchdays={matchdays}
           onMatchdayChange={(md) => {
             if (md === PLAYOFF_MATCHDAY) onPlayoffStage(index);
             onMatchday(md);
           }}
-          {...(roundLabels ? { roundLabels } : {})}
-          fixtures={fixtures.filter((f) => f.matchday === shown)}
+          {...(roundLabels ? { roundLabels, roundOffset: TOURNAMENT_ROUNDS } : {})}
+          fixtures={fixtures}
+          results={results}
           teams={teams}
           predictions={picks}
           onScore={onScore}
           onSimulate={onSimulate}
-          kickOff={false}
           {...(readOnly ? { readOnly: true } : {})}
           playoff={playoffView(stage, zoneNames, tournament(stage))}
         />

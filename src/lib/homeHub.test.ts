@@ -207,12 +207,12 @@ describe("home hub: biggest movers", () => {
 describe("home hub: latest odds across the world", () => {
   it("every league with reports, the home page's leagues first", () => {
     const leagues = reportLeagues();
-    assert.equal(leagues.length, 34, "the 34 leagues with snapshots");
+    assert.equal(leagues.length, 34, "static state championships do not generate odds reports");
     assert.deepEqual(
       leagues.slice(0, HOME_LEAGUES.length).map((l) => l.code),
       [...HOME_LEAGUES],
     );
-    assert.ok(leagues.every((l) => !l.continental && !l.firstParty));
+    assert.ok(leagues.every((l) => !l.estadual && !l.continental && !l.firstParty));
   });
 
   it("a card: the leader of the race the report follows, its chance, the round and its day", () => {
@@ -235,7 +235,7 @@ describe("home hub: every competition", () => {
       regions.map((r) => [r.region, r.competitions.length]),
       [
         ["Europe", 20],
-        ["South America", 12],
+        ["South America", 22],
         ["North America", 2],
         ["Asia", 2],
         ["cups", 14],
@@ -295,7 +295,10 @@ describe("home hub: the tab bar and the crests", () => {
     assert.equal(tabOf("/premier-league/odds"), "leagues");
     assert.equal(tabOf("/premier-league/odds/matchday-12"), "leagues");
     assert.equal(tabOf("/my-world"), "myWorld");
-    assert.equal(tabOf("/quiz"), "quiz");
+    assert.equal(tabOf("/fan-leagues"), "fanLeagues");
+    assert.equal(tabOf("/fan-leagues/club/124"), "fanLeagues");
+    assert.equal(tabOf("/polls"), undefined);
+    assert.equal(tabOf("/quiz"), undefined);
     assert.equal(tabOf("/about"), undefined);
     assert.equal(tabOf("/privacy"), undefined);
   });

@@ -346,14 +346,14 @@ describe("ESPN feed mapping", () => {
     assert.deepEqual(espnFixtures([leg2])[0]!.penalties, { home: 2, away: 4 });
   });
 
-  it("every league has an ESPN feed as fallback, or is first-party", () => {
+  it("leagues have ESPN feeds except for first-party and federation sources", () => {
     // Domestic leagues ("eng.1"), or UEFA competitions ("uefa.champions"); a first-party league (Série C) has none.
     for (const league of LEAGUES) {
-      if (league.firstParty) {
+      if (league.firstParty || (league.estadual && !league.espn)) {
         assert.equal(league.espn, undefined, league.code);
         continue;
       }
-      assert.match(league.espn!.slug, league.continental ? /^(uefa|conmebol)\.[a-z.]+$/ : /^[a-z]{3}\.\d$/, league.code);
+      assert.match(league.espn!.slug, league.estadual ? /^bra\.camp\.[a-z]+$/ : league.continental ? /^(uefa|conmebol)\.[a-z.]+$/ : /^[a-z]{3}\.\d$/, league.code);
     }
   });
 

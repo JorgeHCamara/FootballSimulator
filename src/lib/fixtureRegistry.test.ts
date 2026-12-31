@@ -21,7 +21,7 @@ const premier = getLeagueByCode("PL")!;
 test("published fixtures are unique and join the season roster in each domestic stage", () => {
   const all = new Set<number>();
   for (const league of LEAGUES.filter(l => !l.firstParty && !l.continental)) {
-    const roster = new Set(rosterTeams(league.code, 2026).map(t => t.id));
+    const roster = new Set(rosterTeams(league.code, league.estadual ? 2027 : 2026).map(t => t.id));
     const stages = schedulesFor(league.code);
     assert.ok(stages.length > 0, league.code);
     for (const [key] of stages) {
@@ -63,7 +63,7 @@ function feed(league: LeagueConfig): ApiMatch[] {
   }));
 }
 
-for (const league of LEAGUES.filter(l => !l.espnOnly && !l.firstParty)) {
+for (const league of LEAGUES.filter(l => !l.estadual && !l.espnOnly && !l.firstParty)) {
   test(league.code + " fallback retains canonical season, club order, URLs, rounds, fixture IDs and xG", () => {
     const matches = feed(league);
     const { data, clubIds, fixtureIds } = reviewFootballData(league, matches);

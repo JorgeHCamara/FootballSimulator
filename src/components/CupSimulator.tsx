@@ -31,7 +31,8 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { CupChances } from "./CupChances.tsx";
 import { CupChampion } from "./CupChampion.tsx";
 import { CupRounds } from "./CupRounds.tsx";
-import { Icon } from "./Icon.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
+import { SimulatorMasthead } from "./SimulatorMasthead.tsx";
 
 /** Fewer runs than a league: every run plays up to 123 games. */
 const CUP_ITERATIONS = 5_000;
@@ -80,14 +81,29 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
   }, [info, winnersView]);
-  // Desktop: the command bar sticks under the site header; a line under it once stuck.
+  // Keep the active tab visible. The mobile action bar clears the footer on scroll.
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const mark = () => bar.toggleAttribute("data-stuck", getComputedStyle(bar).position === "sticky" && bar.getBoundingClientRect().top <= (Number.parseFloat(getComputedStyle(bar).top) || 0) + 0.5 && window.scrollY > 0);
-    mark();
+    const root = bar.parentElement!;
+    const actions = bar.querySelector<HTMLElement>(".cup-actions");
+    const mark = () => {
+      const header = Number.parseFloat(getComputedStyle(bar).top) || 0;
+      bar.toggleAttribute("data-stuck", bar.getBoundingClientRect().top <= header + 0.5 && window.scrollY > 0);
+      if (!actions) return;
+      const style = getComputedStyle(actions);
+      const below = window.innerHeight - actions.offsetHeight - (Number.parseFloat(style.bottom) || 0);
+      actions.toggleAttribute("data-away", style.position === "fixed" && window.scrollY > 0 && root.getBoundingClientRect().bottom < below);
+    };
+    const sized = new ResizeObserver(mark);
+    sized.observe(root);
     window.addEventListener("scroll", mark, { passive: true });
-    return () => window.removeEventListener("scroll", mark);
+    window.addEventListener("resize", mark);
+    return () => {
+      sized.disconnect();
+      window.removeEventListener("scroll", mark);
+      window.removeEventListener("resize", mark);
+    };
   }, []);
   /** A view, with its hash in the address (none for the fixtures); the view starts under the stuck bar. */
   const pick = (next: View) => {
@@ -127,7 +143,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
   const buildOptions = useMemo<CupBuildOptions>(
     // Fair draws (every pairing as likely), unless a link shared before them is open: its old draw, so its scores stay on their ties.
     () => ({ entrants: data.entrants, drawSalt: season.drawSalt ?? 0, roundDates: data.roundDates, tiers, ...(season.oldDraw ? {} : { fairDraw: true }) }),
-    [data.entrants, data.roundDates, season.drawSalt, season.oldDraw],
+    [data.entrants, data.roundDates, season.drawSalt, season.oldDraw, tiers],
   );
   const rounds = useMemo(() => buildCup(cup, data.real, season.predictions, buildOptions), [cup, data.real, season.predictions, buildOptions]);
   const allClubs = useMemo(
@@ -170,6 +186,15 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
   const [initialRound] = useState(firstOpen);
   const [roundIndex, setRoundIndex] = useState(initialRound);
   const round = rounds[roundIndex]!;
+  // Reopen a saved draw at the next unfinished stage. Undo can also put a
+  // drawn stage back into the waiting state, with no playable ties left.
+  const autoSelect = useRef(true);
+  useEffect(() => {
+    if (hydrated && autoSelect.current) {
+      autoSelect.current = false;
+      setRoundIndex(firstOpen);
+    }
+  }, [hydrated, firstOpen, rounds]);
 
   // Load saved predictions, then apply a shared link (?r=…&d=…) if present.
   useEffect(() => {
@@ -287,13 +312,15 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
     [alive, tiers, teamMap],
   );
 
-  // The pill in the bar (issue #258): the winner once the final is decided (to the winner and the road to the final,
-  // under the bracket), or the cup's call to decide every round (to the first open round).
+  // Counts include entries due in later rounds and reflect the actual draw
+  // being played. The Chances view deliberately uses only the real pairings.
   const championRef = useRef<HTMLDivElement>(null);
-  const pillText =
-    winner !== null
-      ? t("pillWinner", { title: cup.title, year: data.season, club: teamMap.get(winner)?.shortName ?? "" })
-      : tp("pillPending", { round: t(`round.${rounds[firstOpen]!.config.key}`) });
+  const remaining = useMemo(() => clubsAlive(rounds, season.predictions, allClubs).size, [rounds, season.predictions, allClubs]);
+  const winnerName = winner !== null ? teamMap.get(winner)?.shortName : undefined;
+  const currentStage = t(`round.${rounds[firstOpen]!.config.key}`);
+  const pillText = winner !== null
+    ? t("pillWinner", { title: cup.title, year: data.season, club: winnerName ?? "" })
+    : tp("pillPending", { round: currentStage });
   const onPill = () => {
     pick("fixtures");
     setRoundIndex(winner !== null ? rounds.length - 1 : firstOpen);
@@ -303,13 +330,11 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
     });
   };
 
-  // The views by their words alone (Jorge's mockup): Fixtures, Chances, Past Winners (not for a cup whose Past Winners
-  // are My World's only, the Copa Argentina) and Info & FAQ.
-  const tabs: { view: View; label: string }[] = [
-    { view: "fixtures", label: t("fixtures") },
-    { view: "chances", label: ts("chances") },
-    ...(winnersView ? [{ view: "winners" as const, label: tp("pastWinnersTab") }] : []),
-    ...(info ? [{ view: "info" as const, label: ts("viewInfo") }] : []),
+  const tabs: { view: View; label: string; icon: IconName }[] = [
+    { view: "fixtures", label: t("fixtures"), icon: "calendar-days" },
+    { view: "chances", label: ts("chances"), icon: "chart-column" },
+    ...(winnersView ? [{ view: "winners", label: tp("pastWinnersTab"), icon: "trophy" } as const] : []),
+    ...(info ? [{ view: "info", label: ts("viewInfo"), icon: "info" } as const] : []),
   ];
   const tab = (v: (typeof tabs)[number]) => (
     <button
@@ -324,6 +349,7 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
       {...(v.view === "winners" ? { "data-testid": "past-winners-tab" } : {})}
       onClick={() => pick(v.view)}
     >
+      <Icon name={v.icon} size={16} />
       {v.label}
     </button>
   );
@@ -331,9 +357,9 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
 
   return (
     // The views (data-view): every view's server HTML is in the page, the others hidden by CSS (src/app/globals.css: .sim).
-    <div className="sim knockout space-y-4" data-view={view}>
+    <div className="sim knockout" data-view={view}>
       {notice && (
-        <div className="flex items-center justify-between rounded-lg bg-pitch-50 px-3 py-2 text-sm text-pitch-900 dark:bg-pitch-900/40 dark:text-pitch-100" role="status">
+        <div className="cup-notice" role="status">
           {notice}
           <button type="button" className="text-xs font-semibold underline" onClick={() => setNotice(null)}>
             {ts("dismiss")}
@@ -341,42 +367,47 @@ export function CupSimulator({ cup, data: given, heading, info, winners: winners
         </div>
       )}
 
-      <div className="cup-banner">
-          <div className="min-w-0">{heading}</div>
+      <SimulatorMasthead
+        variant="cup"
+        heading={heading}
+        status={
           <button
             type="button"
             onClick={onPill}
-            className={`inline-flex max-w-full items-center gap-2 self-start rounded-full border px-3 py-1 text-xs md:shrink-0 md:self-center ${
-              winner !== null
-                ? "border-amber-400 bg-amber-400 font-extrabold text-zinc-950 shadow-sm hover:bg-amber-300"
-                : "border-amber-200/80 bg-amber-50 font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50"
-            }`}
+            className="cup-status"
             data-testid="cup-pill"
+            data-won={winner !== null}
+            aria-label={pillText}
           >
-            <Icon name={winner !== null ? "trophy" : "arrow-right"} size={16} className="shrink-0" />
-            <span className="truncate">{pillText}</span>
+            <Icon name="trophy" size={28} />
+            <span aria-live="polite">
+              <small>{winner !== null ? t("champion", { title: cup.title, year: data.season }) : t("clubsRemaining", { count: remaining })}</small>
+              <strong>{winnerName ?? currentStage}</strong>
+            </span>
+            <Icon name="arrow-right" size={17} />
           </button>
-      </div>
+        }
+      />
       <div ref={barRef} className="cup-bar">
-        <div className="lp-bar flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="sim-tabs lp-tabs no-scrollbar" role="tablist" aria-label={ts("views")} onKeyDown={onTabKey}>
+        <div className="cup-toolbar">
+          <div className="sim-tabs no-scrollbar" role="tablist" aria-label={ts("views")} onKeyDown={onTabKey}>
             {tabs.map(tab)}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0" data-testid="actions">
-            <button type="button" className="sim-btn sim-btn-primary" onClick={simulateRound} disabled={round.drawn === "pending" || roundDecided}>
+          <div className="cup-actions" data-testid="actions">
+            <button type="button" className="sim-btn sim-btn-primary" onClick={simulateRound} data-testid="cup-simulate-round" disabled={round.drawn === "pending" || roundDecided}>
               <Icon name="dices" size={16} className="shrink-0" />
               {t("simulateRound")}
             </button>
-            <button type="button" className="sim-btn" onClick={simulateAll} disabled={winner !== null}>
+            <button type="button" className="sim-btn" onClick={simulateAll} data-testid="cup-simulate-all" disabled={winner !== null}>
               <Icon name="fast-forward" size={16} className="shrink-0" />
               {t("simulateAll")}
             </button>
             {/* Reshuffles the simulated draws: off until a round has one. */}
-            <button type="button" className="sim-btn" onClick={() => redraw(seasonKey)} disabled={!anySimulated} aria-label={t("newDraw")} title={t("newDraw")} data-testid="new-draw">
+            <button type="button" className="sim-btn" onClick={() => { autoSelect.current = true; redraw(seasonKey); }} disabled={!anySimulated} aria-label={t("newDraw")} title={t("newDraw")} data-testid="new-draw">
               <Icon name="shuffle" size={16} className="shrink-0" />
               <span className="sim-act-label">{t("newDraw")}</span>
             </button>
-            <button type="button" className="sim-btn" onClick={() => undo(seasonKey)} disabled={!canUndo} aria-label={ts("undo")} title={ts("undo")}>
+            <button type="button" className="sim-btn" onClick={() => { autoSelect.current = true; undo(seasonKey); }} disabled={!canUndo} aria-label={ts("undo")} title={ts("undo")}>
               <Icon name="undo-2" size={16} className="shrink-0" />
               <span className="sim-act-label">{ts("undo")}</span>
             </button>

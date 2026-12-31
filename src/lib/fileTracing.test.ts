@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { NEVER_TRACED, ROUTE_FILES, routeGlob, TRACED_FILES, tracingExcludes, tracingIncludes, type TracedGroup } from "../config/fileTracing.ts";
 
@@ -12,7 +12,7 @@ import { NEVER_TRACED, ROUTE_FILES, routeGlob, TRACED_FILES, tracingExcludes, tr
  * (or a route that starts using one) can't ship without them.
  */
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), "../..");
+const root = resolve(import.meta.dirname, "../..");
 
 /** The modules that read files from disk, and which group they read. */
 const READERS: Record<string, TracedGroup[]> = {
@@ -22,18 +22,25 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/oddsReports.ts": ["snapshots"],
   "src/lib/xgStore.ts": ["xg"],
   "src/lib/cardFonts.ts": ["cards"],
+  "src/lib/barlowCard.ts": ["barlow"],
+  "src/lib/unitedPollCard.tsx": ["unitedArt"],
+  "src/lib/battleCover.tsx": ["battleArt"],
+  "src/lib/fanPoster.tsx": ["fanArt"],
+  "src/lib/fanCover.tsx": ["fanLeader"],
+  "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanBadges"],
 };
 
+// Explicit type-only imports (e.g. LeagueData) do not pull server readers into a route.
 const importsOf = new Map<string, string[]>();
 function imports(file: string): string[] {
   let found = importsOf.get(file);
   if (found) return found;
   const source = readFileSync(join(root, file), "utf8");
   found = [];
-  for (const m of source.matchAll(/(?:import|export)\s[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+  for (const m of source.matchAll(/(?:import|export)\s(?!type\s)[^"']*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = (m[1] ?? m[2])!;
     if (!spec.startsWith(".")) continue;
-    const target = relative(root, resolve(join(root, dirname(file)), spec));
+    const target = posix.join(posix.dirname(file), spec);
     if (existsSync(join(root, target)) && statSync(join(root, target)).isFile()) found.push(target);
   }
   importsOf.set(file, found);
@@ -52,7 +59,7 @@ function groupsRead(entry: string): Set<TracedGroup> {
   return groups;
 }
 
-const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap((name) => (statSync(join(root, dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
+const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap((name) => (statSync(join(root, dir, name)).isDirectory() ? walk(posix.join(dir, name)) : [posix.join(dir, name)]));
 /** Every server entry under src/app, as Turbopack names it ("/[locale]/[league]/page", "/sitemap.xml/route"), and its file. */
 const entries = walk("src/app")
   .filter((f) => /\/(page|route|opengraph-image|twitter-image)\.tsx?$/.test(f) || /^src\/app\/(sitemap|robots|manifest)\.ts$/.test(f) || /^src\/app\/.+\/sitemap\.ts$/.test(f))
@@ -92,9 +99,17 @@ describe("files traced into the server functions", () => {
     }
   });
 
-  it("routes that read nothing get nothing: robots.txt, the legal pages, the site's and leagues' own cards", () => {
+  it("only the individual poll previews use the United stadium artwork", () => {
+    const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("unitedArt"));
+    assert.deepEqual(routes, ["/[locale]/polls/share/[id]/opengraph-image/route"]);
+    assert.deepEqual(ROUTE_FILES["/[locale]/polls/opengraph-image/route"], ["cards"]);
+  });
+
+  it("homepage and competition cards get fonts while legal pages and robots get nothing", () => {
     const includes = tracingIncludes();
-    for (const route of ["/robots.txt/route", "/[locale]/about/page", "/[locale]/privacy/page", "/[locale]/contact/page", "/[locale]/opengraph-image/route", "/[locale]/[league]/opengraph-image/route"]) {
+    assert.deepEqual(includes[routeGlob("/[locale]/opengraph-image/route")], TRACED_FILES.cards);
+    assert.deepEqual(includes[routeGlob("/[locale]/[league]/opengraph-image/route")], TRACED_FILES.cards);
+    for (const route of ["/robots.txt/route", "/[locale]/about/page", "/[locale]/privacy/page", "/[locale]/contact/page"]) {
       assert.deepEqual(Object.keys(includes).filter((glob) => matches(glob, route)), [], route);
     }
     // The fonts only where a card is drawn.

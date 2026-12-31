@@ -18,10 +18,10 @@ export function CupChampion({ cup, rounds, winner, predictions, teams, season }:
         const score = tieAggregate(tie, predictions);
         const pens = predictions[tie.shootout.id] ?? tie.shootout.result;
         const home = tie.homeId === winner;
-        const opponent = teams.get(home ? tie.awayId : tie.homeId)?.shortName ?? "";
+        const opponent = teams.get(home ? tie.awayId : tie.homeId);
         const line = score ? `${home ? score.home : score.away}–${home ? score.away : score.home}${tie.legs.length === 2 ? ` ${t("onAggregate")}` : ""}` : "";
         const pensLine = pens && needsShootout(tie, predictions) ? ` (${Math.max(pens.home, pens.away)}–${Math.min(pens.home, pens.away)} ${t("onPenalties")})` : "";
-        return [{ key: round.config.key, text: `${t(`round.${round.config.key}`)}: ${line} v ${opponent}${pensLine}` }];
+        return [{ key: round.config.key, opponent, text: `${t(`round.${round.config.key}`)}: ${line} v ${opponent?.shortName ?? ""}${pensLine}` }];
       })
     : [];
   return (
@@ -30,14 +30,17 @@ export function CupChampion({ cup, rounds, winner, predictions, teams, season }:
       {team ? (
         <>
           <p className="mt-2 flex items-center gap-2 rounded-lg bg-white px-3 py-2 dark:bg-zinc-900" data-testid="champion-team">
-            <TeamBadge team={team} size={28} />
+            <TeamBadge team={team} size={40} />
             <span className="text-lg font-semibold">{team.name}</span>
             <Icon name="trophy" size={24} className="ml-auto text-yellow-500" />
           </p>
           <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("road")}</p>
           <ul className="mt-1 grid gap-x-4 text-sm text-zinc-700 sm:grid-cols-2 dark:text-zinc-300">
             {road.map((r) => (
-              <li key={r.key}>{r.text}</li>
+              <li key={r.key} className="flex items-center gap-2">
+                {r.opponent && <TeamBadge team={r.opponent} size={20} textless />}
+                <span>{r.text}</span>
+              </li>
             ))}
           </ul>
         </>

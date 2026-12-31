@@ -35,7 +35,8 @@ on:
         required: false
         default: ""
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: revalidate-leagues
@@ -44,7 +45,7 @@ concurrency:
 jobs:
   revalidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       TOKEN: ${{ secrets.REVALIDATE_TOKEN }}
       SITE: ${{ vars.SITE_URL || 'https://footsimu.com' }}
@@ -54,6 +55,7 @@ jobs:
       ARCHIVE: ${{ inputs.archive }}
     steps:
       - name: Revalidate leagues with new results
+        id: revalidate
         run: |
           if [ -z "$TOKEN" ]; then
             echo "REVALIDATE_TOKEN is not set: nothing to do."
@@ -63,6 +65,27 @@ jobs:
           if [ -n "$ARCHIVE" ]; then QUERY="?archive=$ARCHIVE"
           elif [ -n "$LEAGUE" ]; then QUERY="?league=$LEAGUE"
           elif [ "$FULL" = "true" ]; then QUERY="?full=1"; fi
-          curl --fail-with-body --silent --show-error --max-time 90 \
+          RESPONSE=$(curl --fail-with-body --silent --show-error --max-time 90 \
             -H "Authorization: Bearer $TOKEN" \
-            "$SITE/api/revalidate/leagues$QUERY"
+            "$SITE/api/revalidate/leagues$QUERY")
+          echo "$RESPONSE"
+          {
+            echo "response<<EOF"
+            echo "$RESPONSE"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      # Tell IndexNow which production pages changed. GitHub-hosted, so no Vercel function and no runtime cost.
+      # A failed ping is logged and never fails the refresh.
+      - uses: actions/checkout@v5
+        if: steps.revalidate.outputs.response != '' && inputs.archive == ''
+      - uses: actions/setup-node@v5
+        if: steps.revalidate.outputs.response != '' && inputs.archive == ''
+        with:
+          node-version: 22
+      - name: Ping IndexNow for refreshed league pages
+        if: steps.revalidate.outputs.response != '' && inputs.archive == ''
+        continue-on-error: true
+        env:
+          INDEXNOW_SITE: ${{ vars.SITE_URL || 'https://footsimu.com' }}
+          RESPONSE: ${{ steps.revalidate.outputs.response }}
+        run: node scripts/indexnow-ping.ts --refresh-json "$RESPONSE"
