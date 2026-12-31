@@ -182,5 +182,7 @@ main:has(.sim-hub) {
 @media (max-width: 525px) {
   .sim-mast-art { height: 118px; width: 64%; transform: translateX(16%); }
   .sim-mast-title h1 { font-size: clamp(32px, 9.5vw, 42px); min-height: 1.96em; }
+  /* Keep long state names such as Pernambucano on one line beside the artwork. */
+  [data-state-source] .sim-mast-title h1 { font-size: clamp(26px, 8.25vw, 42px); overflow-wrap: normal; }
   .sim-mast-title nav a, .sim-mast-title nav a + svg { display: none; }
 }
