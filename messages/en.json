@@ -2502,6 +2502,39 @@
     "pastWinnersTaglineCup": "Every winner and runner-up, final by final"
   },
   "Career": {
+    "news": {
+      "nav": "News",
+      "title": "Club news",
+      "agent": "Your agent",
+      "picker": "News coverage",
+      "ask": "Which countries should I follow for you?",
+      "move": "Now that you’re playing in {country}, which countries should I follow for you?",
+      "world": "All countries",
+      "countries": "Countries",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "all": "See all ({count})",
+      "empty": "No stories from your countries this season. You can change your selection above.",
+      "starts": "From next season · {count} seasons",
+      "breakthrough": "Continental champions",
+      "win": "Against the odds, the club has won the continental title.",
+      "message": {
+        "takeover": "I’ve heard the new owners are ready to spend. Expect more competition for places in the squad.",
+        "investment": "The club has more money for signings. I’ll keep an eye on who they bring in.",
+        "generation": "I’ve been watching the academy. A few of those players could be training with you soon.",
+        "project": "The club has a plan to build a stronger squad. Let’s see where you fit in.",
+        "recruitment": "I like the signings. You’ll have some strong new teammates next season.",
+        "crisis": "The club needs to cut costs. I’ll find out what that means for your teammates.",
+        "instability": "Things are unsettled upstairs. You focus on football and I’ll keep you posted.",
+        "withdrawal": "The club has lost some backing. I’ll keep an eye on who might be leaving.",
+        "promoted": "You’re going up! Let’s see how the club prepares for the higher division.",
+        "relegated": "Going down is hard. Let’s talk about what the next season means for you.",
+        "podium": "A top-three finish looks good on your record. Keep it up.",
+        "last": "There’s one season left in this chapter. I’ll let you know what comes next.",
+        "ongoing": "This is still unfolding. I’ll keep you posted next season.",
+        "win": "You’ve won a continental title against the odds. I hope you’re taking it all in!"
+      }
+    },
     "records": {
       "leagueOnly": "League games only",
       "matchedMark": "Benchmark matched",

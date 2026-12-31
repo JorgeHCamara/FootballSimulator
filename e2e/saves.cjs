@@ -195,14 +195,16 @@ async function run(browser) {
       await id("tournament-continue").click();
     }
     if (await id("career-reveal").isVisible()) {
-      const stories = id("career-reveal").getByTestId("club-news");
-      if (!sawNews && await stories.locator("summary").isVisible()) {
-        await stories.locator("summary").click();
-        assert.ok(await stories.locator("details p").first().isVisible());
-        sawNews = true;
-      }
+      assert.equal(await id("career-reveal").getByTestId("club-news").count(), 0);
       await id("career-reveal").press("Escape");
       await id("career-reveal").waitFor({ state: "detached" });
+      if (await id("career-news-confirm").isVisible()) await id("career-news-confirm").click();
+      if (await id("career-news").isVisible()) {
+        const count = await id("career-news-story").count();
+        assert.ok(count > 0 && count <= 3);
+        sawNews = true;
+        await id("career-news-next").click();
+      }
     }
   }
   assert.ok(exhausted);
@@ -211,6 +213,7 @@ async function run(browser) {
   const retired = await read(page, CAREER);
   assert.equal(JSON.parse(retired).age, 41);
   assert.ok(JSON.parse(retired).retired);
+  assert.ok(JSON.parse(retired).news.clubCountry);
   await page.reload();
   await id("career-resume").click();
   await id("career-end").waitFor();

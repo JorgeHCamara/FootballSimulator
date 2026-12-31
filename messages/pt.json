@@ -2503,6 +2503,39 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "news": {
+      "nav": "Notícias",
+      "title": "Notícias dos clubes",
+      "agent": "Seu empresário",
+      "picker": "Suas notícias",
+      "ask": "De quais países você quer que eu traga notícias?",
+      "move": "Seu novo destino é {country}. De quais países você quer receber notícias agora?",
+      "world": "Todos os países",
+      "countries": "Países",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "all": "Ver todas ({count})",
+      "empty": "Nenhuma notícia dos países escolhidos nesta temporada. Você pode mudar a seleção acima.",
+      "starts": "A partir da próxima temporada · {count} anos",
+      "breakthrough": "Título continental",
+      "win": "O clube surpreendeu os favoritos e conquistou o título continental.",
+      "message": {
+        "takeover": "Soube que os novos donos querem investir. A disputa por vagas no time pode aumentar.",
+        "investment": "O clube tem mais dinheiro para contratar. Vou ficar de olho em quem chega.",
+        "generation": "Estou acompanhando a base. Alguns desses garotos podem treinar com você em breve.",
+        "project": "O clube tem um plano para fortalecer o elenco. Vamos ver como você se encaixa.",
+        "recruitment": "Gostei das contratações. Você vai ter bons companheiros de equipe na próxima temporada.",
+        "crisis": "O clube precisa cortar gastos. Vou ver o que isso significa para o elenco.",
+        "instability": "O clima na diretoria está tenso. Foque no futebol que eu te aviso se mudar algo.",
+        "withdrawal": "O clube perdeu parte do apoio financeiro. Vou ficar de olho em quem pode sair.",
+        "promoted": "Vocês subiram! Vamos ver como o clube se prepara para a nova divisão.",
+        "relegated": "Cair é duro. Vamos conversar sobre o que muda para você na próxima temporada.",
+        "podium": "Terminar entre os três primeiros conta muito no seu currículo. Continue assim.",
+        "last": "Falta uma temporada para terminar esse ciclo. Te aviso quando souber o que vem depois.",
+        "ongoing": "Isso ainda está em andamento. Te mantenho por dentro na próxima temporada.",
+        "win": "Vocês surpreenderam todo mundo e conquistaram o continente. Aproveite esse momento!"
+      }
+    },
     "records": {
       "leagueOnly": "Só jogos da liga",
       "matchedMark": "Marca igualada",

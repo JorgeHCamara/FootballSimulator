@@ -1,4 +1,5 @@
 import { careerDataForSave, developClubs, migrateClubs, seasonExpectations, type CareerEvolution, type Runs } from "./evolution.ts";
+import type { NewsPreferences } from "./newsPreferences.ts";
 import { rivalry } from "./rivalries.ts";
 import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeason } from "./youth.ts";
 import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
@@ -117,6 +118,7 @@ export interface EventResult {
 
 export interface CareerState {
   evolution?: CareerEvolution;
+  news?: NewsPreferences;
   /** Exclusive end ages. The parent deal keeps running on loan. */
   until?: number;
   /** The age the current permanent deal (a signing or a renewal) started at. */
