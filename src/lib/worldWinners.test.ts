@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { before, describe, it } from "node:test";
+import { before, describe, it, mock } from "node:test";
 import { createWorld, ENGLAND, playSeason, savedTable, startNextSeason, upgradeWorld, type StartPack, type World } from "./myWorld.ts";
 import { worldStartPack } from "./myWorldStart.ts";
 import { isWorld, loadWorld, saveWorld, WORLD_KEY } from "./myWorldStorage.ts";
@@ -11,7 +11,9 @@ import { realWorldWinners } from "./worldStatic.ts";
 let pack: StartPack;
 before(async () => {
   process.env.FOOTSIMU_SAMPLE_DATA = "1";
-  pack = await worldStartPack();
+  // Match the generated divisions to the committed 2026 Série C season.
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-06T12:00:00Z") });
+  pack = await worldStartPack().finally(() => mock.timers.reset());
 });
 
 const NOW = new Date("2026-11-06T12:00:00Z");

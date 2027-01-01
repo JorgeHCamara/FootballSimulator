@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { before, describe, it } from "node:test";
+import { before, describe, it, mock } from "node:test";
 import { expectedGoals, likelyScoreSet } from "../engine/match.ts";
 import { isShootoutId, playoffIds, tieIds, tieOutcome } from "../engine/playoffs.ts";
 import { NO_DATA_PRIOR } from "../engine/ratings.ts";
@@ -54,7 +54,9 @@ import { SIM_VERSION } from "./simVersion.ts";
 let pack: StartPack;
 before(async () => {
   process.env.FOOTSIMU_SAMPLE_DATA = "1";
-  pack = await worldStartPack();
+  // Match the generated divisions to the committed 2026 Série C season.
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-06T12:00:00Z") });
+  pack = await worldStartPack().finally(() => mock.timers.reset());
 });
 
 const notes = (world: World, year: number, code: DivisionCode) => savedTable(world, year, code)!.rows.map((r) => r.note);

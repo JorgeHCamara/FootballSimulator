@@ -12,10 +12,11 @@ export type FanMoment = {
   id: number;
   country: Country;
   tier?: number;
-  kind: Change | Race | "leading" | "weeklyPlace" | "invite";
-  value?: number;
   at?: number;
-};
+} & (
+  | { kind: "streak"; value: number; hours: 1 | 6 | 24 }
+  | { kind: Change | Race | "leading" | "weeklyPlace" | "invite"; value?: number }
+);
 
 const size = 5;
 const weekly = new Set<FanMoment["kind"]>(["topFive", "outOfFive", "weeklyClimb", "weeklyPlace", "target", "toFive", "toTarget"]);
@@ -78,6 +79,32 @@ function changes(state: Snapshot, week: ReturnType<typeof weekTable>): FanMoment
     }
   }
   return events;
+}
+
+/** The public trail is newest first, with one record per accepted supporter
+ * point. A club's oldest record links to the preceding point, so even when
+ * the trail wraps we can tell which window totals are exact. */
+function hotStreaks({ recent, now, season }: Snapshot): FanMoment[] {
+  if (!recent?.length) return [];
+  for (const hours of [1, 6, 24] as const) {
+    const since = now - hours * 3_600_000;
+    const totals = new Map<number, { count: number; previous: number }>();
+    for (const { id, at, previous } of recent) {
+      if (at <= since) break;
+      if (at > now) continue;
+      const row = totals.get(id);
+      if (row && row.previous !== at) break;
+      totals.set(id, { count: (row?.count ?? 0) + 1, previous });
+    }
+    // Stable sort breaks ties by the latest point. A single point is quiet.
+    const leaders = [...totals].filter(([, row]) => row.count >= 2 && row.previous <= since)
+      .sort(([, a], [, b]) => b.count - a.count).slice(0, 2);
+    if (leaders.length) return leaders.map(([id, row]) => {
+      const { country } = fanClub(String(id))!;
+      return { id, country, tier: clubTier(season, country, id), kind: "streak", value: row.count, hours };
+    });
+  }
+  return [];
 }
 
 /** Real club invitations are the last resort, even before season one starts.
@@ -143,7 +170,12 @@ export function homeFanMoments(state?: Snapshot): FanMoment[] {
   const add = (m: FanMoment) => {
     if (result.length < size && !result.some(other => other.id === m.id)) result.push(m);
   };
-  const ordered = events.sort(latest);
+  const streaks = hotStreaks(state);
+  const ordered = events.sort(latest).filter(event => !streaks.some(s => s.id === event.id));
+  // Separate the two streaks with the most recent change, if available.
+  if (streaks[0]) add(streaks[0]);
+  if (ordered[0]) add(ordered[0]);
+  if (streaks[1]) add(streaks[1]);
   for (const event of ordered) {
     if (result.length === size - 1) break;
     add(event);

@@ -163,6 +163,12 @@ tie-break times in one of 64 rotating `point:*` fields in the history hash.
 These fields contain no supporter or network identifiers. The same Redis
 script returns them on public live reads. Normal game polls skip them.
 
+At each hourly refresh, up to two clubs with at least two supporter points
+in the past hour get flame cards, ranked by gain and then latest point.
+If none qualify, the strip tries six hours, then 24. The preceding point
+must be outside the window so a truncated trail never produces a partial
+total. Monday prizes are excluded. The same club appears only once.
+
 The strip compares rankings before and after confirmed points in the
 current week and season, stopping at the first gap in the records. It also
 recognizes the exact point that reached a weekly target from the weekly
