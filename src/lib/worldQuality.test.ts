@@ -1,6 +1,6 @@
 import { forecast } from "./worldEvolution.ts";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { clubLevel, clubQuality } from "../engine/clubQuality.ts";
 import { hashSeed } from "../engine/rng.ts";
 import { createWorld, playSeason, WORLD_COUNTRIES, WORLD_LEAGUES } from "./myWorld.ts";
@@ -29,7 +29,9 @@ test("fixed scale respects strength, division and display limits", () => {
 
 test("all divisions have comparable quality without changing a seeded season", async () => {
   process.env.FOOTSIMU_SAMPLE_DATA = "1";
-  const pack = await worldStartPack();
+  // Match the generated divisions to the committed 2026 Série C season.
+  mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-06T12:00:00Z") });
+  const pack = await worldStartPack().finally(() => mock.timers.reset());
   const selection = { league: "PL", club: pack.leagues.find((l) => l.code === "PL")!.teams[0]!.id } as const;
   const england = createWorld(pack, selection, 42, new Date(0));
   const world = createWorld(pack, { ...selection, countries: WORLD_COUNTRIES }, 42, new Date(0));
