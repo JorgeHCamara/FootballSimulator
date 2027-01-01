@@ -18,6 +18,8 @@ test("weekly ballots have unique links, local artwork and translated categories 
       assert.ok(existsSync(new URL("../../public" + battle.mobileArtwork, import.meta.url)), battle.mobileArtwork);
       continue;
     }
+    const card = battleArtwork(battle, "small");
+    assert.ok(existsSync(new URL("../../public" + card, import.meta.url)), card);
     for (const { id } of battle.clubs) {
       const path = localCrest(String(id), 160);
       assert.ok(path && existsSync(new URL("../../public" + path, import.meta.url)), String(id));

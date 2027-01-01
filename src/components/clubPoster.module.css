@@ -1,0 +1,58 @@
+/* Printed elements shared by Home, the ballot and the smaller posters. */
+.sticker, .initials {
+  width: var(--crest, 56px);
+  height: var(--crest, 56px);
+  flex: none;
+  rotate: calc(5deg * var(--lean, -1));
+  filter:
+    drop-shadow(var(--edge, 1px) 0 #fffdf4)
+    drop-shadow(calc(-1 * var(--edge, 1px)) 0 #fffdf4)
+    drop-shadow(0 var(--edge, 1px) #fffdf4)
+    drop-shadow(0 calc(-1 * var(--edge, 1px)) #fffdf4)
+    drop-shadow(0 3px 0 #0b0c14)
+    drop-shadow(0 5px 3px #09091466);
+}
+.initials {
+  display: grid;
+  place-items: center;
+  font: 800 calc(var(--crest, 56px) * .4)/1 var(--font-sport);
+  background: #101018;
+  color: #fff;
+  border-radius: 100%;
+}
+.strip {
+  position: relative;
+  isolation: isolate;
+  rotate: calc(2.6deg * var(--lean, -1));
+  color: #fffdf4;
+  white-space: nowrap;
+}
+.strip::before {
+  content: "";
+  position: absolute;
+  inset: -.1em -.48em -.14em;
+  z-index: -1;
+  background: #0a0b0f;
+  clip-path: polygon(1% 3%, 20% 1%, 21% 3%, 100% 0, 99% 13%, 100% 16%, 99% 53%, 100% 57%, 99% 99%, 92% 97%, 66% 100%, 0 96%, 1% 86%, 0 81%, 1% 30%, 0 27%);
+}
+.stamp {
+  position: relative;
+  isolation: isolate;
+  place-self: center;
+  font: 800 var(--vs-size)/1 var(--font-sport);
+  letter-spacing: -.05em;
+  color: #080a0f;
+  text-shadow: none;
+  transform: rotate(-7deg) skewX(-10deg);
+}
+.stamp svg {
+  z-index: -1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -49% -49%;
+  width: 1.9em;
+  height: auto;
+  max-width: none;
+  fill: var(--fs-lime);
+  filter: drop-shadow(0 .06em 0 #11131a);
+}

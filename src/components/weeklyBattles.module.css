@@ -29,6 +29,7 @@
 .art { z-index: -3; object-fit: cover; }
 .players .art { object-position: center top; }
 .clubs .art { object-fit: fill; }
+.clubs .match { --vs-size: 9.4cqw; --edge: .55cqw; grid-template-columns: 47% 6% 47%; }
 .battle::after {
   content: ''; z-index: -1;
   background: linear-gradient(0deg, #060a11f5, #060a11ac 17%, transparent 46%);
@@ -56,9 +57,11 @@
   letter-spacing: -.025em;
   text-shadow: 0 2px 10px #000;
 }
-.match > span { display: flex; align-items: center; flex-direction: column; justify-content: end; gap: 2cqw; padding-bottom: 3.1cqw; transform: skew(-8deg); }
-.match img, .match svg { width: 19cqw; height: 19cqw; filter: drop-shadow(0 4px 8px #0009); }
-.clubs .match > span { transform: none; }
+.match > span:not(:nth-child(2)) { display: flex; align-items: center; flex-direction: column; justify-content: end; gap: 2cqw; padding-bottom: 3.1cqw; transform: skew(-8deg); }
+.match > span:not(:nth-child(2)) :is(img, svg) { width: 19cqw; height: 19cqw; }
+.clubs .match > span:not(:nth-child(2)) { transform: none; padding-bottom: 4.5cqw; gap: 1cqw; }
+.clubs .match > span:last-child { --lean: 1; }
+.clubs .match b { font-weight: 800; transform: skew(-7deg); }
 .match strong {
   font-size: 10.5cqw;
   font-weight: 800;
