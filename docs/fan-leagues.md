@@ -159,9 +159,18 @@ hourly refresh. Each item opens the club's rally, with `?rally=week` for
 weekly standings. The home page never polls the private game API.
 
 Each accepted point records its club, season, revision, time and previous
-tie-break times in one of 64 rotating `point:*` fields in the history hash.
-These fields contain no supporter or network identifiers. The same Redis
-script returns them on public live reads. Normal game polls skip them.
+tie-break times in a Redis hash named `points:<UTC hour since epoch>`.
+The field `point:<season>:<revision>` keeps simultaneous claims distinct.
+The hash expires 24 hours after the hour ends. The home snapshot reads
+the 25 overlapping hours in the same Redis script and excludes points
+at or before the exact 24-hour cutoff. There is no point-count limit.
+The log contains no supporter or network identifiers. Game polls and
+share cards skip it. The home page still refreshes hourly.
+
+For the first day of writes, the reader also accepts verified points
+from the old rotating fields. Already overwritten points cannot be
+recovered. A season rollover keeps the tail of the previous season for
+streaks, but ranking changes only use the current season and week.
 
 At each hourly refresh, up to two clubs with at least two supporter points
 in the past hour get flame cards, ranked by gain and then latest point.

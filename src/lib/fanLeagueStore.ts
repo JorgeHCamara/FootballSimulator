@@ -16,7 +16,8 @@ type Network = { key: string; supporter: string };
 type Snapshot = { season: Season; history: Season[]; recent?: FanPoint[]; fan?: Fan; networkFull: boolean; error?: FanState["error"] };
 
 const limit = 30;
-const pointSlots = 64;
+const HOUR = DAY / 24;
+const legacySlots = 64; // Read only during migration from the old rotating fields.
 const countries = new Map(FAN_LEAGUES.flatMap(({ country, clubs }) => clubs.map(({ id }) => [id, country] as const)));
 
 /** Attribute the old single daily point and totals to the last club's country. */
@@ -158,9 +159,12 @@ if club ~= "" and not expired() then
       end
     end
     redis.call("HSET", counters, club, table.concat(counter, ":"))
-    -- Bound replay to a ring of public scores, with no browser or network identifiers.
-    redis.call("HSET", history, "point:" .. (sequence % ${pointSlots}),
+    -- The first extra key is this UTC hour. Keep the entire bucket until
+    -- its last possible point is a day old, even during busy hours.
+    redis.call("HSET", KEYS[8], "point:" .. number .. ":" .. sequence,
       table.concat({number, sequence, club, now, old[2] or 0}, ":") .. weeklyPrevious)
+    redis.call("EXPIRE", KEYS[8], math.ceil((${DAY + HOUR} - tonumber(now) % ${HOUR}) / 1000))
+    if not redis.call("HGET", meta, "trailStart") then redis.call("HSET", meta, "trailStart", now) end
     local streak = 1
     if previous == tonumber(day) - 1 then streak = tonumber(redis.call("HGET", fan, source .. "streak")) + 1 end
     local total = tonumber(redis.call("HGET", fan, source .. "total") or "0") + 1
@@ -186,15 +190,25 @@ for i = 1, math.min(tonumber(number) - 1, 10) do
   end
   recent[i] = {redis.call("HGET", history, n), weekly}
 end
--- Keep the ring out of routine polls. Only public live snapshots need these fields.
+-- Only the home snapshot requests the hour keys. HGETALL order does not
+-- matter: the reader walks the season revisions backwards.
 local metadata = redis.call("HGETALL", meta)
-if card and tonumber(revision) > 0 and not expired() and tonumber(monday) + 7 > tonumber(day) then
-  for i = 1, math.min(tonumber(revision), ${pointSlots}) do
-    local slot = "point:" .. ((tonumber(revision) - i + 1) % ${pointSlots})
-    local record = redis.call("HGET", history, slot)
-    if not record then break end
-    table.insert(metadata, slot)
-    table.insert(metadata, record)
+if card and #KEYS > 7 and not expired() then
+  for i = 8, #KEYS do
+    local bucket = redis.call("HGETALL", KEYS[i])
+    for j = 1, #bucket do table.insert(metadata, bucket[j]) end
+  end
+  -- Retain pre-upgrade points until the new log covers the whole window.
+  local since = redis.call("HGET", meta, "trailStart")
+  if not since or tonumber(since) > tonumber(now) - ${DAY} then
+    for i = 0, ${legacySlots - 1} do
+      local slot = "point:" .. i
+      local record = redis.call("HGET", history, slot)
+      if record then
+        table.insert(metadata, slot)
+        table.insert(metadata, record)
+      end
+    end
   end
 end
 return {conflict, metadata, redis.call("HGETALL", counters), recent,
@@ -279,25 +293,41 @@ function pointCount(season: Season) {
   return Object.values(season.points).reduce((sum, points) => sum + points, 0);
 }
 
-/** Rewind only a contiguous suffix. An older deployment may have accepted points
- * without writing the corresponding slots. Never jump a gap, even after wraparound. */
-function recentPoints(season: Season, slots: Record<string, string> | undefined, now: number) {
+/** Rewind only a contiguous suffix. A 24-hour window can include the end of
+ * the preceding season, whose archived totals already include Monday prizes. */
+function recentPoints(season: Season, prior: Season | undefined, slots: Record<string, string> | undefined, now: number) {
   if (!slots || season.startDay === null) return;
   const revision = pointCount(season);
   if (String(revision) !== slots.revision) return;
   const result: FanPoint[] = [];
+  const cutoff = now - DAY;
+  replay(season, revision, slots, cutoff, now, result);
+  const boundary = season.startDay * DAY;
+  if (result.length === revision && boundary > cutoff && prior?.number === season.number - 1) {
+    const prizes = Object.values(prior.bonusPoints ?? {}).reduce((sum, n) => sum + n, 0);
+    replay(prior, pointCount(prior) - prizes, slots, cutoff, boundary - 1, result);
+  }
+  return result.length ? result : undefined;
+}
+
+function replay(season: Season, revision: number, slots: Record<string, string>, cutoff: number, now: number, result: FanPoint[]) {
+  if (season.startDay === null) return;
   const scores = new Map<string, { points: number; last: number }>();
   const start = season.startDay * DAY;
-  for (let seq = revision; seq > Math.max(0, revision - pointSlots); seq--) {
-    const encoded = slots["point:" + seq % pointSlots];
+  for (let seq = revision; seq > 0; seq--) {
+    const encoded = slots[`point:${season.number}:${seq}`] ?? slots["point:" + seq % legacySlots];
     if (!encoded || !/^\d+(:\d+){4,5}$/.test(encoded)) break;
     const [number, sequence, id, at, previous, weeklyPrevious] = encoded.split(":").map(Number);
     if (number !== season.number || sequence !== seq || !id || !countries.has(id) ||
-        !at || at < start || at > now || previous === undefined || previous > at) break;
+        !at || at <= cutoff || at < start || at > now || previous === undefined || previous > at) break;
     const week = monday(Math.floor(at / DAY));
     const weekly = season.weeks?.[week];
     const key = week + ":" + id;
-    const total = scores.get(String(id)) ?? { points: season.points[id] ?? 0, last: season.last[id] ?? 0 };
+    const total = scores.get(String(id)) ?? {
+      points: (season.points[id] ?? 0) - (season.bonusPoints?.[id] ?? 0),
+      // A prize exactly at rollover can supersede the final supporter timestamp.
+      last: season.bonusPoints?.[id] && season.last[id] === start + SEASON_DAYS * DAY ? at : season.last[id] ?? 0,
+    };
     const row = scores.get(key) ?? { points: weekly?.points[id] ?? 0, last: weekly?.last[id] ?? 0 };
     if (total.last !== at || !total.points || (total.points === 1 ? previous !== 0 : previous < start)) break;
     if (weeklyPrevious !== undefined) {
@@ -309,7 +339,6 @@ function recentPoints(season: Season, slots: Record<string, string> | undefined,
     result.push({ id, at, previous, ...(weeklyPrevious !== undefined && { weeklyPrevious }) });
     now = at;
   }
-  return result.length ? result : undefined;
 }
 
 function readFan(personal: string[]): Fan | undefined {
@@ -336,11 +365,16 @@ function readFan(personal: string[]): Fan | undefined {
   return { lastCountry, byCountry };
 }
 
-async function shared({ url, token, prefix }: Redis, fanKey: string, network: Network, now: number, day: number, claim?: Claim, ip?: string, cardWeek?: number): Promise<Snapshot> {
+async function shared({ url, token, prefix }: Redis, fanKey: string, network: Network, now: number, day: number, claim?: Claim, ip?: string, cardWeek?: number, includePoints = false): Promise<Snapshot> {
   const rate = createHmac("sha256", token).update(ip || fanKey).digest("hex");
   // Keep the old per-country counters out of the roster until they expire.
   const keys = ["season", "counters", "history", "fan:" + fanKey, "rate:" + rate,
     "supporters:" + network.key, "weekly-clubs:" + network.key].map(key => prefix + key);
+  // Declare every key to EVAL. Writes use one bucket, polls use none.
+  if (claim || includePoints) {
+    const first = Math.floor((includePoints ? now - DAY : now) / HOUR);
+    for (let hour = Math.floor(now / HOUR); hour >= first; hour--) keys.push(prefix + "points:" + hour);
+  }
   const country = claim && countries.get(claim.clubId)!;
   const args = [now, day, SEASON_DAYS, claim?.clubId ?? "", claim?.season ?? "", claim?.day ?? "", limit,
     JSON.stringify(INITIAL_SEASON.divisions), country ?? "", country ? roundDays(country) : 0,
@@ -381,7 +415,7 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, network: Ne
       throw new Error("Point was not confirmed");
     }
     return { season: withWeeklyBonuses(next.season, recent[0], day), history: recent, fan,
-      recent: !fanKey && cardWeek === undefined ? recentPoints(next.season, meta, now) : undefined,
+      recent: includePoints ? recentPoints(next.season, recent[0], meta, now) : undefined,
       networkFull: full === 1, error: error || undefined };
   }
   throw new Error("Fan Leagues rollover in progress");
@@ -416,12 +450,23 @@ function loadLocal(): Local {
   return data;
 }
 
-function local(data: Local, fanKey: string, network: Network, now: number, day: number, claim?: Claim): Snapshot {
+function local(data: Local, fanKey: string, network: Network, now: number, day: number, claim?: Claim, includePoints = false): Snapshot {
   // A split week can still use the archived season’s opening divisions.
   data.history = data.history.map(applyFoundingMoves);
   const { season, archive } = rollover(data.season, day, data.history[0]);
   data.season = season;
-  if (archive.length) delete data.slots;
+  // Local snapshots are persisted as one file. Retire expired entries on
+  // access and keep the previous season's last day through rollover.
+  let pruned = false;
+  if (data.slots) {
+    if (archive.length) data.slots.revision = "0";
+    for (const [key, record] of Object.entries(data.slots)) {
+      if (key.startsWith("point:") && Number(record.split(":")[3]) <= now - DAY) {
+        delete data.slots[key];
+        pruned = true;
+      }
+    }
+  }
   data.history.unshift(...archive.reverse());
   const newDay = data.networks && data.networks.day !== day;
   if (!data.networks?.supporters || newDay) data.networks = { day, supporters: {} };
@@ -462,7 +507,7 @@ function local(data: Local, fanKey: string, network: Network, now: number, day: 
       }
       const slots = data.slots ??= {};
       slots.revision = String(record[1]);
-      slots["point:" + record[1]! % pointSlots] = record.join(":");
+      slots[`point:${season.number}:${record[1]}`] = record.join(":");
       if (season.number > 1) {
         const days = roundDays(country);
         const rounds = data.season.roundPoints ??= {};
@@ -481,20 +526,20 @@ function local(data: Local, fanKey: string, network: Network, now: number, day: 
       if (!admitted) data.networks.supporters[network.key] = [...supporters, network.supporter];
     }
   }
-  if (newDay || archive.length || (claim && !error)) persist(data);
+  if (pruned || newDay || archive.length || (claim && !error)) persist(data);
   return { season: withWeeklyBonuses(data.season, data.history[0], day), history: data.history.slice(0, 10),
-    recent: !fanKey ? recentPoints(data.season, data.slots, now) : undefined, fan, networkFull, error };
+    recent: includePoints ? recentPoints(data.season, data.history[0], data.slots, now) : undefined, fan, networkFull, error };
 }
 
 /** Render cards from public scores. No browser identity or personal profile is needed. */
-export async function fanCardState(week?: number): Promise<Pick<Snapshot, "season" | "history" | "recent"> & { now: number }> {
+export async function fanCardState(week?: number, includePoints = week === undefined): Promise<Pick<Snapshot, "season" | "history" | "recent"> & { now: number }> {
   const store = connection();
   const now = Date.now();
   const day = Math.floor(now / DAY);
   const guest = { key: "", supporter: "" };
   const { season, history, recent } = store
-    ? await shared(store, "", guest, now, day, undefined, undefined, week)
-    : local(loadLocal(), "", guest, now, day);
+    ? await shared(store, "", guest, now, day, undefined, undefined, week, includePoints)
+    : local(loadLocal(), "", guest, now, day, undefined, includePoints);
   // Only launch weeks can use fewer observations. A missing season at the
   // archive boundary cannot be treated as weeks of zero supporter activity.
   const oldest = history.at(-1) ?? season;

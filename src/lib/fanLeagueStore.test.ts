@@ -6,6 +6,7 @@ import { INITIAL_SEASON } from "../config/fanLeagues.ts";
 import { advance, COUNTRIES, SEASON_DAYS } from "./fanLeagues.ts";
 import type { FanState } from "./fanLeagueState.ts";
 import { fanCardState, fanState } from "./fanLeagueStore.ts";
+import { homeFanMoments } from "./homeFanMoments.ts";
 import { monday, weeklyRanking, weekTable, weekWinner } from "./fanWeeks.ts";
 
 const origin = "https://footsimu.com";
@@ -143,11 +144,15 @@ test("one point per country per UTC day across both tiers, with independent stre
   assert.ok(rolled.season.divisions.ESP[0].includes(club));
   assert.equal(rolled.support.ESP?.total, 3);
   assert.equal(rolled.support.ESP?.today, null);
-  assert.equal((await fanCardState()).recent, undefined);
+  const lastPoint = { id: club, at: now - 1, previous: (first.day + 3) * dayMs, weeklyPrevious: 0 };
+  assert.deepEqual((await fanCardState()).recent, [lastPoint], "yesterday's points survive rollover");
   const newSeason = await (await post(alice, { ...end, season: 2 })).json();
-  assert.deepEqual((await fanCardState()).recent, [
-    { id: club, at: now, previous: 0, weeklyPrevious: 0 },
+  const live = await fanCardState();
+  assert.deepEqual(live.recent, [
+    { id: club, at: now, previous: 0, weeklyPrevious: 0 }, lastPoint,
   ], "split weeks start a new season's counters at zero");
+  assert.equal(homeFanMoments(live)[0]?.kind, "streak");
+  assert.equal(homeFanMoments(live)[0]?.value, 2);
   assert.deepEqual(newSeason.season.points, { [club]: 1 });
   assert.deepEqual(newSeason.history, [final.season]);
   const crossing = weekTable(newSeason, monday(end.day));
@@ -292,6 +297,32 @@ test("five different first countries share one roster and every admitted browser
   assert.equal((await state("")).networkFull, true);
 });
 
+test("local history retains a busy six-hour streak across midnight and drops expired points", async t => {
+  const { season } = await state("");
+  const day = (season.startDay ?? first.day) + 8;
+  const hour = dayMs / 24;
+  const start = (day + 1) * dayMs - 2 * hour;
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  for (let i = 0; i < 75; i++) {
+    const ip = "192.0.2." + (i + 1);
+    const browser = (await fanState(undefined, undefined, ip)).identity;
+    const saved = await fanState(browser, { clubId: club, season: season.number, day }, ip);
+    assert.equal(saved.state.error, undefined);
+  }
+  now += 5 * hour;
+  const card = await fanCardState();
+  assert.equal(card.recent?.length, 75);
+  const top = homeFanMoments(card)[0]!;
+  assert.equal(top.kind, "streak");
+  assert.equal(top.hours, 6);
+  assert.equal(top.value, 75);
+  now = start + dayMs;
+  const expired = await fanCardState();
+  assert.equal(expired.recent, undefined);
+  assert.equal(expired.season.points[club], card.season.points[club]);
+});
+
 test("rejects cross-site, unsigned, malformed, oversized and unknown-club claims", async () => {
   const browser = cookieOf(await get());
   const forged = browser.slice(0, -1) + (browser.endsWith("a") ? "b" : "a");
@@ -324,6 +355,43 @@ const remote = {
 // Redis EVAL sends the key count before KEYS, followed by ARGV.
 const redisArgs = (command: string[]) => command.slice(3 + Number(command[2]));
 
+test("an hourly home read covers the rolling day, even with more than 64 points and tied timestamps", async t => {
+  Object.assign(process.env, remote);
+  const hour = dayMs / 24;
+  const day = monday(first.day) + 4;
+  const snapshot = day * dayMs + 5 * hour + 123;
+  let now = snapshot;
+  t.mock.method(Date, "now", () => now);
+  // The oldest point is exactly outside the window. All the others are
+  // needed for the 24h total, including the partial hour yesterday.
+  const times = [snapshot - dayMs, snapshot - dayMs + 1, ...Array<number>(128).fill(snapshot - 7 * hour), snapshot];
+  const records = times.map((at, i) => [
+    `point:1:${i + 1}`, `1:${i + 1}:${club}:${at}:${times[i - 1] ?? 0}:${times[i - 1] ?? 0}`,
+  ]).reverse().flat();
+  const commands: string[][] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    commands.push(JSON.parse(String(init.body)));
+    return Response.json({ result: ["",
+      ["number", "1", "start", String(day - 1), "revision", String(times.length), "divisions", JSON.stringify(INITIAL_SEASON.divisions),
+        "week:0:" + club, `1:${times.length}:${snapshot}`, ...records],
+      [String(club), `1:${times.length}:${snapshot}`], [], [], 0,
+    ] });
+  });
+  const card = await fanCardState();
+  assert.equal(commands.length, 1);
+  const buckets = commands[0]!.slice(10, 3 + Number(commands[0]![2]));
+  assert.equal(buckets.length, 25);
+  assert.ok(buckets.every((key, i) => key.endsWith(":points:" + (Math.floor(now / hour) - i))));
+  assert.deepEqual(card.recent?.map(p => p.at), times.slice(1).reverse());
+  assert.deepEqual(homeFanMoments(card)[0], { id: club, country: "ESP", tier: 1, kind: "streak", hours: 24, value: 130 });
+  now++;
+  assert.equal((await fanCardState()).recent?.length, 129);
+  now = snapshot + dayMs;
+  assert.equal((await fanCardState()).recent, undefined);
+  await fanCardState(undefined, false);
+  assert.equal(commands.at(-1)![2], 7, "a share card does not request the log");
+});
+
 test("a public snapshot replays only verified, consecutive Redis revisions in the current season", async t => {
   Object.assign(process.env, remote);
   const now = first.day * dayMs + 100;
@@ -345,6 +413,11 @@ test("a public snapshot replays only verified, consecutive Redis revisions in th
   ]);
   assert.equal(net.mock.callCount(), 1);
   assert.equal((await fanCardState(monday(first.day))).recent, undefined);
+  slots["point:1:3"] = slots["point:3"]!;
+  delete slots["point:3"];
+  assert.equal((await fanCardState()).recent?.length, 3, "an hourly record joins the previous rotating records");
+  delete slots["point:1:3"];
+  slots["point:3"] = `1:3:${club}:${now}:${now - 1}`;
   delete slots["point:2"];
   assert.deepEqual((await fanCardState()).recent, [latest], "do not skip a missing revision");
   for (const invalid of [`2:3:${club}:${now}:${now - 1}`, `1:67:${club}:${now}:${now - 1}`,
@@ -408,7 +481,8 @@ test("Redis identities and keys are isolated across deployments, never sending r
   assert.equal(net.mock.callCount(), 3);
   for (const [i, command] of commands.entries()) {
     assert.equal(command[0], "EVAL");
-    assert.equal(command[2], 7);
+    assert.equal(command[2], i === 1 ? 8 : 7);
+    if (i === 1) assert.equal(command[10], "footsimu:prod:{polls}:fan-leagues:points:" + Math.floor(now / 3600000));
     const prefix = i === 2 ? "footsimu:uat:" : "footsimu:prod:";
     assert.ok(command.slice(3, 10).every(key => key.startsWith(prefix + "{polls}:fan-leagues:")));
     assert.equal(command[9], command[8]!.replace(":supporters:", ":weekly-clubs:"));
