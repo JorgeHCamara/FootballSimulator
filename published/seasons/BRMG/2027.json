@@ -1,5 +1,5 @@
 {"season":{"version":1,"code":"BRMG","year":2027,"deductions":{},"groups":[{"id":"A","teamIds":[4910,7632,17339,20852,22489,131565]},{"id":"B","teamIds":[2022,6154,9460,18399,21776,22142]}],"fixtures":[
-    {"id":401935793,"utcDate":"2027-01-03T20:00Z","status":"scheduled","venue":"Arena Credinor"},
+    {"id":401935793,"utcDate":"2027-01-03T22:00Z","status":"scheduled","venue":"Arena Credinor"},
     {"id":401935813,"utcDate":"2027-01-23T19:00Z","status":"scheduled","venue":"Estádio Parque do Sabiá"},
     {"id":401935814,"utcDate":"2027-01-23T19:00Z","status":"scheduled","venue":"Arena DB - DanBred (Zama Maciel)"},
     {"id":401935815,"utcDate":"2027-01-23T19:00Z","status":"scheduled","venue":"Estádio Municipal Prefeito Dilzon Luiz de Melo"},
