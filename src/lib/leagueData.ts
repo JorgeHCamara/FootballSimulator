@@ -229,13 +229,23 @@ async function loadEspn(league: LeagueConfig, years?: readonly number[], fresh =
   const current = currentSeasonYear(league);
   for (const year of years ?? [current, current - 1]) {
     let all = standingResults(await fetchEspnSeason(slug, year, seasons, init), feed.resultsStand);
-    // Optional groups (a split later in the season): one table until they exist.
-    const groups = league.groups
-      ? await keptEspnGroups(league, year, init, fresh).catch((error) => {
-          if (league.groupsOptional) return undefined;
+    let groups: LeagueData["groups"];
+    if (league.groups) {
+      // Grouped leagues never roll over early. Even before filtering out
+      // knockouts, a sparse schedule cannot meet the threshold below.
+      if (all.length < (league.teams * perTeam) / 4) continue;
+      try {
+        groups = await keptEspnGroups(league, year, init, fresh);
+      } catch (error) {
+        // A calendar season can have fixtures before ESPN publishes all
+        // groups. Try the previous season with its own standings. Explicit
+        // year lookups and network failures must retain their normal errors.
+        if (!league.groupsOptional) {
+          if (!years && seasons === "calendar" && year === current && error instanceof MissingEspnGroup) continue;
           throw error;
-        })
-      : undefined;
+        }
+      }
+    }
     // The tournament to show: the first listed (latest) with at least half its
     // table published; a single tournament is always used.
     const stageSets = feed.stages === undefined ? [] : "table" in feed.stages ? [feed.stages] : [...feed.stages];
@@ -394,12 +404,14 @@ async function keptEspnGroups(league: LeagueConfig, year: number, init: EspnInit
   }
 }
 
+class MissingEspnGroup extends Error {}
+
 /** The league's groups (conferences) with their clubs, matched to the config by ESPN's group names. */
 async function loadEspnGroups(league: LeagueConfig, year: number, init: EspnInit) {
   const espnGroups = await fetchEspnGroups(league.espn!.slug, year, init);
   return league.groups!.map((group) => {
     const found = espnGroups.find((g) => g.name.includes(group.espnName));
-    if (!found || found.teamIds.length === 0) throw new Error(`${league.code}: no "${group.espnName}" group in ESPN standings for ${year}`);
+    if (!found || found.teamIds.length === 0) throw new MissingEspnGroup(`${league.code}: no "${group.espnName}" group in ESPN standings for ${year}`);
     return { id: group.id, teamIds: found.teamIds };
   });
 }

@@ -1,6 +1,42 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ESPN_TIMEOUT_MS, espnFetch } from "./espn.ts";
+import { getLeagueByCode } from "../config/leagues.ts";
+import { uncachedLeagueData } from "./leagueData.ts";
+
+it("uses one complete calendar season while the new fixtures or groups are incomplete", async (t) => {
+  const league = { ...getLeagueByCode("ARG")!, teams: 2, gamesPerTeam: 2 };
+  const current = new Date().getUTCFullYear();
+  let stage: "empty" | "partial" | "ready" = "empty";
+  const standings: number[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const query = new URL(input).searchParams;
+    const year = Number(query.get("dates") ?? query.get("season"));
+    const teams = ["1", "2"].map(id => ({ id, displayName: "Club " + id }));
+    if (query.has("dates")) {
+      if (year === current && stage === "empty") return Response.json({ events: [] });
+      const competitors = teams.map((team, i) => ({ team, homeAway: i ? "away" : "home" }));
+      return Response.json({ events: [{
+        id: String(year), date: year + "-03-01T18:00:00Z", season: { year, slug: "torneo-apertura" },
+        status: { type: { completed: false, state: "pre" } }, competitions: [{ competitors }],
+      }] });
+    }
+    standings.push(year);
+    const children = teams.map((team, i) => ({
+      name: i ? "Group B" : "Group A", standings: { entries: [{ team }] },
+    }));
+    return Response.json({ children: year === current && stage !== "ready" ? children.slice(0, 1) : children });
+  });
+  assert.equal((await uncachedLeagueData(league))?.seasonYear, current - 1);
+  assert.deepEqual(standings, [current - 1]);
+  assert.equal(await uncachedLeagueData(league, current), undefined);
+  stage = "partial";
+  const prior = await uncachedLeagueData(league);
+  assert.equal(prior?.fixtures[0]?.id, current - 1);
+  assert.equal(prior?.groups?.length, 2);
+  stage = "ready";
+  assert.equal((await uncachedLeagueData(league))?.seasonYear, current);
+});
 
 /** A fetch that answers after `ms` (or never), and gives up when its signal aborts, as the real one does. */
 const slowFetch = (ms: number) => (async (_url: string | URL | Request, init?: RequestInit) =>
