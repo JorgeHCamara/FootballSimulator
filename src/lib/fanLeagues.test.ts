@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
-import { applyFoundingMoves, FAN_LEAGUES, INITIAL_SEASON } from "../config/fanLeagues.ts";
+import { applyFoundingMoves, FAN_LEAGUES, INITIAL_SEASON, isReserveName } from "../config/fanLeagues.ts";
 import {
   advance, COUNTRIES, CUPS, cupBracket, cupRoundDays, EUROPE, promotionCount, promotionLimit, qualification,
   rank, roundDays, SEASON_DAYS, SOUTH_AMERICA, type Season,
@@ -20,8 +20,8 @@ describe("Fan Leagues", () => {
     assert.equal(INITIAL_SEASON.startDay, null);
     assert.deepEqual(FAN_LEAGUES.map(league => league.country), COUNTRIES);
     const sizes = {
-      ENG: [20, 24, 24], ESP: [20, 22], GER: [18, 18], ITA: [20, 20],
-      FRA: [18, 18], POR: [18, 18], TUR: [18, 20], NED: [18, 20],
+      ENG: [20, 24, 24], ESP: [20, 20], GER: [18, 18], ITA: [20, 20],
+      FRA: [18, 18], POR: [18, 15], TUR: [18, 20], NED: [18, 16],
       BRA: [20, 20, 24], ARG: [30, 36], URU: [16, 14], COL: [20, 16],
     };
     const ids = new Set<number>();
@@ -44,7 +44,51 @@ describe("Fan Leagues", () => {
         assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, "en")));
       }
     }
-    assert.equal(ids.size, 530);
+    assert.equal(ids.size, 521);
+  });
+
+  it("recognizes reserve names while keeping Willem II and Fortuna Sittard", () => {
+    for (const name of ["Club B", "Club II", "Jong Club", "Club U21", "U-23 Club", "RC Celta Fortuna"]) {
+      assert.ok(isReserveName(name), name);
+    }
+    for (const id of [156, 143]) assert.ok(INITIAL_SEASON.divisions.NED.flat().includes(id));
+  });
+
+  it("drops reserve scores before ranking and calculating promotion and relegation", () => {
+    for (const [country, reserves] of [
+      ["ESP", [131858, 20983]], ["POR", [901000002, 901000008, 901000009]],
+      ["NED", [10597, 18748, 9983, 18278]],
+    ] as const) {
+      const old = structuredClone(INITIAL_SEASON);
+      old.number = 2;
+      old.startDay = 20000;
+      const [top, lower] = old.divisions[country];
+      for (const id of reserves) assert.ok(!old.divisions[country].flat().includes(id));
+      lower.unshift(...reserves);
+      const winner = lower.at(-1)!;
+      old.points = { [winner]: 1 };
+      old.last = { [winner]: 42 };
+      old.roundPoints = {};
+      old.bonusPoints = {};
+      for (const id of reserves) {
+        old.points[id] = 5;
+        old.last[id] = 12;
+        old.roundPoints[id] = [4];
+        old.bonusPoints[id] = 1;
+      }
+      old.weeks = { 20000: { points: { ...old.points }, last: { ...old.last } } };
+      const clean = applyFoundingMoves(old);
+      assert.deepEqual(clean.divisions, INITIAL_SEASON.divisions);
+      assert.deepEqual(clean.points, { [winner]: 1 });
+      assert.deepEqual(clean.last, { [winner]: 42 });
+      assert.deepEqual(clean.weeks, { 20000: { points: clean.points, last: clean.last } });
+      assert.deepEqual(clean.bonusPoints, {});
+      assert.deepEqual(clean.roundPoints, {});
+      assert.equal(rank(clean, country, 1)[0], winner);
+      assert.equal(promotionCount(clean, country), 1);
+      assert.deepEqual(advance(clean).divisions[country][0], [...top.slice(0, -1), winner]);
+      assert.deepEqual(applyFoundingMoves(clean), clean);
+    }
   });
 
   it("seeds Brazil with the 2027 Série B and C exchanges and preserves existing votes", () => {

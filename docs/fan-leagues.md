@@ -17,7 +17,9 @@ The changes follow [CBF's promotions](https://www.cbf.com.br/futebol-brasileiro/
 [Brazil's relegations](https://ge.globo.com/pe/futebol/brasileirao-serie-b/noticia/2026/12/02/serie-b-de-2027-tem-todos-os-seus-20-clubes-participantes-definidos-veja-lista.ghtml),
 [AFA's 2027 top division](https://www.afa.com.ar/es/posts/sorteo-de-la-liga-profesional-2027)
 and [Argentina's relegations](https://eleconomista.com.ar/deportes/que-equipos-descendieron-primera-nacional-2027-n98882).
-The 26 divisions contain 530 clubs. Portugal, Turkey and Uruguay use
+The 26 divisions contain 521 first teams. Reserve sides and their points
+are excluded from new and saved tables before calculating promotion and
+relegation places. Portugal, Turkey and Uruguay use
 [additional second-tier rosters and local badges](../src/config/fanLeagueTeams.ts)
 for Fan Leagues. England adds 24 League One clubs and Brazil adds the
 [24 clubs in Série C for 2027](https://ge.globo.com/mg/triangulo-mineiro/futebol/brasileirao-serie-c/noticia/2026/11/15/serie-c-2027-define-todos-os-24-participantes-veja-lista.ghtml).

@@ -3,7 +3,7 @@ import { getLeagueByCode } from "./leagues.ts";
 import { extraDivisions } from "./fanLeagueTeams.ts";
 import { clubById, rosterTeams } from "../lib/clubRegistry.ts";
 import { localCrest } from "../lib/crestImage.ts";
-import { COUNTRIES, type Club, type Country, type League, type Season } from "../lib/fanLeagues.ts";
+import { COUNTRIES, CUPS, type Club, type Country, type League, type Season } from "../lib/fanLeagues.ts";
 
 const FOUNDING_CODES = {
   ENG: ["PL", "ELC", "EL1"],
@@ -51,11 +51,30 @@ function brazil2027(second: Club[], third: Club[]) {
   ] as const;
 }
 
-function seed(code: (typeof FOUNDING_CODES)[Country][number]): Club[] {
-  if (typeof code !== "string") return code.clubs;
+// Retain old IDs for decoding saved points and supporter profiles even if
+// a future registry no longer lists these teams.
+export const reserveCountries = new Map<number, Country>([
+  [131858, "ESP"], [20983, "ESP"],
+  [901000002, "POR"], [901000008, "POR"], [901000009, "POR"],
+  [10597, "NED"], [18748, "NED"], [9983, "NED"], [18278, "NED"],
+]);
+
+export function isReserveName(name: string) {
+  const normalized = name.trim();
+  // Willem II is named after the king.
+  return !/^Willem II$/i.test(normalized) &&
+    (/^Jong\b|(?:^|[\s-])(?:B|II)$|\bU[ -]?(?:21|23)\b|\bCelta Fortuna$/i.test(normalized));
+}
+
+function seed(code: (typeof FOUNDING_CODES)[Country][number], country: Country): Club[] {
+  function eligible({ id, name, shortName }: Pick<Club, "id" | "name" | "shortName">) {
+    if (isReserveName(name) || isReserveName(shortName)) reserveCountries.set(id, country);
+    return !reserveCountries.has(id);
+  }
+  if (typeof code !== "string") return code.clubs.filter(eligible);
   const teams = rosterTeams(code, 2026);
   if (!teams.length) throw new Error(`Missing founding roster for ${code}`);
-  return teams.map(({ id, name, shortName, tla, crest }) => {
+  return teams.filter(eligible).map(({ id, name, shortName, tla, crest }) => {
     const badge = localCrest(crest);
     if (!badge) throw new Error(`Missing local crest for ${name}`);
     // Both Estudiantes clubs can reach the same division.
@@ -67,12 +86,12 @@ const alphabetical = (a: Club, b: Club) => a.shortName.localeCompare(b.shortName
 const divisions = {} as Season["divisions"];
 export const FAN_LEAGUES: League[] = COUNTRIES.map(country => {
   const [first, second, third] = FOUNDING_CODES[country];
-  const originalTop = seed(first);
-  const originalLower = seed(second);
+  const originalTop = seed(first, country);
+  const originalLower = seed(second, country);
   const { up, down } = moves[country] ?? { up: [], down: [] };
   const top = originalTop.filter(c => !down.includes(c.id)).concat(originalLower.filter(c => up.includes(c.id))).sort(alphabetical);
   const secondTier = originalLower.filter(c => !up.includes(c.id)).concat(originalTop.filter(c => down.includes(c.id)));
-  const thirdTier = third ? seed(third) : [];
+  const thirdTier = third ? seed(third, country) : [];
   const [lower, bottom] = country === "BRA" ? brazil2027(secondTier, thirdTier) : [secondTier, thirdTier];
   lower.sort(alphabetical);
   bottom.sort(alphabetical);
@@ -114,5 +133,24 @@ export function applyFoundingMoves(season: Season): Season {
       seeded[country] = [top, lower, newcomers];
     }
   }
-  return { ...season, divisions: seeded };
+  season = structuredClone({ ...season, divisions: seeded });
+  for (const tiers of Object.values(season.divisions)) {
+    for (const [index, tier] of tiers.entries()) {
+      tiers[index] = tier.filter(id => !reserveCountries.has(id));
+    }
+  }
+  for (const id of reserveCountries.keys()) {
+    delete season.points[id];
+    delete season.last[id];
+    delete season.bonusPoints?.[id];
+    delete season.roundPoints?.[id];
+    for (const week of Object.values(season.weeks ?? {})) {
+      delete week.points[id];
+      delete week.last[id];
+    }
+  }
+  if (season.entries) {
+    for (const cup of CUPS) season.entries[cup] = season.entries[cup].filter(id => !reserveCountries.has(id));
+  }
+  return season;
 }
