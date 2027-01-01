@@ -1,7 +1,8 @@
 "use client";
 
+import { Photo, battlePhoto } from "./Photo.tsx";
 import { useEffect, useState } from "react";
-import { battleArtwork, battleSides, featuredBattle, type Battle, type BattleSection } from "../config/battles.ts";
+import { battleSides, featuredBattle, type Battle, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import { ClubStamp } from "./ClubStamp.tsx";
@@ -22,7 +23,7 @@ function Badge({ id, offsetX }: { id: number; offsetX: number }) {
   const scale = targetSize / metrics.size;
   const offsetY = (80 - metrics.center) * scale;
   const transform = `translate(${percent(offsetX)}%, ${percent(offsetY)}%) scale(${scale})`;
-  return <img className={poster.sticker} src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
+  return <img decoding="async" className={poster.sticker} src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
 }
 
 type Labels = Record<BattleSection, string> & { initialWeek: number | null; title: string; weekly: string };
@@ -73,7 +74,7 @@ function WeeklyCard({ week, section, label }: { week: number | null; section: Ba
   const featured = week === null ? null : featuredBattle(week, section);
   return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured?.id}
     data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
-    {featured && <img className={styles.art} src={battleArtwork(featured, "small")} alt="" loading="lazy" />}
+    {featured && <Photo className={styles.art} name={battlePhoto(featured, "small")} />}
     <h4>{label}</h4>
     <div className={styles.match}>
       {featured ? <Matchup featured={featured} /> : <><span /><strong>VS</strong></>}

@@ -28,7 +28,7 @@ main:has(.fan-leagues) {
   position: absolute;
   inset: 0 max(-24px, -3%) -6px 32%;
   z-index: -1;
-  background: url(/fan-leagues.webp) center 10% / cover no-repeat;
+  background: var(--photo-fan-leagues) center 10% / cover no-repeat;
   mask-image: linear-gradient(to right, transparent, #000 28% 79%, transparent),
     linear-gradient(transparent, #000 10% 63%, #0009 79%, #0002 92%, transparent 99%);
   mask-composite: intersect;

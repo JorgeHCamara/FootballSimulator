@@ -1,3 +1,4 @@
+import { Photo } from "./Photo.tsx";
 import { getTranslations } from "next-intl/server";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { worldFacts } from "../lib/worldHero.ts";
@@ -21,7 +22,7 @@ export async function HomeGameModes() {
   const modes = [
     ...(MY_WORLD_LISTED ? [{ href: "/my-world", title: nav("myWorld"), brief: t("worldBrief"), image: "mode-world", icon: "globe", action: t("worldAction"), theme: "world" } as const] : []),
     { href: "/career", title: nav("career"), brief: t("careerBrief"), image: "career-cover", icon: "shirt", action: t("careerAction"), theme: "career" },
-    { href: "/fan-leagues", title: nav("fanLeagues"), brief: t("fanLeaguesBrief"), image: "fan-leagues", icon: "trophy", action: t("fansAction"), theme: "fans" },
+    { href: "/fan-leagues", title: nav("fanLeagues"), brief: t("fanLeaguesBrief"), image: "fan-leagues-card", icon: "trophy", action: t("fansAction"), theme: "fans" },
     { href: "/quiz", title: t("quizTitle"), brief: t("quizBrief"), image: "mode-quiz", icon: "quiz", action: t("quizAction"), theme: "quiz" },
   ] as const;
   return (
@@ -32,7 +33,7 @@ export async function HomeGameModes() {
           <article key={href} className={styles.tile} data-testid={`home-${href.slice(1)}`}>
             <IntentLink href={href} className={`${styles.cover} ${styles[theme]}`}
               data-testid={`home-${href.slice(1)}-cta`} aria-describedby={theme === "world" ? "home-my-world-facts" : undefined}>
-              <div className={styles.photo}><img src={`/${image}.webp`} alt="" loading="lazy" /></div>
+              <div className={styles.photo}><Photo name={image} /></div>
               <div className={styles.copy}>
                 <span className={styles.tag}><ModeIcon name={icon} /></span>
                 <h3>{title}</h3>
