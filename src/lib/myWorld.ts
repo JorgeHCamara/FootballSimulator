@@ -463,6 +463,23 @@ export function upgradeWorld(world: World, pack?: StartPack): World {
       upgraded.clubs[club.id] = { ...club, heritage: value };
     }
   }
+  // Repair the suspended Madryn–Maipú tie in pre-correction saves only.
+  // Keep the world's local team IDs and never change a player's own bracket.
+  if (world.year === 2026 && !world.review && pack) {
+    const pn = world.divisions.find(d => d.code === "PN");
+    const game = pn?.playoffGames?.find(g => g[0] === 401932780);
+    if (pn && game && game[4] === null && !Object.keys(pn.scores ?? {}).length) {
+      const result = pack.leagues.find(l => l.code === "PN" && l.year === world.year)?.playoffGames?.find(g => g[0] === game[0]);
+      if (result && result[4] !== null && result[5] !== null) {
+        const corrected: WorldPlayoffGame = [...game];
+        corrected[4] = result[4];
+        corrected[5] = result[5];
+        upgraded = { ...upgraded, divisions: upgraded.divisions.map(d => d === pn
+          ? { ...d, playoffGames: d.playoffGames?.map(g => g === game ? corrected : g) }
+          : d) };
+      }
+    }
+  }
   if (world.divisions.some((d) => !d.games && d.calendar !== 2 && !d.scores)) {
     upgraded = { ...upgraded, divisions: upgraded.divisions.map((d) => (!d.games && d.calendar !== 2 && !d.scores ? { ...d, calendar: 2 as const } : d)) };
   }

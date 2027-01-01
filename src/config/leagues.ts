@@ -1292,7 +1292,9 @@ export const LEAGUES: readonly LeagueConfig[] = [
       slug: "arg.2",
       seasons: "calendar",
       // Güemes 1–3 Tristán Suárez (3 August), abandoned at 90+44': the score stood.
-      resultsStand: ["401844023"],
+      // Deportivo Madryn 3–1 Deportivo Maipú (14 November): AFA Tribunal,
+      // Boletín 6977, 19 November 2026. ESPN still marks the Reducido tie suspended.
+      resultsStand: ["401844023", "401932780"],
       stages: {
         table: "regular-season",
         knockout: [
