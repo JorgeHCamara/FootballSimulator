@@ -82,7 +82,7 @@ export function FanPolls({ polls, standby = false }: {
     : t("question", { league: active.league, season: active.season, code: active.code });
   return (
     <div className="fan-polls">
-      <ModeHeader mode="polls" image={`/poll-${active.country}.webp`}
+      <ModeHeader mode="polls" image={`poll-${active.country}`}
         eyebrow={<><Icon name="messages-square" size={16} />{t("league")}</>}
         title={<>{t("first")} <span>{t("accent")}</span></>}
         description={t("intro")} />

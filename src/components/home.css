@@ -15,7 +15,7 @@ main:has(> .home) {
   min-height: clamp(406px, 34vw, 494px);
   padding-block: clamp(38px, 3.5vw, 52px);
 }
-/* The WebP fades to transparent around the player and stadium. */
+/* The artwork fades to transparent around the player and stadium. */
 .kickoff-art {
   position: absolute;
   z-index: -2;
@@ -25,6 +25,13 @@ main:has(> .home) {
   top: 0;
   right: max(calc(50% - 50vw), -106px);
   pointer-events: none;
+}
+.kickoff::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: radial-gradient(ellipse at 75% 40%, #243130, transparent 52%);
 }
 .kickoff-copy h1 {
   font: 800 clamp(76px, 7.9vw, 116px)/.9 var(--font-sport);

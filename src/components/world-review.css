@@ -92,7 +92,7 @@ html:has(.world-recap[open]) { overflow: hidden; }
   padding: var(--pad);
   background:
     linear-gradient(100deg,#131c1aec 3%,#151b1cb0 36%,#111519dd 62%,#14181c 98%),
-    url("/my-world-cover.webp") center 57%/cover;
+    var(--photo-my-world-cover) center 57%/cover;
   border-bottom: 1px solid var(--fs-line);
 }
 .recap-club:only-child { grid-column: 1/-1; }
