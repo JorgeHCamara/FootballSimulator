@@ -1029,6 +1029,7 @@ export function LeagueSimulator({
           predictions={season.predictions}
           seasonComplete={seasonComplete}
           title={playoff.title}
+          estadual={Boolean(league.estadual)}
           season={seasonLabel}
           {...(league.continental ? { knockout: playoff.seedFromGroups ? ("groupStage" as const) : ("leaguePhase" as const) } : {})}
         />
@@ -1277,7 +1278,7 @@ export function LeagueSimulator({
                       seasonComplete,
                       ...(continental ? { selectedRound: selectedStage, onRoundChange: selectStage } : {}),
                       ...(playoff.promotedTo ? { promotedTo: playoff.promotedTo } : {}),
-                      ...(playoff.title ? { title: playoff.title } : {}),
+                      ...(playoff.title ? { title: playoff.title, estadual: Boolean(league.estadual) } : {}),
                       ...(playoff.winnerPlays ? { winnerPlays: playoff.winnerPlays } : {}),
                       ...(cancelled && playoff.directIfClear ? { cancelled: playoff.directIfClear } : {}),
                       groupNames: (league.groups ?? []).map((g) => g.shortName[lang]),
