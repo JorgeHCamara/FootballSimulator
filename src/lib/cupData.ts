@@ -266,9 +266,9 @@ export async function getCupDraw(
 }
 
 /** A cup's draw read from ESPN (the current season, else the last): exported for its tests. */
-export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: { revalidate: cupKeepSeconds(), tags: [`cup:${cup.code}`] } }): Promise<CupDraw> {
+export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: { revalidate: cupKeepSeconds(), tags: [`cup:${cup.code}`] } }, seasonYear?: number): Promise<CupDraw> {
   const current = currentSeasonYear(cup);
-  for (const year of [current, current - 1]) {
+  for (const year of seasonYear === undefined ? [current, current - 1] : [seasonYear]) {
     const years = cup.espn.seasons === "split" ? [year, year + 1] : [year];
     const boards = await Promise.all(years.map((y) => fetchEspnYear(cup.espn.slug, y, init)));
     const events = new Map<string, EspnEvent>();
@@ -326,5 +326,5 @@ export async function loadEspnCupDraw(cup: CupConfig, init: EspnInit = { next: {
       ...(Object.keys(open).length ? { open } : {}),
     };
   }
-  throw new Error(`No ${cup.code} first round on ESPN for ${current} or ${current - 1}`);
+  throw new Error(`No ${cup.code} first round on ESPN for ${seasonYear ?? current}${seasonYear === undefined ? " or " + (current - 1) : ""}`);
 }
