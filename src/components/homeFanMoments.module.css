@@ -113,6 +113,12 @@
   color: #eef1f7;
 }
 .story svg { color: var(--fs-lime); flex: none; }
+.card[data-kind=streak] .story { color: #ffd6a5; font-weight: 700; }
+.card[data-kind=streak] .story svg {
+  color: #ff9b53;
+  fill: #ff702e38;
+  filter: drop-shadow(0 0 5px #ff752966);
+}
 .card:is([data-kind=leader], [data-kind=leading]) .story svg { color: #ffda73; }
 .card:is([data-kind=danger], [data-kind=outOfFive], [data-kind=missedPromotion]) .story svg { color: #ff988d; }
 .card:is([data-kind=behind], [data-kind=level], [data-kind=toFive]) .story svg { color: #88dfff; }

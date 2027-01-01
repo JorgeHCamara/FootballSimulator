@@ -19,6 +19,50 @@ function snapshot() {
   return { season, history: [], now, points, last };
 }
 
+const hour = DAY / 24;
+function activity(...claims: [number, number][]) {
+  const state = snapshot();
+  const recent = claims.sort((a, b) => b[1] - a[1]).map(([id, age]) => {
+    const at = now - age;
+    const previous = state.season.last[id] ?? 0;
+    state.season.last[id] = at;
+    state.season.points[id] = (state.season.points[id] ?? 0) + 1;
+    return { id, at, previous };
+  }).reverse();
+  return { ...state, recent };
+}
+
+test("the two biggest hourly gains mix with events and races, one card per club", () => {
+  const c = first[2]!, d = first[3]!;
+  const state = activity([a, 10], [a, 20], [a, 30], [b, 1], [b, 40], [c, 50], [c, 60]);
+  state.points[d] = 6;
+  state.last[d] = now - 5;
+  const cards = homeFanMoments(state);
+  assert.deepEqual(cards.filter(m => m.kind === "streak").map(m => [m.id, m.value, m.hours, m.at]),
+    [[a, 3, 1, undefined], [b, 2, 1, undefined]]);
+  assert.equal(cards[1]?.kind, "target");
+  assert.equal(cards.length, 5);
+  assert.equal(new Set(cards.map(m => m.id)).size, 5);
+  assert.ok(!weeklyMoment(cards[0]!));
+});
+
+test("choose the shortest active window, excluding the exact cutoff and Monday prizes", () => {
+  for (const hours of [1, 6, 24]) {
+    const state = activity([a, 0], [a, hours * hour - 1], [a, hours * hour]);
+    state.season.bonusPoints = { [a]: 5 };
+    state.season.points[a]! += 5;
+    assert.deepEqual(homeFanMoments(state)[0], { id: a, country: "ENG", tier: 0, kind: "streak", value: 2, hours });
+  }
+});
+
+test("no streak from isolated, stale or truncated points, even with a high season total", () => {
+  const truncated = activity([a, 5], [a, 10], [a, 15]);
+  truncated.recent.pop();
+  for (const state of [truncated, activity([a, 0], [b, 1]), activity([a, DAY], [a, DAY + 1])]) {
+    assert.ok(homeFanMoments(state).every(m => m.kind !== "streak"));
+  }
+});
+
 test("no snapshot or idle season still has five real rally destinations and no activity claims", () => {
   for (const state of [undefined, { season: INITIAL_SEASON, history: [], now }, snapshot()]) {
     const cards = homeFanMoments(state);
