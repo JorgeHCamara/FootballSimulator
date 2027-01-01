@@ -10,8 +10,8 @@ import { OG_SIZE } from "./ogImage.tsx";
 // and stays accurate when the weekly choices rotate.
 export async function renderBattleCover(copy: { title: string; players: string; clubs: string; challenge: string }) {
   const [shirt, flags, font] = await Promise.all([
-    sharp(join(process.cwd(), "public/battles/ronaldinho-vs-ronaldo.webp"))
-      .resize({ height: 525 }).extract({ left: 126, top: 0, width: 600, height: 525 }).png().toBuffer(),
+    sharp(join(process.cwd(), "public/battles/brazil-legends.webp"))
+      .resize({ height: 525 }).extract({ left: 0, top: 0, width: 600, height: 525 }).png().toBuffer(),
     sharp(join(process.cwd(), "public/battles/clasico.webp"))
       .resize(600, 525, { position: "right" }).png().toBuffer(),
     barlowFont(),

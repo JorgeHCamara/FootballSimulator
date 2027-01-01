@@ -9,7 +9,7 @@
     "weekly": "Battle of the week",
     "featured": "Featured battle",
     "ends": "Ends in",
-    "time": "{days}d {hours}h {mins}m",
+    "time": "{days}d {hours}:{mins}:{secs}",
     "vote": "Vote",
     "voteFor": "Vote for {club}",
     "mine": "Your pick",
@@ -27,15 +27,14 @@
     "shareLink": "Share link",
     "copyLink": "Copy link",
     "howVote": "Pick a player or club to reveal the results. You have one vote per battle in this browser. Change sides at any time before voting closes.",
-    "howWeek": "Each round starts on Monday at 00:00 UTC, with one featured matchup for players and one for clubs. Votes in all languages count together.",
+    "howWeek": "One player battle and one club battle are featured each round. All battles share the same countdown. When it ends, voting starts again for seven days. Votes in all languages count together.",
     "howShare": "Share the link or download a card with your pick and the current score.",
     "reset": "A new round has started. Pick a side to vote again.",
-    "preview": "Preview",
-    "previewError": "Couldn’t create the preview image.",
-    "captains": "World Cup captains",
+    "championYear": "World champion in {year}",
     "emphasis": {
       "beckenbauer-vs-matthaus": "bigger",
-      "ronaldinho-vs-ronaldo": "bigger"
+      "ronaldinho-vs-ronaldo": "bigger",
+      "xavi-vs-iniesta": "bigger"
     },
     "names": {
       "el-clasico": "El Clásico",
@@ -51,6 +50,7 @@
     },
     "questions": {
       "beckenbauer-vs-matthaus": "Who’s the bigger German legend?",
+      "xavi-vs-iniesta": "Who’s the bigger Spanish legend?",
       "ronaldinho-vs-ronaldo": "Who’s the bigger Brazil legend?",
       "el-clasico": "Who’s the bigger club?",
       "north-west-derby": "Who’s the bigger club?",

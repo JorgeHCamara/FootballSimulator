@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { homeBattleWeek } from "./homeBattleWeek.ts";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
-import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, PLAYER_PREVIEW, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
+import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
 import { UNITED_POLL } from "../config/pollList.ts";
 import { POLLS } from "../config/polls.ts";
 
@@ -22,6 +23,7 @@ const newBrowser = async () => (await get()).headers.get("set-cookie")!.split(";
 const weekly = "?battles=1";
 const duel = CLUB_BATTLES[0]!;
 const brazil = PLAYER_BATTLES.find(b => b.id === "ronaldinho-vs-ronaldo")!;
+const germany = PLAYER_BATTLES.find(b => b.id === "beckenbauer-vs-matthaus")!;
 const vote = (cookie: string, ballot: unknown) => post(cookie, ballot, {}, weekly);
 
 beforeEach(() => {
@@ -31,6 +33,11 @@ beforeEach(() => {
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   Object.assign(process.env, { NODE_ENV: "development" });
+});
+
+test("Home keeps the section links without guessing a week when storage is unavailable", async () => {
+  Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "preview" });
+  assert.equal(await homeBattleWeek(), null);
 });
 
 test("retries, changes and independent browsers each count once per poll", async () => {
@@ -121,8 +128,10 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   t.mock.method(Date, "now", () => now);
   const session = await get("", weekly);
   const alice = session.headers.get("set-cookie")!.split(";")[0]!;
-  const { states, week } = await session.json();
+  const { states, week, deadline, serverTime } = await session.json();
   assert.equal(week, 0);
+  assert.equal(deadline, now + 7 * 86400000);
+  assert.equal(deadline - serverTime, 604800000);
   assert.deepEqual(Object.keys(states), BATTLES.map(b => b.id));
   const bob = await newBrowser();
   const left = { pollId: duel.id, clubId: duel.clubs[0].id, week };
@@ -149,36 +158,53 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   assert.equal(totals.headers.get("set-cookie"), null);
   assert.deepEqual((await totals.json()).states[duel.id], { total: 2 });
   assert.equal((await (await get(alice)).json())[duel.id], undefined);
+  // Cross the old Monday boundary. Neither votes nor the new deadline move.
+  now++;
+  const clock = await get("", weekly + "&clock=1");
+  assert.equal(clock.headers.get("set-cookie"), null);
+  assert.deepEqual(await clock.json(), { week, deadline, serverTime: now });
+  const homeWeek = await homeBattleWeek();
+  assert.equal(homeWeek, week);
+  assert.equal(featuredBattle(homeWeek!, "players").id, brazil.id);
+  assert.equal(featuredBattle(homeWeek!, "clubs").id, duel.id);
+  now = deadline - 1;
+  const extended = await (await get(alice, weekly)).json();
+  assert.equal(extended.deadline, deadline);
+  assert.equal(extended.states[duel.id].vote, right.clubId);
+  assert.equal(extended.states[brazil.id].vote, brazil.players[0].id);
+  assert.equal(extended.states[germany.id].vote, germany.players[0].id);
   now++;
   assert.equal((await vote(alice, left)).status, 409);
   const fresh = await (await get(alice, weekly)).json();
   assert.equal(fresh.week, 1);
+  assert.equal(await homeBattleWeek(), fresh.week);
+  assert.equal(fresh.deadline, deadline + 7 * 86400000);
   assert.deepEqual(fresh.states[duel.id], { total: 0 });
   assert.equal((await vote(alice, { ...left, week: 1 })).status, 200);
 });
 
-test("Brazil player votes survive reload and changes, independently of club battles", async t => {
+test("Brazil and Germany votes survive reload and changes independently of each other and club battles", async t => {
   t.mock.method(Date, "now", () => weekDeadline(3) - 1);
   const [ronaldinho, ronaldo] = brazil.players;
   const browser = await newBrowser();
   const { week } = await (await get(browser, weekly)).json();
   const left = { pollId: brazil.id, clubId: ronaldinho.id, week };
   const right = { ...left, clubId: ronaldo.id };
+  const [beckenbauer, matthaus] = germany.players;
+  const captain = { pollId: germany.id, clubId: beckenbauer.id, week };
+  assert.equal((await vote(browser, { ...left, pollId: germany.id })).status, 400);
+  assert.equal((await vote(browser, captain)).status, 200);
   assert.equal((await vote(browser, { ...left, clubId: duel.clubs[0].id })).status, 400);
   assert.equal((await vote(browser, left)).status, 200);
   assert.deepEqual((await (await get("", weekly)).json()).states[brazil.id], { total: 1 });
   for (const pick of [right, right]) assert.equal((await vote(browser, pick)).status, 200);
+  const saved = await (await get(browser, weekly)).json();
+  assert.deepEqual(saved.states[germany.id], { total: 1, vote: beckenbauer.id, counts: { [beckenbauer.id]: 1 } });
+  assert.equal((await vote(browser, { ...captain, clubId: matthaus.id })).status, 200);
   const { states } = await (await get(browser, weekly)).json();
+  assert.deepEqual(states[germany.id], { total: 1, vote: matthaus.id, counts: { [matthaus.id]: 1 } });
   assert.deepEqual(states[brazil.id], { total: 1, vote: ronaldo.id, counts: { [ronaldo.id]: 1 } });
   assert.deepEqual(states[duel.id], { total: 0 });
-});
-
-test("development previews cannot collect real votes or appear in the active round", async () => {
-  const cookie = await newBrowser();
-  const { week, states } = await (await get(cookie, weekly)).json();
-  assert.equal(states[PLAYER_PREVIEW.id], undefined);
-  const pick = { pollId: PLAYER_PREVIEW.id, clubId: PLAYER_PREVIEW.players[0].id, week };
-  assert.equal((await vote(cookie, pick)).status, 400);
 });
 
 test("head-to-head rejects wrong clubs, missing weeks and votes sent to the wrong ballot type", async () => {
@@ -291,6 +317,10 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
     const [cmd, , size, rateKey, ...args] = JSON.parse(String(init.body));
     const env = process.env.VERCEL_ENV === "preview" ? "uat" : "prod";
     const prefix = "footsimu:" + env + ":{polls}:";
+    if (size === 1) {
+      assert.equal(rateKey, prefix + "battles:clock");
+      return Response.json({ result: String(weekDeadline(-1)) });
+    }
     const scope = prefix + "battles:" + week + ":";
     assert.equal(cmd, "EVAL");
     assert.equal(size, 2 + 2 * BATTLES.length);
@@ -307,7 +337,7 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
       assert.equal((await vote(browser, { pollId: duel.id, clubId: duel.clubs[0].id, week })).status, 200);
     }
   }
-  assert.equal(net.mock.callCount(), 4);
+  assert.equal(net.mock.callCount(), 6);
 });
 
 test("the first request can seed the archive from pre-existing votes without exposing the record", async t => {
@@ -318,12 +348,13 @@ test("the first request can seed the archive from pre-existing votes without exp
   const calls: unknown[][] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     const [, , size, ...args] = JSON.parse(String(init.body));
+    if (size === 1) return Response.json({ result: String(weekDeadline(-1)) });
     calls.push(args.slice(size));
     return Response.json({ result: calls.length === 1 ? "manifest" : BATTLES.map(() => [7]) });
   });
   const response = await get("", weekly + "&totals=1");
   assert.equal(response.status, 200);
-  assert.deepEqual(calls[0], [0, "", 30, 0, "", ""]);
+  assert.deepEqual(calls[0], [0, "", 30, 0, "", "", "2027-01-04T00:00:00.000Z"]);
   const manifest = JSON.parse(calls[1]![4] as string);
   assert.equal(manifest.week, 0);
   assert.equal(manifest.opensAt, "2026-12-28T00:00:00.000Z");
@@ -351,7 +382,11 @@ test("the first request can seed the archive from pre-existing votes without exp
   assert.equal(saved.country, "br");
   assert.equal(saved.nation, "Brazil");
   assert.deepEqual([saved.labels.en.name, saved.labels.pt.name, saved.labels.es.name], ["Brazil", "Brasil", "Brasil"]);
-  assert.deepEqual(await response.json(), { week: 0, states: Object.fromEntries(BATTLES.map(b => [b.id, { total: 7 }])) });
+  const captains = manifest.battles[BATTLES.indexOf(germany)];
+  assert.equal(captains.country, "de");
+  assert.equal(captains.nation, "Germany");
+  assert.deepEqual([captains.labels.en.name, captains.labels.pt.name, captains.labels.es.name], ["Germany", "Alemanha", "Alemania"]);
+  assert.deepEqual(await response.json(), { week: 0, deadline: weekDeadline(0), serverTime: Date.now(), states: Object.fromEntries(BATTLES.map(b => [b.id, { total: 7 }])) });
 });
 
 test("a delayed request cannot reopen a round or submit into a different week", async t => {
@@ -361,7 +396,8 @@ test("a delayed request cannot reopen a round or submit into a different week", 
   });
   let now = weekDeadline(0) - 1;
   t.mock.method(Date, "now", () => now);
-  const net = t.mock.method(globalThis, "fetch", async () => {
+  const net = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    if (JSON.parse(String(init.body))[2] === 1) return Response.json({ result: String(weekDeadline(-1)) });
     if (now === weekDeadline(0) - 1) {
       now++;
       return Response.json({ result: "manifest" });
@@ -373,7 +409,7 @@ test("a delayed request cannot reopen a round or submit into a different week", 
     assert.equal(response.status, 409);
     assert.deepEqual(await response.json(), { error: "week_changed" });
   }
-  assert.equal(net.mock.callCount(), 2);
+  assert.equal(net.mock.calls.filter(c => JSON.parse(String(c.arguments[1]?.body))[2] > 1).length, 2);
 });
 
 test("unknown or missing deployment environments never access Redis", async t => {

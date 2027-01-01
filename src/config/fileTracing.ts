@@ -43,7 +43,7 @@ export const TRACED_FILES = {
   homeArt: ["./public/volley.webp"],
   careerArt: ["./public/career-cover.webp"],
   worldArt: ["./public/mode-world.webp"],
-  battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
+  battleArt: ["./public/battles/brazil-legends.webp", "./public/battles/clasico.webp"],
   unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
   matchArt: ["./src/assets/match-terraces.webp"],
   fanArt: ["./src/assets/fan-stand.webp"],

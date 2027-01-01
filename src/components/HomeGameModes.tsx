@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { MY_WORLD_LISTED } from "../lib/site.ts";
 import { worldFacts } from "../lib/worldHero.ts";
-import { battleWeek } from "../config/battles.ts";
+import { homeBattleWeek } from "../lib/homeBattleWeek.ts";
 import { HomePolls } from "./HomePolls.tsx";
 import { FeaturedRivalries } from "./FeaturedRivalry.tsx";
 import styles from "./gameModes.module.css";
@@ -9,9 +9,9 @@ import { IntentLink } from "./IntentLink.tsx";
 
 /** Render the covers with the page so the links are usable even before hydration. */
 export async function HomeGameModes() {
-  const [t, world, nav, battles, polls] = await Promise.all([
+  const [t, world, nav, battles, polls, initialWeek] = await Promise.all([
     getTranslations("Home"), getTranslations("World"), getTranslations("Nav"), getTranslations("Battles"),
-    getTranslations("Polls"),
+    getTranslations("Polls"), homeBattleWeek(),
   ]);
   const facts = worldFacts();
   const factsLine = [
@@ -45,7 +45,7 @@ export async function HomeGameModes() {
         ))}
         <HomePolls title={t("pollMode")} question={t("leaguePrompt")} prediction={polls("united.question")} />
       </div>
-      <FeaturedRivalries initialWeek={battleWeek()} title={battles("tab")} weekly={battles("weekly")}
+      <FeaturedRivalries initialWeek={initialWeek} title={battles("tab")} weekly={battles("weekly")}
         players={battles("players")} clubs={battles("clubs")} />
     </section>
   );
