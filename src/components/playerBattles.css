@@ -14,9 +14,7 @@
   pointer-events: none;
 }
 .battles .players .backdrop {
-  background:
-    linear-gradient(transparent 22cqw, #030f1566 28cqw, #030e16e6 36cqw, #041511 43.5cqw),
-    linear-gradient(90deg, transparent 30%, #00140fbb 39% 61%, transparent 70%);
+  background: linear-gradient(transparent 28cqw, #030f15ae 35cqw, #041511 43cqw);
 }
 .battles .players .battle-title {
   position: absolute;
@@ -65,7 +63,7 @@
   grid-template-columns: 40% 20% 40%;
   min-height: max(40cqw, 337px);
 }
-.battles .players .team { margin-top: 5cqw; padding-top: 24cqw; }
+.battles .players .team { margin-top: 5cqw; padding-top: 28cqw; }
 .battles .players .team:focus-visible { outline-offset: -6px; border-radius: 16px; }
 .battles .players .team .name {
   font-size: 4.2cqw;
@@ -97,7 +95,18 @@
 .battles .players .results { max-width: none; margin-inline: 10%; }
 .battles .players .after, .battles .players [role="alert"] { margin-inline: 12px; }
 
-.battles .players.card .pair { min-height: 22cqw; align-items: end; }
+.battles .battle-grid:has(.players) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.battles .players.card .pair { min-height: 32cqw; align-items: end; }
+.battles .players.card .poster { height: auto; top: 1cqw; }
+.battles .players.card::before {
+  background: linear-gradient(#050911d9, transparent 13cqw 27cqw, #050911c9 38cqw, #060910 44cqw);
+}
+.battles .players.card .pair b { font-size: 5.1cqw; text-wrap: balance; line-height: 1; }
+.battles .players.card .pair i { align-self: center; }
+.battles .players.card .meta { padding: 2.5cqw 4cqw 0; }
+@media (max-width: 650px) {
+  .battles .battle-grid:has(.players) { grid-template-columns: minmax(0, 1fr); }
+}
 .battles .players.card .pair i::before { --fs-lime: #ffda31; }
 .battles .players.card .meta > span:nth-child(2) { text-transform: uppercase; letter-spacing: .09em; }
 
@@ -113,14 +122,14 @@
 }
 @media (max-width: 767px) {
   .battles .stage.players {
-    --sky: max(29px, 149px - 29cqw);
+    --sky: max(0px, 134px - 30cqw);
     max-width: 540px;
     margin: auto;
     padding-bottom: 49px;
   }
   .battles .stage.players .kits { top: var(--sky); mask-image: linear-gradient(transparent, black 12%); }
   .battles .players .backdrop {
-    background: linear-gradient(transparent calc(var(--sky) + 68cqw), #061319e6 calc(var(--sky) + 93cqw), #041511 calc(var(--sky) + 120cqw));
+    background: linear-gradient(transparent calc(var(--sky) + 81cqw), #041511 calc(var(--sky) + 100cqw));
   }
   .battles .players .battle-title { top: 57px; }
   .battles .players .derby { font-size: 11px; gap: 9px; }
@@ -138,7 +147,7 @@
     position: static;
     padding: calc(var(--sky) + 29cqw) 2% 0;
   }
-  .battles .players .team { margin-top: 0; padding-top: 56cqw; }
+  .battles .players .team { margin-top: 0; padding-top: 61cqw; }
   .battles .players .team .name { font-size: 8cqw; margin: 0 0 3cqw; }
   .battles .players .team .pick { width: 90%; max-width: none; min-height: 46px; font-size: 15px; }
   .battles .players .middle { position: absolute; inset: 0; pointer-events: none; }
@@ -151,21 +160,20 @@
   .battles .players.result .name { margin-bottom: 0; }
   .battles .players.result .totals { min-height: 20px; }
   .battles .players .count { flex-wrap: wrap; justify-content: center; }
-  .battles .players .count span { top: 48cqw; left: 50%; }
+  /* Mark the selected shoulder, leaving the printed number or year clear. */
+  .battles .players .count span { top: 33cqw; left: 14%; }
+  .battles .players .team:last-child .count span { left: 86%; }
   .battles .players .results { margin: 10px 3% 0; }
 }
 
-/* The medal artwork needs more space above the names to keep the years visible. */
+/* Spain and Germany use warm stadium lighting and a dark red second choice. */
+.battles .stage[data-battle="xavi-vs-iniesta"] { background: #090b0e; }
+.battles .stage[data-battle="xavi-vs-iniesta"] .team:last-child .pick { background: #c70d24; }
+.battles .stage[data-battle="xavi-vs-iniesta"] .team:last-child .score { color: #ff716c; }
 .battles .stage.captains { background: #0b0807; }
-.battles .stage.captains .kits { top: -2.5cqw; }
 .battles .captains .backdrop {
-  background: linear-gradient(transparent 29cqw, #100e0929 32cqw, #0b0908 40cqw);
+  background: linear-gradient(transparent 28cqw, #100e09ab 32cqw, #0b0908 40cqw);
 }
-.battles .captains .ribbon { background: var(--a); color: #191008; }
-.battles .captains .ribbon svg { fill: none; }
-.battles .captains .clock, .battles .captains .share { background: #100c0ade; }
-.battles .captains .battle-title { top: 6.6cqw; }
-.battles .captains .battle-title h2 { font-size: 4.1cqw; text-shadow: 0 3px 10px #000; }
 .battles .captains .battle-title em {
   background: linear-gradient(168deg, #fff1a2 5%, #ffce58 45%, #e99b2b 85%);
   background-clip: text;
@@ -173,9 +181,12 @@
   text-shadow: none;
   padding-block: .06em;
 }
-.battles .captains .team { padding-top: 28.1cqw; }
-.battles .captains .team .name { margin-bottom: 1.4cqw; }
+/* Keep surnames on the shared name baseline without adding a second row. */
+.battles .captains .team .name { position: relative; }
 .battles .captains .team .name small {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,7 +194,7 @@
   font: 800 clamp(12px, 1.25cqw, 17px)/1.1 var(--font-sans);
   letter-spacing: .24em;
   color: #ffda87;
-  margin: 0 0 .58em .24em;
+  margin: 0 0 .4em .24em;
   transform: skew(7deg);
 }
 .battles .captains .name small::before, .battles .captains .name small::after {
@@ -198,24 +209,11 @@
 .battles .captains .team:last-child .score { color: #ff696b; }
 .battles .captains .vs { top: 31.6cqw; }
 .battles .captains .vs i { box-shadow: inset 0 0 0 10px var(--a), -1.1cqw 0 0 -.3cqw #e11c26; }
-.battles .captains.result .name { margin-bottom: .2em; }
-@media (max-width: 970px) {
-  .battles .captains .crestline { top: 10px; right: 10px; }
-  .battles .stage.captains .kits { top: -1cqw; }
-  .battles .captains .team { padding-top: 29.5cqw; }
-}
 @media (max-width: 767px) {
-  .battles .stage.captains { --sky: max(0px, 146px - 35cqw); }
-  .battles .stage.captains .kits { top: var(--sky); }
   .battles .captains .backdrop {
-    background: linear-gradient(transparent calc(var(--sky) + 85cqw), #0b0807 calc(var(--sky) + 115cqw));
+    background: linear-gradient(transparent calc(var(--sky) + 79cqw), #0b0807ae calc(var(--sky) + 86cqw), #0b0807 calc(var(--sky) + 99cqw));
   }
-  .battles .captains .battle-title { top: 56px; }
-  .battles .captains .battle-title h2 { font-size: min(9.8cqw, 46px); }
   .battles .captains .battle-title em { padding: 0; }
-  .battles .captains .face { padding-top: calc(var(--sky) + 38cqw); }
-  .battles .captains .team { padding-top: 52.5cqw; }
-  .battles .captains .team .name { font-size: 7.55cqw; margin-bottom: 3.5cqw; }
   .battles .captains .team .name small { font-size: max(10px, 2.9cqw); }
   .battles .captains .vs {
     top: calc(var(--sky) + 60.5cqw);
@@ -228,14 +226,6 @@
   }
   .battles .captains .vs i { height: 16cqw; width: 1.2cqw; }
   .battles .captains .vs b { font-size: 8cqw; margin: -.1em .07em 0 0; }
-  .battles .captains .count span { top: 45cqw; }
-  .battles .captains.result .name { margin-bottom: 0; }
-  .battles .captains .ribbon { font-size: clamp(10px, 3.4vw, 14px); }
-  .battles .captains .clock { flex-shrink: 0; white-space: nowrap; }
-  .battles:lang(es) .captains .ribbon { font-size: clamp(10px, 3vw, 14px); }
-}
-@media (max-width: 360px) {
-  .battles:lang(es) .captains .ribbon svg { display: none; }
 }
 @media (forced-colors: active) {
   .battles .captains .battle-title em { color: CanvasText; }

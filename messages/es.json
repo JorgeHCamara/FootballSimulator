@@ -40,7 +40,7 @@
     "weekly": "Duelo semanal",
     "featured": "Destacado",
     "ends": "Termina en",
-    "time": "{days}d {hours}h {mins}min",
+    "time": "{days}d {hours}:{mins}:{secs}",
     "vote": "Votar",
     "voteFor": "Votar por {club}",
     "mine": "Tu voto",
@@ -58,15 +58,14 @@
     "shareLink": "Compartir enlace",
     "copyLink": "Copiar enlace",
     "howVote": "Elige un jugador o un club para ver el resultado. Tienes un voto por duelo en este navegador y puedes cambiarlo hasta el cierre.",
-    "howWeek": "Cada lunes a las 00:00 UTC empieza una ronda con dos duelos destacados, uno de jugadores y otro de clubes. Los votos de todos los idiomas se cuentan juntos.",
+    "howWeek": "Cada ronda destaca un duelo de jugadores y otro de clubes. Todos los duelos comparten la cuenta atrás. Cuando termina, empieza otra ronda de siete días. Los votos de todos los idiomas se cuentan juntos.",
     "howShare": "Comparte el enlace o descarga la imagen con tu elección y el resultado actual.",
     "reset": "Ha empezado una nueva ronda. Elige un lado para volver a votar.",
-    "preview": "Vista previa",
-    "previewError": "No se pudo generar la imagen de vista previa.",
-    "captains": "Capitanes campeones del mundo",
+    "championYear": "Campeón del mundo en {year}",
     "emphasis": {
       "beckenbauer-vs-matthaus": "más grande",
-      "ronaldinho-vs-ronaldo": "más grande"
+      "ronaldinho-vs-ronaldo": "más grande",
+      "xavi-vs-iniesta": "más grande"
     },
     "names": {
       "el-clasico": "El Clásico",
@@ -82,6 +81,7 @@
     },
     "questions": {
       "beckenbauer-vs-matthaus": "¿Quién fue más grande con Alemania?",
+      "xavi-vs-iniesta": "¿Quién fue más grande con España?",
       "ronaldinho-vs-ronaldo": "¿Quién fue más grande con Brasil?",
       "el-clasico": "¿Qué club es más grande?",
       "north-west-derby": "¿Qué club es más grande?",

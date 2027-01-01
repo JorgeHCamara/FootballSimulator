@@ -1,5 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
-import { BATTLES, battleWeek } from "../config/battles.ts";
+import { BATTLES, battleRound, type BattleRound } from "../config/battles.ts";
 import { POLLS, type PollStates } from "../config/polls.ts";
 import { battleManifest, openRecord, saveRecord } from "./battleHistory.ts";
 
@@ -23,12 +23,12 @@ export class WeekChanged extends Error {}
 // HLEN is the total, so even a retried POST cannot increment it a second time.
 // One script makes the read, optional change and returned standings atomic.
 // KEYS: rate key, pairs (votes, counts), then weekly history for battles.
-// ARGV: target (0 for read), club, rate limit, optional week/manifest/poll ID,
+// ARGV: target (0 for read), club, rate limit, optional week/manifest/poll ID/deadline,
 // then this browser's different identifier for each poll.
 function votingScript(weekly: boolean) {
   return `
 local target = tonumber(ARGV[1])
-local offset = ${weekly ? 6 : 3}
+local offset = ${weekly ? 7 : 3}
 ${weekly ? openRecord : ""}
 if target > 0 then
   local attempts = redis.call("INCR", KEYS[1])
@@ -97,19 +97,62 @@ function local(ids: string[], scope: string, voter?: string, ballot?: Ballot): P
   }));
 }
 
-type PollRequest = { voter?: string; ballot?: Ballot; ip?: string; week?: number };
+function localOnly() {
+  return !process.env.UPSTASH_REDIS_REST_URL && !process.env.UPSTASH_REDIS_REST_TOKEN &&
+    process.env.NODE_ENV === "development" && !process.env.VERCEL;
+}
 
-/** No week selects the season-long leagues. Only the server chooses the current battle week. */
-export async function pollStates({ voter, ballot, ip, week }: PollRequest = {}): Promise<PollStates> {
-  const weekly = week !== undefined;
-  if (ballot && (!voter || !isBallot(ballot, weekly) || ballot.week !== week)) throw new Error("Invalid ballot");
-  if (weekly && week !== battleWeek()) throw new WeekChanged();
-  const ids: string[] = (weekly ? BATTLES : POLLS).map(p => p.id);
-  const scope = weekly ? `battles:${week}:` : "";
+async function redis(command: (string | number)[]) {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url && !token && process.env.NODE_ENV === "development" && !process.env.VERCEL) return local(ids, scope, voter, ballot);
   if (!url || !token || new URL(url).protocol !== "https:") throw new Error("Poll storage unavailable");
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("Poll storage unavailable");
+  return (await response.json()).result;
+}
+
+// One immutable timestamp per environment, shared by every visitor and server.
+// EVAL keeps simultaneous cold starts from choosing different deadlines.
+const activateLegends = `
+local activated = redis.call("HGET", KEYS[1], "legends")
+if activated then return activated end
+redis.call("HSET", KEYS[1], "legends", ARGV[1])
+return ARGV[1]`;
+const activations = new Map<string, number>();
+
+export async function currentBattleRound(): Promise<BattleRound> {
+  const local = localOnly();
+  const key = local ? "local" : pollPrefix() + "battles:clock";
+  let activated = activations.get(key);
+  if (activated === undefined) {
+    const now = Date.now();
+    activated = local ? now : Number(await redis(["EVAL", activateLegends, 1, key, now]));
+    if (!Number.isSafeInteger(activated) || activated <= 0) throw new Error("Invalid battle clock");
+    activations.set(key, activated);
+  }
+  return battleRound(activated);
+}
+
+type PollRequest = { voter?: string; ballot?: Ballot; ip?: string; round?: BattleRound };
+
+/** No week selects the season-long leagues. Only the server chooses the current battle week. */
+export async function pollStates({ voter, ballot, ip, round }: PollRequest = {}): Promise<PollStates> {
+  const week = round?.week;
+  const weekly = round !== undefined;
+  if (ballot && (!voter || !isBallot(ballot, weekly) || ballot.week !== week)) throw new Error("Invalid ballot");
+  if (round && Date.now() >= round.deadline) throw new WeekChanged();
+  const ids: string[] = (weekly ? BATTLES : POLLS).map(p => p.id);
+  const scope = weekly ? `battles:${week}:` : "";
+  if (localOnly()) return local(ids, scope, voter, ballot);
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!token) throw new Error("Poll storage unavailable");
 
   const prefix = pollPrefix();
   const pollKeys = ids.flatMap(id => [prefix + scope + id + ":votes", prefix + scope + id + ":counts"]);
@@ -119,22 +162,14 @@ export async function pollStates({ voter, ballot, ip, week }: PollRequest = {}):
   const voters = voter ? ids.map(id => createHash("sha256").update(scope + id + ":" + voter).digest("hex")) : [];
   const target = ballot ? 1 + ids.indexOf(ballot.pollId) : 0;
   const command = ["EVAL", votingScript(weekly), keys.length, ...keys, target, ballot?.clubId ?? "", limit];
-  async function run(round: (string | number)[]) {
-    const response = await fetch(url!, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify([...command, ...round, ...voters]),
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-      redirect: "error",
-    });
-    if (!response.ok) throw new Error("Poll storage unavailable");
-    return (await response.json()).result;
+  function run(manifest = "") {
+    const args = round ? [round.week, manifest, ballot?.pollId ?? "", new Date(round.deadline).toISOString()] : [];
+    return redis([...command, ...args, ...voters]);
   }
-  let result = await run(weekly ? [week, "", ballot?.pollId ?? ""] : []);
-  if (weekly && result === "manifest") {
-    if (week !== battleWeek()) throw new WeekChanged();
-    result = await run([week, JSON.stringify(battleManifest(week)), ballot?.pollId ?? ""]);
+  let result = await run();
+  if (round && result === "manifest") {
+    if (Date.now() >= round.deadline) throw new WeekChanged();
+    result = await run(JSON.stringify(battleManifest(round)));
   }
   if (result === "closed") throw new WeekChanged();
   if (result === "limited") throw new VoteLimit();

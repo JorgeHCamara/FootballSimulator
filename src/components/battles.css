@@ -123,7 +123,7 @@ main:has(.battles) {
   backdrop-filter: blur(9px);
 }
 .battles .clock { margin-left: auto; white-space: nowrap; }
-.battles .clock strong { font-variant-numeric: tabular-nums; color: white; }
+.battles .clock strong { font-variant-numeric: tabular-nums; color: white; letter-spacing: .03em; }
 .battles .share { flex: none; padding: 0; width: 36px; justify-content: center; }
 .battles .back { margin-left: 20px; }
 .battles :is(.battle-title, .middle, .team, .card) { flex-direction: column; }
@@ -169,7 +169,7 @@ main:has(.battles) {
 }
 .battles .pick { font-size: 15px; width: min(100%, 195px); }
 .battles .lime { padding: 0 19px; font-size: 14px; }
-.battles .team:enabled:hover .pick, .battles .lime:not(:disabled, [aria-disabled=true]):hover { background: #d4ff80; }
+.battles .stage:not(.players) .team:enabled:hover .pick, .battles .lime:not(:disabled, [aria-disabled=true]):hover { background: #d4ff80; }
 .battles .middle { position: relative; justify-content: center; }
 .battles .vs { display: grid; place-items: center; position: relative; isolation: isolate; transform: translateY(-28px); }
 .battles .vs b { font-size: 80px; transform: skew(-13deg) rotate(-6deg); text-shadow: 0 4px 8px #090d1e; letter-spacing: -.045em; }

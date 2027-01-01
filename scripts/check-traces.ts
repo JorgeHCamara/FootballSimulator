@@ -23,7 +23,7 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   xg: /\/src\/data\/xg\//,
   cards: /\/src\/assets\/fonts\//,
   fanArt: /\/src\/assets\/fan-stand\.webp$/,
-  battleArt: /\/public\/battles\/(?:ronaldinho-vs-ronaldo|clasico)\.webp$/,
+  battleArt: /\/public\/battles\/(?:brazil-legends|clasico)\.webp$/,
   unitedArt: /\/public\/battles\/united-(?:down|up)\.webp$/,
   barlow: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
   fanLeader: /\/src\/assets\/fan-leader\.webp$/,

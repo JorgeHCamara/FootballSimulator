@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { battleArtwork, battleSides, battleWeek, featuredBattle, weekDeadline, type BattleSection } from "../config/battles.ts";
+import { battleArtwork, battleSides, featuredBattle, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import { Icon } from "./Icon.tsx";
@@ -29,16 +29,28 @@ export function FeaturedRivalries({ initialWeek, title, weekly, ...labels }: Lab
   const [week, setWeek] = useState(initialWeek);
   useEffect(() => {
     let timer: number;
-    function refresh() {
+    const controller = new AbortController();
+    let expires = 0;
+    async function refresh() {
+      if (document.hidden || Date.now() < expires) return;
       window.clearTimeout(timer);
-      const now = Date.now();
-      const current = battleWeek(now);
-      setWeek(current);
-      timer = window.setTimeout(refresh, weekDeadline(current) - now + 100);
+      try {
+        const response = await fetch("/api/polls?battles=1&clock=1", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const { week, deadline, serverTime } = await response.json();
+        if (!Number.isSafeInteger(week) || !Number.isFinite(deadline)) throw new Error();
+        const remaining = deadline - (serverTime ?? Date.now());
+        expires = Date.now() + Math.max(1000, remaining);
+        setWeek(week);
+      } catch {
+        expires = Date.now() + 60000;
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(refresh, expires - Date.now() + 100);
     }
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      controller.abort();
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };

@@ -8,7 +8,7 @@ import { localCrest } from "../lib/crestImage.ts";
 import { BrandLogo } from "./BrandMark.tsx";
 import { Icon } from "./Icon.tsx";
 
-type Props = { battle: Battle; state?: PollState; preview: boolean; onClose: () => void };
+type Props = { battle: Battle; state?: PollState; onClose: () => void };
 type CardCopy = { title: string; name: string; question: string; emphasis?: string; invitation: string; locale: string };
 const ink = "#040b18";
 
@@ -23,7 +23,7 @@ async function image(src?: string) {
 function drawBackdrop(ctx: CanvasRenderingContext2D, background: HTMLImageElement, battle: Battle, results: boolean) {
   ctx.imageSmoothingQuality = "high";
   if (battle.kind === "players") {
-    // Keep the engraved years or shirt numbers legible above the names.
+    // Keep the years or shirt numbers legible above the names.
     const height = 1200 * background.height / background.width;
     if (battle.captainYears) {
       ctx.fillStyle = "#050403";
@@ -276,7 +276,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   });
 }
 
-export function BattleShare({ battle, state: currentState, preview, onClose }: Props) {
+export function BattleShare({ battle, state: currentState, onClose }: Props) {
   const locale = useLocale();
   const t = useTranslations("Battles");
   const polls = useTranslations("Polls");
@@ -351,15 +351,15 @@ export function BattleShare({ battle, state: currentState, preview, onClose }: P
         </button>
       </div>
       <canvas ref={canvas} hidden={failed} width={1200} height={630} aria-label={`${matchup}. ${question} ${invitation}`} />
-      {failed ? <p role="alert">{preview ? t("previewError") : t("cardError")}</p> : (
+      {failed ? <p role="alert">{t("cardError")}</p> : (
         <a className="lime" href={download || undefined} aria-disabled={!download} download={`FootSimu-${battle.id}.png`}>
           <Icon name="download" size={17} />{t("download")}
         </a>
       )}
-      {!preview && <button type="button" className="change" onClick={share} aria-live="polite">
+      <button type="button" className="change" onClick={share} aria-live="polite">
         <Icon name={copied ? "check" : native ? "share-2" : "link"} size={16} />
         {copied ? polls("copied") : t(native ? "shareLink" : "copyLink")}
-      </button>}
+      </button>
       {manual && <input aria-label={t("copyLink")} readOnly value={manual} autoFocus onFocus={e => e.target.select()} />}
     </dialog>
   );
