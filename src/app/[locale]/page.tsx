@@ -49,7 +49,7 @@ export const maxDuration = 60;
 // for another entire ISR cycle. Never cache a visitor's private FanState.
 const fanHighlights = unstable_cache(
   async (_hour: number) => homeFanMoments(await fanCardState()),
-  ["home-fan-moments-v1"], { revalidate: 3600 },
+  ["home-fan-moments-v2"], { revalidate: 3600 },
 );
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
