@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { homeBattleWeek } from "./homeBattleWeek.ts";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
 import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
@@ -32,6 +33,11 @@ beforeEach(() => {
   delete process.env.VERCEL;
   delete process.env.VERCEL_ENV;
   Object.assign(process.env, { NODE_ENV: "development" });
+});
+
+test("Home keeps the section links without guessing a week when storage is unavailable", async () => {
+  Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "preview" });
+  assert.equal(await homeBattleWeek(), null);
 });
 
 test("retries, changes and independent browsers each count once per poll", async () => {
@@ -157,6 +163,10 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   const clock = await get("", weekly + "&clock=1");
   assert.equal(clock.headers.get("set-cookie"), null);
   assert.deepEqual(await clock.json(), { week, deadline, serverTime: now });
+  const homeWeek = await homeBattleWeek();
+  assert.equal(homeWeek, week);
+  assert.equal(featuredBattle(homeWeek!, "players").id, brazil.id);
+  assert.equal(featuredBattle(homeWeek!, "clubs").id, duel.id);
   now = deadline - 1;
   const extended = await (await get(alice, weekly)).json();
   assert.equal(extended.deadline, deadline);
@@ -167,6 +177,7 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   assert.equal((await vote(alice, left)).status, 409);
   const fresh = await (await get(alice, weekly)).json();
   assert.equal(fresh.week, 1);
+  assert.equal(await homeBattleWeek(), fresh.week);
   assert.equal(fresh.deadline, deadline + 7 * 86400000);
   assert.deepEqual(fresh.states[duel.id], { total: 0 });
   assert.equal((await vote(alice, { ...left, week: 1 })).status, 200);

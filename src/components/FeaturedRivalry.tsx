@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { battleArtwork, battleSides, featuredBattle, type BattleSection } from "../config/battles.ts";
+import { battleArtwork, battleSides, featuredBattle, type Battle, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import { Icon } from "./Icon.tsx";
@@ -23,7 +23,7 @@ function Badge({ id, offsetX }: { id: number; offsetX: number }) {
   return <img src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
 }
 
-type Labels = Record<BattleSection, string> & { initialWeek: number; title: string; weekly: string };
+type Labels = Record<BattleSection, string> & { initialWeek: number | null; title: string; weekly: string };
 
 export function FeaturedRivalries({ initialWeek, title, weekly, ...labels }: Labels) {
   const [week, setWeek] = useState(initialWeek);
@@ -67,23 +67,29 @@ export function FeaturedRivalries({ initialWeek, title, weekly, ...labels }: Lab
   </article>;
 }
 
-function WeeklyCard({ week, section, label }: { week: number; section: BattleSection; label: string }) {
-  const featured = featuredBattle(week, section);
+function WeeklyCard({ week, section, label }: { week: number | null; section: BattleSection; label: string }) {
+  const featured = week === null ? null : featuredBattle(week, section);
+  return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured?.id}
+    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
+    {featured && <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />}
+    <h4>{label}</h4>
+    <div className={styles.match}>
+      {featured ? <Matchup featured={featured} /> : <><span /><strong>VS</strong></>}
+    </div>
+    <span className={styles.arrow}><Icon name="arrow-right" size={20} /></span>
+  </IntentLink>;
+}
+
+function Matchup({ featured }: { featured: Battle }) {
   const [a, b] = battleSides(featured);
   // Move both crests together until their scaled inner edges are equidistant from VS.
   const left = badges[a.id], right = badges[b.id];
   const offsetX = left && right
     ? ((80 - right.left) / right.size - (left.right - 80) / left.size) * targetSize / 2
     : 0;
-  return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured.id}
-    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
-    <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />
-    <h4>{label}</h4>
-    <div className={styles.match}>
-      <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>
-      <strong>VS</strong>
-      <span>{featured.kind !== "players" && <Badge id={b.id} offsetX={offsetX} />}{b.name}</span>
-    </div>
-    <span className={styles.arrow}><Icon name="arrow-right" size={20} /></span>
-  </IntentLink>;
+  return <>
+    <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>
+    <strong>VS</strong>
+    <span>{featured.kind !== "players" && <Badge id={b.id} offsetX={offsetX} />}{b.name}</span>
+  </>;
 }
