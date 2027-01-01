@@ -70,29 +70,28 @@ export const BATTLES: readonly Battle[] = [
   { id: "classico-dos-milhoes", country: "br", clubs: [
     flamengo, { id: 3454, name: "Vasco", color: "#e2e7f0" },
   ] },
-  playerBattle("ronaldinho-vs-ronaldo", "br", [
+  playerBattle("ronaldinho-vs-ronaldo", "br", "brazil-legends", [
     { id: 10, name: "Ronaldinho", color: "#ffda31" },
     { id: 9, name: "Ronaldo", color: "#438aff" },
+  ]),
+  playerBattle("beckenbauer-vs-matthaus", "de", "germany-legends", [
+    { id: 1, name: "Franz Beckenbauer", color: "#ffca50" },
+    { id: 2, name: "Lothar Matthäus", color: "#ff4850" },
+  ], [1974, 1990]),
+  playerBattle("xavi-vs-iniesta", "es", "spain-legends", [
+    { id: 8, name: "Xavi", color: "#ffce30" },
+    { id: 6, name: "Iniesta", color: "#ff4641" },
   ]),
 ];
 
 // A player's category comes from the national side the poll is about.
 // Choice IDs are stable within a poll and never used to look up a club badge.
-function playerBattle(id: string, country: PlayerBattle["country"], players: Pair): PlayerBattle {
+function playerBattle(id: string, country: PlayerBattle["country"], art: string, players: Pair, captainYears?: PlayerBattle["captainYears"]): PlayerBattle {
   return {
     kind: "players", id, country, nation: COUNTRY_NAMES[country], players,
-    artwork: `/battles/${id}.webp`, mobileArtwork: `/battles/${id}-mobile.webp`,
+    artwork: `/battles/${art}.webp`, mobileArtwork: `/battles/${art}-mobile.webp`, captainYears,
   };
 }
-
-// A development-only preview. Keep it out of the live rotation and Redis manifest.
-export const PLAYER_PREVIEW: PlayerBattle = {
-  ...playerBattle("beckenbauer-vs-matthaus", "de", [
-    { id: 1, name: "Franz Beckenbauer", color: "#ffca50" },
-    { id: 2, name: "Lothar Matthäus", color: "#ff4850" },
-  ]),
-  captainYears: [1974, 1990],
-};
 
 // Each section has a weekly spotlight. Never reorder the stored ballot list.
 export const CLUB_BATTLES = BATTLES.filter(b => b.kind !== "players");
@@ -107,6 +106,20 @@ export function battleWeek(now = Date.now()) {
 }
 export function weekDeadline(week: number) {
   return start + (week + 1) * weekMs;
+}
+
+export type BattleRound = { week: number; deadline: number; opened: number };
+
+// The legends launch extends the open round once. Keep its original ID (the
+// vote namespace) and opening time. Later rounds last exactly seven days.
+export function battleRound(activated: number, now = Date.now()): BattleRound {
+  const elapsed = Math.max(0, Math.floor((now - activated) / weekMs));
+  const week = battleWeek(activated) + elapsed;
+  return {
+    week,
+    opened: elapsed === 0 ? weekDeadline(week - 1) : activated + elapsed * weekMs,
+    deadline: activated + (elapsed + 1) * weekMs,
+  };
 }
 export function featuredBattle(week: number, section: BattleSection) {
   const rotation = BATTLE_SECTIONS[section];

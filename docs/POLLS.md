@@ -113,9 +113,18 @@ or `#clubs` open the current Battle of the Week for that section. A link
 ending in a battle ID always opens that matchup. Old links to a matchup
 on the polls page forward to the new page.
 
-Players and Clubs have independent rotations on the same UTC clock. The
-home cards and the voting page use the same selection function. A section
-with one matchup starts each week with that matchup and fresh counters.
+Players and Clubs rotate independently on one server clock. Home reads
+`/api/polls?battles=1&clock=1` without a cookie. The voting page gets the
+same `week` and `deadline` (UTC milliseconds) alongside the results. Its
+countdown updates locally each second.
+
+The first Head-to-Head request after the legends release stores a single
+activation timestamp in the environment's `battles:clock` hash under
+`legends`. An atomic read and conditional write preserve the timestamp
+across server starts and deployments. The open week keeps its original ID,
+opening time, voter keys, and counters. Its new deadline is seven days from
+activation. Subsequent rounds start at that deadline and run for seven
+days each. The development server keeps its clock in memory with its votes.
 
 Club and player ballots use `/api/polls?battles=1`. The browser submits the
 current `week`, `pollId` and numeric `clubId`. That last field identifies one
@@ -145,7 +154,7 @@ a `players` array and a `nation` category. For example, `ronaldinho-vs-ronaldo`
 uses `country: "br"` and `nation: "Brazil"`. The translated category comes from
 `Countries` in the messages. Passing `gb-eng` to `playerBattle` assigns England.
 Each new player matchup needs a question and a phrase to emphasize in each
-language, plus `public/battles/<id>.webp` and `public/battles/<id>-mobile.webp`.
+language, plus `public/battles/<art>.webp` and `public/battles/<art>-mobile.webp`.
 All translations share the same matchup ID and counters.
 
 Append new matchups to [the battle list](../src/config/battles.ts) without
@@ -155,8 +164,8 @@ It keeps the original featured matchup for each existing section, wording
 and scores. New weekly records mark one matchup per section as featured.
 Closed weeks remain untouched.
 
-The current record is provisional until its exclusive `closesAt` on Monday
-at 00:00 UTC. The server only admits votes for its current week. Redis
+The current record is provisional until its exclusive `closesAt` in UTC.
+The server only admits votes for its current week. Redis
 rejects older requests after a newer round opens. No scheduled task or
 visitor at the cutoff is required. A whole week with no requests has no
 record. The original hashes remain intact. Keep eviction disabled.

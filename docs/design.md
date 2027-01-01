@@ -98,7 +98,21 @@ Matched pair of sports artworks. No text. No vertical division, no frames, flat 
 
 </details>
 
-## Brazil player poll
+## Player legends
+
+The Players lineup includes Brazil, Germany and Spain. Each poster is original
+screen-print style artwork generated in wide and phone compositions. It uses
+rear views, abstract stadium lighting and plain unbranded shirts. The question,
+names and results are live text. The same wide artwork appears on Home, in
+other matchups and in downloadable result cards.
+
+| Category | Players | Shirt detail | Artwork |
+| --- | --- | --- | --- |
+| Brazil | Ronaldinho vs Ronaldo | 10 and 9 | [Wide](../public/battles/brazil-legends.webp) · [Phone](../public/battles/brazil-legends-mobile.webp) |
+| Germany | Beckenbauer vs Matthäus | Captaincy years 1974 and 1990 | [Wide](../public/battles/germany-legends.webp) · [Phone](../public/battles/germany-legends-mobile.webp) |
+| Spain | Xavi vs Iniesta | [National team numbers 8 and 6](https://www.rsssf.org/tables/2010full.html) | [Wide](../public/battles/spain-legends.webp) · [Phone](../public/battles/spain-legends-mobile.webp) |
+
+### Earlier Brazil shirt concept
 
 The [wide artwork](../public/battles/ronaldinho-vs-ronaldo.webp) frames the question
 between the shirts. The [phone artwork](../public/battles/ronaldinho-vs-ronaldo-mobile.webp)
@@ -119,11 +133,10 @@ Make a vertical 4:5 portrait mobile layout of this exact artwork, preserve these
 
 </details>
 
-## Germany player preview
+### Earlier Germany medal concept
 
-Run the development server and open `/en/head-to-head#beckenbauer-vs-matthaus`.
-The preview keeps the current pick in memory and resets on reload. Its ID
-is absent from the weekly lineup, voting API, search index and results archive.
+The original concept used medals. The live matchup at
+`/en/head-to-head#beckenbauer-vs-matthaus` now uses the rear-view poster above.
 
 The [wide](../public/battles/beckenbauer-vs-matthaus.webp) and
 [mobile](../public/battles/beckenbauer-vs-matthaus-mobile.webp) designs use

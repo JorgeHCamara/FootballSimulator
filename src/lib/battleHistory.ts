@@ -1,16 +1,16 @@
 import en from "../../messages/en.json" with { type: "json" };
 import es from "../../messages/es.json" with { type: "json" };
 import pt from "../../messages/pt.json" with { type: "json" };
-import { BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
+import { BATTLES, battleSides, featuredBattle, type BattleRound } from "../config/battles.ts";
 
 // Persist the wording and sides as they were when voting opened. A later
 // translation edit, new rotation or club rename must not rewrite a past poll.
-export function battleManifest(week: number) {
+export function battleManifest({ week, opened, deadline }: BattleRound) {
   return {
     version: 1,
     week,
-    opensAt: new Date(weekDeadline(week - 1)).toISOString(),
-    closesAt: new Date(weekDeadline(week)).toISOString(),
+    opensAt: new Date(opened).toISOString(),
+    closesAt: new Date(deadline).toISOString(),
     battles: BATTLES.map(battle => {
       const { id, country } = battle;
       const sides = battleSides(battle).map(({ id, name }) => ({ id, name }));
@@ -36,6 +36,8 @@ if latest and latest > tonumber(week) then return "closed" end
 local record = latest == tonumber(week) and cjson.decode(redis.call("HGET", history, week))
 local existing = record and #record.battles or 0
 local size = (#KEYS - 2) / 2
+local extended = record and record.closesAt < ARGV[7]
+if extended then record.closesAt = ARGV[7] end
 if existing < size then
   -- A new week or an append-only rollout midweek. Ask before charging a
   -- submission, then recheck the stored record on retry in case another
@@ -73,7 +75,7 @@ end
 `;
 
 export const saveRecord = `
-if existing < size or target > 0 then
+if existing < size or target > 0 or extended then
   -- Seed only newly opened matchups. Existing ballots change on a vote.
   for i, battle in ipairs(record.battles) do
     if i > existing or i == target then

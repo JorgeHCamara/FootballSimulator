@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { battleArtwork, battleSides, battleWeek, featuredBattle, weekDeadline, type BattleSection } from "../config/battles.ts";
+import { battleArtwork, battleSides, featuredBattle, type Battle, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
 import { Icon } from "./Icon.tsx";
@@ -23,22 +23,34 @@ function Badge({ id, offsetX }: { id: number; offsetX: number }) {
   return <img src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
 }
 
-type Labels = Record<BattleSection, string> & { initialWeek: number; title: string; weekly: string };
+type Labels = Record<BattleSection, string> & { initialWeek: number | null; title: string; weekly: string };
 
 export function FeaturedRivalries({ initialWeek, title, weekly, ...labels }: Labels) {
   const [week, setWeek] = useState(initialWeek);
   useEffect(() => {
     let timer: number;
-    function refresh() {
+    const controller = new AbortController();
+    let expires = 0;
+    async function refresh() {
+      if (document.hidden || Date.now() < expires) return;
       window.clearTimeout(timer);
-      const now = Date.now();
-      const current = battleWeek(now);
-      setWeek(current);
-      timer = window.setTimeout(refresh, weekDeadline(current) - now + 100);
+      try {
+        const response = await fetch("/api/polls?battles=1&clock=1", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const { week, deadline, serverTime } = await response.json();
+        if (!Number.isSafeInteger(week) || !Number.isFinite(deadline)) throw new Error();
+        const remaining = deadline - (serverTime ?? Date.now());
+        expires = Date.now() + Math.max(1000, remaining);
+        setWeek(week);
+      } catch {
+        expires = Date.now() + 60000;
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(refresh, expires - Date.now() + 100);
     }
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      controller.abort();
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -55,23 +67,29 @@ export function FeaturedRivalries({ initialWeek, title, weekly, ...labels }: Lab
   </article>;
 }
 
-function WeeklyCard({ week, section, label }: { week: number; section: BattleSection; label: string }) {
-  const featured = featuredBattle(week, section);
+function WeeklyCard({ week, section, label }: { week: number | null; section: BattleSection; label: string }) {
+  const featured = week === null ? null : featuredBattle(week, section);
+  return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured?.id}
+    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
+    {featured && <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />}
+    <h4>{label}</h4>
+    <div className={styles.match}>
+      {featured ? <Matchup featured={featured} /> : <><span /><strong>VS</strong></>}
+    </div>
+    <span className={styles.arrow}><Icon name="arrow-right" size={20} /></span>
+  </IntentLink>;
+}
+
+function Matchup({ featured }: { featured: Battle }) {
   const [a, b] = battleSides(featured);
   // Move both crests together until their scaled inner edges are equidistant from VS.
   const left = badges[a.id], right = badges[b.id];
   const offsetX = left && right
     ? ((80 - right.left) / right.size - (left.right - 80) / left.size) * targetSize / 2
     : 0;
-  return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured.id}
-    data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
-    <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />
-    <h4>{label}</h4>
-    <div className={styles.match}>
-      <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>
-      <strong>VS</strong>
-      <span>{featured.kind !== "players" && <Badge id={b.id} offsetX={offsetX} />}{b.name}</span>
-    </div>
-    <span className={styles.arrow}><Icon name="arrow-right" size={20} /></span>
-  </IntentLink>;
+  return <>
+    <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>
+    <strong>VS</strong>
+    <span>{featured.kind !== "players" && <Badge id={b.id} offsetX={offsetX} />}{b.name}</span>
+  </>;
 }
