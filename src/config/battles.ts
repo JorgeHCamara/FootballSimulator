@@ -31,9 +31,9 @@ export function battleName(battle: Battle) {
   return `${a.name} vs ${b.name}`;
 }
 
-export function battleArtwork(battle: Battle) {
+export function battleArtwork(battle: Battle, size: "full" | "small" = "full") {
   if (battle.kind === "players") return battle.artwork;
-  return battle.id === "el-clasico" ? "/battles/clasico.webp" : `/battles/${battle.id}.webp`;
+  return `/battles/terraces/${battle.id}${size === "small" ? "-small" : ""}.webp`;
 }
 
 // Club registry IDs, in ballot order. Localized labels never enter vote keys.

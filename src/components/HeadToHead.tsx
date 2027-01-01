@@ -7,10 +7,13 @@ import type { PollState, PollStates } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BattleShare } from "./BattleShare.tsx";
 import { Flag } from "./Flag.tsx";
+import { ClubStamp } from "./ClubStamp.tsx";
+import poster from "./clubPoster.module.css";
 import { Icon } from "./Icon.tsx";
 import { selectPoll, usePollHash } from "./usePollHash.ts";
 import "./battles.css";
 import "./playerBattles.css";
+import "./clubBattles.css";
 
 const api = "/api/polls?battles=1";
 type Round = { week: number; deadline: number; serverTime: number; states: PollStates };
@@ -34,8 +37,8 @@ function colors(battle: Battle) {
 
 function Crest({ club }: { club: Side }) {
   const src = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && localCrest(String(club.id), 160);
-  return src ? <img src={src} width={160} height={160} alt="" draggable={false} /> :
-    <span aria-hidden="true" className="block font-bold" style={{ color: club.color }}>{club.name.slice(0, 3).toUpperCase()}</span>;
+  return src ? <img className={poster.sticker} src={src} width={160} height={160} alt="" draggable={false} /> :
+    <span aria-hidden="true" className={poster.initials}>{club.name.slice(0, 3).toUpperCase()}</span>;
 }
 
 function Category({ battle }: { battle: Battle }) {
@@ -47,9 +50,8 @@ function Category({ battle }: { battle: Battle }) {
   </>;
 }
 
-function Question({ battle }: { battle: Battle }) {
+function Question({ battle, question }: { battle: Battle; question: string }) {
   const t = useTranslations("Battles");
-  const question = t("questions." + battle.id);
   if (battle.kind !== "players") return question;
   const focus = t("emphasis." + battle.id);
   const [first, last] = question.split(focus);
@@ -211,17 +213,18 @@ export function HeadToHead() {
           const [a, z] = battleSides(b);
           const players = b.kind === "players";
           const voted = state?.vote !== undefined;
-          return <button className={players ? "card players" : "card"} data-battle={b.id} key={b.id}
+          return <button className={players ? "card players" : "card clubs"} data-battle={b.id} key={b.id}
             data-voted={voted} onClick={() => select(b.id)}>
-            <img className="poster" src={battleArtwork(b)} alt="" loading="lazy" draggable={false} />
+            <img className="poster" src={battleArtwork(b, "small")} alt="" loading="lazy" draggable={false} />
             <span className="meta">
               <Category battle={b} />
               {voted ? <small><Icon name="check" strokeWidth={3} size={14} />{p("voted")}</small> :
                 state && state.total > 0 && <small><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</small>}
             </span>
             <span className="pair">
-              <span>{!players && <Crest club={a} />}<b>{a.name}</b></span><i>VS</i>
-              <span>{!players && <Crest club={z} />}<b>{z.name}</b></span>
+              <span>{!players && <Crest club={a} />}<b className={players ? undefined : poster.strip}>{a.name}</b></span>
+              {players ? <i>VS</i> : <ClubStamp />}
+              <span>{!players && <Crest club={z} />}<b className={players ? undefined : poster.strip}>{z.name}</b></span>
             </span>
             <span className="topic">{t("questions." + b.id)}</span>
           </button>;
@@ -230,7 +233,7 @@ export function HeadToHead() {
     </section>}
     <button className="switch-section" onClick={() => select(other)}>
       <span className="switch-art">
-        <img className="switch-poster" src={battleArtwork(opposite)} alt="" loading="lazy" />
+        <img className="switch-poster" src={battleArtwork(opposite, "small")} alt="" loading="lazy" />
         {opposite.kind !== "players" && <><Crest club={opposite.clubs[0]} /><Crest club={opposite.clubs[1]} /></>}
         <i>VS</i>
       </span>
@@ -260,6 +263,7 @@ function BattleStage({ battle, state, featured, back, title, endsAt, onEnd, pend
   const results = state?.vote !== undefined && !editing;
   const shares = results ? battleShares(battle, state) : undefined;
   const players = battle.kind === "players";
+  const question = t("questions." + battle.id);
   const captainYears = players && battle.captainYears;
   const sides = battleSides(battle);
   const count = (i: 0 | 1) => state?.counts?.[sides[i].id] ?? 0;
@@ -277,7 +281,7 @@ function BattleStage({ battle, state, featured, back, title, endsAt, onEnd, pend
     const split = side.name.indexOf(" ");
     const label = <>
       {!players && <Crest club={side} />}
-      <b className="name">{captainYears && split > 0
+      <b className={players ? "name" : `name ${poster.strip}`}>{captainYears && split > 0
         ? <><small>{side.name.slice(0, split)}</small> {side.name.slice(split + 1)}</>
         : side.name}</b>
     </>;
@@ -295,14 +299,16 @@ function BattleStage({ battle, state, featured, back, title, endsAt, onEnd, pend
     </button>;
   }
 
-  const theme = captainYears ? "players captains" : players ? "players" : battle.id === "el-clasico" ? "clasico" : "ordinary";
+  const theme = captainYears ? "players captains" : players ? "players" : "clubs";
   return <section className={`stage ${theme}${results ? " result" : ""}`}
     data-battle={battle.id} style={colors(battle)} aria-labelledby="battle-question" aria-busy={pending}>
     {players && <picture>
       <source media="(max-width: 767px)" srcSet={battle.mobileArtwork} />
       <img className="kits" src={battle.artwork} alt="" fetchPriority="high" draggable={false} />
     </picture>}
-    <div className="backdrop" style={theme === "ordinary" ? { "--stadium": `url("${battleArtwork(battle)}")` } as CSSProperties : undefined} />
+    <div className="backdrop">
+      {!players && <img src={battleArtwork(battle)} alt="" fetchPriority="high" draggable={false} />}
+    </div>
     <div className="crestline">
       {featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :
         <button className="back" onClick={back}><Icon name="chevron-left" />{t("featured")}</button>}
@@ -311,12 +317,15 @@ function BattleStage({ battle, state, featured, back, title, endsAt, onEnd, pend
     </div>
     <div className="battle-title">
       <div className="derby"><Category battle={battle} /></div>
-      <h2 id="battle-question" tabIndex={-1} ref={title}><Question battle={battle} /></h2>
+      <h2 id="battle-question" tabIndex={-1} ref={title}
+        style={players ? undefined : { "--letters": question.length } as CSSProperties}>
+        <Question battle={battle} question={question} />
+      </h2>
     </div>
     <div className="face">
       {team(0)}
       <div className="middle">
-        <span className="vs"><i /><b>VS</b></span>
+        {players ? <span className="vs"><i /><b>VS</b></span> : <ClubStamp />}
         {state && <div className="totals"><BattleIcon name="users" size={17} /><span>{p("votes", { count: state.total })}</span></div>}
       </div>
       {team(1)}

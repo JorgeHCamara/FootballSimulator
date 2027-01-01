@@ -187,3 +187,44 @@ Ultra-wide 3:1 horizontal panoramic sports campaign photograph collage, for a pr
 A very wide 3:1 panoramic photographic collage, premium European football cup competition campaign key art with no text. A single large original polished silver football trophy with high sweeping curved handles to each side, turned slightly diagonally, bursting up into the air, fluttering long black and white ribbons, dramatic glints and detailed metallic reflections, a handful of white and neon lime rectangular confetti pieces flying in space all around it. Photorealistic. Entire top lip and handles of cup with some air above visible within the frame, lower stem cropped by bottom. Cup concentrated at center 30 percent of image. One explosive fluorescent electric lime #c0fa4d diagonal dry brush stroke and halftone ink splatters coming from bottom left to top right BEHIND the trophy. Monochrome deep black football stadium at night, faint stadium lights, soft atmospheric haze. Stadium fades to plain black on both left and right edges. Black and white photograph with only the bright lime paint slash and confetti in color. Rich high contrast and sophisticated graphic design, striking stadium backlighting. No people, no type, no engraving, no words, no logos, no numbers, no watermarks, no border, no UI. Premium athletic campaign editorial photography.
 
 </details>
+
+<details>
+<summary>Clubs street posters for <code>public/battles/terraces/</code></summary>
+
+The built-in image generator made five square sheets. The first sheet set the style for the remaining four. Each row provides a 1252 × 626 WebP and a 600 × 300 thumbnail with the `-small` suffix. The app adds the existing local crests, localized type, VS brush mark and live results separately.
+
+**Shared prompt**
+
+Create ONE SQUARE artwork sheet made of TWO DIFFERENT wide rectangular, edge-to-edge football derby poster background artworks stacked vertically. Each artwork is exactly 2:1 ratio occupying exactly half the square. Perfect hard cut at middle, NO dividers or margins. Every panorama has TWO cities FACING OFF side-by-side, split down the middle by a SINGLE narrow organic jagged vertical white paper rip from sky to bottom between left and right. 50/50 symmetric. No typography of any kind. Absolutely no text, no logos, no icons, no watermarks, no football players, no player portraits. Pure epic tactile artwork for contemporary high-end football streetwear print campaign.
+Style bible for BOTH panoramas: explosive analogue punk football fanzine PHOTOGRAPHIC COLLAGE. Screenprinted on layers of slightly battered street posters, vivid punchy chromatic duotone inks, big grainy photocopier halftone dots, distressed ink scratches, crinkled paper, ripped edges, spectacular cut-and-paste skyline landmarks framed in flare smoke and atmospheric clouds. Authentic, gritty, cinematic contrast. Sophisticated real editorial photography transformed into a Warhol / punk gig poster. NOT cartoon, NOT clean vector, NOT graffiti lettering. In each panorama the sides are color-coded right up to the center seam. Recognizable beautifully detailed iconic landmark architecture at the outer edges, huge and heroic, reaching up to the 12% line from the top. Powerful mass of distant joyous football supporters on the terraces fills the bottom 35%, hundreds of tiny cheering silhouettes with upraised arms, one or two large cloth supporter flags on poles waving toward center from each outer edge above them, printed with stripes only. Little flares lighting the billowing smoke. No giant foreground humans. Silhouettes dark near bottom. Leave some quieter pigmented sky and smoke with halftone texture for future badge overlays at left center and right center. Take colors to every edge. No frames. Do NOT include badges or lettering.
+
+**Directions for each pair**
+
+**el-clasico / north-west-derby**
+
+TOP panorama only – Spanish rivals. LEFT of white rip: MADRID in warm ivory paper sky, intense purple-violet shadows, black, grand ornate Madrid Metropolis building cupola with its winged statue, white flags with purple stripes. RIGHT of rip: BARCELONA, rich ultramarine blue and punchy carmine red sky, big towering Sagrada Familia spires, red and blue striped flags.
+
+BOTTOM panorama only – English rivals. LEFT: MANCHESTER in vivid scarlet red and rich black, industrial redbrick mill towers chimneys, old stadium floodlight mast, waving bold red flags edged with black. RIGHT: LIVERPOOL in luminous turquoise sea-green cyan ink and jet-black dramatic shadows, iconic Royal Liver Building clock tower with Liver bird on top, teal sky, vivid red flags against teal.
+
+**superclasico / milan-derby**
+
+TOP panorama only – BUENOS AIRES, Argentina. LEFT Boca Juniors: vivid warm golden yellow sky & rich royal blue ink, vertical hemmed exterior of a high blue & yellow La Bombonera stadium with light towers over the multicoloured tin tenements of La Boca. Big waving deep blue flag with one thick golden yellow horizontal band through the middle. RIGHT River Plate: Ivory and bright red sky, dark ink, majestic concrete curved oval Monumental football stadium under floodlights and the Buenos Aires obelisk, white waving flags with a single red diagonal stripe.
+BOTTOM panorama only – MILAN, Italy. LEFT AC Milan: brilliant vermilion red and coal-black sky, magnificent detailed spiky gothic Duomo di Milano cathedral, waving red and black striped flags. RIGHT Inter: bright cobalt blue and black sky with giant iconic cylindrical spiral towers and black roof girders of San Siro stadium, waving electric blue and black striped flags.
+
+**classico-do-povo / london-derby**
+
+TOP panorama only – Brazilian rivals. LEFT Flamengo: Rio de Janeiro scenic Sugarloaf Mountain skyline from the bay, cable cars dramatically silhouetted and tropical hills, vivid scarlet sky, black ink, fluttering red and black horizontally striped flags. RIGHT Corinthians: São Paulo skyline of high rises dominated by the very distinctive curving Copan building, warm parchment white and black ink with smoky silver highlights. Fluttering black and white striped flags.
+BOTTOM panorama only – LONDON, England. LEFT Arsenal: blood-red sky with highbury art deco east stand facade, cannon-free white trim, white and bright red flags. RIGHT Chelsea: Electric royal blue sky, gorgeous detailed Big Ben clock tower, Houses of Parliament and Thames, blue and white flags. No text on buildings or flags.
+
+**revierderby / derby-paulista**
+
+TOP panorama only – German Ruhr derby. LEFT Dortmund: punchy golden yellow sky with dramatic black silhouettes of heavy industrial mine shaft headframe tower and huge angular leaning yellow steel stadium pylons, waving yellow and black striped flags. RIGHT Schalke: electric royal blue sky, black ink, headframes of Gelsenkirchen coal mine with spoked winding wheels high up, old industrial chimneys and bright white stadium beams, waving royal blue and white striped flags.
+BOTTOM panorama only – São Paulo, Brazil. LEFT Palmeiras: vibrant emerald green and dark green ink, iconic curved metallic exterior of Allianz Parque stadium under tall palms, waving green & white flags. RIGHT Corinthians: Parchment ivory sky & black ink, Octavio Frias de Oliveira bridge with its iconic X tower & sweeping cables amid a dense urban skyline of São Paulo, waving black & white striped flags.
+
+**grenal / classico-dos-milhoes**
+
+TOP panorama only – Porto Alegre Brazil. LEFT Grêmio: brilliant sky blue and black sky, domed roof of Arena do Grêmio football stadium, waterfront factories, waving sky blue black and white striped flags. RIGHT Internacional: vivid scarlet sky, huge recognizable Beira Rio stadium with its beautiful white sail-like curved fins, waving red and white striped flags.
+
+BOTTOM panorama only – Rio de Janeiro Brazil. LEFT Flamengo: very vivid red and black sky. Iconic Maracanã stadium's exterior surrounded by tropical palms and steep misty mountain peaks in the distance. Giant waving flags with horizontal red and black stripes. RIGHT Vasco: classic pulp paper ivory sky and black ink, Sugarloaf mountain rising dramatically from a picturesque bay lined with sailboats and cityscape, cable car silhouetted, waving black flags with one white diagonal stripe; no logos.
+
+</details>
