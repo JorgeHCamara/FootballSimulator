@@ -56,12 +56,12 @@
 .card[data-choice=yes] {
   --tone: var(--down);
   --bg: #24070c;
-  --art: url("/battles/united-down.webp");
+  --art: var(--photo-united-down);
 }
 .card[data-choice=no] {
   --tone: var(--up);
   --bg: #031b18;
-  --art: url("/battles/united-up.webp");
+  --art: var(--photo-united-up);
 }
 .card[aria-disabled=true] { cursor: default; }
 .card:focus-visible { outline: 3px solid white; outline-offset: 4px; }

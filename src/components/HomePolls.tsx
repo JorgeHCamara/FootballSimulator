@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "./Photo.tsx";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { LEAGUE_POLLS, UNITED_POLL } from "../config/pollList.ts";
@@ -37,16 +38,16 @@ export function HomePolls({ title, question, prediction }: { title: string; ques
     <article className={styles.polls} ref={section} data-testid="home-polls-mode" aria-labelledby="home-polls-title">
       <div className={styles.feature}>
         <IntentLink className={styles.lead} href="/polls" data-testid="home-polls-cta">
-          <img src="/fan-polls-cover.webp" loading="lazy" alt="" width={920} height={460} />
+          <Photo name="fan-polls-cover" alt="" width={920} height={460} />
           <h3 id="home-polls-title">{title}<Icon name="arrow-right" className={styles.icon} /></h3>
         </IntentLink>
         <IntentLink className={styles.prediction} href={`/polls#${UNITED_POLL.id}`}>
           <span className={styles.plates} aria-hidden="true">
-            <img src="/battles/united-down.webp" loading="lazy" alt="" width={1120} height={560} />
-            <img src="/battles/united-up.webp" loading="lazy" alt="" width={1120} height={560} />
+            <Photo name="battles/united-down" alt="" width={1120} height={560} />
+            <Photo name="battles/united-up" alt="" width={1120} height={560} />
           </span>
           <span className={styles.competition}>
-            {crest && <img src={crest} loading="lazy" alt="" width={23} height={23} />}
+            {crest && <img src={crest} decoding="async" loading="lazy" alt="" width={23} height={23} />}
             {UNITED_POLL.league}
           </span>
           <strong>{prediction}</strong>

@@ -9,7 +9,7 @@
   border: 1px solid var(--fs-line);
   border-radius: 20px;
   color: white;
-  background: linear-gradient(100deg, #101317 20%, #101317ab 95%), url("/my-world-cover.webp") center 56% / cover;
+  background: linear-gradient(100deg, #101317 20%, #101317ab 95%), var(--photo-my-world-cover) center 56% / cover;
 }
 .world-result-copy { align-self: end; }
 .world-result-copy span {

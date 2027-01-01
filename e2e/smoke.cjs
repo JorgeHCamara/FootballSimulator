@@ -3432,7 +3432,7 @@ async function step(name, fn) {
       assert.equal(await stage.locator(".derby").textContent(), "Brazil");
       assert.equal(await stage.locator("h2").textContent(), "Who’s the bigger Brazil legend?");
       assert.equal(await stage.locator(".score").count(), 0);
-      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends-mobile.webp"))));
+      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends-phone.v1.avif"))));
       const clock = stage.getByRole("timer").filter({ hasText: /\d/ });
       await clock.waitFor();
       const secondsLeft = text => {
@@ -3462,7 +3462,7 @@ async function step(name, fn) {
       await p.setViewportSize({ width: 1280, height: 840 });
       await p.goto(BASE_URL + "/pt/head-to-head#" + id);
       await stage.locator(".lead").waitFor();
-      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends.webp"))));
+      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends.v1.avif"))));
       assert.equal(await stage.locator(".derby").textContent(), "Brasil");
       assert.equal(await stage.locator(".lead").textContent(), "Ronaldo lidera por 1 voto");
       assert.equal(await stage.locator(".totals").textContent(), "1 voto");
@@ -3494,14 +3494,14 @@ async function step(name, fn) {
         await p.evaluate(() => document.fonts.ready);
         const ballotHeight = (await brazilStage.boundingBox()).height;
         const card = p.locator(`.more .card[data-battle="${id}"]`);
-        assert.equal(await card.locator(".poster").getAttribute("src"), art + ".webp");
+        assert.equal(await card.locator(".poster").getAttribute("src"), "/photos" + art + "-small.v1.webp");
         await card.tap();
         await p.waitForURL(path + id);
         const stage = p.locator(`.stage[data-battle="${id}"]`);
         await stage.locator(".totals").waitFor();
         assert.equal(await stage.locator(".derby").textContent(), nation);
         assert.equal((await stage.boundingBox()).height, ballotHeight, nation + " should match Brazil's ballot height");
-        assert.ok(await stage.locator(".kits").evaluate((img, file) => img.decode().then(() => img.currentSrc.endsWith(file)), art + "-mobile.webp"));
+        assert.ok(await stage.locator(".kits").evaluate((img, file) => img.decode().then(() => img.currentSrc.endsWith(file)), art + "-phone.v1.avif"));
         assert.equal(await stage.locator(".score").count(), 0);
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
         await stage.getByRole("button", { name: "Vote for " + first, exact: true }).waitFor();
@@ -4884,6 +4884,11 @@ async function step(name, fn) {
           const p = await ctx.newPage();
           await p.goto(`${BASE_URL}/${locale}`);
           const tag = `${locale} at ${width}px`;
+          const hero = p.locator(".kickoff-art");
+          await hero.evaluate(img => img.decode());
+          assert.equal(await hero.evaluate(img => new URL(img.currentSrc).pathname), "/photos/volley-phone.v1.avif");
+          assert.deepEqual(await p.evaluate(() => performance.getEntriesByType("resource")
+            .filter(r => r.name.includes("/volley")).map(r => r.initiatorType)), ["link"], tag);
           // Exactly one H1: the headline (two lines), not the header's logo.
           assert.equal(await p.locator("h1").count(), 1, `${tag}: one h1`);
           assert.equal((await p.locator("h1").textContent()).replace(/\.(?=\S)/, ". ").trim(), x.h1, tag);

@@ -22,13 +22,13 @@ main:has(.sim-hub) {
   width: 56%;
   transform: translateX(-50%);
   z-index: -1;
-  background: url("/league-banner.webp") center 38% / cover no-repeat;
+  background: var(--photo-league-banner) center 38% / cover no-repeat;
   --side-fade: linear-gradient(90deg, transparent, #000 29% 71%, transparent);
   mask-image: var(--side-fade), linear-gradient(0deg, transparent, #000 29%);
   mask-composite: intersect;
 }
 .sim-mast[data-format=cup] .sim-mast-art {
-  background-image: url("/cup-banner.webp");
+  background-image: var(--photo-cup-banner);
   background-position: center 8%;
 }
 .sim-mast-title {

@@ -64,8 +64,8 @@
 }
 .plates { position: absolute; inset: 0; z-index: -1; pointer-events: none; mask-image: linear-gradient(90deg, transparent 41%, black 63%); }
 .plates img { height: 100%; width: 61%; position: absolute; transition: scale .4s; }
-.plates img:first-child { right: 16%; }
-.plates img:last-child { right: -6%; clip-path: polygon(61% 0,100% 0,100% 100%,50% 100%); }
+.plates picture:first-child img { right: 16%; }
+.plates picture:last-child img { right: -6%; clip-path: polygon(61% 0,100% 0,100% 100%,50% 100%); }
 .prediction:hover { border-color: #ffb358; }
 .prediction:hover .plates img { scale: 1.055; }
 .competition, .open { display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 750; }

@@ -1,8 +1,9 @@
 "use client";
 
+import { Photo, battlePhoto } from "./Photo.tsx";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { BATTLES, BATTLE_SECTIONS, battleArtwork, battleName, battleShares, battleSides, featuredBattle, type Battle, type Side } from "../config/battles.ts";
+import { BATTLES, BATTLE_SECTIONS, battleName, battleShares, battleSides, featuredBattle, type Battle, type Side } from "../config/battles.ts";
 import type { PollState, PollStates } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { BattleShare } from "./BattleShare.tsx";
@@ -37,7 +38,7 @@ function colors(battle: Battle) {
 
 function Crest({ club }: { club: Side }) {
   const src = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false" && localCrest(String(club.id), 160);
-  return src ? <img className={poster.sticker} src={src} width={160} height={160} alt="" draggable={false} /> :
+  return src ? <img decoding="async" className={poster.sticker} src={src} width={160} height={160} alt="" draggable={false} /> :
     <span aria-hidden="true" className={poster.initials}>{club.name.slice(0, 3).toUpperCase()}</span>;
 }
 
@@ -215,7 +216,7 @@ export function HeadToHead() {
           const voted = state?.vote !== undefined;
           return <button className={players ? "card players" : "card clubs"} data-battle={b.id} key={b.id}
             data-voted={voted} onClick={() => select(b.id)}>
-            <img className="poster" src={battleArtwork(b, "small")} alt="" loading="lazy" draggable={false} />
+            <Photo className="poster" name={battlePhoto(b, "small")} draggable={false} />
             <span className="meta">
               <Category battle={b} />
               {voted ? <small><Icon name="check" strokeWidth={3} size={14} />{p("voted")}</small> :
@@ -233,7 +234,7 @@ export function HeadToHead() {
     </section>}
     <button className="switch-section" onClick={() => select(other)}>
       <span className="switch-art">
-        <img className="switch-poster" src={battleArtwork(opposite, "small")} alt="" loading="lazy" />
+        <Photo className="switch-poster" name={battlePhoto(opposite, "small")} />
         {opposite.kind !== "players" && <><Crest club={opposite.clubs[0]} /><Crest club={opposite.clubs[1]} /></>}
         <i>VS</i>
       </span>
@@ -302,12 +303,9 @@ function BattleStage({ battle, state, featured, back, title, endsAt, onEnd, pend
   const theme = captainYears ? "players captains" : players ? "players" : "clubs";
   return <section className={`stage ${theme}${results ? " result" : ""}`}
     data-battle={battle.id} style={colors(battle)} aria-labelledby="battle-question" aria-busy={pending}>
-    {players && <picture>
-      <source media="(max-width: 767px)" srcSet={battle.mobileArtwork} />
-      <img className="kits" src={battle.artwork} alt="" fetchPriority="high" draggable={false} />
-    </picture>}
+    {players && <Photo name={battlePhoto(battle)} className="kits" fetchPriority="high" draggable={false} />}
     <div className="backdrop">
-      {!players && <img src={battleArtwork(battle)} alt="" fetchPriority="high" draggable={false} />}
+      {!players && <Photo name={battlePhoto(battle)} fetchPriority="high" draggable={false} />}
     </div>
     <div className="crestline">
       {featured ? <div className="ribbon"><BattleIcon name="bolt" size={17} />{t("weekly")}</div> :

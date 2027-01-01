@@ -120,7 +120,7 @@ export default async function Page({ params }: { params: Params }) {
     <div className="daily-arena" data-testid="quiz" data-date={date}>
       <ModeHeader
         mode="quiz"
-        image="/quiz-cover.webp"
+        image="quiz-cover"
         eyebrow={<><Icon name="calendar-days" size={16} /> {t("eyebrow", { date: day })}</>}
         title={t("title")}
         description={t("intro", { count: items.length })}
