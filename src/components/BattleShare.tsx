@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { battleArtwork, battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
 import type { PollState } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
+import { paintSwipe } from "./ClubStamp.tsx";
 import { BrandLogo } from "./BrandMark.tsx";
 import { Icon } from "./Icon.tsx";
 
@@ -56,58 +57,17 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, background: HTMLImageElemen
     return;
   }
 
-  ctx.drawImage(background, 0, 0, 1200, 630);
-
+  // Keep the cities and the torn centre seam visible between the two stickers.
+  ctx.drawImage(background, -30, 0, 1260, 630);
   const shade = ctx.createLinearGradient(0, 0, 0, 630);
-  shade.addColorStop(0, ink + "44");
-  shade.addColorStop(.4, "#00000011");
-  shade.addColorStop(.9, ink + "ee");
+  shade.addColorStop(0, ink);
+  shade.addColorStop(.17, ink + "ce");
+  shade.addColorStop(.34, ink + "00");
+  shade.addColorStop(.59, ink + "00");
+  shade.addColorStop(.83, ink + (results ? "fa" : "33"));
   shade.addColorStop(1, ink);
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 1200, 630);
-
-  // Two torn edges frame the question. Keep the texture stable across exports.
-  let seed = 1987;
-  const noise = () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  const paper = new Path2D();
-  for (const side of [-1, 1]) {
-    let drift = 0;
-    for (let n = 0; n <= 315; n++) {
-      const y = side === -1 ? n * 2 : 630 - n * 2;
-      drift = drift * .92 + (noise() - .5) * 5;
-      const tear = drift + (noise() - .5) * 7;
-      paper.lineTo(600 + side * 265 - (y - 315) * .08 + tear, y);
-    }
-  }
-  paper.closePath();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = "#f6f3e5";
-  ctx.stroke(paper);
-  ctx.fillStyle = "#080c14";
-  ctx.fill(paper);
-  ctx.save();
-  ctx.clip(paper);
-  ctx.fillStyle = "#ffffff0a";
-  for (let y = 0; y < 540; y += 8) {
-    for (let x = 300; x < 905; x += 8) {
-      const dot = Math.max(0, (Math.abs(x - 600) - 130) / 45);
-      ctx.fillRect(x + y % 16 / 2, y, dot, dot);
-    }
-  }
-  ctx.restore();
-
-  // Fade the paper into the score caption.
-  if (results) {
-    const fade = ctx.createLinearGradient(0, 425, 0, 540);
-    fade.addColorStop(0, ink + "00");
-    fade.addColorStop(1, ink);
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 425, 1200, 205);
-  }
 }
 
 async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle: Battle, state: PollState | undefined, copy: CardCopy) {
@@ -148,8 +108,14 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   drawBackdrop(ctx, background, battle, !!shares);
 
   if (players) ctx.drawImage(brand, 492, 21, 216, 53);
-  else ctx.drawImage(brand, 482, 37, 236, 58);
-  const nameY = players ? 131 : 176;
+  else {
+    ctx.drawImage(brand, 39, 15, 196, 48);
+    ctx.save();
+    ctx.letterSpacing = "2px";
+    text(copy.title.toUpperCase(), 1062, 47, 23, 198, "white", false);
+    ctx.restore();
+  }
+  const nameY = players ? 131 : 49;
   text(copy.name.toUpperCase(), 600, nameY, 29, 386, accent, false);
   ctx.fillStyle = accent;
   ctx.font = `700 29px ${body}`;
@@ -159,7 +125,12 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
 
   ctx.save();
   const focus = copy.emphasis ? copy.question.indexOf(copy.emphasis) : -1;
-  if (copy.emphasis && focus >= 0) {
+  if (!players) {
+    ctx.shadowColor = "#000b";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    text(copy.question, 595, 143, 91, 1080);
+  } else if (copy.emphasis && focus >= 0) {
     // Keep the comparison together, including multiword translations.
     ctx.translate(600, 250);
     ctx.rotate(-.045);
@@ -196,10 +167,10 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
       if (shares) text(percent.format(shares[i]!), x, 510, 91, 330, side.color);
       return;
     }
-    const x = i ? 1018 : 182;
+    const x = i ? 909 : 291;
     const crest = crests[i];
-    const size = shares ? 246 : 266;
-    const mid = shares ? 230 : 266;
+    const size = shares ? 184 : 238;
+    const mid = shares ? 259 : 287;
     ctx.save();
     ctx.translate(x, mid);
     ctx.rotate(i ? .09 : -.09);
@@ -221,17 +192,33 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
       layer.globalCompositeOperation = "source-over";
       layer.drawImage(crest, 10, 10, size, size);
       ctx.drawImage(sticker, -sticker.width / 2, -sticker.height / 2);
-    } else text(side.name.slice(0, 3), 0, 45, 130, 245);
+    } else {
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(0, 0, size * .46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      text(side.name.slice(0, 3), -4, 30, 91, size * .74, ink);
+    }
     ctx.restore();
-    const labelY = shares ? 396 : 454;
+    const labelY = shares ? 397 : 460;
     ctx.save();
     ctx.translate(x, labelY);
     ctx.rotate(i ? .045 : -.045);
-    ctx.fillStyle = "#fffdf5";
-    ctx.fillRect(-154, -33, 308, 66);
-    text(side.name, -3, 19, 54, 286, ink);
+    const sizePx = shares ? 61 : 72;
+    ctx.font = `800 ${sizePx}px ${display}`;
+    const width = Math.min(428, ctx.measureText(side.name.toUpperCase()).width);
+    ctx.save();
+    ctx.scale((width + 60) / 400, sizePx / 64);
+    ctx.shadowColor = "#0008";
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = "#090a0d";
+    ctx.fill(new Path2D("M-193 -38L206 -39L201 -30L204 -25L194 24L197 28L192 39L-208 37L-203 24L-205 20L-195 -22L-198 -25Z"));
     ctx.restore();
-    if (shares) text(percent.format(shares[i]!), x - 4, 510, 90, 285, side.id === state?.vote ? accent : "white");
+    text(side.name, -3, sizePx * .35, sizePx, 428);
+    ctx.restore();
+    if (shares) text(percent.format(shares[i]!), x - 4, 510, 90, 350, side.id === state?.vote ? accent : "white");
   });
   if (players) {
     ctx.fillStyle = accent;
@@ -244,8 +231,15 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
     ctx.restore();
   } else {
     ctx.save();
-    ctx.letterSpacing = "3px";
-    text(copy.title.toUpperCase(), 600, 475, 22, 388, "#d2d6de", false);
+    ctx.translate(600, shares ? 275 : 325);
+    ctx.rotate(-.095);
+    ctx.shadowColor = "#0009";
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = accent;
+    ctx.fill(new Path2D(paintSwipe));
+    ctx.shadowColor = "transparent";
+    text("VS", -5, 34, 100, 115, ink);
     ctx.restore();
   }
   if (shares) {

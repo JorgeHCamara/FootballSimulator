@@ -1,0 +1,191 @@
+/* Each city fills one half of the same sheet. Anchor the crowd just below
+   the names so the score can grow without stretching the two skylines. */
+.battles .stage.clubs {
+  container-type: inline-size;
+  padding: 0;
+  background: #080a0f;
+}
+.battles .clubs .backdrop {
+  bottom: auto;
+  height: 100%;
+}
+.battles .clubs .backdrop img { width: 100%; height: 100%; }
+.battles .clubs .backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 64%, #080a0f33 78%, #080a0fa6 100%);
+}
+.battles .clubs .clock, .battles .clubs .back, .battles .clubs .share { background: #090b11ed; }
+.battles .clubs .battle-title {
+  padding-top: clamp(24px, 2.2cqw, 32px);
+  color: #fffdf4;
+  transform: rotate(-1deg);
+}
+.battles .clubs .derby {
+  color: var(--fs-lime);
+  background: #0a0b0f;
+  padding: .52em 1.24em;
+  font-size: clamp(12px, 1.2cqw, 16px);
+  letter-spacing: .13em;
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+}
+.battles .clubs .battle-title h2 {
+  color: #080a0f;
+  font-size: clamp(41px, 5cqw, 64px);
+  margin: 0;
+  padding: .04em .42em .14em;
+  text-shadow: none;
+  background: #fffdf4;
+  box-shadow: .065em .08em #080a0f;
+}
+.battles .clubs .face {
+  --crest: clamp(138px, 14.3cqw, 180px);
+  --edge: clamp(3px, .36cqw, 5px);
+  --vs-size: clamp(60px, 7.6cqw, 96px);
+  grid-template-columns: 40% 20% 40%;
+  max-width: none;
+  width: 72%;
+  margin: clamp(26px, 3cqw, 39px) auto 0;
+  padding-bottom: clamp(24px, 2.5cqw, 32px);
+}
+.battles .clubs .team:last-child, .battles .clubs .pair > span:last-child { --lean: 1; }
+.battles .clubs .team { justify-content: start; }
+.battles .clubs .team:focus-visible { outline-offset: 2px; border-radius: 8px; }
+.battles .clubs .team .name {
+  width: fit-content;
+  font-size: clamp(33px, 3.52cqw, 45px);
+  margin: .09em 0 0;
+  letter-spacing: -.02em;
+  text-shadow: none;
+}
+.battles .clubs .pick {
+  margin-top: clamp(26px, 2.6cqw, 36px);
+  font-size: clamp(16px, 1.48cqw, 19px);
+  width: min(84%, 246px);
+  min-height: clamp(48px, 4.5cqw, 56px);
+  box-shadow: 0 4px 0 #79a42a, 0 6px 14px #0008;
+  border-radius: 9px;
+}
+.battles .clubs .middle { position: relative; justify-content: start; padding-top: calc((var(--crest) - var(--vs-size)) / 2); }
+.battles .clubs .totals {
+  text-shadow: 0 1px 3px black, 0 1px 8px black;
+  font-size: clamp(13px, 1.25cqw, 16px);
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
+  inset: auto -15% 16px;
+  width: auto;
+  text-wrap: balance;
+}
+.battles .clubs.result .backdrop { height: clamp(366px, 37cqw, 467px); }
+.battles .clubs.result .backdrop::after { background: linear-gradient(transparent 60%, #080a0fee 94%, #080a0f); }
+.battles .clubs.result .face {
+  --crest: clamp(108px, 11.3cqw, 143px);
+  --vs-size: clamp(50px, 6cqw, 76px);
+  padding-bottom: 0;
+}
+.battles .clubs.result .team .name { font-size: clamp(30px, 3cqw, 38px); }
+.battles .clubs.result .score { margin: .31em 0 .04em; font-size: clamp(48px, 5.6cqw, 72px); }
+.battles .clubs.result .team:has(.count span) .score { color: var(--fs-lime); }
+.battles .clubs.result .totals { bottom: 4px; }
+.battles .clubs .results { max-width: none; width: 65%; }
+.battles .clubs .after { padding-bottom: 24px; }
+
+.battles .card.clubs::before { background: linear-gradient(#040911ea, transparent 31% 65%, #080a0f 99%); }
+.battles .card.clubs .pair {
+  --vs-size: 9.4cqw;
+  --crest: 18cqw;
+  --edge: .55cqw;
+  grid-template-columns: 42% 16% 42%;
+  width: 88%;
+  margin-top: 3.8cqw;
+}
+.battles .card.clubs .pair > span:nth-child(2) { translate: 0 -3cqw; }
+.battles .clubs .pair > span > :is(img, span) { margin: auto; }
+.battles .clubs .pair b { width: fit-content; margin: .23em auto 0; text-shadow: none; }
+.battles .clubs .topic { padding-block: 4.5cqw 3.4cqw; color: white; }
+
+@media (min-width: 768px) {
+  .battles .clubs:not(.result) .totals {
+    inset: auto 50% 9px auto;
+    translate: 50% 0;
+    max-width: 100%;
+    width: max-content;
+    border-radius: 6px;
+    padding: 7px 10px;
+    background: #080a0fda;
+  }
+}
+@media (min-width: 768px) and (max-width: 1080px) {
+  .battles .clubs .battle-title { padding-top: 45px; }
+}
+@media (max-width: 970px) {
+  .battles .clubs .face { width: 85%; }
+  .battles .clubs .results { width: 78%; }
+}
+@media (max-width: 767px) {
+  .battles .clubs .crestline { top: 10px; }
+  .battles .clubs .battle-title { padding-top: 53px; }
+  .battles .clubs .derby { font-size: clamp(10px, 3cqw, 13px); gap: 6px; }
+  /* Fit translated questions on the same strip, with room to wrap for larger text. */
+  .battles .clubs .battle-title h2 {
+    display: grid;
+    align-items: center;
+    font-size: clamp(18px, min(8cqw, 200cqw / var(--letters)), 41px);
+    min-height: min(9.7cqw, 50px);
+    max-width: 94%;
+  }
+  .battles .stage.clubs {
+    display: grid;
+    grid-template-columns: 100%;
+    background:
+      linear-gradient(105deg, #080a0f52, #080a0fe6 33% 67%, #080a0f52),
+      radial-gradient(circle, #393b41 1px, transparent 1.25px) 0 0 / 5px 5px, #121319;
+  }
+  /* A wrapped question moves the artwork and both choices together. */
+  .battles .clubs .face, .battles .clubs .backdrop { grid-area: 2 / 1 / 3 / 2; }
+  .battles .clubs .backdrop {
+    top: -24px;
+    bottom: 0;
+    height: auto;
+    background: #080a0f;
+    clip-path: polygon(0 0, 8% 1.2%, 11% .8%, 15% 1.6%, 17% .3%, 32% .6%, 42% 2%, 64% 2%, 79% 1%, 85% 1.3%, 89% .5%, 95% 1%, 100% .2%, 100% 100%, 0 100%);
+  }
+  .battles .clubs .backdrop img { height: calc(100% - 49px); }
+  .battles .clubs .backdrop::after { background: linear-gradient(transparent 60%, #080a0f55 77%, #080a0f calc(100% - 49px)); }
+  .battles .clubs .face, .battles .clubs.result .face {
+    --crest: min(26cqw, 133px);
+    --vs-size: min(11.6cqw, 58px);
+    --edge: min(.75cqw, 4px);
+    grid-template-columns: 44% 12% 44%;
+    width: 96%;
+    margin-top: min(13cqw, 56px);
+    padding-bottom: 52px;
+  }
+  .battles .clubs .team .name, .battles .clubs.result .team .name { font-size: min(6.55cqw, 33px); }
+  .battles .clubs[data-battle="grenal"] .team:last-child .name { font-size: min(6.1cqw, 31px); line-height: 1.1; }
+  .battles .clubs .pick { margin-top: min(8cqw, 34px); width: 95%; max-width: 214px; min-height: 46px; font-size: 15px; }
+  .battles .clubs .middle { position: static; }
+  .battles .clubs .totals { inset: auto 0 15px; font-size: 12px; }
+  .battles .clubs.result .backdrop { height: auto; box-shadow: none; }
+  .battles .clubs.result .backdrop img { height: calc(100% - 6px); }
+  .battles .clubs.result .backdrop::after {
+    background: linear-gradient(transparent 54%, #080a0fd9 80%, #080a0f 97%);
+  }
+  .battles .clubs .results, .battles .clubs .after { background: #080a0f; }
+  .battles .clubs.result .face { --crest: min(23cqw, 109px); padding: 0; margin-top: min(12cqw, 45px); }
+  .battles .clubs.result .score { font-size: min(11.8cqw, 50px); }
+  .battles .clubs.result .totals { inset: auto 39% 0; }
+  .battles .clubs .count span { top: -3px; left: calc(50% + var(--crest) * .37); }
+  .battles .clubs .results { width: 100%; margin-top: 0; padding: 14px 4% 0; }
+  .battles .clubs .after { padding: 0 12px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .battles .clubs .pick { transition: transform .15s, box-shadow .15s; }
+  .battles .clubs .team:active .pick { transform: translateY(4px); box-shadow: none; }
+  .battles .clubs .team:has(.count span) img { animation: stamp-crest .4s var(--ease-out); }
+  .battles .clubs .score { animation: score-reveal .4s var(--ease-out); }
+  @keyframes stamp-crest { from { scale: 1.33; rotate: 0deg; } 60% { scale: .95; } }
+  @keyframes score-reveal { from { translate: 0 9px; opacity: 0; } }
+}

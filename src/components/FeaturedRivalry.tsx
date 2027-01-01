@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { battleArtwork, battleSides, featuredBattle, type Battle, type BattleSection } from "../config/battles.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import measurements from "../config/rivalryBadges.json";
+import { ClubStamp } from "./ClubStamp.tsx";
+import poster from "./clubPoster.module.css";
 import { Icon } from "./Icon.tsx";
 import { IntentLink } from "./IntentLink.tsx";
 import styles from "./weeklyBattles.module.css";
@@ -20,7 +22,7 @@ function Badge({ id, offsetX }: { id: number; offsetX: number }) {
   const scale = targetSize / metrics.size;
   const offsetY = (80 - metrics.center) * scale;
   const transform = `translate(${percent(offsetX)}%, ${percent(offsetY)}%) scale(${scale})`;
-  return <img src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
+  return <img className={poster.sticker} src={src} width={160} height={160} loading="lazy" alt="" style={{ transform }} />;
 }
 
 type Labels = Record<BattleSection, string> & { initialWeek: number | null; title: string; weekly: string };
@@ -71,7 +73,7 @@ function WeeklyCard({ week, section, label }: { week: number | null; section: Ba
   const featured = week === null ? null : featuredBattle(week, section);
   return <IntentLink className={`${styles.battle} ${styles[section]}`} data-rivalry={featured?.id}
     data-testid={`home-${section}-cta`} href={`/head-to-head#${section}`}>
-    {featured && <img className={styles.art} src={battleArtwork(featured)} alt="" loading="lazy" />}
+    {featured && <img className={styles.art} src={battleArtwork(featured, "small")} alt="" loading="lazy" />}
     <h4>{label}</h4>
     <div className={styles.match}>
       {featured ? <Matchup featured={featured} /> : <><span /><strong>VS</strong></>}
@@ -82,14 +84,15 @@ function WeeklyCard({ week, section, label }: { week: number | null; section: Ba
 
 function Matchup({ featured }: { featured: Battle }) {
   const [a, b] = battleSides(featured);
+  if (featured.kind === "players") return <><span>{a.name}</span><strong>VS</strong><span>{b.name}</span></>;
   // Move both crests together until their scaled inner edges are equidistant from VS.
   const left = badges[a.id], right = badges[b.id];
   const offsetX = left && right
     ? ((80 - right.left) / right.size - (left.right - 80) / left.size) * targetSize / 2
     : 0;
   return <>
-    <span>{featured.kind !== "players" && <Badge id={a.id} offsetX={offsetX} />}{a.name}</span>
-    <strong>VS</strong>
-    <span>{featured.kind !== "players" && <Badge id={b.id} offsetX={offsetX} />}{b.name}</span>
+    <span><Badge id={a.id} offsetX={offsetX} /><b className={poster.strip}>{a.name}</b></span>
+    <ClubStamp />
+    <span><Badge id={b.id} offsetX={offsetX} /><b className={poster.strip}>{b.name}</b></span>
   </>;
 }
