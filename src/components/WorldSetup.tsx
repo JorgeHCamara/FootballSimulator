@@ -70,7 +70,8 @@ export function WorldSetup({ pack, locale, reset, onCreate }: { pack: StartPack;
     }
   };
   const selectAll = () => {
-    setCountries(WORLD_COUNTRIES.filter(available));
+    const first = countries[0] ?? WORLD_COUNTRIES.find(available);
+    if (first) setCountries(WORLD_COUNTRIES.filter(country => packReady(pack, [first, country])));
   };
   const clearAll = () => {
     setCountries([]);
@@ -137,9 +138,10 @@ export function WorldSetup({ pack, locale, reset, onCreate }: { pack: StartPack;
                   <ul className="atlas-grid atlas-nations">
                     {WORLD_COUNTRIES.map(country => {
                       const picked = countries.includes(country);
-                      const ok = available(country);
+                      const ok = picked || packReady(pack, [...countries, country]);
                       const facts = countryFacts(country);
-                      const why = ok ? undefined : t("setup.unavailable", {
+                      const differentYear = !ok && available(country);
+                      const why = ok ? undefined : differentYear ? t("setup.differentYear") : t("setup.unavailable", {
                         leagues: [...COUNTRY_LEAGUES[country], ...COUNTRY_CUPS[country]].filter(code => pack.missing.includes(code)).map(name).join(", "),
                       });
                       return (
@@ -151,7 +153,7 @@ export function WorldSetup({ pack, locale, reset, onCreate }: { pack: StartPack;
                             <Flag code={COUNTRY_FLAG[country]} width={40} />
                             <span className="atlas-label">
                               <strong>{t(`countries.${country}`)}</strong>
-                              <small>{t("setup.leaguesCount", { count: facts.leagues })} · {t("setup.cupsCount", { count: facts.cups })}</small>
+                              <small>{differentYear ? why : <>{t("setup.leaguesCount", { count: facts.leagues })} · {t("setup.cupsCount", { count: facts.cups })}</>}</small>
                               <span className="sr-only">{t("setup.clubs", { count: facts.clubs })} · {COUNTRY_LEAGUES[country].map(name).join(", ")} · {COUNTRY_CUPS[country].map(name).join(", ")} · {t("setup.relegatedTo", { league: t(`leagues.${facts.lower}.name`) })}</span>
                             </span>
                             <span className="atlas-plus"><Icon name={picked ? "check" : "plus"} size={15} strokeWidth={2.6} /></span>

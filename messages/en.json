@@ -2145,6 +2145,7 @@
       "title": "Create your world",
       "countries": "Pick your countries",
       "countriesHint": "Every country you pick is played in full, its leagues and cups, season after season.",
+      "differentYear": "Different starting year",
       "unavailable": "Its live data didn't load ({leagues}): try again later.",
       "and": " and ",
       "league": "Pick a league",

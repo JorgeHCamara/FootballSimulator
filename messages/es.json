@@ -2147,6 +2147,7 @@
       "title": "Crea tu mundo",
       "countries": "Elige tus países",
       "countriesHint": "Cada país que elijas se juega entero, con sus ligas y copas, temporada tras temporada.",
+      "differentYear": "Año de inicio distinto",
       "unavailable": "Sus datos en vivo no cargaron ({leagues}): inténtalo más tarde.",
       "and": " y ",
       "league": "Elige una liga",
