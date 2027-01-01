@@ -38,7 +38,7 @@ export const TRACED_FILES = {
   fanArt: ["./src/assets/fan-stand.webp"],
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
   unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
-  battleArt: ["./public/battles/ronaldinho-vs-ronaldo.webp", "./public/battles/clasico.webp"],
+  battleArt: ["./public/battles/brazil-legends.webp", "./public/battles/clasico.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
   fanBadges: ["./public/fan-badges/*.webp"],
 } as const;

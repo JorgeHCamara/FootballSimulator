@@ -1,20 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server.js";
-import { battleWeek } from "../../../config/battles.ts";
-import { isBallot, pollStates, VoteLimit, WeekChanged, type Ballot } from "../../../lib/pollStore.ts";
+import { currentBattleRound, isBallot, pollStates, VoteLimit, WeekChanged, type Ballot } from "../../../lib/pollStore.ts";
 
 const cookie = "footsimu-polls";
 const privateHeaders = { "Cache-Control": "private, no-store" };
+
+// HTTP Date drops fractional seconds. At launch that could show 7d 00:00:01.
+function battleClock({ week, deadline }: { week: number; deadline: number }) {
+  return { week, deadline, serverTime: Date.now() };
+}
 
 function error(status: number, error: string) {
   return Response.json({ error }, { status, headers: privateHeaders });
 }
 
-function currentWeek(request: NextRequest) {
-  return request.nextUrl.searchParams.get("battles") === "1" ? battleWeek() : undefined;
+function isWeekly(request: NextRequest) {
+  return request.nextUrl.searchParams.get("battles") === "1";
 }
 
-async function personal(request: NextRequest, week: number | undefined, ballot?: Ballot) {
+async function personal(request: NextRequest, ballot?: Ballot) {
   const id = request.cookies.get(cookie)?.value;
   const known = id && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
   // Refuse a submission without the cookie issued by the poll page. Otherwise a
@@ -23,8 +27,10 @@ async function personal(request: NextRequest, week: number | undefined, ballot?:
   const voter = known ? id : randomUUID();
   const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") ?? undefined : undefined;
   try {
-    const states = await pollStates({ voter, ballot, ip, week });
-    const response = NextResponse.json(week === undefined ? states : { states, week }, { headers: privateHeaders });
+    const round = isWeekly(request) ? await currentBattleRound() : undefined;
+    if (ballot && ballot.week !== round?.week) return error(409, "week_changed");
+    const states = await pollStates({ voter, ballot, ip, round });
+    const response = NextResponse.json(round ? { states, ...battleClock(round) } : states, { headers: privateHeaders });
     if (!known || ballot) {
       response.cookies.set(cookie, voter, {
         path: "/api/polls",
@@ -44,13 +50,15 @@ async function personal(request: NextRequest, week: number | undefined, ballot?:
 }
 
 export async function GET(request: NextRequest) {
-  const week = currentWeek(request);
-  if (request.nextUrl.searchParams.get("totals") !== "1") return personal(request, week);
+  const clock = isWeekly(request) && request.nextUrl.searchParams.get("clock") === "1";
+  if (!clock && request.nextUrl.searchParams.get("totals") !== "1") return personal(request);
   // The homepage never needs the browser id, personal selections or breakdowns.
   try {
-    const states = await pollStates({ week });
-    return Response.json(week === undefined ? states : { states, week }, {
-      headers: week === undefined ? { "Cache-Control": "public, max-age=0, s-maxage=30" } : privateHeaders,
+    const round = isWeekly(request) ? await currentBattleRound() : undefined;
+    if (clock && round) return Response.json(battleClock(round), { headers: privateHeaders });
+    const states = await pollStates({ round });
+    return Response.json(round ? { states, ...battleClock(round) } : states, {
+      headers: round ? privateHeaders : { "Cache-Control": "public, max-age=0, s-maxage=30" },
     });
   } catch {
     return error(503, "unavailable");
@@ -72,9 +80,6 @@ export async function POST(request: NextRequest) {
   } catch {
     return error(400, "invalid_ballot");
   }
-  const week = currentWeek(request);
-  if (!isBallot(ballot, week !== undefined)) return error(400, "invalid_ballot");
-  // A tab left open across the weekly boundary cannot vote in the next round by accident.
-  if (ballot.week !== week) return error(409, "week_changed");
-  return personal(request, week, ballot);
+  if (!isBallot(ballot, isWeekly(request))) return error(400, "invalid_ballot");
+  return personal(request, ballot);
 }

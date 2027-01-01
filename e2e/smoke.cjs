@@ -3304,6 +3304,14 @@ async function step(name, fn) {
       await p.close();
     });
 
+    const { battleWeek, CLUB_BATTLES } = await import("../src/config/battles.ts");
+    const battleRound = () => ({ week: battleWeek(), deadline: Date.now() + 604800000 });
+    async function mockHomeBattles(p, states = {}) {
+      const round = battleRound();
+      await p.route("**/api/polls?battles=1&clock=1", route => route.fulfill({ json: round }));
+      await p.route("**/api/polls?battles=1", route => route.fulfill({ json: { ...round, states } }));
+    }
+
     await step("weekly battles have separate localized pages and metadata without JavaScript", async () => {
       const p = await browser.newPage({ javaScriptEnabled: false });
       for (const locale of ["en", "pt", "es"]) {
@@ -3321,7 +3329,8 @@ async function step(name, fn) {
         const hashes = new Set(urls.map(url => url.hash));
         assert.equal(hashes.size, urls.length);
         assert.ok(hashes.has("#ronaldinho-vs-ronaldo") && hashes.has("#el-clasico"));
-        assert.ok(!hashes.has("#beckenbauer-vs-matthaus"), "development preview excluded");
+        assert.ok(hashes.has("#beckenbauer-vs-matthaus"));
+        assert.ok(hashes.has("#xavi-vs-iniesta"));
         assert.equal(await p.locator(".fan-polls").count(), 0);
         assert.equal(await p.locator(".stage.players").count(), 1);
       }
@@ -3330,8 +3339,7 @@ async function step(name, fn) {
 
     await step("weekly battles link both home features to their own sections and preserve old links", async () => {
       const p = await browser.newPage({ viewport: { width: 1280, height: 840 } });
-      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
-      await p.route("**/api/polls?battles=1", route => route.fulfill({ json: { week, states: {} } }));
+      await mockHomeBattles(p);
       const weekly = p.getByTestId("home-battles-mode");
       const leagues = p.getByTestId("home-polls-mode");
       const bundesliga = "bundesliga-2026-27-best-fans";
@@ -3364,9 +3372,8 @@ async function step(name, fn) {
 
     await step("weekly battles open above the fold from Home and every club matchup fits on a phone", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
-      const states = {};
-      await p.route("**/api/polls?battles=1", route => route.fulfill({ json: { week, states } }));
+      const states = Object.fromEntries(CLUB_BATTLES.map(({ id }) => [id, { total: 7 }]));
+      await mockHomeBattles(p, states);
       await p.route("**/api/polls?totals=1", route => route.fulfill({ json: { "bundesliga-2026-27-best-fans": { total: 452 } } }));
       const checkLanding = async id => {
         // Check the actual viewport before any interaction can scroll the stage into view.
@@ -3415,7 +3422,7 @@ async function step(name, fn) {
 
     await step("weekly battles show Brazil player shirts, translated choices and shareable results", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      const { week, deadline } = battleRound();
       const id = "ronaldinho-vs-ronaldo";
       let state = { total: 0 };
       await p.route("**/api/polls?battles=1", async route => {
@@ -3427,7 +3434,7 @@ async function step(name, fn) {
           assert.ok([10, 9].includes(clubId));
           state = { total: 1, vote: clubId, counts: { [clubId]: 1 } };
         }
-        await route.fulfill({ json: { week, states: { [id]: state } } });
+        await route.fulfill({ json: { week, deadline, states: { [id]: state } } });
       });
       await p.addInitScript(() => {
         Object.defineProperty(navigator, "share", { value: async ({ url }) => { window.sharedUrl = url; } });
@@ -3444,11 +3451,26 @@ async function step(name, fn) {
       assert.equal(await stage.locator(".derby").textContent(), "Brazil");
       assert.equal(await stage.locator("h2").textContent(), "Who’s the bigger Brazil legend?");
       assert.equal(await stage.locator(".score").count(), 0);
-      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("-mobile.webp"))));
+      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends-mobile.webp"))));
+      const clock = stage.getByRole("timer").filter({ hasText: /\d/ });
+      await clock.waitFor();
+      const secondsLeft = text => {
+        const parts = text.match(/\d+/g)?.map(Number);
+        assert.equal(parts?.length, 4, `expected days, hours, minutes and seconds in ${text}`);
+        const [days, hours, mins, secs] = parts;
+        return ((days * 24 + hours) * 60 + mins) * 60 + secs;
+      };
+      const initial = await clock.innerText();
+      await p.waitForFunction(text => document.querySelector('.stage [role="timer"]').innerText !== text, initial, { timeout: 4000 });
+      const beforeVote = secondsLeft(await clock.innerText());
+      assert.ok(beforeVote < secondsLeft(initial), "the countdown ticks down");
       await stage.locator("h2").tap();
       await stage.getByRole("button", { name: "Vote for Ronaldinho", exact: true }).tap();
       await stage.locator(".lead").waitFor();
       assert.equal(state.vote, 10);
+      const afterVote = secondsLeft(await clock.innerText());
+      assert.ok(afterVote <= beforeVote, "voting does not restart the clock");
+      assert.ok(Math.abs(afterVote - (deadline - Date.now()) / 1000) < 3, "the original deadline is retained");
       await stage.locator(".change").tap();
       await stage.getByRole("button", { name: "Vote for Ronaldo", exact: true }).tap();
       await stage.locator(".after .lime").tap();
@@ -3459,15 +3481,63 @@ async function step(name, fn) {
       await p.setViewportSize({ width: 1280, height: 840 });
       await p.goto(BASE_URL + "/pt/head-to-head#" + id);
       await stage.locator(".lead").waitFor();
+      assert.ok(await stage.locator(".kits").evaluate(img => img.decode().then(() => img.currentSrc.endsWith("/battles/brazil-legends.webp"))));
       assert.equal(await stage.locator(".derby").textContent(), "Brasil");
       assert.equal(await stage.locator(".lead").textContent(), "Ronaldo lidera por 1 voto");
       assert.equal(await stage.locator(".totals").textContent(), "1 voto");
       await p.close();
     });
 
+    for (const [nation, id, first, second, choice] of [
+      ["Germany", "beckenbauer-vs-matthaus", "Franz Beckenbauer", "Lothar Matthäus", 2],
+      ["Spain", "xavi-vs-iniesta", "Xavi", "Iniesta", 6],
+    ]) {
+      await step(`weekly battles let fans discover ${nation} from Brazil, vote and reopen their result`, async () => {
+        const p = await browser.newPage({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+        const { week, deadline } = battleRound();
+        const brazil = "ronaldinho-vs-ronaldo";
+        const art = `/battles/${nation.toLowerCase()}-legends`;
+        const states = { [brazil]: { total: 0 }, [id]: { total: 0 } };
+        await p.route("**/api/polls?battles=1", async route => {
+          if (route.request().method() === "POST") {
+            assert.deepEqual(route.request().postDataJSON(), { pollId: id, clubId: choice, week });
+            states[id] = { total: 1, vote: choice, counts: { [choice]: 1 } };
+          }
+          await route.fulfill({ json: { week, deadline, states } });
+        });
+        // Start on a known ballot regardless of which player battle is featured.
+        const path = BASE_URL + "/en/head-to-head#";
+        await p.goto(path + brazil);
+        const brazilStage = p.locator(`.stage[data-battle="${brazil}"]`);
+        await brazilStage.locator(".totals").waitFor();
+        await p.evaluate(() => document.fonts.ready);
+        const ballotHeight = (await brazilStage.boundingBox()).height;
+        const card = p.locator(`.more .card[data-battle="${id}"]`);
+        assert.equal(await card.locator(".poster").getAttribute("src"), art + ".webp");
+        await card.tap();
+        await p.waitForURL(path + id);
+        const stage = p.locator(`.stage[data-battle="${id}"]`);
+        await stage.locator(".totals").waitFor();
+        assert.equal(await stage.locator(".derby").textContent(), nation);
+        assert.equal((await stage.boundingBox()).height, ballotHeight, nation + " should match Brazil's ballot height");
+        assert.ok(await stage.locator(".kits").evaluate((img, file) => img.decode().then(() => img.currentSrc.endsWith(file)), art + "-mobile.webp"));
+        assert.equal(await stage.locator(".score").count(), 0);
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+        await stage.getByRole("button", { name: "Vote for " + first, exact: true }).waitFor();
+        await stage.getByRole("button", { name: "Vote for " + second, exact: true }).tap();
+        await stage.locator(".lead").waitFor();
+        await p.reload();
+        assert.ok((await stage.locator(".lead").textContent()).includes(second));
+        await stage.locator(".after .lime").tap();
+        assert.equal(await stage.locator("a[download][href]").getAttribute("download"), `FootSimu-${id}.png`);
+        await stage.locator("dialog button.change").waitFor();
+        await p.close();
+      });
+    }
+
     await step("weekly battles hide scores, allow changes and share a personalized card", async () => {
       const p = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 28)) / 604800000);
+      const { week, deadline } = battleRound();
       let state = { total: 1 };
       await p.route("**/api/polls?battles=1", async route => {
         const request = route.request();
@@ -3477,7 +3547,7 @@ async function step(name, fn) {
           assert.equal(body.pollId, "grenal");
           state = { total: 2, vote: body.clubId, counts: { 6273: Number(body.clubId === 6273), 1936: 1 + Number(body.clubId === 1936) } };
         }
-        await route.fulfill({ json: { week, states: { grenal: state } } });
+        await route.fulfill({ json: { week, deadline, states: { grenal: state } } });
       });
       await p.goto(BASE_URL + "/pt/polls#grenal");
       await p.waitForURL(BASE_URL + "/pt/head-to-head#grenal");
