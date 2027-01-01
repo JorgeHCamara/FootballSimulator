@@ -40,7 +40,7 @@ function changes(state: Snapshot, week: ReturnType<typeof weekTable>): FanMoment
   const events: FanMoment[] = [];
   for (const { id, at, previous, weeklyPrevious } of recent) {
     const team = fanClub(String(id));
-    if (!team || at < week.startDay * DAY || at > now || domestic.last[id] !== at) break;
+    if (!team || at < Math.max(week.startDay, season.startDay!) * DAY || at > now || domestic.last[id] !== at) break;
     const { country } = team;
     const tier = clubTier(domestic, country, id);
     const after = rank(domestic, country, tier);
@@ -93,7 +93,9 @@ function hotStreaks({ recent, now, season }: Snapshot): FanMoment[] {
       if (at <= since) break;
       if (at > now) continue;
       const row = totals.get(id);
-      if (row && row.previous !== at) break;
+      // The store verifies each season separately. The first point after
+      // rollover has a zero predecessor even if the club scored yesterday.
+      if (row && row.previous !== at && !(row.previous === 0 && at < season.startDay! * DAY)) break;
       totals.set(id, { count: (row?.count ?? 0) + 1, previous });
     }
     // Stable sort breaks ties by the latest point. A single point is quiet.
