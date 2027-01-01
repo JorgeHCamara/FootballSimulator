@@ -4,10 +4,9 @@ import { clubById } from "../lib/clubRegistry.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import type { Club } from "../lib/fanLeagues.ts";
 
-// Reuse the site's existing badges first. Benfica, Sporting and Porto reserves
-// share their senior clubs' emblems. Other badges are local to this mode.
-function team(id: number, name: string, tla: string, shortName = name, badge = id): Club {
-  const crest = localCrest(clubById(badge)?.crest) ?? `/fan-badges/${id}.webp`;
+// Reuse the site's existing badges first. Other badges are local to this mode.
+function team(id: number, name: string, tla: string, shortName = name): Club {
+  const crest = localCrest(clubById(id)?.crest) ?? `/fan-badges/${id}.webp`;
   return { id, name, shortName, tla, crest };
 }
 
@@ -18,7 +17,6 @@ export const extraDivisions = {
     team(3698, "Académica de Coimbra", "AAC", "Académica"),
     team(901000001, "Amarante FC", "AMA", "Amarante"),
     team(22064, "AVS", "AVS"),
-    team(901000002, "SL Benfica B", "SLB", "Benfica B", 1929),
     team(12705, "GD Chaves", "CHA", "Chaves"),
     team(20740, "SC Farense", "FAR", "Farense"),
     team(3717, "CD Feirense", "FEI", "Feirense"),
@@ -28,8 +26,6 @@ export const extraDivisions = {
     team(901000006, "Lusitânia Lourosa", "LOU", "Lourosa"),
     team(901000007, "FC Penafiel", "PEN", "Penafiel"),
     team(3719, "Portimonense SC", "POR", "Portimonense"),
-    team(901000008, "FC Porto B", "FCP", "Porto B", 437),
-    team(901000009, "Sporting CP B", "SCP", "Sporting B", 2250),
     team(12706, "CD Tondela", "TON", "Tondela"),
     team(21615, "SCU Torreense", "TOR", "Torreense"),
     team(20995, "FC Vizela", "VIZ", "Vizela"),

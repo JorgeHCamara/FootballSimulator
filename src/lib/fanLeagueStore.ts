@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isIP, SocketAddress } from "node:net";
-import { applyFoundingMoves, FAN_LEAGUES, INITIAL_SEASON } from "../config/fanLeagues.ts";
+import { applyFoundingMoves, FAN_LEAGUES, INITIAL_SEASON, reserveCountries } from "../config/fanLeagues.ts";
 import { advance, COUNTRIES, roundDays, SEASON_DAYS, type Country, type Season } from "./fanLeagues.ts";
 import { DAILY_NETWORK_LIMIT, DAY, type FanState } from "./fanLeagueState.ts";
 import { monday, TARGET_WEEKS, withWeeklyBonuses } from "./fanWeeks.ts";
@@ -19,11 +19,12 @@ const limit = 30;
 const HOUR = DAY / 24;
 const legacySlots = 64; // Read only during migration from the old rotating fields.
 const countries = new Map(FAN_LEAGUES.flatMap(({ country, clubs }) => clubs.map(({ id }) => [id, country] as const)));
+const storedCountries = new Map([...countries, ...reserveCountries]);
 
 /** Attribute the old single daily point and totals to the last club's country. */
 function upgrade(record?: Profile | Fan): Fan | undefined {
   if (!record || "byCountry" in record) return record;
-  const lastCountry = countries.get(record.club);
+  const lastCountry = storedCountries.get(record.club);
   if (!lastCountry) throw new Error("Unknown fan profile club");
   return { lastCountry, byCountry: { [lastCountry]: record } };
 }
@@ -257,7 +258,7 @@ function currentSeason(meta: Record<string, string>, counters: string[]): Season
     if (season !== meta.number) continue;
     const [, slot, club] = field.split(":").map(Number);
     const week = monday(startDay) + slot! * 7;
-    if (!club || !countries.has(club) || !score || !Number.isSafeInteger(+score) || +score <= 0 ||
+    if (!club || !storedCountries.has(club) || !score || !Number.isSafeInteger(+score) || +score <= 0 ||
         !time || !Number.isSafeInteger(+time) || monday(Math.floor(+time / DAY)) !== week) {
       throw new Error("Invalid weekly score");
     }
@@ -273,7 +274,7 @@ function currentSeason(meta: Record<string, string>, counters: string[]): Season
     points[+club] = +score;
     last[+club] = +time;
     if (rounds.length) {
-      const country = countries.get(+club);
+      const country = storedCountries.get(+club);
       if (!country || rounds.length !== SEASON_DAYS / roundDays(country) ||
           rounds.some(v => !Number.isSafeInteger(+v) || +v < 0)) throw new Error("Invalid round scores");
       roundPoints[+club] = rounds.map(Number);
@@ -318,7 +319,7 @@ function replay(season: Season, revision: number, slots: Record<string, string>,
     const encoded = slots[`point:${season.number}:${seq}`] ?? slots["point:" + seq % legacySlots];
     if (!encoded || !/^\d+(:\d+){4,5}$/.test(encoded)) break;
     const [number, sequence, id, at, previous, weeklyPrevious] = encoded.split(":").map(Number);
-    if (number !== season.number || sequence !== seq || !id || !countries.has(id) ||
+    if (number !== season.number || sequence !== seq || !id || !storedCountries.has(id) ||
         !at || at <= cutoff || at < start || at > now || previous === undefined || previous > at) break;
     const week = monday(Math.floor(at / DAY));
     const weekly = season.weeks?.[week];
@@ -357,7 +358,7 @@ function readFan(personal: string[]): Fan | undefined {
   for (const country of COUNTRIES) {
     if (!data[country + ":day"]) continue;
     const profile = row(country + ":");
-    if (countries.get(profile.club) !== country) throw new Error("Invalid country");
+    if (storedCountries.get(profile.club) !== country) throw new Error("Invalid country");
     byCountry[country] = profile;
   }
   const lastCountry = COUNTRIES.find(c => c === data.lastCountry) ?? legacy?.lastCountry;
@@ -415,7 +416,8 @@ async function shared({ url, token, prefix }: Redis, fanKey: string, network: Ne
       throw new Error("Point was not confirmed");
     }
     return { season: withWeeklyBonuses(next.season, recent[0], day), history: recent, fan,
-      recent: includePoints ? recentPoints(next.season, recent[0], meta, now) : undefined,
+      // Redis revisions include discarded votes. Validate the original log before filtering.
+      recent: includePoints ? recentPoints(stored, recent[0], meta, now)?.filter(p => countries.has(p.id)) : undefined,
       networkFull: full === 1, error: error || undefined };
   }
   throw new Error("Fan Leagues rollover in progress");
@@ -581,7 +583,7 @@ export async function fanState(browser?: string, claim?: Claim, ip?: string) {
   const support: FanState["support"] = {};
   for (const country of COUNTRIES) {
     const profile = fan?.byCountry[country];
-    if (profile) support[country] = {
+    if (profile && countries.has(profile.club)) support[country] = {
       today: profile.day === day ? profile.club : null,
       ...(profile.day === day && profile.weeklyCounted === false && { weeklyCounted: false }),
       streak: profile.day >= day - 1 ? profile.streak : 0,

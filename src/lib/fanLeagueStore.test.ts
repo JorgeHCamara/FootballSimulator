@@ -35,6 +35,13 @@ beforeEach(() => {
   Object.assign(process.env, { NODE_ENV: "development" });
 });
 
+test("reserve IDs cannot receive points", async () => {
+  const cookie = cookieOf(await get());
+  for (const clubId of [131858, 901000008, 10597]) {
+    assert.equal((await post(cookie, { ...first, clubId })).status, 400);
+  }
+});
+
 test("one point per country per UTC day across both tiers, with independent streaks and cup rounds", async t => {
   let now = (first.day + 1) * dayMs - 2;
   t.mock.method(Date, "now", () => now);
@@ -390,6 +397,25 @@ test("an hourly home read covers the rolling day, even with more than 64 points 
   assert.equal((await fanCardState()).recent, undefined);
   await fanCardState(undefined, false);
   assert.equal(commands.at(-1)![2], 7, "a share card does not request the log");
+});
+
+test("old Redis reserve votes leave other clubs' weekly scores and recent points intact", async t => {
+  Object.assign(process.env, remote);
+  const now = first.day * dayMs + 100;
+  t.mock.method(Date, "now", () => now);
+  const divisions = structuredClone(INITIAL_SEASON.divisions);
+  divisions.ESP[1].unshift(20983);
+  t.mock.method(globalThis, "fetch", async () => Response.json({ result: ["",
+    ["number", "1", "start", String(first.day), "revision", "2", "divisions", JSON.stringify(divisions),
+      "week:0:" + club, `1:1:${now - 1}`, "week:0:20983", `1:1:${now}`,
+      "point:1:1", `1:1:${club}:${now - 1}:0:0`, "point:1:2", `1:2:20983:${now}:0:0`],
+    [String(club), `1:1:${now - 1}`, "20983", `1:1:${now}`], [], [], 0,
+  ] }));
+  const { season, recent } = await fanCardState();
+  assert.deepEqual(season.divisions, INITIAL_SEASON.divisions);
+  assert.deepEqual(season.points, { [club]: 1 });
+  assert.deepEqual(season.weeks?.[monday(first.day)]?.points, { [club]: 1 });
+  assert.deepEqual(recent, [{ id: club, at: now - 1, previous: 0, weeklyPrevious: 0 }]);
 });
 
 test("a public snapshot replays only verified, consecutive Redis revisions in the current season", async t => {
