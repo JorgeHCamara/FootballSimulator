@@ -1,3 +1,4 @@
+import { photoRoot } from "../Photo.tsx";
 import type { useTranslations } from "next-intl";
 import { PROFILE, PROFILES } from "../../lib/career/constants.ts";
 import { CAREER_CARD_HONOURS, layoutCareerCardHonours } from "../../lib/career/careerCardHonours.ts";
@@ -40,7 +41,7 @@ export async function drawCareerCard(
   });
   const [logo, flag] = art.querySelectorAll("svg");
   const [kit, mark, nationalFlag, images] = await Promise.all([
-    load("/career-kit.webp"), vector(logo), vector(flag), Promise.all(crests), document.fonts.ready,
+    load(photoRoot + "/career-kit.v1.avif").then(kit => kit ?? load(photoRoot + "/career-kit.v1.webp")), vector(logo), vector(flag), Promise.all(crests), document.fonts.ready,
   ]);
 
   const canvas = document.createElement("canvas");
@@ -77,7 +78,7 @@ export async function drawCareerCard(
     ctx.save();
     ctx.translate(748, -168);
     ctx.scale(0.52, 0.52);
-    ctx.drawImage(kit, 0, 0);
+    ctx.drawImage(kit, 0, 0, 1024, 1536);
     ctx.drawImage(print, 350, 800);
     ctx.restore();
     const shade = ctx.createLinearGradient(700, 0, 980, 0);

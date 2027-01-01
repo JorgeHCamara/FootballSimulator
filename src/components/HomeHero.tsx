@@ -1,3 +1,4 @@
+import { HomeArtwork } from "./HomeArtwork.tsx";
 import { getTranslations } from "next-intl/server";
 import type { SiteLocale } from "../config/leagues.ts";
 import { competitionCount } from "../lib/homeHero.ts";
@@ -11,7 +12,7 @@ export async function HomeHero() {
   const t = await getTranslations("Home");
   return (
     <section className="kickoff" data-testid="home-hero">
-      <img className="kickoff-art" src="/volley.webp" width={2098} height={749} fetchPriority="high" alt="" />
+      <HomeArtwork />
       <div className="kickoff-copy">
         <h1 data-testid="hero-title">{t("headlineA")} <span>{t("headlineB")}</span></h1>
         <p data-testid="hero-subtitle">{t("lede", { count: competitionCount() })}</p>

@@ -1,3 +1,4 @@
+import { Photo } from "../Photo.tsx";
 import { useEffect, useId, useRef } from "react";
 
 // Angular shirt numerals in a 90 × 180 grid. The counters use the even-odd fill rule.
@@ -19,7 +20,8 @@ const width = 320, height = 360;
 export function printShirt(canvas: HTMLCanvasElement, shirt: HTMLImageElement, name: string, number: number) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
-  ctx.drawImage(shirt, 350, 800, width, height, 0, 0, width, height);
+  const scale = shirt.naturalWidth / 1024;
+  ctx.drawImage(shirt, 350 * scale, 800 * scale, width * scale, height * scale, 0, 0, width, height);
   const fabric = ctx.getImageData(0, 0, width, height).data;
   ctx.clearRect(0, 0, width, height);
   const pigment = [244, 247, 228] as const;
@@ -70,14 +72,13 @@ export function ShirtPrint({ name, number }: { name: string; number: number }) {
     const image = photo.current!;
     const draw = () => { if (canvas.current && image.naturalWidth) printShirt(canvas.current, image, name, number); };
     if (image.complete) draw();
-    else image.addEventListener("load", draw);
+    image.addEventListener("load", draw);
     return () => image.removeEventListener("load", draw);
   }, [name, number]);
 
   return (
     <div data-portrait="" aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element -- The print samples the original same-origin pixels. */}
-      <img ref={photo} src="/career-kit.webp" width="1024" height="1536" alt="" />
+      <Photo ref={photo} name="career-kit" width={1024} height={1536} loading="eager" />
       <canvas ref={canvas} width={width} height={height} style={{ position: "absolute", left: "34.1796875%", top: "52.083333%", width: "31.25%" }} />
     </div>
   );

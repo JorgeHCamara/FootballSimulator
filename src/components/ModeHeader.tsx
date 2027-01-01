@@ -13,7 +13,7 @@ type ModeHeaderProps = {
 export function ModeHeader({ mode, image, eyebrow, title, description }: ModeHeaderProps) {
   return (
     <header className={`mode-head mode-head--${mode}`}>
-      <div className="mode-art" aria-hidden="true" style={{ backgroundImage: `url("${image}")` }} />
+      <div className="mode-art" aria-hidden="true" style={{ backgroundImage: `var(--photo-${image})` }} />
       <div className="mode-copy">
         <div className="mode-kicker">{eyebrow}</div>
         <h1>{title}</h1>

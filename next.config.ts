@@ -74,6 +74,11 @@ const nextConfig: NextConfig = {
     return [
       ...settled.headers,
       ...noindex.headers,
+      // Stable photo URLs can change in place. Only versioned derivatives are immutable.
+      ...["/:file.:ext(webp|avif|jpg|jpeg|png)", "/battles/:path*.:ext(webp|avif)"].map(source => ({
+        source, headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
+      })),
+      { source: "/photos/:path*.v:version([0-9]+).:ext(webp|avif)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/badges/:version/:size/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/search/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/career/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },

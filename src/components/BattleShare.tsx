@@ -2,7 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { battleArtwork, battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
+import { battlePhoto, photoRoot } from "./Photo.tsx";
+import { battleName, battleShares, battleSides, type Battle } from "../config/battles.ts";
 import type { PollState } from "../config/polls.ts";
 import { localCrest } from "../lib/crestImage.ts";
 import { paintSwipe } from "./ClubStamp.tsx";
@@ -75,7 +76,7 @@ async function renderCard(canvas: HTMLCanvasElement, logo: SVGSVGElement, battle
   const players = battle.kind === "players";
   const sides = battleSides(battle);
   const [background, brand, crests] = await Promise.all([
-    image(battleArtwork(battle)),
+    image(photoRoot + "/" + battlePhoto(battle) + ".v1.avif").catch(() => image(photoRoot + "/" + battlePhoto(battle) + ".v1.webp")),
     image("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
     players ? [] : Promise.all(battle.clubs.map(club =>
       image(process.env.NEXT_PUBLIC_SHOW_CRESTS === "false" ? undefined : localCrest(String(club.id), 160)).catch(() => undefined))),
