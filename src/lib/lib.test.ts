@@ -590,6 +590,21 @@ describe("abandoned games whose score stood (Primera Nacional)", async () => {
   const { standingResults } = await import("./leagueData.ts");
   const { espnFixtures } = await import("./espn.ts");
 
+  it("accepts the AFA-confirmed Reducido result without completing other suspended games", () => {
+    const event = (id: string) => ({
+      id, date: "2026-11-14T22:00Z", name: "Deportivo Maipú at Deportivo Madryn",
+      status: { type: { name: "STATUS_SUSPENDED", state: "post", completed: false } },
+      competitions: [{ competitors: [
+        { homeAway: "home", score: "3", team: { id: "18260", displayName: "Deportivo Madryn" } },
+        { homeAway: "away", score: "1", team: { id: "11978", displayName: "Deportivo Maipú" } },
+      ] }],
+    });
+    const ids = getLeagueBySlug("argentina-primera-nacional")!.espn!.resultsStand;
+    const games = espnFixtures(standingResults([event("401932780"), event("401932781")] as never, ids));
+    assert.deepEqual(games.find(f => f.id === 401932780)?.result, { home: 3, away: 1 });
+    assert.equal(games.find(f => f.id === 401932781)?.result, null);
+  });
+
   it("counts the listed game with its score, and leaves other abandoned games without a result", () => {
     const event = (id: string) => ({
       id,
@@ -605,7 +620,8 @@ describe("abandoned games whose score stood (Primera Nacional)", async () => {
         },
       ],
     });
-    const events = standingResults([event("401844023"), event("401844024")] as never, ["401844023"]);
+    const ids = getLeagueBySlug("argentina-primera-nacional")!.espn!.resultsStand;
+    const events = standingResults([event("401844023"), event("401844024")] as never, ids);
     const fixtures = espnFixtures(events);
     assert.deepEqual(fixtures.find((f) => f.id === 401844023)?.result, { home: 1, away: 3 });
     assert.equal(fixtures.find((f) => f.id === 401844024)?.result, null);

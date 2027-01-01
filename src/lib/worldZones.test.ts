@@ -14,6 +14,7 @@ import {
   simulatePlayoffs,
   simulateRest,
   startNextSeason,
+  upgradeWorld,
   type StartPack,
   type World,
 } from "./myWorld.ts";
@@ -71,6 +72,25 @@ describe("Argentina in My World", () => {
     pack = await worldStartPack();
     const arg = pack.leagues.find((l) => l.code === "ARG")!;
     world = createWorld(pack, { league: "ARG", club: arg.teams[0]!.id, countries: ["ARG"] }, 11);
+  });
+
+  it("repairs only untouched 2026 Reducido saves, keeping world club IDs", () => {
+    const saved = structuredClone(world);
+    saved.year = 2026;
+    const pn = saved.divisions.find(d => d.code === "PN")!;
+    const date = "2026-11-14T22:00Z";
+    const home = pn.clubs[0]!, away = pn.clubs[1]!;
+    pn.playoffGames = [[401932780, home, away, date, null, null, 0, null, null]];
+    const fresh = structuredClone(pack);
+    const league = fresh.leagues.find(l => l.code === "PN")!;
+    league.year = 2026;
+    league.playoffGames = [[401932780, 18260, 11978, date, 3, 1, 0, null, null]];
+    const repaired = upgradeWorld(saved, fresh);
+    assert.deepEqual(repaired.divisions.find(d => d.code === "PN")!.playoffGames,
+      [[401932780, home, away, date, 3, 1, 0, null, null]]);
+    assert.equal(pn.playoffGames[0]![4], null);
+    pn.scores = { 123: [0, 2] };
+    assert.deepEqual(upgradeWorld(saved, fresh).divisions, saved.divisions);
   });
 
   it("starts from the real season: the Liga Profesional's Apertura and Clausura in their zones, the Primera Nacional's zones", () => {
