@@ -39,6 +39,7 @@ export const TRACED_FILES = {
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
   unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
   battleArt: ["./public/battles/brazil-legends.webp", "./public/battles/clasico.webp"],
+  matchupArt: ["./public/battles/*-legends.webp", "./public/battles/terraces/*.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
   fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
@@ -61,6 +62,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/share/[id]/page": [],
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
   "/[locale]/head-to-head/page": [],
+  "/[locale]/head-to-head/[id]/page": [],
+  "/[locale]/head-to-head/[id]/opengraph-image/route": ["barlow", "matchupArt"],
   "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/opengraph-image/route": ["cards"],
