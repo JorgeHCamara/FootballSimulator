@@ -318,7 +318,7 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
   }, [battle, state, name, title, question, emphasis, invitation, locale]);
 
   async function share() {
-    const url = `${location.origin}/${locale}/head-to-head#${battle.id}`;
+    const url = `${location.origin}/${locale}/head-to-head/${battle.id}`;
     try {
       if (native) return await navigator.share({ title: matchup, text: `${question} ${invitation}`, url });
       await navigator.clipboard.writeText(url);

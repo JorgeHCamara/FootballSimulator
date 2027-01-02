@@ -6,8 +6,7 @@ import { barlowFont, displayUnits } from "./barlowCard.ts";
 import { CARD_CACHE_HEADERS } from "./cardCache.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 
-// Links to specific battles use fragments. The shared preview represents both sections
-// and stays accurate when the weekly choices rotate.
+// The hub preview represents both sections as the weekly choices rotate.
 export async function renderBattleCover(copy: { title: string; players: string; clubs: string; challenge: string }) {
   const [shirt, flags, font] = await Promise.all([
     sharp(join(process.cwd(), "public/battles/brazil-legends.webp"))

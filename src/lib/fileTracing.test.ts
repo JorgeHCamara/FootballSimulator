@@ -27,6 +27,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
   "src/lib/battleCover.tsx": ["battleArt"],
+  "src/lib/battleCard.tsx": ["matchupArt"],
   "src/lib/unitedPollCard.tsx": ["unitedArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
