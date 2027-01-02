@@ -5,7 +5,7 @@
     {"id":401879660,"utcDate":"2027-01-01T12:30Z","status":"finished","venue":"The Den","score":{"home":2,"away":0}},
     {"id":401879661,"utcDate":"2027-01-01T15:00Z","status":"finished","venue":"Riverside Stadium","score":{"home":7,"away":1}},
     {"id":401879662,"utcDate":"2027-01-01T15:00Z","status":"finished","venue":"Pride Park","score":{"home":1,"away":1}},
-    {"id":401879663,"utcDate":"2027-01-01T17:30Z","status":"live","venue":"Turf Moor"},
+    {"id":401879663,"utcDate":"2027-01-01T17:30Z","status":"finished","venue":"Turf Moor","score":{"home":4,"away":2}},
     {"id":401879664,"utcDate":"2027-01-01T15:00Z","status":"finished","venue":"Ashton Gate","score":{"home":1,"away":2}},
     {"id":401879665,"utcDate":"2027-01-01T15:00Z","status":"finished","venue":"St. Andrew's Stadium","score":{"home":2,"away":1}},
     {"id":401879666,"utcDate":"2026-12-29T18:00Z","status":"finished","venue":"STōK Cae Ras","score":{"home":0,"away":1}},

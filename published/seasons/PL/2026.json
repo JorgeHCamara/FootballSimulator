@@ -247,7 +247,7 @@
     {"id":401879179,"utcDate":"2027-01-02T15:00Z","status":"scheduled","venue":"The City Ground"},
     {"id":401879180,"utcDate":"2027-01-03T16:30Z","status":"scheduled","venue":"Etihad Stadium"},
     {"id":401879181,"utcDate":"2027-01-02T15:00Z","status":"scheduled","venue":"Anfield"},
-    {"id":401879182,"utcDate":"2027-01-01T20:00Z","status":"scheduled","venue":"Elland Road"},
+    {"id":401879182,"utcDate":"2027-01-01T20:00Z","status":"finished","venue":"Elland Road","score":{"home":3,"away":1}},
     {"id":401879183,"utcDate":"2027-01-03T14:00Z","status":"scheduled","venue":"Stamford Bridge"},
     {"id":401879184,"utcDate":"2027-01-02T15:00Z","status":"scheduled","venue":"Gtech Community Stadium"},
     {"id":401879185,"utcDate":"2027-01-02T15:00Z","status":"scheduled","venue":"Emirates Stadium"},

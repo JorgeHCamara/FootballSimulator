@@ -222,7 +222,7 @@
     {"id":401900837,"utcDate":"2027-01-08T17:00Z","status":"scheduled","venue":"Prince Abdullah Al-Faisal Stadium"},
     {"id":401900838,"utcDate":"2027-01-01T14:00Z","status":"finished","venue":"King Khalid Sport City Stadium","score":{"home":2,"away":2}},
     {"id":401900839,"utcDate":"2027-01-02T16:30Z","status":"scheduled","venue":"Aramco Stadium"},
-    {"id":401900840,"utcDate":"2027-01-01T16:30Z","status":"live","venue":"Al-Awwal Park"},
+    {"id":401900840,"utcDate":"2027-01-01T16:30Z","status":"finished","venue":"Al-Awwal Park","score":{"home":0,"away":1}},
     {"id":401900841,"utcDate":"2027-01-02T13:30Z","status":"scheduled","venue":"Al Majma'a Sport City Stadium"},
     {"id":401900842,"utcDate":"2026-12-31T15:10Z","status":"finished","venue":"Al-Hazm Club Stadium","score":{"home":1,"away":3}},
     {"id":401900843,"utcDate":"2026-12-31T17:00Z","status":"finished","venue":"Prince Abdullah Al-Faisal Stadium","score":{"home":2,"away":2}},
