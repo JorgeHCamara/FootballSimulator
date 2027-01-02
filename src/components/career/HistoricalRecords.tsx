@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
+import { useId, useRef, useState } from "react";
+import { seasons } from "../../lib/career/game.ts";
 import { historicalMoments, historicalRecords, recordKey, type HistoricalRecord } from "../../lib/career/historicalRecords.ts";
-import { Icon } from "../Icon.tsx";
+import { Icon, type IconName } from "../Icon.tsx";
 import type { CareerView } from "./CareerParts.tsx";
 import styles from "./HistoricalRecords.module.css";
 
@@ -45,59 +47,129 @@ export function HistoricalMoments({ view, age }: { view: CareerView; age: number
   );
 }
 
+type TabKey = number | "national" | "league" | "awards";
+
+function tabKey({ scope }: HistoricalRecord): TabKey {
+  if (scope.kind === "club") return scope.id;
+  if (scope.kind === "award") return "awards";
+  if (scope.kind === "country" || (scope.kind === "cup" && scope.id === "world")) return "national";
+  return "league";
+}
+
+function Comparison({ row, label }: { row: HistoricalRecord; label: string }) {
+  const t = useTranslations("Career");
+  const { status, reference, total, brokenAge, equalAge, bestAge } = row;
+  const age = brokenAge ?? equalAge;
+  const progress = Math.min(1, total / reference.value);
+  const close = status === "chasing" && progress >= 0.8;
+  const icon = status === "broken" ? "trophy" : status === "equal" ? "equal" : close ? "flame" : "target";
+  return (
+    <li data-testid="historical-row" data-status={status} data-close={close || undefined}>
+      <div className={styles.heading}>
+        <strong>{label}</strong>
+        <span>
+          <Icon name={icon} size={16} />
+          {close && t("records.close") + " · "}
+          {status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}
+        </span>
+      </div>
+      <div className={styles.comparison}>
+        <div>
+          <b>{total}</b>
+          <div>{t("records.you")}{bestAge && <small>{t("age", { age: bestAge })}</small>}</div>
+        </div>
+        <span aria-hidden="true">VS</span>
+        <div>
+          <b>{reference.value}</b>
+          <div>
+            {reference.holder}
+            {reference.season && <small>{reference.season}</small>}
+          </div>
+        </div>
+      </div>
+      <div className={styles.track} role="progressbar" aria-label={label}
+        aria-valuenow={Math.min(total, reference.value)} aria-valuemin={0} aria-valuemax={reference.value}>
+        <div style={{ width: progress * 100 + "%" }} />
+      </div>
+      {(age || reference.coverage) && <small className={styles.note}>
+        {age && t("records.reached", { age })}
+        {age && reference.coverage && " · "}
+        {reference.coverage && t("records.period", { period: reference.coverage })}
+      </small>}
+    </li>
+  );
+}
+
 export function HistoricalRecords({ view }: { view: CareerView }) {
   const t = useTranslations("Career");
   const label = useRecordLabel(view);
+  const id = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const [selection, setSelection] = useState<TabKey>();
   const rows = historicalRecords(view.state);
+  if (!rows.length) return null;
+
+  // Include unlisted clubs, combine repeat spells and fall back to the last club after release.
+  const clubs = new Set<number>();
+  if (view.state.club !== null) clubs.add(view.state.club);
+  for (const year of seasons(view.state).reverse()) clubs.add(year.club);
+  const tabs: { key: TabKey; name: string; icon: IconName }[] = [
+    ...[...clubs].map(key => ({ key, name: view.data.club.get(key)?.name ?? "?", icon: "shield" as const })),
+    { key: "national", name: t("nationalTeam"), icon: "flag" },
+    { key: "league", name: t("records.league"), icon: "table-2" },
+    { key: "awards", name: t("records.awards"), icon: "trophy" },
+  ];
+  const index = Math.max(0, tabs.findIndex(tab => tab.key === selection));
+  const active = tabs[index]!;
+  const previous = (index + tabs.length - 1) % tabs.length;
+  const next = (index + 1) % tabs.length;
+  const visible = rows.filter(row => tabKey(row) === active.key);
   const beaten = rows.filter(row => row.status === "broken").length;
   const matched = rows.filter(row => row.status === "equal").length;
-  if (!rows.length) return null;
+
+  function select(position: number) {
+    const button = list.current?.querySelectorAll("button")[position];
+    setSelection(tabs[position]!.key);
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+
   return (
-    <details data-testid="historical-records" className={styles.book}>
+    <details open data-testid="historical-records" className={styles.book}>
       <summary>
-        <Icon name="trophy" size={19} />
+        <Icon name="trophy" size={28} />
         <strong>{t("records.title")}</strong>
         <span>{beaten || matched ? t("records.summary", { beaten, matched }) : t("records.compare")}</span>
-        <Icon name="chevron-down" size={17} />
+        <Icon name="chevron-down" size={19} />
       </summary>
-      <p>{t("records.about")}</p>
-      <ul>
-        {rows.map(row => {
-          const { status, reference, total, brokenAge, equalAge, bestAge } = row;
-          const age = brokenAge ?? equalAge;
-          return (
-            <li data-testid="historical-row" key={recordKey(row.scope, row.stat)} data-status={status}>
-              <div className={styles.heading}>
-                <strong>{label(row)}</strong>
-                <span>{status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}</span>
-              </div>
-              <div className={styles.comparison}>
-                <div>
-                  <a href={reference.source} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
-                    aria-label={t("records.source", { player: reference.holder })}>
-                    {reference.holder} <Icon name="link" size={12} />
-                  </a>
-                  {reference.season && <small>{reference.season}</small>}
-                  <b>{reference.value}</b>
-                </div>
-                <div>
-                  <span>{t("records.you")}</span>
-                  {bestAge && <small>{t("age", { age: bestAge })}</small>}
-                  <b>{total}</b>
-                </div>
-              </div>
-              <div aria-hidden="true" className={styles.track}>
-                <div style={{ width: Math.min(100, 100 * total / reference.value) + "%" }} />
-              </div>
-              {(age || reference.coverage) && <small className={styles.note}>
-                {age && t("records.reached", { age })}
-                {age && reference.coverage && " · "}
-                {reference.coverage && t("records.period", { period: reference.coverage })}
-              </small>}
-            </li>
-          );
-        })}
-      </ul>
+      <div className={styles.navigation}>
+        <button type="button" aria-label={tabs[previous]!.name} onClick={() => select(previous)}>
+          <Icon name="chevron-left" />
+        </button>
+        <div className={styles.tabs} role="tablist" ref={list} aria-label={t("records.title")}
+          onKeyDown={event => {
+            const position = { ArrowLeft: previous, ArrowRight: next, Home: 0, End: tabs.length - 1 }[event.key];
+            if (position === undefined) return;
+            event.preventDefault();
+            select(position);
+          }}>
+          {tabs.map(({ key, name, icon }, i) => (
+            <button key={key} type="button" role="tab" id={`${id}-${key}`} aria-controls={`${id}-panel`}
+              aria-selected={index === i} tabIndex={index === i ? 0 : -1} onClick={() => select(i)}>
+              <Icon name={icon} size={16} />{name}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label={tabs[next]!.name} onClick={() => select(next)}>
+          <Icon name="chevron-right" />
+        </button>
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${active.key}`}>
+        {visible.length ? <ul>
+          {visible.map(row => <Comparison key={recordKey(row.scope, row.stat)} row={row} label={label(row)} />)}
+        </ul> : <p className={styles.empty}>{t("records.empty")}</p>}
+      </div>
+      <p className={styles.about}>{t("records.about")}</p>
     </details>
   );
 }

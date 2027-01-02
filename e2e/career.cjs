@@ -559,6 +559,8 @@ async function playThrough(page, lang) {
         for (const value of values) assert.match(text, new RegExp(`\\b${value}\\b`));
       }
       const records = id("historical-records");
+      const tabs = records.getByRole("tab");
+      const active = records.getByRole("tab", { selected: true });
       const row = name => records.getByTestId("historical-row").filter({ hasText: name });
       const rooney = container => container.getByTestId("historical-moment").filter({ hasText: "Wayne Rooney" });
       for (const [lang, width] of [["en", 1280], ["pt", 320], ["es", 390]]) {
@@ -567,21 +569,35 @@ async function playThrough(page, lang) {
         await id("career-resume").click();
         await id("career-end").waitFor();
         const before = await saved();
-        await records.locator("summary").click();
+        assert.equal(await tabs.count(), 5);
+        assert.match(await active.innerText(), /United/);
+        assert.equal(await records.getByTestId("historical-row").count(), 2);
         await checkRecord(row("Wayne Rooney"), "broken", 268, 253);
-        await checkRecord(row("Jonathan David"), "equal", 37);
+        assert.equal(await records.getByRole("link").count(), 0);
+        assert.equal(await row("Wayne Rooney").getByRole("progressbar").getAttribute("aria-valuenow"), "253");
         assert.ok((await records.locator("summary").innerText()).includes(
           lang === "en" ? "1 broken · 1 matched" : "1 superado · 1 igualado"));
-        await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
+        await active.press("ArrowRight");
+        assert.match(await active.innerText(), /Stuttgart/);
+        assert.equal(await row("Wayne Rooney").count(), 0);
         await checkRecord(row("Karl Allgöwer"), "chasing", 14, 166);
         await checkRecord(row("Hermann Ohlicher"), "chasing", 30, 460);
-        assert.match(await row("Wayne Rooney").locator("a").getAttribute("href"), /^https:\/\//);
+        await tabs.nth(2).click();
+        await checkRecord(row("Jonathan David"), "equal", 37);
+        await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
+        assert.equal(await row("Atiba Hutchinson").getAttribute("data-close"), "true");
+        assert.equal(await row("Atiba Hutchinson").getByRole("progressbar").getAttribute("aria-valuenow"), "84");
+        await active.press("End");
+        await checkRecord(row("Lionel Messi"), "chasing", 0, 8);
+        await active.press("ArrowLeft");
+        assert.equal(await records.getByTestId("historical-row").count(), 2);
         assert.doesNotMatch(await records.innerText(), /Career\.|81470352/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
         await assertPrivate(page);
 
         await id("view-history").click();
-        await records.locator("summary").click();
+        await records.getByRole("tabpanel").waitFor();
+        assert.match(await active.innerText(), /United/);
         await checkRecord(row("Wayne Rooney"), "broken", 268, 253);
         const block = rooney(id("career-block"));
         await checkRecord(block, "broken", 268, 253);
