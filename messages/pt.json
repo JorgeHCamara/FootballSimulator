@@ -2,8 +2,6 @@
   "ClubNews": {
     "title": "Notícias dos clubes nesta simulação",
     "more": "Mais notícias ({count})",
-    "year": "Temporada {year} de {total}",
-    "starts": "Começa na próxima temporada e dura {count} temporadas.",
     "promoted": "O clube conquistou o acesso.",
     "relegated": "O clube disputará uma divisão inferior.",
     "podium": "O clube terminou entre os três primeiros.",

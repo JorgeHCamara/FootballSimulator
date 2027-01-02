@@ -111,7 +111,9 @@ async function run(browser) {
   await id("world-news-close").click();
   const currentProgress = id("world-progress");
   await currentProgress.locator("summary").first().click();
-  await currentProgress.getByTestId("active-club-event").filter({ hasText: "New owners" }).waitFor();
+  const active = currentProgress.getByTestId("active-club-event").filter({ hasText: "New owners" });
+  await active.waitFor();
+  assert.equal(await active.textContent(), "New owners");
 
   // Starting from the tables skips an empty issue, while News still lets players change coverage.
   const quiet = structuredClone(review);
@@ -203,7 +205,7 @@ async function run(browser) {
   await id("career-resume").click();
   const project = id("career-offer").getByTestId("active-club-event").first();
   await project.waitFor();
-  assert.match(await project.innerText(), /Golden generation.*Season 1 of 4/i);
+  assert.equal(await project.textContent(), "Golden generation");
   await put(page, CAREER, career);
   await page.goto(base + "/en/career");
   await id("career-resume").click();
