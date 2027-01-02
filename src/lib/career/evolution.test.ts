@@ -152,3 +152,23 @@ test("Career reports quota and access failures without destroying the last good 
   assert.ok(saveCareer(next));
   assert.equal(loadCareer()!.age, next.age);
 });
+
+test("club events survive a data refresh and a retirement never starts another project", () => {
+  let state = choose(data, start(), 0);
+  assert.ok(state.evolution!.events!.starts.length);
+  const refreshed = parseCareerData(body, "refreshed");
+  const restored = reconcile(refreshed, JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(restored.evolution, state.evolution);
+  assert.deepEqual(restored.decision, state.decision);
+  assert.deepEqual(reconcile(refreshed, structuredClone(restored)), restored);
+  const legacy = structuredClone(state);
+  delete legacy.evolution!.events;
+  assert.equal(reconcile(refreshed, legacy).evolution!.events, undefined);
+  while (!state.retired) {
+    const i = state.decision!.options.findIndex(o => o.kind !== "retire");
+    state = choose(data, state, i);
+  }
+  const last = state.evolution!.seasons;
+  assert.equal(seasons(state).at(-1)!.age, 40);
+  assert.ok(state.evolution!.events!.starts.every(e => e[1] <= last));
+});

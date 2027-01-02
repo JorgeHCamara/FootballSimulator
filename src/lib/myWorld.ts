@@ -1,3 +1,4 @@
+import type { EventMode } from "../engine/clubEvents.ts";
 import { starting, strength } from "../engine/clubEvolution.ts";
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import { historicalEstimate, observations, observeSeason, type Evolution } from "./worldEvolution.ts";
@@ -335,6 +336,8 @@ export interface World {
   pyramid: "ENG";
   /** The countries the world plays, as chosen at setup (every league and cup of each), in the fixed order. */
   countries: WorldCountry[];
+  /** Absent follows every country in this world. An empty selection mutes club news. */
+  newsCountries?: WorldCountry[];
   id: string;
   createdAt: string;
   seed: number;
@@ -525,7 +528,7 @@ export function upgradeWorld(world: World, pack?: StartPack): World {
   if (history !== upgraded.history || review !== upgraded.review) upgraded = { ...upgraded, history, review };
   const evolution = observations(upgraded);
   const saved = upgraded.evolution;
-  if (saved?.version === 1 && saved.preseason === evolution.preseason && saved.clubs && Object.keys(saved.clubs).length === Object.keys(evolution.clubs).length &&
+  if (saved?.version === 1 && saved.events === evolution.events && saved.preseason === evolution.preseason && saved.clubs && Object.keys(saved.clubs).length === Object.keys(evolution.clubs).length &&
       Object.entries(evolution.clubs).every(([id, value]) => saved.clubs[Number(id)] === value)) return upgraded;
   return { ...upgraded, evolution };
 }
@@ -1813,11 +1816,11 @@ export function playSeason(world: World): World {
 }
 
 /** Offline balance runs have no playable season limit. */
-export function simulateOfflineSeason(world: World): World {
-  return { ...finishSeason(world), review: false };
+export function simulateOfflineSeason(world: World, policy: EventMode = "full"): World {
+  return { ...finishSeason(world, policy), review: false };
 }
 
-function finishSeason(world: World): World {
+function finishSeason(world: World, offline?: EventMode): World {
   const played = world.divisions.map((d, i) => playLeague(world, d, i));
   world.divisions.forEach((_, i) => playPlayoff(world, i, played));
   world.divisions.forEach((_, i) => playPlayout(world, i, played));
@@ -1935,7 +1938,7 @@ function finishSeason(world: World): World {
     cups: [],
   };
   // Use the evolved squad for next year's draws as well as its matches.
-  const developed = observeSeason(world, next);
+  const developed = observeSeason(world, next, offline ?? "full", !offline && worldComplete(next));
   for (const d of developed.divisions) {
     const grouped = isSplitDivision(d.code) && serieCFormat(developed.year).groups === 2;
     if (!grouped && !isZoneDivision(d.code)) continue;

@@ -10,6 +10,9 @@ import { saveCareer, type SavedCareer } from "../../lib/career/save.ts";
 import { careerDataForSave } from "../../lib/career/evolution.ts";
 import { reconcile } from "../../lib/career/storage.ts";
 import { Icon } from "../Icon.tsx";
+import { CareerNews } from "./CareerNews.tsx";
+import { careerNews } from "../../lib/career/news.ts";
+import { needsNewsPicker, newsClubCountry } from "../../lib/career/newsPreferences.ts";
 import { BTN, YouthRecap, NationalTeam, CareerLedger, CareerHeader, DecisionCard, EventReveal, EndSummary, CareerHistory, SeasonReveal, SeasonHistory, SeasonDetail } from "./CareerParts.tsx";
 
 /*
@@ -54,7 +57,15 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   const resultRef = useRef<HTMLDivElement>(null);
 
   const [revealing, setRevealing] = useState<MatchResult[][] | null>(null);
-  const finish = useCallback(() => { setRevealing(null); setScreen("play"); }, []);
+  const [news, setNews] = useState<"automatic" | "manual" | null>(null);
+  const finish = useCallback(() => {
+    setRevealing(null);
+    setScreen("play");
+    if (!data || !state) return;
+    if (needsNewsPicker(data, state) || (state.news && careerNews(data, state, state.news.countries).length)) {
+      setNews("automatic");
+    }
+  }, [data, state]);
 
   const requireEmpty = useRef("setup" in start && start.requireEmpty);
   const [pending, setPending] = useState<SavedCareer | null>(null);
@@ -78,13 +89,13 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
   }
 
   useEffect(() => {
-    if (!state || revealing || outcome) return;
+    if (!state || revealing || outcome || news) return;
     const frame = requestAnimationFrame(() => {
       (resultRef.current ?? gameRef.current)?.focus({ preventScroll: true });
       gameRef.current?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [state, revealing, screen, outcome]);
+  }, [state, revealing, screen, outcome, news]);
 
   useEffect(() => {
     let live = true;
@@ -154,9 +165,13 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
       <YouthRecap view={view} years={state.youth} onNext={() => show({ ...state, youth: undefined }, t("live.start"), data)} />
     </div>
   );
+  const country = newsClubCountry(data, state);
   return (
     <>
     {warning}
+    {news && country && <CareerNews view={view} country={country} manual={news === "manual"}
+      onSave={choice => show({ ...state, news: choice }, live, data)}
+      onDone={() => setNews(null)} />}
     <div ref={gameRef} tabIndex={-1} className="outline-none" data-testid="career-game" data-board={screen === "play" && !state.retired}>
       {(state.blocks.length > 0 || screen !== "play") && (
         <div data-game-nav="">
@@ -169,6 +184,11 @@ export default function CareerPlay({ dataUrl, sprite, countries, start, locale, 
           <button type="button" data-testid="view-history" aria-pressed={screen === "history"} onClick={() => setScreen("history")}>
             <Icon name="trending-up" size={16} />{t("timeline.title")}
           </button>
+          {country && screen === "play" && !state.retired && (
+            <button type="button" data-testid="career-news-open" aria-haspopup="dialog" onClick={() => setNews("manual")}>
+              <Icon name="messages-square" size={16} />{t("news.nav")}
+            </button>
+          )}
         </div>
       )}
       {typeof screen === "number" ? <SeasonDetail view={view} index={screen} />

@@ -44,6 +44,32 @@ describe("My World: the save", () => {
     assert.deepEqual(loadWorld(store).world!.countries, ["ENG"]);
   });
 
+  it("follows all countries by default and keeps a news filter across seasons and reloads", () => {
+    const store = memoryStore();
+    const both = createWorld(pack, { league: "EL1", club: pack.leagues[2]!.teams[3]!.id, countries: ["ENG", "ESP"] }, 99);
+    assert.ok(saveWorld(store, both));
+    assert.equal(loadWorld(store).world!.newsCountries, undefined);
+    const review = playSeason({ ...both, newsCountries: ["ESP"] });
+    assert.ok(saveWorld(store, review));
+    const resumed = startNextSeason(loadWorld(store).world!);
+    assert.deepEqual(resumed.newsCountries, ["ESP"]);
+    assert.deepEqual(resumed.countries, ["ENG", "ESP"]);
+    assert.ok(saveWorld(store, { ...world, newsCountries: [] }));
+    assert.deepEqual(loadWorld(store).world!.newsCountries, []);
+    assert.ok(saveWorld(store, { ...resumed, newsCountries: undefined }));
+    assert.equal(loadWorld(store).world!.newsCountries, undefined);
+  });
+
+  it("drops malformed or inactive news choices without losing the rest of the save", () => {
+    const store = memoryStore();
+    for (const newsCountries of [null, "ENG", ["ESP"], ["ENG", "ENG"], [42]]) {
+      const invalid = { ...world, newsCountries };
+      assert.equal(isWorld(invalid), false);
+      store.setItem(WORLD_KEY, JSON.stringify(invalid));
+      assert.deepEqual(loadWorld(store).world, world);
+    }
+  });
+
   it("checks the club levels: a save from before them starts them from the ratings; levels of another shape are unreadable", () => {
     const store = memoryStore();
     const { levels: _l, ...old } = world;
@@ -171,6 +197,8 @@ it("completes exactly 50 seasons, preserving every table and the latest 20 seaso
     if (i < 49) current = startNextSeason(current);
   }
   assert.equal(current.history.length, 50);
+  assert.ok(current.evolution!.events!.starts.length > 0);
+  assert.ok(current.evolution!.events!.starts.every(e => e[1] <= 50));
   assert.ok(worldComplete(current));
   assert.equal(current.review, true);
   assert.ok(saveWorld(store, current));
@@ -217,4 +245,21 @@ it("a failed My World save preserves the previous bytes until retry succeeds", (
   assert.equal(store.getItem(WORLD_KEY), previous);
   assert.ok(saveWorld(store, next));
   assert.equal(loadWorld(store).world!.history.length, 1);
+});
+
+it("the playable and offline event schedules agree and do not rewrite the season just played", () => {
+  const first = playSeason(world);
+  assert.deepEqual(startNextSeason(first), simulateOfflineSeason(world));
+  const control = simulateOfflineSeason(world, "off");
+  assert.deepEqual(first.history[0]!.divisions, control.history[0]!.divisions);
+  const store = memoryStore();
+  let current = first;
+  for (let i = 0; i < 8 && !current.evolution?.events; i++) current = playSeason(startNextSeason(current));
+  assert.ok(current.evolution?.events?.starts.length);
+  assert.ok(saveWorld(store, current));
+  const resumed = loadWorld(store).world!;
+  assert.deepEqual(playSeason(startNextSeason(resumed)), playSeason(startNextSeason(current)));
+  const legacy = structuredClone(current);
+  delete legacy.evolution!.events;
+  assert.equal(upgradeWorld(legacy).evolution!.events, undefined);
 });

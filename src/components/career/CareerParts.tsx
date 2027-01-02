@@ -16,6 +16,7 @@ import { continentalZones, leagueFinish, type Award } from "../../lib/career/com
 import { playerProgress, type PlayerLine } from "../../lib/career/progress.ts";
 import { localCrest } from "../../lib/crestImage.ts";
 import { NationalShirt, ShirtPrint } from "./ShirtPrint.tsx";
+import { ActiveProject } from "../ClubNews.tsx";
 import { Honour } from "./Honour.tsx";
 import { CareerCard } from "./CareerCard.tsx";
 import { Icon } from "../Icon.tsx";
@@ -37,7 +38,7 @@ const SHOW_CRESTS = process.env.NEXT_PUBLIC_SHOW_CRESTS !== "false";
 /**
  * Show the club code until the local badge has loaded.
  */
-function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
+export function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16 | 20 | 24 | 28 | 32 }) {
   const club = data.club.get(id);
   const [loaded, setLoaded] = useState("");
   const badge = SHOW_CRESTS && localCrest(club?.crest, size);
@@ -56,7 +57,7 @@ function CrestBadge({ data, id, size }: { data: CareerData; id: number; size: 16
 
 const clubName = (data: CareerData, id: number) => data.club.get(id)?.name ?? "?";
 
-function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
+export function SpriteFlag({ sprite, code }: { sprite: string; code: string }) {
   if (!code) return null;
   return (
     <svg viewBox="0 0 30 20" width={18} height={12} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" className="shrink-0 rounded-[2px]">
@@ -792,6 +793,7 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
         <span data-league=""><SpriteFlag sprite={view.sprite} code={league.flag} />{league.name}<span className="sr-only">{tc(league.country)}</span></span>
         <span data-fit="">{t(`role.${role}`)}</span>
         <span data-term=""><Icon name="calendar-days" size={14} />{t("term", { count: contractTerm(state, club, loan) })}</span>
+        <ActiveProject offer events={state.evolution?.events} id={club} year={(state.evolution?.seasons ?? 0) + 1} />
         {move.back && <span data-offer-news="">{t(`fans.bid.${move.back}`)}</span>}
       </button>
     </li>

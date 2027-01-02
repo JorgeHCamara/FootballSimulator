@@ -1,3 +1,4 @@
+import { eventSeason, readEvents, type ClubEvents, type EventEvidence, type EventMode } from "../../engine/clubEvents.ts";
 import {
   contention, developClub, expectations, MIN_LEVEL, momentum, poorSeasons, seasonStyle,
   starting, STEP, strength, topFlightHistory, type Attributes, type SeasonEvidence,
@@ -17,6 +18,7 @@ export interface CareerEvolution {
   dataset: string;
   seasons: number;
   clubs: Record<number, Row>;
+  events?: ClubEvents;
 }
 export type Runs = Map<number, NonNullable<SeasonEvidence["continental"]>>;
 
@@ -51,7 +53,10 @@ export function migrateClubs(data: CareerData, state: CareerState): CareerEvolut
     }
     clubs[c.id] = [...values, Math.round(10000 * Math.sqrt(c.attack * c.defence)) / 10000, c.odds ?? null, 0, legacy ? values[0] : c.q];
   }
-  return saved && !changed ? saved : { version: 1, dataset: saved?.dataset ?? state.data, seasons: saved?.seasons ?? history.length, clubs };
+  const seasons = saved?.seasons ?? history.length;
+  const events = readEvents(saved?.events, seasons);
+  if (saved && !changed && events === saved.events) return saved;
+  return { version: 1, dataset: saved?.dataset ?? state.data, seasons, clubs, ...(events && { events }) };
 }
 
 const playerScale = (q: number) => q > 88 ? 88 + (q - 88) / 2 : q;
@@ -128,9 +133,20 @@ export function retainQuality(q: number, next: number, position: Position, year:
 }
 
 export function developClubs(data: CareerData, state: CareerState, record: SeasonRecord,
-  history: SeasonRecord[], expected: ReturnType<typeof seasonExpectations>, runs: Runs) {
+  history: SeasonRecord[], expected: ReturnType<typeof seasonExpectations>, runs: Runs,
+  policy: EventMode = "full", final = false) {
   const before = state.evolution!;
   const clubs = { ...before.clubs };
+  const tables: EventEvidence[][] = [];
+  const destinations = new Map<number, number>();
+  for (const league of data.leagues)
+    for (const id of state.rosters![league.code] ?? []) destinations.set(id, league.tier);
+  const previous = history.at(-1);
+  const topHalf = new Map<number, boolean>();
+  if (previous) for (const league of data.leagues) {
+    const old = league.code === previous.league ? previous.table : previous.leagues?.[league.code]?.table;
+    old?.forEach(([id], i) => topHalf.set(id, i + 1 <= old.length / 2));
+  }
   const poor = poorSeasons(history.slice(-4).flatMap(year => data.leagues.map(l => ({
     lower: !!l.up, ids: (year.league === l.code ? year.table : year.leagues?.[l.code]?.table ?? []).map(r => r[0]),
   }))));
@@ -138,6 +154,8 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
     const table = record.league === l.code ? record.table : record.leagues?.[l.code]?.table;
     const established = l.up ? undefined : topFlightHistory(history, year =>
       year.league === l.code ? year.table : year.leagues?.[l.code]?.table);
+    const evidence: EventEvidence[] = [];
+    tables.push(evidence);
     table?.forEach(([id], i) => {
       const [q, rep, resources, style, odds, last, squad] = before.clubs[id]!;
       const values = developClub([q, rep, resources], {
@@ -151,9 +169,25 @@ export function developClubs(data: CareerData, state: CareerState, record: Seaso
         league: l.code, seed: state.setup.seed, club: id, years: before.seasons, preseason: squad,
       });
       if (id === record.club) values[0] = retainQuality(q, values[0], state.setup.position, record);
+      const tier = destinations.get(id);
+      const run = runs.get(id);
+      const prediction = expected.get(id)!;
+      evidence.push({ id, key: data.club.get(id)?.canonical ?? id, opening: [q,rep,resources], ordinary: values,
+        position: i + 1, expected: prediction.position, previousTopHalf: topHalf.get(id), champion: i === 0,
+        move: tier === undefined ? "out" : tier < l.tier ? "up" : tier > l.tier ? "down" : "same",
+        breakthrough: run?.round === 1 && (run.name === "Champions League" || run.name === "Libertadores") &&
+          prediction.continental !== undefined && prediction.continental < .25 });
       clubs[id] = [...values, style, odds, Math.round((values[0] - q) * 100) / 100, squad];
     });
   }
-  state.evolution = { ...before, seasons: before.seasons + 1, clubs };
+  const seasons = before.seasons + 1;
+  const { changes, events } = eventSeason("career", state.setup.seed, seasons, tables, before.events, policy, final);
+  for (const [id, [q,,cash]] of changes) {
+    const row = clubs[id]!;
+    row[0] = q;
+    row[2] = cash;
+    row[5] = Math.round((q - before.clubs[id]![0]) * 100) / 100;
+  }
+  state.evolution = { ...before, seasons, clubs, ...(events && { events }) };
   for (const ids of Object.values(state.rosters!)) ids.sort((a,b) => clubs[b]![0] - clubs[a]![0] || a-b);
 }

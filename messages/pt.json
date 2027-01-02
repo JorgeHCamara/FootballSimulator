@@ -1,4 +1,35 @@
 {
+  "ClubNews": {
+    "title": "Notícias dos clubes nesta simulação",
+    "more": "Mais notícias ({count})",
+    "year": "Temporada {year} de {total}",
+    "starts": "Começa na próxima temporada e dura {count} temporadas.",
+    "promoted": "O clube conquistou o acesso.",
+    "relegated": "O clube disputará uma divisão inferior.",
+    "podium": "O clube terminou entre os três primeiros.",
+    "last": "As coisas parecem estar se acalmando no clube.",
+    "ongoing": "O clube ainda sente os efeitos dessa situação.",
+    "breakthrough": "Surpresa continental! O clube superou as expectativas e conquistou o título.",
+    "revival": "Um gigante desperta",
+    "takeover": "Novos donos",
+    "investment": "Grande investimento",
+    "generation": "Geração de ouro",
+    "project": "Projeto esportivo de longo prazo",
+    "recruitment": "Contratações de destaque",
+    "crisis": "Crise financeira",
+    "instability": "Turbulência na diretoria",
+    "withdrawal": "Saída de investidores",
+    "effect": {
+      "takeover": "Os novos recursos podem fortalecer o elenco aos poucos.",
+      "investment": "O aporte pode ajudar nas contratações.",
+      "generation": "Jovens promessas podem reforçar o time principal.",
+      "project": "O clube busca montar um elenco mais competitivo.",
+      "recruitment": "O clube encontrou reforços para o time principal.",
+      "crisis": "Cortes no orçamento podem levar à saída de jogadores.",
+      "instability": "A incerteza pode afetar o elenco.",
+      "withdrawal": "A redução de recursos pode dificultar a manutenção do elenco."
+    }
+  },
   "Battles": {
     "seoTitle": "Duelos de futebol – Grandes craques e clássicos",
     "description": "Ronaldinho ou Ronaldo? Grêmio ou Inter? Vote nos duelos da semana entre jogadores e clubes, confira o resultado e compartilhe sua escolha.",
@@ -1917,6 +1948,25 @@
     }
   },
   "World": {
+    "news": {
+      "nav": "Notícias",
+      "title": "Notícias dos clubes",
+      "archive": "Ver notícias desta temporada",
+      "seasons": "Temporadas",
+      "season": "Notícias por temporada",
+      "countries": "Países",
+      "prompt": "De quais países você quer receber notícias?",
+      "all": "Todos os países",
+      "hint": "Sua escolha vale para este mundo. Você pode mudar quando quiser.",
+      "mute": "Você só voltará a receber notícias após o resumo da temporada quando seguir algum país.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "continue": "Continuar",
+      "champions": "Título continental",
+      "quiet": "Sem notícias desses países nesta temporada",
+      "muted": "Notícias dos clubes desativadas",
+      "change": "Toque em Países para escolher quais acompanhar."
+    },
     "matchCentre": {
       "season": "Progresso da temporada",
       "next": "Próximo jogo",
@@ -2475,6 +2525,38 @@
     "pastWinnersTaglineCup": "Campeão e vice de cada final"
   },
   "Career": {
+    "news": {
+      "nav": "Notícias",
+      "title": "Notícias dos clubes",
+      "agent": "Seu empresário",
+      "picker": "Suas notícias",
+      "ask": "De quais países você quer que eu traga notícias?",
+      "move": "Seu novo destino é {country}. De quais países você quer receber notícias agora?",
+      "world": "Todos os países",
+      "countries": "Países",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "all": "Ver todas ({count})",
+      "empty": "Nenhuma notícia dos países escolhidos nesta temporada. Você pode mudar a seleção acima.",
+      "breakthrough": "Título continental",
+      "win": "O clube surpreendeu os favoritos e conquistou o título continental.",
+      "message": {
+        "takeover": "Soube que os novos donos querem investir. A disputa por vagas no time pode aumentar.",
+        "investment": "O clube tem mais dinheiro para contratar. Vou ficar de olho em quem chega.",
+        "generation": "Estou acompanhando a base. Alguns desses garotos podem treinar com você em breve.",
+        "project": "O clube tem um plano para fortalecer o elenco. Vamos ver como você se encaixa.",
+        "recruitment": "Gostei das contratações. Você vai ter bons companheiros de equipe na próxima temporada.",
+        "crisis": "O clube precisa cortar gastos. Vou ver o que isso significa para o elenco.",
+        "instability": "O clima na diretoria está tenso. Foque no futebol que eu te aviso se mudar algo.",
+        "withdrawal": "O clube perdeu parte do apoio financeiro. Vou ficar de olho em quem pode sair.",
+        "promoted": "Vocês subiram! Vamos ver como o clube se prepara para a nova divisão.",
+        "relegated": "Cair é duro. Vamos conversar sobre o que muda para você na próxima temporada.",
+        "podium": "Terminar entre os três primeiros conta muito no seu currículo. Continue assim.",
+        "last": "As coisas parecem estar se acalmando no clube. Te mantenho a par.",
+        "ongoing": "A situação ainda está em aberto. Te aviso se algo mudar.",
+        "win": "Vocês surpreenderam todo mundo e conquistaram o continente. Aproveite esse momento!"
+      }
+    },
     "legacy": {
       "card": {
         "open": "Compartilhar cartão da carreira",

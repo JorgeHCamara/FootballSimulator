@@ -1,3 +1,4 @@
+import { ActiveProject } from "./ClubNews.tsx";
 import { Icon } from "./Icon.tsx";
 import { TeamBadge } from "./TeamBadge.tsx";
 import { useState } from "react";
@@ -8,10 +9,13 @@ import { worldQuality } from "../lib/worldQuality.ts";
 
 const change = (delta: number) => delta > 0 ? "+" + delta : String(delta);
 
-export function WorldProgress({ world, code, year }: { world: World; code: DivisionCode; year: number }) {
+export function WorldProgress({ world, code, year, onNews }: { world: World; code: DivisionCode; year: number; onNews: (index: number) => void }) {
   const t = useTranslations("World.development");
+  const news = useTranslations("World.news");
   const [open, setOpen] = useState(false);
-  const saved = world.history.find(s => s.year === year)?.divisions.find(d => d.code === code);
+  const index = world.history.findIndex(s => s.year === year);
+  const saved = world.history[index]?.divisions.find(d => d.code === code);
+  const ordinal = index < 0 ? world.history.length + 1 : index + 1;
   const current = world.divisions.find(d => d.code === code);
   if (!current || (year !== world.year && !saved?.progress)) return null;
   const rows = !open ? [] : saved ? saved.rows.map(([id], i) => {
@@ -41,6 +45,7 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
                 <div><TeamBadge team={world.clubs[id]!} size={20} textless />
                   <span className="truncate">{world.clubs[id]!.shortName}</span>
                 </div>
+                <ActiveProject events={world.evolution?.events} id={id} year={ordinal} />
               </th>
               <td>{predicted}</td>
               <td>{finish}</td>
@@ -49,6 +54,10 @@ export function WorldProgress({ world, code, year }: { world: World; code: Divis
           ))}
         </tbody>
       </table>
+      {open && saved && <button type="button" className="world-news-archive" data-testid="world-news-archive"
+        aria-haspopup="dialog" onClick={() => onNews(index)}>
+        <Icon name="messages-square" size={16} />{news("archive")}<Icon name="arrow-right" size={16} />
+      </button>}
     </details>
   );
 }
