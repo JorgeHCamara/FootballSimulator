@@ -37,7 +37,7 @@ export default async function HeadToHeadPage({ params }: Props) {
         "@type": "ItemList",
         itemListOrder: "https://schema.org/ItemListUnordered",
         itemListElement: BATTLES.map((battle, i) => ({
-          "@type": "ListItem", position: i + 1, url: `${url}#${battle.id}`,
+          "@type": "ListItem", position: i + 1, url: `${url}/${battle.id}`,
           name: `${battleName(battle)} · ${t(`questions.${battle.id}`)}`,
         })),
       },

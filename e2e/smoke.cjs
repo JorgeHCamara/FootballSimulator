@@ -3306,14 +3306,27 @@ async function step(name, fn) {
         const data = (await p.locator('script[type="application/ld+json"]').allTextContents())
           .map(value => JSON.parse(value)).find(item => item["@type"] === "CollectionPage");
         const urls = data.mainEntity.itemListElement.map(item => new URL(item.url));
-        assert.ok(urls.every(url => url.pathname === path && url.hash));
-        const hashes = new Set(urls.map(url => url.hash));
-        assert.equal(hashes.size, urls.length);
-        assert.ok(hashes.has("#ronaldinho-vs-ronaldo") && hashes.has("#el-clasico"));
-        assert.ok(hashes.has("#beckenbauer-vs-matthaus"));
-        assert.ok(hashes.has("#xavi-vs-iniesta"));
+        assert.ok(urls.every(url => url.pathname.startsWith(path + "/") && !url.hash));
+        const ids = new Set(urls.map(url => url.pathname.slice(path.length + 1)));
+        assert.equal(ids.size, urls.length);
+        assert.ok(ids.has("ronaldinho-vs-ronaldo") && ids.has("el-clasico"));
+        assert.ok(ids.has("beckenbauer-vs-matthaus"));
+        assert.ok(ids.has("xavi-vs-iniesta"));
         assert.equal(await p.locator(".fan-polls").count(), 0);
         assert.equal(await p.locator(".stage.players").count(), 1);
+        for (const id of ["xavi-vs-iniesta", "grenal"]) {
+          const target = path + "/" + id;
+          assert.equal((await p.goto(BASE_URL + target)).status(), 200);
+          assert.equal(await p.locator(".stage").getAttribute("data-battle"), id);
+          assert.equal(await p.locator('meta[property="og:url"]').getAttribute("content"), "https://footsimu.com" + target);
+          const image = target + "/opengraph-image";
+          for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+            assert.equal(new URL(await p.locator(tag).getAttribute("content")).pathname, image);
+          }
+          const card = await p.request.get(BASE_URL + image);
+          assert.equal(card.status(), 200);
+          assert.equal(card.headers()["content-type"], "image/jpeg");
+        }
       }
       await p.close();
     });
@@ -3458,7 +3471,7 @@ async function step(name, fn) {
       assert.equal(await stage.locator("a[download][href]").getAttribute("download"), `FootSimu-${id}.png`);
       assert.equal(state.vote, 9);
       await stage.locator("dialog button.change").tap();
-      assert.equal(await p.evaluate(() => window.sharedUrl), `${BASE_URL}/en/head-to-head#${id}`);
+      assert.equal(await p.evaluate(() => window.sharedUrl), `${BASE_URL}/en/head-to-head/${id}`);
       await p.setViewportSize({ width: 1280, height: 840 });
       await p.goto(BASE_URL + "/pt/head-to-head#" + id);
       await stage.locator(".lead").waitFor();

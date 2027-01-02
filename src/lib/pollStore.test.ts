@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { homeBattleWeek } from "./homeBattleWeek.ts";
+import { battleScore } from "./pollStore.ts";
 import { NextRequest } from "next/server.js";
 import { GET, POST } from "../app/api/polls/route.ts";
 import { BATTLES, CLUB_BATTLES, PLAYER_BATTLES, battleSides, featuredBattle, weekDeadline } from "../config/battles.ts";
@@ -38,6 +39,7 @@ beforeEach(() => {
 test("Home keeps the section links without guessing a week when storage is unavailable", async () => {
   Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "preview" });
   assert.equal(await homeBattleWeek(), null);
+  assert.equal(await battleScore(brazil, "en"), undefined);
 });
 
 test("retries, changes and independent browsers each count once per poll", async () => {
@@ -141,6 +143,8 @@ test("head-to-head votes are private, changeable and isolated by rivalry and UTC
   assert.match(saved.headers.get("cache-control")!, /private, no-store/);
   assert.equal((await saved.json()).week, week);
   assert.deepEqual((await (await get(bob, weekly)).json()).states[duel.id], { total: 1 });
+  assert.deepEqual(await battleScore(duel, "en"), ["100.0%", "0.0%"]);
+  assert.deepEqual(await battleScore(brazil, "pt"), ["0,0%", "0,0%"]);
   assert.equal((await vote(bob, left)).status, 200);
   for (const choice of [right, right]) {
     const { states } = await (await vote(alice, choice)).json();
@@ -322,6 +326,10 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
       return Response.json({ result: String(weekDeadline(-1)) });
     }
     const scope = prefix + "battles:" + week + ":";
+    if (cmd === "HMGET") {
+      assert.deepEqual(JSON.parse(String(init.body)), ["HMGET", scope + brazil.id + ":counts", 10, 9]);
+      return Response.json({ result: week ? [null, null] : ["1", "2"] });
+    }
     assert.equal(cmd, "EVAL");
     assert.equal(size, 2 + 2 * BATTLES.length);
     assert.ok(rateKey.startsWith(prefix + "rate:"));
@@ -335,9 +343,10 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
     process.env.VERCEL_ENV = env;
     for (week = 0; week < 2; week++) {
       assert.equal((await vote(browser, { pollId: duel.id, clubId: duel.clubs[0].id, week })).status, 200);
+      assert.deepEqual(await battleScore(brazil, "pt"), week ? ["0,0%", "0,0%"] : ["33,3%", "66,7%"]);
     }
   }
-  assert.equal(net.mock.callCount(), 6);
+  assert.equal(net.mock.callCount(), 10);
 });
 
 test("the first request can seed the archive from pre-existing votes without exposing the record", async t => {

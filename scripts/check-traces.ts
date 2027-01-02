@@ -29,7 +29,9 @@ const GROUP_DIRS: Record<TracedGroup, RegExp> = {
   careerArt: /\/public\/career-cover\.webp$/,
   worldArt: /\/public\/mode-world\.webp$/,
   matchArt: /\/src\/assets\/match-terraces\.webp$/,
-  battleArt: /\/public\/battles\/(?:brazil-legends|clasico)\.webp$/,
+  brazilArt: /\/public\/battles\/brazil-legends\.webp$/,
+  battleArt: /\/public\/battles\/clasico\.webp$/,
+  matchupArt: /\/public\/battles\/(?:(?:germany|spain)-legends|terraces\/[^/]+)\.webp$/,
   unitedArt: /\/public\/battles\/united-(?:down|up)\.webp$/,
   barlow: /\/src\/assets\/type\/barlow-condensed-card\.woff$/,
 };

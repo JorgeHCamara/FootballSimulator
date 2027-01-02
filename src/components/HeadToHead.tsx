@@ -12,6 +12,7 @@ import { ClubStamp } from "./ClubStamp.tsx";
 import poster from "./clubPoster.module.css";
 import { Icon } from "./Icon.tsx";
 import { selectPoll, usePollHash } from "./usePollHash.ts";
+import { useRouter } from "../i18n/navigation.ts";
 import "./battles.css";
 import "./playerBattles.css";
 import "./clubBattles.css";
@@ -94,7 +95,8 @@ function BattleClock({ endsAt, onEnd }: { endsAt?: number; onEnd: () => void }) 
   </div>;
 }
 
-export function HeadToHead() {
+export function HeadToHead({ battleId }: { battleId?: string }) {
+  const router = useRouter();
   const t = useTranslations("Battles");
   const p = useTranslations("Polls");
   const hash = usePollHash();
@@ -106,7 +108,7 @@ export function HeadToHead() {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState(false);
   const ready = hash !== null;
-  const selected = BATTLES.find(b => b.id === hash);
+  const selected = BATTLES.find(b => b.id === (battleId ?? hash));
   const section = selected ? selected.kind ?? "clubs" : hash === "clubs" ? "clubs" : "players";
   const other = section === "players" ? "clubs" : "players";
   const featured = featuredBattle(round?.week ?? 0, section);
@@ -168,7 +170,12 @@ export function HeadToHead() {
   }
 
   function select(id: string) {
-    selectPoll(id);
+    if (battleId) {
+      const section = id === "players" || id === "clubs";
+      router.replace(section ? `/head-to-head#${id}` : `/head-to-head/${id}`, { scroll: false });
+    } else {
+      selectPoll(id);
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
     requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
   }
