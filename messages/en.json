@@ -52,8 +52,8 @@
     "promoted": "The club earned promotion.",
     "relegated": "The club faces a season in a lower division.",
     "podium": "The club finished in the top three.",
-    "last": "Final season ahead.",
-    "ongoing": "Continues next season.",
+    "last": "Things seem to be settling down at the club.",
+    "ongoing": "The club is still feeling the effects.",
     "breakthrough": "Continental breakthrough! The club defied the odds to win the title.",
     "revival": "A sleeping giant awakens",
     "takeover": "New owners",
@@ -2598,8 +2598,8 @@
         "promoted": "You’re going up! Let’s see how the club prepares for the higher division.",
         "relegated": "Going down is hard. Let’s talk about what the next season means for you.",
         "podium": "A top-three finish looks good on your record. Keep it up.",
-        "last": "There’s one season left in this chapter. I’ll let you know what comes next.",
-        "ongoing": "This is still unfolding. I’ll keep you posted next season.",
+        "last": "Things seem to be settling down at the club. I’ll keep you posted.",
+        "ongoing": "Things are still unfolding. I’ll let you know if anything changes.",
         "win": "You’ve won a continental title against the odds. I hope you’re taking it all in!"
       }
     },
