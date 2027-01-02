@@ -321,15 +321,19 @@ test("weekly Redis keys separate deployments and rounds, sharing the existing ra
     const [cmd, , size, rateKey, ...args] = JSON.parse(String(init.body));
     const env = process.env.VERCEL_ENV === "preview" ? "uat" : "prod";
     const prefix = "footsimu:" + env + ":{polls}:";
+    if (size === 1 && rateKey.endsWith(":counts")) {
+      const script = JSON.parse(String(init.body))[1];
+      assert.equal(cmd, "EVAL");
+      assert.deepEqual(script.match(/redis\.call\("\w+"/g), ['redis.call("HGET"', 'redis.call("HGET"']);
+      assert.equal(rateKey, prefix + "battles:" + week + ":" + brazil.id + ":counts");
+      assert.deepEqual(args, [10, 9]);
+      return Response.json({ result: week ? ["0", "0"] : ["1", "2"] });
+    }
     if (size === 1) {
       assert.equal(rateKey, prefix + "battles:clock");
       return Response.json({ result: String(weekDeadline(-1)) });
     }
     const scope = prefix + "battles:" + week + ":";
-    if (cmd === "HMGET") {
-      assert.deepEqual(JSON.parse(String(init.body)), ["HMGET", scope + brazil.id + ":counts", 10, 9]);
-      return Response.json({ result: week ? [null, null] : ["1", "2"] });
-    }
     assert.equal(cmd, "EVAL");
     assert.equal(size, 2 + 2 * BATTLES.length);
     assert.ok(rateKey.startsWith(prefix + "rate:"));

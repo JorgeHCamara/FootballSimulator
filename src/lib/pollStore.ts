@@ -157,7 +157,11 @@ export async function battleScore(battle: Battle, locale: string) {
       const votes = [...(localVotes.get(key)?.values() ?? [])];
       counts = [a, b].map(side => votes.filter(id => id === side.id).length);
     } else {
-      counts = await redis(["HMGET", pollPrefix() + key + ":counts", a.id, b.id]);
+      // Both deployment ACLs allow EVAL and HGET, but not HMGET (docs/POLLS.md).
+      counts = await redis(["EVAL", `
+        return {redis.call("HGET", KEYS[1], ARGV[1]) or "0",
+                redis.call("HGET", KEYS[1], ARGV[2]) or "0"}`,
+        1, pollPrefix() + key + ":counts", a.id, b.id]);
     }
     if (!Array.isArray(counts) || counts.length !== 2 || Date.now() >= deadline) return;
     const left = Number(counts[0]);
