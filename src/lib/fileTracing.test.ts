@@ -24,8 +24,8 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/cardFonts.ts": ["cards"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/unitedPollCard.tsx": ["unitedArt"],
-  "src/lib/battleCover.tsx": ["battleArt"],
-  "src/lib/battleCard.tsx": ["matchupArt"],
+  "src/lib/battleCover.tsx": ["brazilArt", "battleArt"],
+  "src/lib/battleCard.tsx": ["brazilArt", "matchupArt"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/fanCover.tsx": ["fanLeader"],
   "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanBadges"],
@@ -104,6 +104,12 @@ describe("files traced into the server functions", () => {
     const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes("unitedArt"));
     assert.deepEqual(routes, ["/[locale]/polls/share/[id]/opengraph-image/route"]);
     assert.deepEqual(ROUTE_FILES["/[locale]/polls/opengraph-image/route"], ["cards"]);
+  });
+
+  it("the Head-to-Head cover only ships with its own artwork", () => {
+    const route = "/[locale]/head-to-head/opengraph-image/route";
+    assert.deepEqual(Object.keys(ROUTE_FILES).filter(key => ROUTE_FILES[key]!.includes("battleArt")), [route]);
+    assert.deepEqual(tracingIncludes()[routeGlob(route)], [...TRACED_FILES.barlow, ...TRACED_FILES.brazilArt, ...TRACED_FILES.battleArt]);
   });
 
   it("homepage and competition cards get fonts while legal pages and robots get nothing", () => {

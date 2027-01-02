@@ -38,8 +38,9 @@ export const TRACED_FILES = {
   fanArt: ["./src/assets/fan-stand.webp"],
   barlow: ["./src/assets/type/barlow-condensed-card.woff"],
   unitedArt: ["./public/battles/united-down.webp", "./public/battles/united-up.webp"],
-  battleArt: ["./public/battles/brazil-legends.webp", "./public/battles/clasico.webp"],
-  matchupArt: ["./public/battles/*-legends.webp", "./public/battles/terraces/*.webp"],
+  brazilArt: ["./public/battles/brazil-legends.webp"],
+  battleArt: ["./public/battles/clasico.webp"],
+  matchupArt: ["./public/battles/germany-legends.webp", "./public/battles/spain-legends.webp", "./public/battles/terraces/*.webp"],
   fanLeader: ["./src/assets/fan-leader.webp"],
   fanBadges: ["./public/fan-badges/*.webp"],
 } as const;
@@ -63,8 +64,8 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
   "/[locale]/head-to-head/page": [],
   "/[locale]/head-to-head/[id]/page": [],
-  "/[locale]/head-to-head/[id]/opengraph-image/route": ["barlow", "matchupArt"],
-  "/[locale]/head-to-head/opengraph-image/route": ["barlow", "battleArt"],
+  "/[locale]/head-to-head/[id]/opengraph-image/route": ["barlow", "brazilArt", "matchupArt"],
+  "/[locale]/head-to-head/opengraph-image/route": ["barlow", "brazilArt", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/opengraph-image/route": ["cards"],
   "/api/hero/[locale]/[slug]/route": ["snapshots", "xg"],
@@ -131,5 +132,6 @@ export function tracingExcludes(): Record<string, string[]> {
   // Pages without their own preview inherit the homepage image metadata.
   // Only image routes need the renderer's assets, including on otherwise unlisted pages.
   excludes["/**/page"] = [...TRACED_FILES.cards, ...TRACED_FILES.barlow, ...TRACED_FILES.fanArt, ...TRACED_FILES.battleArt, ...TRACED_FILES.unitedArt];
+  excludes["/**/page"].push(...TRACED_FILES.brazilArt, ...TRACED_FILES.matchupArt);
   return excludes;
 }
