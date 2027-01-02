@@ -5,7 +5,7 @@
 // - A live share card: kept three days by the CDN, a week stale (browsers an hour); every card: e2e/cards.cjs.
 // - /favicon.ico: the brand icon, a static file (no function).
 // - /llms.txt serves the public guide. Unknown files (/wp-login.php, /xmlrpc.php) give a cacheable 404.
-// - The home page: rebuilt on its own hourly clock (s-maxage=3600, issue #240), in each language, and carrying none of its
+// - The home page: hourly (issue #240) or 60s with only fan invitations, in each language, and carrying none of its
 //   leagues' tags (src/lib/untrackedRead.ts), so a result or a new round's snapshots doesn't rewrite it; checked on
 //   the build's own record of each page's tags (.next/server/app/<locale>.meta). Its simulator data
 //   (/api/home-sim/<code>) keeps the same clock.
@@ -103,13 +103,17 @@ const numbersOf = (view) => ({
   assert.equal((await fetch(`${BASE_URL}/es`)).status, 200);
   assert.equal((await fetch(`${BASE_URL}/`, { redirect: "manual" })).status, 307);
 
-  // The home page: an hour, no league's tags.
+  // Mixed rails still have live data and keep the full hour.
   const fs = require("node:fs");
   const path = require("node:path");
   for (const lang of ["en", "pt", "es"]) {
     const res = await fetch(`${BASE_URL}/${lang}`);
     assert.equal(res.status, 200);
-    assert.equal(sMaxAge(res.headers.get("cache-control")), 3600, `/${lang}: ${res.headers.get("cache-control")}`);
+    const rail = (await res.text()).match(/data-testid="home-fan-moments"[\s\S]*?<\/section>/)?.[0];
+    const kinds = Array.from(rail?.matchAll(/data-kind="([^"]+)"/g) ?? [], m => m[1]);
+    assert.equal(kinds.length, 5, `/${lang}: five fan highlights`);
+    const ttl = kinds.every(kind => kind === "invite") ? 60 : 3600;
+    assert.equal(sMaxAge(res.headers.get("cache-control")), ttl, `/${lang}: ${res.headers.get("cache-control")}`);
     const meta = path.join(__dirname, "..", ".next", "server", "app", `${lang}.meta`);
     if (fs.existsSync(meta)) {
       const tags = (JSON.parse(fs.readFileSync(meta, "utf8")).headers?.["x-next-cache-tags"] ?? "").split(",");
