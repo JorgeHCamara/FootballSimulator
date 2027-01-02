@@ -28,6 +28,7 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/battleCard.tsx": ["brazilArt", "matchupArt"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/fanCover.tsx": ["fanLeader"],
+  "src/lib/outlinedCrest.ts": ["cards"],
   "src/app/[locale]/fan-leagues/renderFanCard.tsx": ["fanBadges"],
 };
 

@@ -6,11 +6,13 @@ import { HeadToHead } from "../../../../components/HeadToHead.tsx";
 import { BATTLES, battleName } from "../../../../config/battles.ts";
 import { BATTLE_SCOPE } from "../../../../i18n/clientMessages.ts";
 import { requireLocale } from "../../../../lib/localeGuard.ts";
-import { battleScore } from "../../../../lib/pollStore.ts";
 import { alternates, OG_LOCALE, SITE_NAME, SITE_URL, twitterCard } from "../../../../lib/site.ts";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-export const dynamic = "force-dynamic";
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return BATTLES.map(({ id }) => ({ id }));
+}
 
 async function matchup(params: Props["params"]) {
   const { locale, id } = await params;
@@ -22,14 +24,12 @@ async function matchup(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, battle } = await matchup(params);
-  const [t, score] = await Promise.all([
-    getTranslations({ locale, namespace: "Battles" }), battleScore(battle, locale),
-  ]);
+  const t = await getTranslations({ locale, namespace: "Battles" });
   const path = `/head-to-head/${battle.id}`;
   const url = `${SITE_URL}/${locale}${path}`;
   const title = `${battleName(battle)} · ${t("tab")}`;
-  const description = `${t("questions." + battle.id)} · ${score?.join(" – ") ?? t("challenge")}`;
-  const images = [{ url: url + "/opengraph-image", width: 1200, height: 630, alt: `${title} · ${description}` }];
+  const description = `${t("questions." + battle.id)} · ${t("challenge")}`;
+  const images = [{ url: url + "/opengraph-image?v=2", width: 1200, height: 630, alt: `${title} · ${description}` }];
   return {
     title, description, alternates: alternates(locale, path),
     openGraph: { title, description, url, images, type: "website", siteName: SITE_NAME, locale: OG_LOCALE[locale] },

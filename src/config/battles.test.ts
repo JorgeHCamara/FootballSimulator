@@ -23,6 +23,7 @@ test("weekly ballots have unique links, local artwork and translated categories 
     for (const { id } of battle.clubs) {
       const path = localCrest(String(id), 160);
       assert.ok(path && existsSync(new URL("../../public" + path, import.meta.url)), String(id));
+      assert.ok(existsSync(new URL(`../assets/card-badges/${id}.png`, import.meta.url)), `Missing share badge for ${id}`);
     }
   }
   for (const locale of ["en", "pt", "es"]) {

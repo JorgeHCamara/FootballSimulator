@@ -1,5 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
-import { BATTLES, battleRound, battleShares, battleSides, type Battle, type BattleRound } from "../config/battles.ts";
+import { BATTLES, battleRound, type BattleRound } from "../config/battles.ts";
 import { POLLS, type PollStates } from "../config/polls.ts";
 import { battleManifest, openRecord, saveRecord } from "./battleHistory.ts";
 
@@ -70,10 +70,7 @@ function pollPrefix() {
 }
 
 // Only for a local dev server without credentials. Never fall back on a failed Redis request.
-// Dev routes load separate bundles. Keep their in-memory ballots together.
-type LocalVotes = Map<string, Map<string, number>>;
-const dev = globalThis as typeof globalThis & { footsimuVotes?: LocalVotes; battleStart?: number };
-const localVotes: LocalVotes = dev.footsimuVotes ??= new Map();
+const localVotes = new Map<string, Map<string, number>>();
 const localLimits = new Map<string, { until: number; count: number }>();
 function local(ids: string[], scope: string, voter?: string, ballot?: Ballot): PollStates {
   if (voter && ballot) {
@@ -136,7 +133,7 @@ export async function currentBattleRound(): Promise<BattleRound> {
   let activated = activations.get(key);
   if (activated === undefined) {
     const now = Date.now();
-    activated = local ? (dev.battleStart ??= now) : Number(await redis(["EVAL", activateLegends, 1, key, now]));
+    activated = local ? now : Number(await redis(["EVAL", activateLegends, 1, key, now]));
     if (!Number.isSafeInteger(activated) || activated <= 0) throw new Error("Invalid battle clock");
     activations.set(key, activated);
   }
@@ -144,37 +141,6 @@ export async function currentBattleRound(): Promise<BattleRound> {
 }
 
 type PollRequest = { voter?: string; ballot?: Ballot; ip?: string; round?: BattleRound };
-
-// Preview crawlers have no voter cookie. Read just the two counters atomically,
-// leaving the ballot API's vote-before-results behaviour intact.
-export async function battleScore(battle: Battle, locale: string) {
-  try {
-    const { week, deadline } = await currentBattleRound();
-    const key = `battles:${week}:${battle.id}`;
-    const [a, b] = battleSides(battle);
-    let counts: unknown;
-    if (localOnly()) {
-      const votes = [...(localVotes.get(key)?.values() ?? [])];
-      counts = [a, b].map(side => votes.filter(id => id === side.id).length);
-    } else {
-      // Both deployment ACLs allow EVAL and HGET, but not HMGET (docs/POLLS.md).
-      counts = await redis(["EVAL", `
-        return {redis.call("HGET", KEYS[1], ARGV[1]) or "0",
-                redis.call("HGET", KEYS[1], ARGV[2]) or "0"}`,
-        1, pollPrefix() + key + ":counts", a.id, b.id]);
-    }
-    if (!Array.isArray(counts) || counts.length !== 2 || Date.now() >= deadline) return;
-    const left = Number(counts[0]);
-    const right = Number(counts[1]);
-    if (![left, right].every(n => Number.isSafeInteger(n) && n >= 0)) return;
-    const shares = battleShares(battle, { total: left + right, counts: { [a.id]: left, [b.id]: right } });
-    const format = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    return shares.map(value => format.format(value));
-  } catch {
-    // A storage outage should still leave a shareable matchup, without a made-up score.
-    return undefined;
-  }
-}
 
 /** No week selects the season-long leagues. Only the server chooses the current battle week. */
 export async function pollStates({ voter, ballot, ip, round }: PollRequest = {}): Promise<PollStates> {
