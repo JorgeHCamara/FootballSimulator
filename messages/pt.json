@@ -52,8 +52,8 @@
     "promoted": "O clube conquistou o acesso.",
     "relegated": "O clube disputará uma divisão inferior.",
     "podium": "O clube terminou entre os três primeiros.",
-    "last": "Última temporada pela frente.",
-    "ongoing": "Continua na próxima temporada.",
+    "last": "As coisas parecem estar se acalmando no clube.",
+    "ongoing": "O clube ainda sente os efeitos dessa situação.",
     "breakthrough": "Surpresa continental! O clube superou as expectativas e conquistou o título.",
     "revival": "Um gigante desperta",
     "takeover": "Novos donos",
@@ -2599,8 +2599,8 @@
         "promoted": "Vocês subiram! Vamos ver como o clube se prepara para a nova divisão.",
         "relegated": "Cair é duro. Vamos conversar sobre o que muda para você na próxima temporada.",
         "podium": "Terminar entre os três primeiros conta muito no seu currículo. Continue assim.",
-        "last": "Falta uma temporada para terminar esse ciclo. Te aviso quando souber o que vem depois.",
-        "ongoing": "Isso ainda está em andamento. Te mantenho por dentro na próxima temporada.",
+        "last": "As coisas parecem estar se acalmando no clube. Te mantenho a par.",
+        "ongoing": "A situação ainda está em aberto. Te aviso se algo mudar.",
         "win": "Vocês surpreenderam todo mundo e conquistaram o continente. Aproveite esse momento!"
       }
     },
