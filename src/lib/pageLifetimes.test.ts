@@ -120,8 +120,8 @@ const CLOCKS: Record<string, string[]> = {
   "app/[locale]/[league]/page.tsx": ["86400"],
   "app/[locale]/[league]/team/[teamSlug]/page.tsx": ["86400"],
   "app/[locale]/odds/page.tsx": ["86400"],
-  // Home and its shared Fan Leagues highlights both refresh hourly.
-  "app/[locale]/page.tsx": ["3600", "3600"],
+  // Home and shared Fan Leagues highlights refresh hourly. Invitations alone retry after a minute.
+  "app/[locale]/page.tsx": ["3600", "3600", "60"],
   "app/[locale]/quiz/page.tsx": ["86400"],
   // Routes' own clocks: their data, not a page's lifetime.
   "app/[locale]/[league]/match/[matchSlug]/impact/route.ts": ["IMPACT_KEEP_SECONDS"],

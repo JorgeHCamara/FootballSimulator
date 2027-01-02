@@ -39,17 +39,30 @@ import { reportReads } from "../../lib/reportReads.ts";
  * on its own clock instead, every hour (issue #240: it was 30 minutes), from
  * whatever those entries hold then: its live tables, games and odds are at most
  * 60 minutes behind the leagues' own pages. Fan Leagues uses the same hourly
- * clock, sharing five public highlights across the three languages.
+ * clock, sharing five public highlights across the three languages. A page
+ * with only invitations retries after a minute instead (including at deploy).
  */
 export const revalidate = 3600;
+
 /** Room for the featured league's outlook on a cold server (shared with its league and club pages). */
 export const maxDuration = 60;
 
 // A fresh key each UTC hour avoids serving the previous hour's stale result
 // for another entire ISR cycle. Never cache a visitor's private FanState.
 const fanHighlights = unstable_cache(
-  async (_hour: number) => homeFanMoments(await fanCardState()),
-  ["home-fan-moments-v2"], { revalidate: 3600 },
+  async (_hour: number) => {
+    const moments = homeFanMoments(await fanCardState());
+    // Reject before unstable_cache writes an invitation-only result for the hour.
+    if (moments.every(m => m.kind === "invite")) throw new Error("No live fan highlights");
+    return moments;
+  },
+  ["home-fan-moments-v3"], { revalidate: 3600 },
+);
+
+// Keep this read tracked so Next lowers the page's ISR interval only on fallback.
+const fanInvitations = unstable_cache(
+  async () => homeFanMoments(),
+  ["home-fan-invitations"], { revalidate: 60 },
 );
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -66,13 +79,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // The hero's leagues (each once per render, shared with "Next up") and the odds cards.
   const featured = featuredLeague(lang);
   // Untracked: the page keeps its hourly clock, not the leagues' tags (see above).
-  const [loads, oddsCards, moments] = await untracked(() =>
-    Promise.all([
+  const [loads, oddsCards, moments] = await Promise.all([
+    untracked(() =>
       Promise.all(heroLeagues(lang).map((l) => loadLeague(l.code))),
-      loadOddsCards(),
-      fanHighlights(Math.floor(Date.now() / 3600000)).catch(() => homeFanMoments()),
-    ]),
-  );
+    ),
+    untracked(() => loadOddsCards()),
+    fanHighlights(Math.floor(Date.now() / 3600000)).catch(() => fanInvitations()),
+  ]);
   const tabs = loads.map((load) => heroTab(load));
   // "Next up" and "Biggest movers": the featured league's next round and latest report or, in its off-season, the
   // next hero league's own. Another competition picked there is read in the browser from /api/next-round (cache
