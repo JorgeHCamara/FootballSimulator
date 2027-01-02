@@ -23,14 +23,33 @@ export function worldSquadId(club: WorldClub) {
 // completed season's age, division and rating until the user starts the next.
 export function worldSquadSeason(world: World, id: number) {
   const review = world.review ? world.history.at(-1) : undefined;
-  const saved = review?.divisions.find(d => d.rows.some(row => row[0] === id));
-  const division = review ? saved?.code : clubDivision(world, id);
+  // The first recorded opening belongs to this save, including its original form.
+  // Later openings follow the same local club ID across promotion and relegation.
+  let opening: number | undefined;
+  let latest: number | undefined;
+  let reviewedDivision: typeof world.divisions[number]["code"] | undefined;
+  for (const season of world.history) {
+    for (const d of season.divisions) {
+      const row = d.rows.findIndex(([club]) => club === id);
+      if (row < 0) continue;
+      if (season === review) reviewedDivision = d.code;
+      const rating = d.progress?.[row]?.[0];
+      if (rating !== undefined) {
+        opening ??= rating;
+        latest = rating;
+      }
+      break;
+    }
+  }
+  const division = review ? reviewedDivision : clubDivision(world, id);
   const level = world.levels[id];
-  const quality = saved?.progress?.[saved.rows.findIndex(row => row[0] === id)]?.[0]
-    ?? (division && level ? Math.round(worldQuality(division, ...level)) : undefined);
+  const quality = review ? (reviewedDivision ? latest : undefined)
+    : division && level ? Math.round(worldQuality(division, ...level)) : undefined;
+  // Keep the last known shift while the club is outside the playable pyramid.
+  const qualityChange = opening === undefined ? 0 : (quality ?? latest!) - opening;
   return {
     year: review?.year ?? world.year,
     seasons: world.history.length - (review ? 1 : 0),
-    division, quality,
+    division, quality, qualityChange,
   };
 }

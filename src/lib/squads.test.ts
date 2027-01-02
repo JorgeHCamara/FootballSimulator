@@ -2,19 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mock, test } from "node:test";
 import index from "../data/squadIndex.json" with { type: "json" };
-import { buildCareerData } from "./career/buildData.ts";
-import { parseCareerData } from "./career/data.ts";
 import { clubById } from "./clubRegistry.ts";
 import { squadFile } from "./squadFiles.ts";
-import { fitRatings, positions, seasonSquad, type CountrySquads, type Player } from "./squads.ts";
+import { positions, seasonSquad, type CountrySquads, type Player } from "./squads.ts";
 import { worldSquadId, worldSquadSeason } from "./worldSquad.ts";
 import { createWorld, playSeason, startNextSeason } from "./myWorld.ts";
 import { worldStartPack } from "./myWorldStart.ts";
 import { worldQuality } from "./worldQuality.ts";
 
-test("country files have unique registry keys, slim rows and the displayed opening club quality", () => {
-  const career = parseCareerData(buildCareerData(), "test");
-  const quality = new Map([...career.club.values()].map(c => [c.canonical ?? c.id, Math.round(c.q)]));
+test("country files have unique registry keys, slim rows and the exported OVRs", () => {
   const seen = new Set<number>();
   const nationalities = new Set<string>();
   for (const [country, ids] of Object.entries(index)) {
@@ -33,29 +29,31 @@ test("country files have unique registry keys, slim rows and the displayed openi
         assert.ok(Number.isInteger(p[4]) && p[4] >= 1 && p[4] <= 99);
         nationalities.add(p[2]);
       }
-      if (quality.has(id)) assert.equal(players.reduce((sum, p) => sum + p[4], 0), players.length * quality.get(id)!, String(id));
     }
   }
   for (const code of nationalities) {
     if (code.length === 2) assert.equal(new Intl.Locale("en-" + code).region, code);
     else assert.ok(["ENG", "SCO", "WAL", "NIR", "BES"].includes(code));
   }
-  const empty = career.leagues.filter(l => l.clubs.every(id => !seen.has(career.club.get(id)!.canonical ?? id)));
-  assert.deepEqual(empty.map(l => l.code).sort(), ["J1", "MLS", "MX", "SPL"]);
+  const squad = (id: number): Player[] => JSON.parse(readFileSync("public" + squadFile(id), "utf8"))[id];
+  assert.equal(squad(359).find(p => p[0] === "David Raya")?.[4], 90);
+  assert.equal(squad(83).find(p => p[0] === "Joan García")?.[4], 91);
+  assert.equal(squad(900000010).length, 28); // Independente-PR → São Joseense
+  assert.equal(squad(900000023).length, 24); // ABECAT → Agro
+  assert.equal(clubById(19962)?.name, "Castanhal");
+  assert.equal(squad(19962).length, 23);
   assert.ok(seen.has(256)); // Celtic, from rest_of_europe
   assert.equal(squadFile(493), undefined); // Shakhtar has no players
 });
 
-test("age and quality are derived from the snapshot without changing it, even at the rating limits", () => {
-  const base: Player[] = [["A", 18, "ES", "GK", 50], ["B", 27, "BR", "CB", 64], ["C", 31, "ENG", "ST", 66]];
-  for (const q of [1, 2, 59, 61, 98, 99]) {
-    const squad = seasonSquad(base, 3, q);
-    assert.deepEqual(squad.map(p => p[1]), [21, 30, 34]);
-    assert.equal(squad.reduce((sum, p) => sum + p[4], 0), 3 * q);
-    assert.ok(squad.every(p => p[4] >= 1 && p[4] <= 99));
-  }
+test("quality changes shift every exported OVR equally without redistributing points at the limits", () => {
+  const base: Player[] = [["A", 18, "ES", "GK", 50], ["B", 27, "BR", "CB", 64], ["C", 31, "ENG", "ST", 91]];
+  assert.deepEqual(seasonSquad(base, 0), base);
+  assert.deepEqual(seasonSquad(base, 3, 2).map(p => [p[1], p[4]]), [[21, 52], [30, 66], [34, 93]]);
+  assert.deepEqual(seasonSquad(base, 1, -4).map(p => p[4]), [46, 60, 87]);
+  assert.deepEqual(seasonSquad(base, 1, 10).map(p => p[4]), [60, 74, 99]);
+  assert.deepEqual(seasonSquad(base, 1, -50).map(p => p[4]), [1, 14, 41]);
   assert.deepEqual(base[0], ["A", 18, "ES", "GK", 50]);
-  assert.deepEqual(fitRatings([73.8, 70.4, 70.3], 70), [72, 69, 69]);
 });
 
 test("promoted Série C clubs retain their original identity and generated clubs never inherit a squad", () => {
@@ -72,6 +70,8 @@ test("the review retains opening values and promoted squads follow their new div
   const world = createWorld(pack, { league: "BSC", club: 20043 }, 42);
   const review = playSeason(world);
   const next = startNextSeason(review);
+  const followingReview = playSeason(next);
+  const following = startNextSeason(followingReview);
   const promoted = world.divisions.find(d => d.code === "BSC")!.clubs
     .filter(id => next.divisions.find(d => d.code === "BSB")!.clubs.includes(id));
   assert.ok(promoted.length);
@@ -83,8 +83,13 @@ test("the review retains opening values and promoted squads follow their new div
     assert.equal(second.quality, Math.round(worldQuality("BSB", ...next.levels[id]!)));
     const club = worldSquadId(next.clubs[id]!)!;
     const squads: CountrySquads = JSON.parse(readFileSync("public" + squadFile(club), "utf8"));
-    const players = seasonSquad(squads[club]!, second.seasons, second.quality);
+    assert.equal(first.qualityChange, 0);
+    assert.equal(second.qualityChange, second.quality! - first.quality!);
+    assert.deepEqual(worldSquadSeason(followingReview, id), second);
+    const third = worldSquadSeason(following, id);
+    assert.equal(third.qualityChange, third.quality! - first.quality!);
+    const players = seasonSquad(squads[club]!, second.seasons, second.qualityChange);
     assert.equal(players[0]![1], squads[club]![0]![1] + 1);
-    assert.equal(players.reduce((sum, p) => sum + p[4], 0), players.length * second.quality!);
+    for (const [i, p] of players.entries()) assert.equal(p[4] - squads[club]![i]![4], second.qualityChange);
   }
 });

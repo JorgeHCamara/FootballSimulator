@@ -1,12 +1,14 @@
 # FootSimu squad snapshot
 
-21650 players across 778 clubs in 49 countries, including 53 squads from rest_of_europe.
+21725 players across 781 clubs in 49 countries, including 53 squads from rest_of_europe.
 
 Leagues without squads — MLS, Liga MX, J1 League, Saudi Pro League.
 
-Run `node scripts/build-squads.ts <path-to-11Names/src-tauri/data>` from FootSimu. This is an offline import. Bump the static folder version and client URL when replacing immutable files.
+Matched all 24512 source players by unique_id across all clubs. Missing from the 11Names CSV: 0.
 
-Each country file maps FootSimu registry club IDs to rows of name, age, nationality, position and OVR. Nationalities use ISO regions plus ENG, SCO, WAL, NIR and BES. Integer ratings average to the displayed opening Career quality. My World uses the current season’s club rating and counts completed seasons for age.
+Run `node scripts/build-squads.ts <path-to-11Names/src-tauri/data> <path-to-11names-players-ovr.csv>` from FootSimu. This is an offline import. Bump SQUAD_PATH when replacing immutable files.
+
+Each country file maps FootSimu registry club IDs to rows of name, age, nationality, position and OVR. Nationalities use ISO regions plus ENG, SCO, WAL, NIR and BES. The snapshot preserves the exported OVR. My World adds the change in displayed club quality since the first recorded opening, within 1–99, and counts completed seasons for age. Players never affect club strength.
 
 ## Coverage by competition
 
@@ -41,10 +43,10 @@ Each country file maps FootSimu registry club IDs to rows of name, age, national
 | Campeonato Mineiro | BRMG | 2027 | 7/12 | North EC, URT, Democrata SL, Villa Nova-MG, Minas do Sul |
 | Campeonato Catarinense | BRSC | 2027 | 7/10 | Camboriú, Hercílio Luz, Concórdia |
 | Campeonato Alagoano | BRAL | 2027 | 4/8 | Sporting FC, Murici, Cruzeiro-AL, Coruripe |
-| Campeonato Paranaense | BRPR | 2027 | 8/12 | São Joseense, Paraná, Paranavaí, Foz do Iguaçu |
+| Campeonato Paranaense | BRPR | 2027 | 9/12 | Paraná, Paranavaí, Foz do Iguaçu |
 | Campeonato Baiano | BRBA | 2027 | 5/10 | Feira FC, Fluminense de Feira, Jequié, Galícia, SSA FC |
 | Campeonato Cearense | BRCE | 2027 | 6/10 | Icasa, Maranguape, Horizonte, Itapipoca |
-| Campeonato Goiano | BRGO | 2027 | 7/12 | Anapolina, Agro, Goianésia, Jataiense, Rio Verde |
+| Campeonato Goiano | BRGO | 2027 | 8/12 | Anapolina, Goianésia, Jataiense, Rio Verde |
 | Campeonato Pernambucano | BRPE | 2027 | 7/10 | Íbis, Petrolina, Vitória-PE |
 | MLS | MLS | 2026 | 0/30 | St. Louis City SC, Charlotte FC, FC Cincinnati, Atlanta United FC, D.C. United, Philadelphia Union, Orlando City SC, New York Red Bulls, Vancouver Whitecaps, Real Salt Lake, Nashville SC, New England Revolution, Houston Dynamo FC, Chicago Fire FC, Austin FC, Minnesota United FC, FC Dallas, Toronto FC, LAFC, Inter Miami CF, San Diego FC, CF Montréal, San Jose Earthquakes, Sporting Kansas City, Portland Timbers, Columbus Crew, LA Galaxy, New York City FC, Seattle Sounders FC, Colorado Rapids |
 | Liga Profesional | ARG | 2026 | 30/30 |  |
@@ -65,28 +67,11 @@ Each country file maps FootSimu registry club IDs to rows of name, age, national
 | Copa Libertadores | LIB | 2026 | 32/32 |  |
 | Copa Sudamericana | SUD | 2026 | 40/40 |  |
 
-## Clubs outside the Career quality list
-
-These use the continental outsider tier, then the domestic cup outsider tier, then the domestic league standard where no cup exists. All are display estimates.
-
-- FA Cup (Q 45) — AFC Fylde, Aldershot Town, Altrincham, Barrow, Boreham Wood, Carlisle United, Eastleigh, FC Halifax Town, Forest Green Rovers, Harrogate Town, AFC Hornchurch, Kidderminster Harriers, Scunthorpe United, Sutton United, Wealdstone, Yeovil Town
-- Coupe de France (Q 55) — SC Amiens, Bastia, Bourg-Peronnas, Caen, AS Cannes, Concarneau, FC Fleury 91, La Roche-sur-Yon, Le Puy, Orléans, Paris 13 Atletico, US Quevilly, Rouen, Thionville, Valenciennes, Versailles 78, Villefranche
-- DFB-Pokal (Q 58) — Preußen Münster, SV Waldhof Mannheim, Hansa Rostock, SV Wehen Wiesbaden, MSV Duisburg, Saarbrücken, Viktoria Köln, SG Sonnenhof Großaspch, Fortuna Düsseldorf, Rot-Weiss Essen, SC Verl 1924, Würzburger Kickers, Alemannia Aachen, FC Ingolstadt 04
-- Europa League (Q 66) — Torreense, Ferencvaros, Dinamo Zagreb, Levski Sofia, Omonia Nicosia, Sparta Prague, NK Celje, Jagiellonia Bialystok, Viktoria Plzen, Hapoel Be'er, Lillestrom, Lech Poznan, Ararat-Armenia
-- Primeira Liga (Q 68) — Académica de Coimbra, AVS, GD Chaves, SC Farense, Feirense, Portimonense, Tondela, Vizela
-- Champions League (Q 69) — Viking FK, Bodo/Glimt, Slavia Prague, Slovan Bratislava
-- Conference League (Q 63) — FC Lugano, SK Brann, F.C. København, Universitatea Craiova, Mjällby AIF, Hajduk Split, Red Star Belgrade, Riga FC, FC Thun, Borac Banja Luka, Lincoln Red Imps, Jablonec, AGF, FC Nordsjælland, Egnatia, Kairat Almaty, CSKA Sofia, Iberia 1999, Pafos, KuPS Kuopio, FC Midtjylland, Inter D'Escaldes, Kauno Zalgiris
-- Copa del Rey (Q 55) — UD Logroñés, Mirandés, CD Extremadura, Ponferradina, Cultural Leonesa, Unionistas de Salamanca, Zamora CF, Coria, Real Zaragoza, Real Jaen CF, FC Cartagena, Huesca, Antequera CF, Sant Andreu, Rayo Majadahonda
-- Copa Argentina (Q 58) — Argentino de Merlo, Deportivo Armenio, Real Pilar, Camioneros, Ituzaingó, Claypole, Sportivo Barracas, Argentino Monte Maíz, Sportivo Atenas, Deportivo Rincón, Gimnasia Chivilcoy, Olimpo, San Martín de Formosa, Sarmiento de La Banda, Sp. Belgrano
-- Copa Libertadores (Q 65) — Always Ready, Bolívar, UCV FC, Deportivo La Guaira
-- Copa Sudamericana (Q 64) — Blooming, Independiente Petrolero, Carabobo, Academia Puerto Cabello, Caracas FC
-- Copa do Brasil (Q 58) — Portuguesa, Bangu, São José-RS, Tombense, Pouso Alegre, Retrô, Maguary PE, Central, Manauara, Nacional-AM, Monte Roraima, Manaus, GA Sampaio, Guapore, Porto Velho, Araguaiana, Independência, Galvez, Gama, Luverdense, Brasiliense, Aparecidense, Primavera MG, Capital CF, Goiatuba, Ceilândia, Mixto, CEOV Operário, Trem, Aguia de Maraba, Sociedade Imperatriz de Desportos, Tuna Luso, Tocantinopolis, Oratorio, Iguatu, Maracanã, Sampaio Corrêa, IAPE, Ferroviário-CE, Piauí Teresina, Fluminense PI, Altos, Tirol, ABC, América-RN, Sousa EC, Clube Laguna, Treze, Serra Branca, Lagarto, Decisão, CSA, Juazeirense, ASA, Jacuipense, Atletico Alagoinhas, Uberlândia, Betim FC, CRAC, Ivinhema, Operário MS, Rio Branco (ES), Porto Vitória FC, Portuguesa-RJ, Madureira, EC Noroeste, AE Velo Clube, Sampaio Correa RJ, Nova Iguaçu, Santa Catarina, Cianorte, FC Cascavel, São Luiz-RS, Joinville, Guarany de Bagé, Marcílio Dias, Brasil de Pelotas, Azuriz, Vasco da Gama AC, América SE, Boavista, Capital, Porto-BA, Bragantino PA, Ji-Paraná FC, Independente AP, Primavera SP, SC Penedense, Bare, Pantanal Corumba, Capivariano, CA Juventus
-
-## Unmatched 11Names clubs (380)
+## Unmatched 11Names clubs (377)
 
 IDs below are from 11Names.
 
-### With players (109)
+### With players (106)
 
 - Boston United (England, #561)
 - Gateshead (England, #566)
@@ -149,7 +134,6 @@ IDs below are from 11Names.
 - Atlético Cearense (Brazil, #110)
 - Sergipe (Brazil, #116)
 - CSE (Brazil, #124)
-- ABECAT (Brazil, #130)
 - Democrata-GV (Brazil, #132)
 - Vitória-ES (Brazil, #133)
 - Real Noroeste (Brazil, #136)
@@ -158,9 +142,7 @@ IDs below are from 11Names.
 - XV de Piracicaba (Brazil, #141)
 - Maricá (Brazil, #146)
 - Blumenau (Brazil, #153)
-- Independente-PR (Brazil, #155)
 - Desportiva Ferroviária (Brazil, #160)
-- Castanhal (Brazil, #165)
 - San Luis de Quillota (Chile, #276)
 - Cobreloa (Chile, #277)
 - Santiago Wanderers (Chile, #278)

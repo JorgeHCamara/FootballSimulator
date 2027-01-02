@@ -37,6 +37,7 @@ const aliases: Record<string, Record<string, string>> = {
     "Agropecuario Argentino": "Agropecuario", "Atenas de Río Cuarto": "Sportivo Atenas", "Sportivo Belgrano": "Sp. Belgrano",
   },
   Brazil: {
+    "Independente-PR": "São Joseense", ABECAT: "Agro",
     "RB Bragantino": "Red Bull Bragantino", "Ypiranga-RS": "Ypiranga", "Athletic Club": "Athletic-MG",
     "Central-PE": "Central", GAS: "GA Sampaio", "Araguaína": "Araguaiana", "Primavera-MT": "Primavera MG",
     "Capital-DF": "Capital CF", "Capital-TO": "Capital", "Operário-MT": "CEOV Operário",

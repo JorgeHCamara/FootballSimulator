@@ -2,43 +2,32 @@
 import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { LEAGUES } from "../src/config/leagues.ts";
-import { CUPS } from "../src/config/cups.ts";
 import clubs from "../src/data/registry/clubs.json" with { type: "json" };
 import { competitionIds } from "../src/data/registry/competitions.ts";
-import { standard } from "../src/engine/clubEvolution.ts";
-import { CLUB_TIERS } from "../src/engine/leagueStrength.ts";
-import { buildCareerData } from "../src/lib/career/buildData.ts";
-import { parseCareerData } from "../src/lib/career/data.ts";
-import { clubById, clubIdsForSeason, competitionsForClub, registrySeason, type Club } from "../src/lib/clubRegistry.ts";
+import { clubById, clubIdsForSeason, registrySeason } from "../src/lib/clubRegistry.ts";
 import { slugify } from "../src/lib/clubs.ts";
-import { fitRatings, positions, type CountrySquads, type Player, type Position } from "../src/lib/squads.ts";
+import { positions, SQUAD_PATH, type CountrySquads, type Player, type Position } from "../src/lib/squads.ts";
 import { matchClub } from "./squadNames.ts";
 
 interface SourceClub { id: number; country: string; name: string }
 interface SourcePlayer {
-  club_id: number; name: string; age: number; nationality: string; position: Position;
-  attributes: Record<string, number>;
+  unique_id: string; club_id: number; name: string; age: number; nationality: string; position: Position;
 }
 
-const fullBack = { tackling: 3, pace: 2, crossing: 2, marking: 2, stamina: 1 };
-const wideMid = { crossing: 3, passing: 2, dribbling: 2, pace: 2, stamina: 1 };
-const winger = { dribbling: 3, pace: 3, crossing: 2, finishing: 2 };
-const weights: Record<Position, Record<string, number>> = {
-  GK: { reflexes: 4, handling: 3, positioning: 2, jumping: 1 },
-  CB: { marking: 3, tackling: 3, heading: 2, positioning: 1, strength: 1 },
-  LB: fullBack, RB: fullBack,
-  CDM: { tackling: 3, positioning: 2, passing: 2, marking: 2, stamina: 1 },
-  CM: { passing: 3, vision: 3, stamina: 2, composure: 1, dribbling: 1 },
-  LM: wideMid, RM: wideMid,
-  CAM: { vision: 3, passing: 3, dribbling: 2, finishing: 1, composure: 1 },
-  LW: winger, RW: winger,
-  ST: { finishing: 4, positioning: 2, composure: 2, heading: 1, pace: 1 },
-};
-
-function score(player: SourcePlayer) {
-  const entries = Object.entries(weights[player.position]);
-  return entries.reduce((sum, [key, weight]) => sum + player.attributes[key]! * weight, 0)
-    / entries.reduce((sum, [, weight]) => sum + weight, 0);
+// 11Names writes one player per line. Only the outer columns are needed,
+// so names and club labels may contain commas and never affect the join.
+function readRatings(path: string) {
+  const [header, ...lines] = readFileSync(path, "utf8").replace(/^\uFEFF/, "").trimEnd().split(/\r?\n/);
+  if (header !== "unique_id,name,club,ovr") throw new Error("Unexpected 11Names CSV columns: " + header);
+  const ratings = new Map<string, number>();
+  for (const line of lines) {
+    const id = line.slice(0, line.indexOf(",")).trim();
+    const ovr = Number(line.slice(line.lastIndexOf(",") + 1));
+    if (!id || !Number.isInteger(ovr) || ovr < 1 || ovr > 99) throw new Error("Invalid 11Names CSV row: " + line);
+    if (ratings.has(id)) throw new Error("Duplicate CSV unique_id: " + id);
+    ratings.set(id, ovr);
+  }
+  return ratings;
 }
 
 // ISO regions let the browser translate nationalities. Keep the four home
@@ -58,36 +47,18 @@ for (const [name, code] of Object.entries({
   England: "ENG", Scotland: "SCO", Wales: "WAL", "Northern Ireland": "NIR", Bonaire: "BES",
 })) regions.set(name, code);
 
-function snapshot(players: SourcePlayer[], q: number): Player[] {
-  const ratings = fitRatings(players.map(score), q);
-  const rows = players.map(({ name, age, nationality, position }, i): Player => {
+function snapshot(players: SourcePlayer[]): Player[] {
+  const rows = players.map(({ name, age, nationality, position, unique_id }): Player => {
     const region = regions.get(nationality);
     if (!region || !name || !Number.isInteger(age) || age < 1) throw new Error(`Invalid player: ${name}, ${age}, ${nationality}`);
-    return [name, age, region, position, ratings[i]!];
+    return [name, age, region, position, ratings.get(unique_id)!];
   });
   return rows.sort((a, b) => positions.indexOf(a[3]) - positions.indexOf(b[3]) || b[4] - a[4]);
 }
 
-// Same opening Q and overrides used to seed My World, without temporary form.
-const career = parseCareerData(buildCareerData(), "snapshot");
-const qualities = new Map([...career.club.values()].map(c => [c.canonical ?? c.id, c.q]));
-const fallbacks = new Map<string, string[]>();
-function quality(club: Club) {
-  const q = qualities.get(club.id) ?? club.careerQuality;
-  if (q !== undefined) return q;
-  // No domestic Q for cup-only entrants. Use FootSimu's own outsider tiers.
-  const entries = competitionsForClub(club.id, registrySeason);
-  const continental = LEAGUES.find(l => l.continental && entries.includes(competitionIds[l.code]));
-  const cup = CUPS.find(c => c.country === club.country);
-  const domestic = LEAGUES.find(l => l.country === club.country && CLUB_TIERS[l.code]);
-  const tier = continental?.continental?.outsiderTier ?? cup?.outsiderTier ?? (domestic && CLUB_TIERS[domestic.code]?.tier);
-  if (tier === undefined) throw new Error("Missing tier for " + club.name);
-  const key = `${continental?.name ?? cup?.name ?? domestic!.name} (Q ${Math.round(standard(tier))})`;
-  if (!fallbacks.has(key)) fallbacks.set(key, []);
-  fallbacks.get(key)!.push(club.name);
-  return standard(tier);
-}
-
+const ratings = readRatings(process.argv[3] ?? "/workspace/bm-player-export/11names-players-ovr.csv");
+const missing: string[] = [];
+let checked = 0;
 const input = resolve(process.argv[2] ?? "../FootballGameGit/src-tauri/data");
 const files = globSync("*/*/clubs.json", { cwd: input }).sort();
 if (!files.length) throw new Error("Pass the path to 11Names src-tauri/data");
@@ -111,19 +82,24 @@ for (const file of files) {
     const label = `${c.name} (${c.country}, #${c.id})`;
     if (!club && squad.length) unmatched.push(label);
     if (!squad.length) (club ? empty : unmatchedEmpty).push(label);
-    if (!club || !squad.length) continue;
+    checked += squad.length;
+    const absent = squad.filter(p => !ratings.has(p.unique_id));
+    for (const p of absent) missing.push(`${p.name} — ${label} — ${p.unique_id}`);
+    if (!club || !squad.length || absent.length) continue;
     if (covered.has(club.id)) throw new Error("Multiple squads for " + club.name);
     covered.add(club.id);
     if (dir.split(sep).at(-1) === "rest_of_europe") rest++;
     const country = slugify(club.country);
     if (!countries.has(country)) countries.set(country, {});
-    countries.get(country)![club.id] = snapshot(squad, quality(club));
+    countries.get(country)![club.id] = snapshot(squad);
     imported += squad.length;
   }
   if (groups.size) throw new Error(`Unknown club IDs in ${dir}: ${[...groups.keys()]}`);
 }
 
-const output = "public/squads/v1";
+// Never publish partial squads or silently invent a rating.
+if (missing.length) throw new Error(`Missing from 11Names CSV (${missing.length}):\n${missing.join("\n")}`);
+const output = "public" + SQUAD_PATH;
 mkdirSync(output, { recursive: true });
 const index: Record<string, number[]> = {};
 for (const [country, squads] of [...countries].sort(([a], [b]) => a.localeCompare(b))) {
@@ -143,15 +119,14 @@ const coverage = LEAGUES.map(l => {
 });
 const report = [
   "# FootSimu squad snapshot", "", summary, "", "Leagues without squads — " + gaps.join(", ") + ".",
-  "", "Run `node scripts/build-squads.ts <path-to-11Names/src-tauri/data>` from FootSimu. This is an offline import. Bump the static folder version and client URL when replacing immutable files.",
-  "", "Each country file maps FootSimu registry club IDs to rows of name, age, nationality, position and OVR. Nationalities use ISO regions plus ENG, SCO, WAL, NIR and BES. Integer ratings average to the displayed opening Career quality. My World uses the current season’s club rating and counts completed seasons for age.",
+  "", `Matched all ${checked} source players by unique_id across all clubs. Missing from the 11Names CSV: ${missing.length}.`,
+  "", "Run `node scripts/build-squads.ts <path-to-11Names/src-tauri/data> <path-to-11names-players-ovr.csv>` from FootSimu. This is an offline import. Bump SQUAD_PATH when replacing immutable files.",
+  "", "Each country file maps FootSimu registry club IDs to rows of name, age, nationality, position and OVR. Nationalities use ISO regions plus ENG, SCO, WAL, NIR and BES. The snapshot preserves the exported OVR. My World adds the change in displayed club quality since the first recorded opening, within 1–99, and counts completed seasons for age. Players never affect club strength.",
   "", "## Coverage by competition", "", "| Competition | Code | Season | Squads | Clubs without squads |", "|---|---|---|---|---|", ...coverage,
-  "", "## Clubs outside the Career quality list", "", "These use the continental outsider tier, then the domestic cup outsider tier, then the domestic league standard where no cup exists. All are display estimates.",
-  "", ...[...fallbacks].map(([key, names]) => "- " + key + " — " + names.join(", ")),
   "", "## Unmatched 11Names clubs (" + (unmatched.length + unmatchedEmpty.length) + ")", "", "IDs below are from 11Names.",
   "", "### With players (" + unmatched.length + ")", "", ...unmatched.map(x => "- " + x),
   "", "### Without players (" + unmatchedEmpty.length + ")", "", ...unmatchedEmpty.map(x => "- " + x),
   "", "## Matched 11Names clubs with no players (" + empty.length + ")", "", ...empty.map(x => "- " + x), "",
 ].join("\n");
 writeFileSync("docs/squads.md", report);
-console.log(summary, "Without squads:", gaps.join(", "), "See docs/squads.md for unmatched clubs.");
+console.log(summary, "Missing from CSV:", missing.length, "Without squads:", gaps.join(", "), "See docs/squads.md for unmatched clubs.");

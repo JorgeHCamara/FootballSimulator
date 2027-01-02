@@ -14,7 +14,7 @@ export function WorldClubPage({ world, onBack }: { world: World; onBack: () => v
   const [id, setId] = useState(world.userClub);
   const club = world.clubs[id]!;
   const country = clubCountry(club);
-  const { year, seasons, division, quality } = worldSquadSeason(world, id);
+  const { year, seasons, division, quality, qualityChange } = worldSquadSeason(world, id);
   const clubId = worldSquadId(club);
   const file = clubId === undefined ? undefined : squadFile(clubId);
   const clubs = Object.values(world.clubs).sort((a, b) => a.name.localeCompare(b.name, locale));
@@ -51,7 +51,7 @@ export function WorldClubPage({ world, onBack }: { world: World; onBack: () => v
             <b className="text-2xl text-pitch-500" data-testid="world-club-quality">{quality}</b>
           </div>}
         </div>
-        {file && clubId !== undefined && <ClubSquad file={file} clubId={clubId} seasons={seasons} quality={quality} />}
+        {file && clubId !== undefined && <ClubSquad file={file} clubId={clubId} seasons={seasons} qualityChange={qualityChange} />}
       </section>
     </div>
   );

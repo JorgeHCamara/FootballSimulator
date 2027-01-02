@@ -108,7 +108,7 @@ export const CREST_FALLBACKS: Readonly<Record<number, string>> = {
   19388: "/crests/19388.png", // FC Limonest
   19390: "/crests/19390.png", // Stade Pontivy
   19393: "/crests/19393.png", // GSI Pontivy
-  19962: "/crests/19962.png", // Castanhal U20
+  19962: "/crests/19962.png", // Castanhal
   20272: "/crests/20272.png", // FC Challans
   20699: "/crests/20699.png", // CEOV Operário
   20735: "/crests/20735.png", // VSG Altglienicke
