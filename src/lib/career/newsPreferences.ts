@@ -23,5 +23,5 @@ export function newsClubCountry(data: CareerData, state: CareerState): string | 
 
 export function needsNewsPicker(data: CareerData, state: CareerState): boolean {
   const country = newsClubCountry(data, state);
-  return !state.pendingTournament && country !== undefined && country !== state.news?.clubCountry;
+  return country !== undefined && country !== state.news?.clubCountry;
 }

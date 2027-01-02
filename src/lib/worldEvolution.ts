@@ -1,7 +1,7 @@
 import { eventSeason, readEvents, type ClubEvents, type EventEvidence, type EventMode } from "../engine/clubEvents.ts";
 import { CLUB_TIERS } from "../engine/leagueStrength.ts";
 import {
-  developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightHistory,
+  type Attributes, developClub, expectations, leagueDepth, momentum, poorSeasons, seasonStyle, standard, starting, strength, topFlightHistory,
 } from "../engine/clubEvolution.ts";
 import { continentalPlaces } from "../engine/continentalSlots.ts";
 import { expectedGoals, outcomeProbabilities } from "../engine/match.ts";
