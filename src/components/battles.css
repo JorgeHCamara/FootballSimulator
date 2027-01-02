@@ -102,14 +102,13 @@ main:has(.battles) {
 .battles :is(.clock, .share, .back) {
   gap: 6px;
   color: #eaecf4;
-  background: #080c17b8;
+  background: #080c17dc;
   border: 1px solid #ffffff36;
   border-radius: 10px;
   height: 36px;
   padding: 0 12px;
   font-weight: 600;
   font-size: 13px;
-  backdrop-filter: blur(9px);
 }
 .battles .clock { margin-left: auto; white-space: nowrap; }
 .battles .clock strong { font-variant-numeric: tabular-nums; color: white; letter-spacing: .03em; }
@@ -254,6 +253,8 @@ main:has(.battles) {
   pointer-events: none;
 }
 .battles .card::before {
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
   background:
     linear-gradient(#050911e8, #060a1033 26%, #06071011 43%, #050911bc 73%, #060910fa),
     radial-gradient(ellipse at center, #06102180, transparent 75%);
@@ -321,18 +322,33 @@ main:has(.battles) {
   color: #e2e7f1;
 }
 .battles .topic::before, .battles .topic::after { content: ""; flex: 1; height: 1px; background: #ffffff38; }
+.battles .topic > span { position: relative; }
+.battles .topic [aria-hidden] {
+  position: absolute;
+  inset: 0;
+  color: var(--fs-lime);
+  opacity: 0;
+}
+.battles .card::after {
+  box-shadow: inset 0 0 0 1px var(--fs-lime);
+  opacity: 0;
+}
 .battles .card:focus-visible { outline: 3px solid var(--fs-lime); outline-offset: 3px; }
 @media (hover: hover) {
-  .battles .card:hover::after { box-shadow: inset 0 0 0 1px var(--fs-lime); }
-  .battles .card:hover .topic { color: var(--fs-lime); }
+  .battles .card:hover::after, .battles .card:hover .topic [aria-hidden] { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .battles .card { transition: transform .16s var(--ease-out); }
-  .battles .poster, .battles .pair img { transition: transform .4s var(--ease-out); }
-  .battles .card:active { transform: scale(.982); }
+  .battles .card:active { transform: translateZ(0) scale(.982); }
   @media (hover: hover) {
+    /* Move the crest's surface with its outline and shadows already painted. */
+    .battles .card :is(.poster, .crest-layer) {
+      will-change: transform;
+      transition: transform .4s var(--ease-out);
+    }
+    .battles .card::after, .battles .topic [aria-hidden] { transition: opacity .16s var(--ease-out); }
     .battles .card:hover .poster { transform: scale(1.06); }
-    .battles .card:hover .pair img { transform: translateY(-2px) scale(1.06); }
+    .battles .card:hover .crest-layer { transform: translateY(-2px) scale(1.06); }
   }
 }
 @media (max-width: 970px) {
