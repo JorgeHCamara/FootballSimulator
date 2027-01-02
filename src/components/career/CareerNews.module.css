@@ -18,7 +18,7 @@
 .dialog[open] { display: flex; flex-direction: column; }
 .dialog::backdrop { background: #04060bc7; backdrop-filter: blur(7px); }
 :global(html):has(.dialog[open]) { overflow: hidden; }
-.dialog button, .check, .region, .cover, .cover p, .footer, .byline, .byline strong, .story small {
+.dialog button, .check, .region, .cover, .cover p, .footer, .byline, .byline strong {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -115,7 +115,6 @@
 .story h3 { font-size: 19px; line-height: 1.2; font-weight: 780; letter-spacing: -.025em; margin: 5px 0; }
 .story p { color: #d3d7de; text-wrap: pretty; }
 .story[data-own=true] p { color: #f2f7eb; }
-.story small { color: var(--soft); font-size: 12px; margin-top: 8px; gap: 6px; }
 .more { padding-inline: 12px; color: var(--fs-lime); border: 1px solid #ffffff26; border-radius: 12px; font-size: 13px; }
 .more:hover { background: #ffffff0a; }
 .empty { padding-block: 30px; color: #d3d7de; text-align: center; }

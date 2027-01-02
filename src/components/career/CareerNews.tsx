@@ -113,10 +113,6 @@ function Story({ view, story }: { view: CareerView; story: CareerStory }) {
         </div>
         <h3>{title}</h3>
         <p>{story.mine ? t(`message.${agentKey}`) : detail}</p>
-        {story.type !== "breakthrough" && <small>
-          <Icon name="calendar-days" size={13} />
-          {story.type === "start" ? t("starts", { count: story.total }) : news("year", { year: story.year, total: story.total })}
-        </small>}
       </div>
     </article>
   );

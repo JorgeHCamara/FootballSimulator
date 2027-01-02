@@ -1966,7 +1966,6 @@
       "save": "Salvar",
       "cancel": "Cancelar",
       "continue": "Continuar",
-      "start": "Novidade · {count} temporadas",
       "champions": "Título continental",
       "quiet": "Sem notícias desses países nesta temporada",
       "muted": "Notícias dos clubes desativadas",
@@ -2541,7 +2540,6 @@
       "cancel": "Cancelar",
       "all": "Ver todas ({count})",
       "empty": "Nenhuma notícia dos países escolhidos nesta temporada. Você pode mudar a seleção acima.",
-      "starts": "A partir da próxima temporada · {count} anos",
       "breakthrough": "Título continental",
       "win": "O clube surpreendeu os favoritos e conquistou o título continental.",
       "message": {

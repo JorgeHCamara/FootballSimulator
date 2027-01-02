@@ -1965,7 +1965,6 @@
       "save": "Save",
       "cancel": "Cancel",
       "continue": "Continue",
-      "start": "New · {count} seasons",
       "champions": "Continental champions",
       "quiet": "No news from these countries this season",
       "muted": "Club news is muted",
@@ -2540,7 +2539,6 @@
       "cancel": "Cancel",
       "all": "See all ({count})",
       "empty": "No stories from your countries this season. You can change your selection above.",
-      "starts": "From next season · {count} seasons",
       "breakthrough": "Continental champions",
       "win": "Against the odds, the club has won the continental title.",
       "message": {
