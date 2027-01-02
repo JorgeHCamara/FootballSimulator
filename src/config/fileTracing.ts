@@ -72,7 +72,7 @@ export const ROUTE_FILES: Record<string, readonly TracedGroup[]> = {
   "/[locale]/polls/share/[id]/opengraph-image/route": ["cards", "barlow", "unitedArt"],
   "/[locale]/head-to-head/page": [],
   "/[locale]/head-to-head/[id]/page": [],
-  "/[locale]/head-to-head/[id]/opengraph-image/route": ["barlow", "brazilArt", "matchupArt"],
+  "/[locale]/head-to-head/[id]/opengraph-image/route": ["cards", "barlow", "brazilArt", "matchupArt"],
   "/[locale]/head-to-head/opengraph-image/route": ["barlow", "brazilArt", "battleArt"],
   "/[locale]/page": ["snapshots", "xg"],
   "/[locale]/opengraph-image/route": ["barlow", "homeArt"],

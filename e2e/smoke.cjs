@@ -3318,6 +3318,9 @@ async function step(name, fn) {
           const target = path + "/" + id;
           assert.equal((await p.goto(BASE_URL + target)).status(), 200);
           assert.equal(await p.locator(".stage").getAttribute("data-battle"), id);
+          for (const tag of ['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]', 'meta[property="og:image:alt"]']) {
+            assert.doesNotMatch(await p.locator(tag).getAttribute("content"), /%/);
+          }
           assert.equal(await p.locator('meta[property="og:url"]').getAttribute("content"), "https://footsimu.com" + target);
           const image = target + "/opengraph-image";
           for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {

@@ -320,7 +320,7 @@ export function BattleShare({ battle, state: currentState, onClose }: Props) {
   async function share() {
     const url = `${location.origin}/${locale}/head-to-head/${battle.id}`;
     try {
-      if (native) return await navigator.share({ title: matchup, text: `${question} ${invitation}`, url });
+      if (native) return await navigator.share({ title: matchup, text: `${question} ${t("challenge")}`, url });
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch (error) {
