@@ -11,7 +11,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { describe, it } from "node:test";
 import { LEAGUES } from "../../config/leagues.ts";
-import { createRng } from "../../engine/rng.ts";
+import { createRng, hashSeed } from "../../engine/rng.ts";
+import { clubLegacy } from "./supporters.ts";
 import { LEAGUE_TIERS } from "../continental.ts";
 import { careerClubId } from "../clubRegistry.ts";
 import { leagueClubs } from "../siteSearchIndex.ts";
@@ -19,7 +20,7 @@ import { buildCareerData, careerDataName, careerDataVersion } from "./buildData.
 import * as K from "./constants.ts";
 import { neighbourLeague, parseCareerData, type CareerData } from "./data.ts";
 import { careerTarget, develop, playerTraits, trajectory, type MatchResult, minutesShare, playerImpact, points, roleOf, seasonGames, seasonOvr, simulateSeason } from "./engine.ts";
-import { choose, contractTerm, expectedMinutes, expectedOvr, prospectBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type SeasonRecord } from "./game.ts";
+import { choose, contractTerm, expectedMinutes, expectedOvr, prospectBids, newCareer, offerPool, seasons, seasonTitles, served, settling, structuralDecision, summary, type CareerState, type EventKind, type SeasonRecord } from "./game.ts";
 import { CAREER_TIERS } from "./leagueTiers.ts";
 import { playerProgress } from "./progress.ts";
 import { reconcile } from "./storage.ts";
@@ -48,6 +49,87 @@ const ambitious = (s: CareerState) => {
   const best = options.reduce((b, _, i) => (q(i) > q(b) ? i : b), 0);
   return q(best) < 0 ? options.findIndex((o) => o.kind !== "retire") : best;
 };
+
+describe("Career event choices", () => {
+  const start = newCareer(data, { name: "", number: 9, foot: "right", country: "England", position: "ST", speed: "intense", seed: 42 });
+  const first = choose(data, start, 1);
+  function answer(event: EventKind, accept = true, step = first.step) {
+    return choose(data, { ...first, step, decision: { kind: "event", event, options: [{ kind: "accept" }, { kind: "decline" }] } }, accept ? 0 : 1);
+  }
+  const stay = (s: CareerState) => choose(data, s, s.decision!.options.findIndex(o => o.kind === "stay"));
+
+  it("keeps the seeded odds and full development points separate from training", () => {
+    const outcomes = new Set<string>();
+    for (let step = 1; step <= 40; step++) {
+      const roll = createRng(hashSeed(first.setup.seed, "outcome", step + 1))();
+      for (const event of ["nutrition", "trainer", "pain"] as const) {
+        const state = answer(event, true, step);
+        const change = event === "pain" ? (roll < 0.3 ? -2 : 0)
+          : event === "nutrition" ? (roll < 0.6 ? 4 : -2) : (roll < 0.85 ? 6 : -2);
+        assert.equal(state.eventDev ?? 0, change);
+        assert.equal(state.dev, first.dev);
+        assert.equal(state.lastEvent?.outcome, change < 0 ? "bad" : "good");
+        outcomes.add(event + change);
+      }
+    }
+    assert.equal(outcomes.size, 6);
+    for (const event of ["trainer", "nutrition", "mentor", "position"] as const) {
+      const declined = answer(event, false);
+      assert.equal(declined.eventDev, undefined);
+      assert.deepEqual(declined.effects, first.effects);
+    }
+  });
+
+  it("credits event development even when a higher forecast cancels all training credit", () => {
+    const state = { ...first, dev: 6, dynamicPotential: first.potential + 5 };
+    const year = { ...seasons(first)[0]!, age: 22, minutes: 0.5, apps: 15, goals: 0, assists: 0, performance: 0, leagueStats: undefined };
+    const path = trajectory(state.setup.seed, "ST", state.traits);
+    const ovr = Math.floor(careerTarget(path, state.dynamicPotential, year.age, state.initialOvr));
+    const input = { ...year, ovr, position: state.setup.position };
+    const expected = seasonOvr(path, state.dynamicPotential, 4, year.age, input, year, state.initialOvr);
+    finishRating(data, { ...state, eventDev: 4 }, year, input);
+    assert.equal(year.ovr, expected);
+    assert.ok(expected > seasonOvr(path, state.dynamicPotential, 0, year.age, input, year, state.initialOvr));
+  });
+
+  it("rewards recovery and halves minutes for just the following season", () => {
+    const rested = answer("pain", false);
+    assert.equal(rested.eventDev, 1);
+    const after = stay(rested);
+    const normal = stay({ ...rested, effects: first.effects });
+    assert.ok(Math.abs(seasons(after)[1]!.minutes - seasons(normal)[1]!.minutes / 2) <= 0.01);
+    assert.equal(after.effects.rest, false);
+    assert.equal(after.eventDev, 1);
+  });
+
+  it("remembers mentoring in the season and awards the fans' credit once after a reload", () => {
+    const agreed = answer("mentor");
+    assert.equal(agreed.effects.boost, K.MENTOR_CLUB);
+    assert.equal(agreed.effects.minutes, K.MENTOR_MINUTES);
+    const after = stay(reconcile(data, JSON.parse(JSON.stringify(agreed))));
+    const year = seasons(after)[1]!;
+    assert.ok(year.mentored);
+    assert.deepEqual(after.effects, first.effects);
+    const affinity = (s: CareerState) => clubLegacy(s).clubs.get(year.club)!.affinity;
+    const without = structuredClone(after);
+    delete seasons(without)[1]!.mentored;
+    assert.equal(affinity(after) - affinity(without), 3);
+  });
+
+  it("uses a new role for one season, with extra minutes and half the positive training gain", () => {
+    const agreed = answer("position");
+    const normal = stay(answer("position", false));
+    const after = stay(agreed);
+    const year = seasons(after)[1]!;
+    assert.equal(year.role, "CAM");
+    assert.equal(after.setup.position, "ST");
+    assert.ok(year.minutes > seasons(normal)[1]!.minutes);
+    assert.deepEqual(after.effects, first.effects);
+    const trained = stay({ ...agreed, effects: { ...agreed.effects, role: undefined } });
+    assert.ok(trained.dev > first.dev);
+    assert.equal(after.dev, first.dev + (trained.dev - first.dev) / 2);
+  });
+});
 
 describe("FootSimu Career's data file", () => {
   const domestic = LEAGUES.filter((l) => !l.continental && !l.estadual);
@@ -764,18 +846,21 @@ describe("FootSimu Career's game", () => {
     assert.ok(new Set(pool.map((id) => data.league.get(data.club.get(id)!.league)!.country)).size > 1);
   });
 
-  it("keeps peak ratings within one OVR of pre-adjustment careers and rewards loyalty with more games", () => {
+  it("keeps peak ratings within one OVR of the recovery-era baseline and rewards loyalty with more games", () => {
     const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
     const strikers = seeds.map(s => summary(play(s, "ST", loyal)));
     const st = avg(strikers.map(s => s.peakOvr));
     const gk = avg(seeds.map((s) => summary(play(s, "GK", loyal)).peakOvr));
-    // Means at 26611d9 for these same seeds. The cohort matters: even before
-    // the change the first 100 strikers averaged 78.41, above the old 77.5 limit.
-    assert.ok(Math.abs(st - 77.48) < 1, `striker peak ${st}`);
-    assert.ok(Math.abs(gk - 74.63) < 1 && gk < 75.5, `goalkeeper peak ${gk}`);
+    // The loyal policy always rests on a knock. With six events these 60 seeds
+    // average 1.25 recoveries for strikers and 1.37 for keepers, each worth +1.
+    assert.ok(Math.abs(st - 79.12) < 1, `striker peak ${st}`);
+    assert.ok(Math.abs(gk - 76.07) < 1 && gk < 77, `goalkeeper peak ${gk}`);
     assert.ok(gk < st);
     const loyalApps = avg(strikers.map(s => s.apps));
-    const ambitiousApps = avg(seeds.map((s) => summary(play(s, "ST", ambitious)).apps));
+    // Compare transfer strategies with the same event policy. Taking every
+    // trainer offer and playing through every injury also changes minutes.
+    const move = (s: CareerState) => s.decision?.kind === "event" ? loyal(s) : ambitious(s);
+    const ambitiousApps = avg(seeds.map((s) => summary(play(s, "ST", move)).apps));
     // Earned moves prevent repeated jumps to clubs where the player would sit on the bench.
     assert.ok(ambitiousApps < 0.9 * loyalApps, `ambitious ${ambitiousApps}, loyal ${loyalApps}`);
   });

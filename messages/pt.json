@@ -2770,8 +2770,12 @@
     "showOutcome": "Ver resultado",
     "matchday": "Rodada",
     "showResult": "Ver resultados da temporada",
-    "growthChance": "{percent}% de chance de evoluir",
-    "setback": "{percent}% de risco de regredir",
+    "growthChance": "{percent}% de chance de +{points} na evolução",
+    "setback": "{percent}% de risco de {points} na evolução",
+    "recoveryGain": "+{points} na evolução",
+    "moreTime": "Até {percent}% mais minutos",
+    "slowerTraining": "{percent}% menos evolução nos treinos",
+    "fanBoost": "Mais apoio da torcida",
     "lessTime": "{percent}% menos minutos",
     "teamBoost": "Time mais forte",
     "youth": {
@@ -2946,20 +2950,21 @@
       },
       "mentor": {
         "title": "Ser mentor de uma promessa",
-        "text": "O técnico pede que você cuide de um garoto da base. Seu clube fica mais forte e você joga um pouco menos.",
+        "text": "O técnico pede que você oriente um garoto da base. Você ajuda o time e ganha o apoio da torcida, mas joga um pouco menos.",
         "accept": "Ser o mentor",
         "decline": "Focar no seu jogo",
         "accepted": "Você é mentor de uma promessa nesta fase.",
-        "declined": "Você manteve o foco no seu jogo."
+        "declined": "Você manteve o foco no seu jogo.",
+        "review": "Sua orientação ajudou o time. A torcida reconheceu seu esforço."
       },
       "pain": {
         "title": "Jogar no sacrifício",
-        "text": "Você levou uma pancada. Se jogar, há 30% de chance de prejudicar sua evolução a longo prazo. Se descansar, jogará metade dos minutos na próxima temporada.",
+        "text": "Você levou uma pancada. Jogar no sacrifício pode atrasar sua evolução. O descanso ajuda na recuperação, mas você jogará metade dos minutos na próxima temporada.",
         "accept": "Jogar no sacrifício",
         "decline": "Descansar",
         "good": "Você jogou no sacrifício e não houve dano.",
         "bad": "Jogar machucado prejudicou sua evolução.",
-        "declined": "Você descansou. Menos minutos na próxima temporada."
+        "declined": "O descanso rendeu 1 ponto de evolução. Você jogará metade dos minutos na próxima temporada."
       },
       "captain": {
         "title": "A braçadeira de capitão",
@@ -2968,6 +2973,23 @@
         "decline": "Agora não",
         "accepted": "Agora você é o capitão.",
         "declined": "Você recusou a braçadeira."
+      },
+      "trainer": {
+        "title": "Preparador físico particular",
+        "text": "Um preparador físico oferece treinos intensivos nas férias. Você pode evoluir bastante, mas há um pequeno risco de treinar em excesso.",
+        "accept": "Contratar o preparador",
+        "decline": "Aproveitar as férias",
+        "good": "Os treinos extras valeram a pena. Você ganhou 6 pontos de evolução.",
+        "bad": "Você exagerou nos treinos e perdeu 2 pontos de evolução.",
+        "declined": "Você aproveitou as férias para recuperar as energias."
+      },
+      "position": {
+        "title": "Mudar de posição",
+        "text": "O técnico quer testar você em outra posição na próxima temporada ({role}). Você vai jogar mais, mas a adaptação vai desacelerar sua evolução.",
+        "accept": "Testar a nova posição",
+        "decline": "Manter minha posição",
+        "accepted": "Você vai jogar na nova posição por uma temporada.",
+        "declined": "Você manteve sua posição habitual."
       }
     },
     "live": {

@@ -2771,8 +2771,12 @@
     "showOutcome": "Ver resultado",
     "matchday": "Jornada",
     "showResult": "Ver resultados de la temporada",
-    "growthChance": "{percent}% de probabilidad de mejorar",
-    "setback": "{percent}% de riesgo de retroceder",
+    "growthChance": "{percent}% de probabilidad de +{points} en desarrollo",
+    "setback": "{percent}% de riesgo de {points} en desarrollo",
+    "recoveryGain": "+{points} de desarrollo",
+    "moreTime": "Hasta un {percent}% más de minutos",
+    "slowerTraining": "Un {percent}% menos de progreso al entrenar",
+    "fanBoost": "Más apoyo de la afición",
     "lessTime": "Un {percent}% menos de minutos",
     "teamBoost": "Equipo más fuerte",
     "youth": {
@@ -2947,20 +2951,21 @@
       },
       "mentor": {
         "title": "Apadrinar a una promesa",
-        "text": "El entrenador te pide que guíes a un chaval de la cantera. Tu club sale reforzado y tú juegas algo menos.",
+        "text": "El entrenador te pide que guíes a un canterano. Ayudarás al equipo y te ganarás a la afición, pero jugarás algo menos.",
         "accept": "Apadrinarlo",
         "decline": "Centrarte en tu juego",
         "accepted": "Estás apadrinando a una promesa en esta etapa.",
-        "declined": "Te has centrado en tu propio juego."
+        "declined": "Te has centrado en tu propio juego.",
+        "review": "Tu apoyo al canterano ha ayudado al equipo. La afición lo ha valorado."
       },
       "pain": {
         "title": "Jugar con dolor",
-        "text": "Has recibido un golpe. Si juegas, hay un 30% de riesgo de que afecte a tu progresión a largo plazo. Si descansas, jugarás la mitad de minutos la próxima temporada.",
+        "text": "Has recibido un golpe. Jugar con dolor puede frenar tu progresión. Descansar te ayudará a recuperarte, pero jugarás la mitad de minutos la próxima temporada.",
         "accept": "Jugar con dolor",
         "decline": "Descansar",
         "good": "Has jugado con dolor y no ha pasado nada.",
         "bad": "Jugar con molestias ha frenado tu progresión.",
-        "declined": "Has descansado. Menos minutos la temporada que viene."
+        "declined": "Has ganado un punto de desarrollo al descansar. Jugarás la mitad de minutos la próxima temporada."
       },
       "captain": {
         "title": "El brazalete de capitán",
@@ -2969,6 +2974,23 @@
         "decline": "Ahora no",
         "accepted": "Ahora eres el capitán.",
         "declined": "Has rechazado el brazalete."
+      },
+      "trainer": {
+        "title": "Entrenador personal",
+        "text": "Un entrenador personal te ofrece un plan intensivo entre temporadas. Puedes progresar mucho, aunque corres un pequeño riesgo de sobreentrenarte.",
+        "accept": "Contratarlo",
+        "decline": "Tomarte un descanso",
+        "good": "El esfuerzo ha dado fruto. Has ganado 6 puntos de desarrollo.",
+        "bad": "Has entrenado en exceso y has perdido 2 puntos de desarrollo.",
+        "declined": "Has aprovechado el descanso para recargar las pilas."
+      },
+      "position": {
+        "title": "Cambiar de posición",
+        "text": "El entrenador quiere probarte en otra posición la próxima temporada ({role}). Jugarás más minutos, pero adaptarte frenará tu progresión.",
+        "accept": "Probar la nueva posición",
+        "decline": "Seguir en mi posición",
+        "accepted": "Jugarás una temporada en tu nueva posición.",
+        "declined": "Seguirás en tu posición habitual."
       }
     },
     "live": {

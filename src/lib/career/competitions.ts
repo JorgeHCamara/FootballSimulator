@@ -113,7 +113,7 @@ function cupScore(gap: number, rng: Rng) {
 export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, name: string, entrants: number[], runs?: Runs): Cup {
   const rng = createRng(hashSeed(state.setup.seed, s.age, name));
   const stats = runs || name === "Champions League" ? createRng(hashSeed(state.setup.seed, s.age, name, "appearances")) : rng;
-  const profile = PROFILES[PROFILE[state.setup.position]];
+  const profile = PROFILES[PROFILE[s.role ?? state.setup.position]];
   const cup: Cup = { name, winner: 0, games: [], apps: 0, goals: 0, assists: 0, cleanSheets: 0, topScorer: false };
   const scores = new Map<number, number>();
   let field = entrants.slice();
@@ -182,7 +182,7 @@ export function knockout(data: CareerData, state: CareerState, s: SeasonRecord, 
 const lateForm = (output: number) => clamp((output - 0.1) / 0.26, 0, 1);
 
 export function finishRating(data: CareerData, state: CareerState, s: SeasonRecord, input: SeasonInput, previous?: SeasonRecord) {
-  const path = trajectory(state.setup.seed, input.position, state.traits);
+  const path = trajectory(state.setup.seed, state.setup.position, state.traits);
   const forecast = state.dynamicPotential;
   // A player who has already surpassed the original projection has proved
   // that its fulfilment estimate was too low. Keep their timing and wear.
@@ -190,7 +190,8 @@ export function finishRating(data: CareerData, state: CareerState, s: SeasonReco
   // Training and upward revisions often describe the same progress.
   const revision = Math.max(0, forecast - state.potential);
   const training = state.dev > 0 ? Math.max(0, state.dev * 0.65 - revision) : state.dev;
-  let projected = seasonOvr(path, forecast, training, s.age, input, s, state.initialOvr);
+  // Event development is independent of both training and forecast revisions.
+  let projected = seasonOvr(path, forecast, training + (state.eventDev ?? 0), s.age, input, s, state.initialOvr);
   const excess = sustainedOutput(input.position, s);
   const output = lateForm(excess);
   const league = data.league.get(s.league)!;
@@ -417,7 +418,7 @@ export function worldAwards(data: CareerData, setup: CareerSetup, s: SeasonRecor
 }
 
 function vote(ballot: WorldBallot, setup: CareerSetup, s: SeasonRecord): Award[] {
-  const chances = ballotChances(ballot, setup.position, s);
+  const chances = ballotChances(ballot, s.role ?? setup.position, s);
   const rng = createRng(hashSeed(setup.seed, s.age, "world-awards"));
   const awards: Award[] = [];
   if (rng() < chances.ballon) awards.push({ kind: "ballon" });

@@ -34,7 +34,7 @@ export interface CareerSetup {
   seed: number;
 }
 
-export type EventKind = "nutrition" | "mentor" | "pain" | "captain";
+export type EventKind = "nutrition" | "mentor" | "pain" | "captain" | "trainer" | "position";
 export type DecisionKind = "free" | "renew" | "sale" | "academy" | "loan" | "return" | "transfer" | "relegation" | "continue" | "event";
 
 export type Option =
@@ -82,6 +82,8 @@ export interface SeasonRecord {
   relegated: boolean;
   loan: boolean;
   captain: boolean;
+  mentored?: boolean;
+  role?: K.Position;
   /** Market value at the season's end, €. */
   value: number;
   /** The league's final table: club ids with played, won, drawn, lost, goals for, goals against. */
@@ -104,6 +106,8 @@ export interface BlockRecord {
 }
 
 export interface Effects {
+  mentor?: boolean;
+  role?: K.Position;
   boost: number;
   minutes: number;
   rest: boolean;
@@ -138,6 +142,8 @@ export interface CareerState {
   dynamicPotential: number;
   traits: PlayerTraits;
   dev: number;
+  /** Lasting event gains and setbacks, separate from the training curve. */
+  eventDev?: number;
   /** The next season's age. */
   age: number;
   club: number | null;
@@ -170,6 +176,7 @@ export const expectedOvr = (state: CareerState) => lastSeason(state)?.ovr ?? sta
 /** Form carries across divisions, with less weight when stepping up in level. */
 function selectionCredit(data: CareerData, position: K.Position, destinationTier: number, year?: SeasonRecord) {
   if (!year || year.apps < 12) return 0;
+  position = year.role ?? position;
   const league = data.league.get(year.league);
   const stats = year.leagueStats ?? year;
   if (!league || stats.apps < 8) return 0;
@@ -200,7 +207,7 @@ export function expectedMinutes(data: CareerData, state: CareerState, club: numb
   // A productive debut earns the same first-team consideration at home
   // as a development loan. Squad strength still determines the role.
   const established = state.age < K.YOUTH_AGE && last?.club === club && last.apps >= 8 &&
-    outputAboveRole(state.setup.position, last) >= 0;
+    outputAboveRole(last.role ?? state.setup.position, last) >= 0;
   const placement = loan || (state.parent !== null && club === state.club);
   const age = placement || established ? Math.max(state.age, K.YOUTH_AGE) : state.age;
   const { q, minimum, tier, opportunity } = squadLevel(data, state, club, history);
@@ -408,10 +415,6 @@ export function prospectBids(data: CareerData, state: CareerState, ovr = expecte
 
   // Compare output to the position's usual rate. Both league and overall
   // production must hold up, so a short cup run cannot open a window.
-  const { position } = state.setup;
-  const profile = K.PROFILES[K.PROFILE[position]];
-  const baseline = profile.cleanSheets ? K.CLEAN_SHEET_RATE :
-    (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
   const production = (year: SeasonRecord) => {
     const played = data.league.get(year.league);
     if (!played) return 0;
@@ -420,6 +423,10 @@ export function prospectBids(data: CareerData, state: CareerState, ovr = expecte
     const minutes = year.age === K.START_AGE ? 0.3 : 0.6;
     if (year.minutes < minutes || year.apps < Math.min(24, played.games * 0.8) ||
         league.apps < Math.min(20, played.games * 0.7)) return 0;
+    const position = year.role ?? state.setup.position;
+    const profile = K.PROFILES[K.PROFILE[position]];
+    const baseline = profile.cleanSheets ? K.CLEAN_SHEET_RATE :
+      (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) * (profile.goals + profile.assists) / (2 * K.FULL_SHARE);
     const excess = Math.min(outputAboveRole(position, league), outputAboveRole(position, year)) / baseline;
     return 1 + scoutingForm(excess, played.tier, source.tier);
   };
@@ -488,7 +495,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   const history = seasons(state);
   // A proven top-flight player retains a market even when the selling club
   // collapses. Include cup output when league form understates his season.
-  const profile = K.PROFILES[K.PROFILE[state.setup.position]];
+  const profile = K.PROFILES[K.PROFILE[last?.role ?? state.setup.position]];
   const expected = (K.AVG_HOME_GOALS + K.AVG_AWAY_GOALS) / 2 * (profile.goals + profile.assists);
   const productive = last && !profile.cleanSheets && last.goals + last.assists >= last.apps * expected;
   const pedigree = last && source && depth === 0 && ovr >= ELITE_QUALITY &&
@@ -502,7 +509,7 @@ function transferMarket(data: CareerData, state: CareerState, ovr = expectedOvr(
   // If a long deal blocked the first window, keep that evidence for one more
   // year at the same club as long as the player is still a regular.
   const exceptional = (s: SeasonRecord) => s.apps >= 24 && s.minutes >= K.STARTER &&
-    sustainedOutput(state.setup.position, s) >= (profile.cleanSheets ? 0.35 : 0.65);
+    sustainedOutput(state.setup.position, s) >= (K.PROFILES[K.PROFILE[s.role ?? state.setup.position]].cleanSheets ? 0.35 : 0.65);
   const delayed = prior && last && prior.club === last.club && prior.league === last.league &&
     !prior.loan && !prior.relegated && served(state) === 2 &&
     (state.until ?? 0) - prior.age >= K.LONG_DEAL && exceptional(prior);
@@ -840,7 +847,9 @@ export function structuralDecision(data: CareerData, state: CareerState): Decisi
 /** The events that can come now. */
 function eligibleEvents(data: CareerData, state: CareerState): EventKind[] {
   const last = lastSeason(state);
-  const events: EventKind[] = ["nutrition", "pain"];
+  const events: EventKind[] = ["nutrition", "pain", "trainer"];
+  if (K.NEW_ROLE[state.setup.position] && state.club !== null && expectedMinutes(data, state, state.club) < K.MINUTES_MAX)
+    events.push("position");
   if (state.age >= 25) events.push("mentor");
   if (state.age >= K.CAPTAIN_AGE && last && last.minutes >= K.STARTER && !last.loan &&
     last.ovr >= squadLevel(data, state, last.club).minimum && canOfferCaptaincy(state, last.club)) {
@@ -874,7 +883,7 @@ function nextDecision(data: CareerData, state: CareerState): Decision {
 /** Plays one season at his club. */
 function playSeason(data: CareerData, state: CareerState, block: BlockRecord, index: number, matches?: MatchResult[], interactive = false): SeasonRecord {
   const rng = createRng(hashSeed(state.setup.seed, "league", state.league!, state.age));
-  const { position } = state.setup;
+  const position = state.effects.role ?? state.setup.position;
   const club = data.club.get(state.club!)!;
   const opening = expectedOvr(state);
   let minutes = expectedMinutes(data, state, club.id, block.loan) * state.effects.minutes;
@@ -896,7 +905,10 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
   // Use the same league stream as advanceDivisions, wherever the player signs.
   const out = simulateSeason(world, input, rng, matches, fixtures);
   out.apps = youthAppearances(state.setup, state.age, minutes, world.league.get(state.league!)!.games);
-  state.dev = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
+  const trained = develop(state.dev, minutes, club.q, state.age, state.traits.professionalism);
+  // Learning a role takes training time. Never discount a loss or past gains.
+  state.dev = state.effects.role && trained > state.dev
+    ? state.dev + (trained - state.dev) * K.POSITION_TRAINING : trained;
   const record: SeasonRecord = {
     age: state.age,
     club: club.id,
@@ -914,6 +926,8 @@ function playSeason(data: CareerData, state: CareerState, block: BlockRecord, in
     relegated: out.relegated,
     loan: block.loan,
     captain: state.effects.captain || retained,
+    ...(state.effects.mentor && { mentored: true }),
+    ...(state.effects.role && { role: state.effects.role }),
     value: K.VALUE_BASE,
     table: out.table,
     fixtures,
@@ -948,26 +962,37 @@ function playBlock(data: CareerData, state: CareerState, loyalty?: LoyaltyChoice
 function applyEvent(state: CareerState, event: EventKind, accepted: boolean) {
   const rng = createRng(hashSeed(state.setup.seed, "outcome", state.step));
   const result: EventResult = { kind: event, accepted };
-  if (event === "nutrition" && accepted) {
-    const good = rng() < K.NUTRITION_GOOD;
-    state.dev = clamp(state.dev + (good ? K.NUTRITION_UP : K.NUTRITION_DOWN), K.DEV_MIN, K.DEV_MAX);
+  let development = 0;
+  if ((event === "nutrition" || event === "trainer") && accepted) {
+    const plan = K.DEVELOPMENT_PLANS[event];
+    const good = rng() < plan.chance;
+    development = good ? plan.gain : plan.setback;
     result.outcome = good ? "good" : "bad";
   }
+  if (event === "position" && accepted) {
+    state.effects.role = K.NEW_ROLE[state.setup.position];
+    if (state.effects.role) state.effects.minutes *= K.POSITION_MINUTES;
+  }
   if (event === "mentor" && accepted) {
+    state.effects.mentor = true;
     state.effects.boost += K.MENTOR_CLUB;
     state.effects.minutes *= K.MENTOR_MINUTES;
   }
   if (event === "pain") {
     if (accepted) {
       const hurt = rng() < K.PAIN_RISK;
-      if (hurt) state.dev = clamp(state.dev + K.PAIN_COST, K.DEV_MIN, K.DEV_MAX);
+      if (hurt) development = K.PAIN_COST;
       result.outcome = hurt ? "bad" : "good";
-    } else state.effects.rest = true;
+    } else {
+      state.effects.rest = true;
+      development = K.REST_UP;
+    }
   }
   if (event === "captain" && accepted) {
     state.effects.boost += K.CAPTAIN_CLUB;
     state.effects.captain = true;
   }
+  if (development) state.eventDev = (state.eventDev ?? 0) + development;
   state.lastEvent = result;
 }
 

@@ -2769,8 +2769,12 @@
     "showOutcome": "Show result",
     "matchday": "Matchday",
     "showResult": "Show season results",
-    "growthChance": "{percent}% growth chance",
-    "setback": "{percent}% setback risk",
+    "growthChance": "{percent}% chance of +{points} development",
+    "setback": "{percent}% risk of {points} development",
+    "recoveryGain": "+{points} development",
+    "moreTime": "Up to {percent}% more minutes",
+    "slowerTraining": "{percent}% less training progress",
+    "fanBoost": "More fan support",
     "lessTime": "{percent}% fewer minutes",
     "teamBoost": "Stronger team",
     "youth": {
@@ -2945,20 +2949,21 @@
       },
       "mentor": {
         "title": "Mentor a prospect",
-        "text": "The coach asks you to take a youngster under your wing. Your club gets stronger, you play a little less.",
+        "text": "The coach asks you to guide an academy player. It’ll help the squad and win over fans, but you’ll play a little less.",
         "accept": "Mentor the prospect",
         "decline": "Focus on your game",
         "accepted": "You are mentoring a prospect this spell.",
-        "declined": "You kept the focus on your own game."
+        "declined": "You kept the focus on your own game.",
+        "review": "Your mentoring helped the squad. The fans appreciated it."
       },
       "pain": {
         "title": "Play through the pain",
-        "text": "You picked up a knock. Playing on carries a 30% risk of a lasting setback. Resting halves your minutes next season.",
+        "text": "You picked up a knock. Playing on risks a setback. Resting helps you recover but halves your minutes next season.",
         "accept": "Play through it",
         "decline": "Rest",
         "good": "You played through it, no harm done.",
         "bad": "Playing through the injury has hurt your development.",
-        "declined": "You rested. Fewer minutes next season."
+        "declined": "You took time to recover. You gained 1 development point and will play half as many minutes next season."
       },
       "captain": {
         "title": "The captain's armband",
@@ -2967,6 +2972,23 @@
         "decline": "Not now",
         "accepted": "You are the captain now.",
         "declined": "You turned the armband down."
+      },
+      "trainer": {
+        "title": "Personal trainer",
+        "text": "A personal trainer offers an intensive off-season programme. You could make rapid progress, but there’s a small risk of overtraining.",
+        "accept": "Hire the trainer",
+        "decline": "Take the break",
+        "good": "The extra sessions paid off. You gained 6 development points.",
+        "bad": "You overtrained and lost 2 development points.",
+        "declined": "You took the off-season to recharge."
+      },
+      "position": {
+        "title": "Change position",
+        "text": "The coach wants to try you in a new role next season ({role}). You’ll get more minutes, but learning the role will slow your development.",
+        "accept": "Try the new role",
+        "decline": "Keep my position",
+        "accepted": "You’ll play in the new role for one season.",
+        "declined": "You kept your usual position."
       }
     },
     "live": {

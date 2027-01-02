@@ -107,15 +107,23 @@ export const EUROPE_SCOUTING = {
 /** Events: the chance of one at a decision (not the first), and their numbers. */
 export const EVENT_CHANCE = 0.35;
 export const NUTRITION_GOOD = 0.6;
-export const NUTRITION_UP = 3;
+export const NUTRITION_UP = 4;
 export const NUTRITION_DOWN = -2;
+export const DEVELOPMENT_PLANS = {
+  nutrition: { chance: NUTRITION_GOOD, gain: NUTRITION_UP, setback: NUTRITION_DOWN },
+  trainer: { chance: 0.85, gain: 6, setback: -2 },
+} as const;
+export const POSITION_MINUTES = 1.2;
+export const POSITION_TRAINING = 0.5;
 /** Mentor a prospect: the club × e^MENTOR_CLUB, the player's minutes × MENTOR_MINUTES, for the next block. */
 export const MENTOR_CLUB = 0.04;
 export const MENTOR_MINUTES = 0.85;
+export const MENTOR_AFFINITY = 3;
 /** Play through the pain: a lasting PAIN_COST at PAIN_RISK; resting halves the next season's minutes. */
 export const PAIN_RISK = 0.3;
 export const PAIN_COST = -2;
 export const REST_MINUTES = 0.5;
+export const REST_UP = 1;
 /** Captain's armband (from CAPTAIN_AGE, starters only): the club × e^CAPTAIN_CLUB, minutes at least STARTER, while captain and above the squad minimum. */
 export const CAPTAIN_AGE = 27;
 export const CAPTAIN_CLUB = 0.03;
@@ -123,6 +131,11 @@ export const CAPTAIN_CLUB = 0.03;
 /** The positions, and each one's profile. */
 export const POSITIONS = ["GK", "CB", "LB", "RB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "ST"] as const;
 export type Position = (typeof POSITIONS)[number];
+/** A nearby role for one club season. Keep goalkeepers in goal. */
+export const NEW_ROLE: Partial<Record<Position, Position>> = {
+  CB: "CDM", LB: "LM", RB: "RM", CDM: "CB", CM: "CAM", CAM: "CM",
+  LM: "LB", RM: "RB", LW: "ST", RW: "ST", ST: "CAM",
+};
 export const FEET = ["right", "left"] as const;
 export type Foot = (typeof FEET)[number];
 /** Where each position stands on the set-up's pitch map (left and top, % of the pitch, attacking upwards). */

@@ -757,7 +757,7 @@ async function playThrough(page, lang) {
       await continueSeason(page);
       assert.match(await page.locator("[data-deal]").innerText(), /4 seasons/);
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const event of ["nutrition", "pain"]) {
+      for (const event of ["nutrition", "pain", "trainer", "position", "captain", "mentor"]) {
         await page.evaluate(event => {
           const state = JSON.parse(localStorage.getItem("footsimu-career"));
           state.blocks[0].seasons[0].international = { apps: 4, goals: 2, assists: 1, cleanSheets: 0 };
@@ -769,6 +769,18 @@ async function playThrough(page, lang) {
         await page.getByTestId("career-option-accept").waitFor();
         assert.equal(await national.getAttribute("data-national"), "true");
         assert.deepEqual(await national.locator("dd").allTextContents(), ["4", "2", "1"]);
+        for (const choice of ["accept", "decline"]) {
+          const image = page.getByTestId(`career-option-${choice}`).locator("img[data-event-art]");
+          assert.equal(await image.getAttribute("src"), `/career-events/${event}-${choice}.webp`);
+          assert.equal(await image.getAttribute("loading"), "lazy");
+          await image.scrollIntoViewIfNeeded();
+          assert.deepEqual(await image.evaluate(async img => {
+            await img.decode();
+            return [img.naturalWidth, img.naturalHeight];
+          }), [600, 300]);
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        if (["position", "captain", "mentor"].includes(event)) continue;
         await page.getByTestId("career-option-accept").click();
         const card = page.getByTestId("event-reveal");
         await card.waitFor();
@@ -777,6 +789,7 @@ async function playThrough(page, lang) {
         const committed = await saved();
         const state = JSON.parse(committed);
         assert.equal(state.setup.country, "Canada");
+        if (event === "trainer") assert.match(await card.locator("[data-odds]").innerText(), /85%[\s\S]*15%/);
         assert.equal(state.league, "MLS");
         assert.equal(await card.getAttribute("data-event-result"), "pending");
         if (event === "pain") await card.getByRole("button").click();

@@ -67,6 +67,7 @@ export const drawPotential = (rng: Rng) => clamp(K.POTENTIAL_MEAN + K.POTENTIAL_
 /** Compare the player's production with the role and minutes, independent of league finish.
  * Older saves have no individual form draw, so use the recorded stats alone. */
 export function seasonForm(position: K.Position, minutes: number, result: SeasonOutput): number {
+  position = result.role ?? position;
   const profile = K.PROFILES[K.PROFILE[position]];
   const games = result.table[0]![1];
   const share = minutes / K.FULL_SHARE;
@@ -108,6 +109,7 @@ export function outputAboveRole(position: K.Position, stats: PlayerLine) {
 
 /** Both league and overall production must hold up over a substantial sample. */
 export function sustainedOutput(position: K.Position, season: SeasonOutput) {
+  position = season.role ?? position;
   const league = season.leagueStats;
   if (!league || league.apps < 14 || season.apps < 20) return 0;
   return Math.max(0, Math.min(outputAboveRole(position, league), outputAboveRole(position, season)));
@@ -116,6 +118,7 @@ export function sustainedOutput(position: K.Position, season: SeasonOutput) {
 /** Sustained output above the role's normal rate. A couple of cameos cannot
  * earn a starting spot, and cup minutes do not inflate the league sample. */
 export function breakthroughForm(position: K.Position, result: SeasonOutput): number {
+  position = result.role ?? position;
   const stats = result.leagueStats ?? result;
   if (stats.apps < 8) return 0;
   const profile = K.PROFILES[K.PROFILE[position]];
@@ -230,6 +233,8 @@ export interface SeasonInput {
 }
 
 export interface SeasonOutput {
+  /** When the coach used a different position for this season. */
+  role?: K.Position;
   awards?: import("./competitions.ts").Award[];
   leagueStats?: import("./progress.ts").PlayerLine;
   /** Individual form before the league is played. */

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { callUp } from "../../lib/career/callUp.ts";
@@ -267,17 +268,17 @@ function RatingChange({ before, after }: { before: number; after: number }) {
   );
 }
 
-function PlayerStats({ view, season }: { view: CareerView; season?: PlayerLine }) {
+function PlayerStats({ view, season }: { view: CareerView; season?: PlayerLine & { role?: K.Position } }) {
   const t = useTranslations("Career");
-  const stats: PlayerLine & { titles?: SeasonRecord[] } = season ?? summary(view.state);
+  const stats = season ?? summary(view.state);
   return (
     <dl data-totals="" data-testid={season ? "season-stats" : "career-totals"}>
       <div><dt>{t("end.apps")}</dt><dd>{stats.apps}</dd></div>
       <div><dt>{t("end.goals")}</dt><dd>{stats.goals}</dd></div>
       <div><dt>{t("end.assists")}</dt><dd>{stats.assists}</dd></div>
-      {K.PROFILES[K.PROFILE[view.state.setup.position]].cleanSheets &&
+      {K.PROFILES[K.PROFILE[season?.role ?? view.state.setup.position]].cleanSheets &&
         <div><dt>{t("end.cleanSheets")}</dt><dd>{stats.cleanSheets}</dd></div>}
-      {stats.titles && !season && <div><dt>{t("end.titles")}</dt><dd><Icon name="trophy" size={16} />{stats.titles.length}</dd></div>}
+      {"titles" in stats && !season && <div><dt>{t("end.titles")}</dt><dd><Icon name="trophy" size={16} />{stats.titles.length}</dd></div>}
     </dl>
   );
 }
@@ -322,7 +323,7 @@ function FanReport({ view, season, archive = false }: { view: CareerView; season
   const { state, data } = view;
   const news = clubLegacy(state).years.get(season.age);
   const visit = reception(state, season);
-  if (!news || (!news.milestone && !news.story && !visit && !(archive && news.status !== "neutral"))) return null;
+  if (!news || (!season.mentored && !news.milestone && !news.story && !visit && !(archive && news.status !== "neutral"))) return null;
   const club = clubName(data, season.club);
   return (
     <aside data-fans="" data-testid="fan-report">
@@ -332,6 +333,7 @@ function FanReport({ view, season, archive = false }: { view: CareerView; season
           {club} · {news.status === "neutral" ? t("fans.stands") : t(`fans.status.${news.status}`)}
         </strong>
         {news.milestone && <small>{t("term", { count: news.seasons })} · {t("stats.apps", { count: news.apps })}</small>}
+        {season.mentored && <p>{t("events.mentor.review")}</p>}
         {news.story && <p>{t(`fans.story.${news.story}`, { club, other: news.other ? clubName(data, news.other) : "" })}</p>}
         {visit && <p>{t(visit.hostile ? "fans.boos" : "fans.ovation", { club: clubName(data, visit.club) })}</p>}
       </div>
@@ -471,14 +473,14 @@ function SeasonRun({ view, season, games, onDone }: {
         <div data-team="">
           <div data-emblem=""><CrestBadge data={data} id={season.club} size={32} /></div>
           <div>
-            <small>{clubName(data, season.club)} · {t(`posShort.${state.setup.position}`)}</small>
+            <small>{clubName(data, season.club)} · {t(`posShort.${season.role ?? state.setup.position}`)}</small>
             <h3>{state.setup.name || t("namePlaceholder")}</h3>
           </div>
           <button type="button" data-testid="career-pause" onClick={() => setPaused(!paused)}>
             {t(paused ? "resumeRun" : "pauseRun")}
           </button>
         </div>
-        <PlayerStats view={view} season={playerProgress(season.leagueStats ?? season, games, played)} />
+        <PlayerStats view={view} season={{ ...playerProgress(season.leagueStats ?? season, games, played), role: season.role }} />
       </div>
       <div data-ticker="" aria-hidden="true">
         <div data-run-head=""><span><small>{data.league.get(season.league)?.name}</small>{t("matchday")} {played} / {games.length}</span><b>{3 * wins + draws} {t("table.pts")}</b></div>
@@ -597,7 +599,7 @@ export function SeasonReveal({ view, highlights, onFinish }: { highlights: Match
                 <div>
                   <p>{t("seasonStats")}</p>
                   <h2>{state.setup.name || t("namePlaceholder")}</h2>
-                  <small>{t(`pos.${state.setup.position}`)} · {money(season.value, view.locale)}</small>
+                  <small>{t(`pos.${season.role ?? state.setup.position}`)} · {money(season.value, view.locale)}</small>
                 </div>
                 <div data-evolution="">
                   <p>{t("ovr")}</p>
@@ -726,7 +728,7 @@ export function SeasonDetail({ view, index }: { view: CareerView; index: number 
         <CrestBadge data={data} id={year.club} size={32} />
         <div>
           <small>{t("seasonNumber", { number: index + 1 })} · {t("age", { age: year.age })} · {data.league.get(year.league)?.name}</small>
-          <h2>{state.setup.name || t("namePlaceholder")} · {clubName(data, year.club)}</h2>
+          <h2>{state.setup.name || t("namePlaceholder")} · {clubName(data, year.club)}{year.role && ` · ${t(`posShort.${year.role}`)}`}</h2>
         </div>
         <div data-archive-ovr="">
           <small>{t("ovr")}</small><strong>{year.ovr}</strong>
@@ -824,15 +826,22 @@ function OfferCard({ view, club, loan, onPick, index }: { view: CareerView; club
 function EventEffects({ event, accept }: { event: EventKind; accept: boolean }) {
   const t = useTranslations("Career");
   const effects: [string, boolean][] = [];
-  if (event === "pain") {
-    effects.push(accept ? [t("setback", { percent: Math.round(K.PAIN_RISK * 100) }), true]
-      : [t("lessTime", { percent: Math.round((1 - K.REST_MINUTES) * 100) }), true]);
-  } else if (accept && event === "nutrition") {
-    effects.push([t("growthChance", { percent: Math.round(K.NUTRITION_GOOD * 100) }), false],
-      [t("setback", { percent: Math.round((1 - K.NUTRITION_GOOD) * 100) }), true]);
+  if (event === "pain" && !accept) {
+    effects.push([t("recoveryGain", { points: K.REST_UP }), false],
+      [t("lessTime", { percent: Math.round((1 - K.REST_MINUTES) * 100) }), true]);
+  } else if (accept && event === "pain") {
+    effects.push([t("setback", { percent: Math.round(K.PAIN_RISK * 100), points: K.PAIN_COST }), true]);
+  } else if (accept && (event === "nutrition" || event === "trainer")) {
+    const { chance, gain, setback } = K.DEVELOPMENT_PLANS[event];
+    effects.push([t("growthChance", { percent: Math.round(chance * 100), points: gain }), false],
+      [t("setback", { percent: Math.round((1 - chance) * 100), points: setback }), true]);
+  } else if (accept && event === "position") {
+    effects.push([t("moreTime", { percent: Math.round((K.POSITION_MINUTES - 1) * 100) }), false],
+      [t("slowerTraining", { percent: Math.round((1 - K.POSITION_TRAINING) * 100) }), true]);
   } else if (accept) {
     effects.push([t("teamBoost"), false]);
-    if (event === "mentor") effects.push([t("lessTime", { percent: Math.round((1 - K.MENTOR_MINUTES) * 100) }), true]);
+    if (event === "mentor") effects.push([t("fanBoost"), false],
+      [t("lessTime", { percent: Math.round((1 - K.MENTOR_MINUTES) * 100) }), true]);
     if (event === "captain") effects.push([t("role.starter"), false]);
   } else {
     return <span data-effects=""><small><Icon name="equal" size={14} />{t("unchanged")}</small></span>;
@@ -842,14 +851,13 @@ function EventEffects({ event, accept }: { event: EventKind; accept: boolean }) 
   ))}</span>;
 }
 
-const eventIcons = { nutrition: "sparkles", pain: "goal", mentor: "target", captain: "shield" } as const;
-
 /** The choice is committed before the animation starts. The marker only illustrates its result. */
 export function EventReveal({ event, result, onDone }: { event: EventKind; result: "good" | "bad"; onDone: () => void }) {
   const t = useTranslations("Career");
   const good = result === "good";
-  const chance = Math.round(100 * (event === "nutrition" ? K.NUTRITION_GOOD : 1 - K.PAIN_RISK));
-  const positive = t(event === "nutrition" ? "growth" : "noInjury");
+  const plan = event === "nutrition" || event === "trainer" ? K.DEVELOPMENT_PLANS[event] : undefined;
+  const chance = Math.round(100 * (plan?.chance ?? (1 - K.PAIN_RISK)));
+  const positive = t(plan ? "growth" : "noInjury");
   const [settled, setSettled] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const card = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -861,10 +869,10 @@ export function EventReveal({ event, result, onDone }: { event: EventKind; resul
       onKeyDown={e => { if (e.key === "Escape") settled ? onDone() : setSettled(true); }}>
       <small>{t(`events.${event}.title`)}</small>
       <div data-medallion="">
-        <Icon name={settled ? good ? event === "pain" ? "check" : "trending-up" : "trending-down" : eventIcons[event]} size={38} />
+        <Icon name={settled ? good ? event === "pain" ? "check" : "trending-up" : "trending-down" : plan ? "sparkles" : "goal"} size={38} />
       </div>
       <div data-odds="">
-        <span style={{ width: chance + "%" }}>{positive} · {chance}%</span>
+        <span>{positive} · {chance}%</span>
         <span>{t("setbackResult")} · {100 - chance}%</span>
       </div>
       <div data-meter="" aria-hidden="true">
@@ -898,7 +906,9 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
   const intro = decision.reason
     ? t(`contractReason.${decision.reason}`, { club: clubName(data, seasons(state).at(-1)!.club) })
     : decision.kind === "event"
-      ? t(`events.${decision.event}.text`)
+      ? decision.event === "position"
+        ? t("events.position.text", { role: t(`pos.${K.NEW_ROLE[state.setup.position] ?? state.setup.position}`) })
+        : t(`events.${decision.event}.text`)
       : t(`intro.${decision.kind}`, { country: tc(academyCountry(state.setup.country)), club: current, league, age: state.age });
   const label = (option: Option): string => {
     if (option.kind === "retire") return t("option.retire");
@@ -940,9 +950,8 @@ export function DecisionCard({ view, onPick }: { view: CareerView; onPick: (i: n
         {others.map(({ o, i }) => (
           <button key={i} type="button" onClick={() => onPick(i)} data-option={o.kind} data-testid={`career-option-${o.kind}`}>
             {o.kind === "stay" && stayClub !== null && <CrestBadge data={data} id={stayClub} size={28} />}
-            {decision.event && <span data-event-art="">
-              <Icon name={o.kind === "decline" ? "undo-2" : eventIcons[decision.event]} size={42} />
-            </span>}
+            {decision.event && <Image data-event-art="" alt="" width={600} height={300} loading="lazy" unoptimized
+              src={`/career-events/${decision.event}-${o.kind}.webp`} />}
             <strong>{label(o)}{o.kind === "stay" && stayClub !== null &&
               <> · {t(`role.${roleOf(expectedMinutes(data, state, stayClub))}`)}</>}</strong>
             {decision.event && <EventEffects event={decision.event} accept={o.kind === "accept"} />}

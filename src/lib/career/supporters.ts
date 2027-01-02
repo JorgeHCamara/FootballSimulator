@@ -1,4 +1,4 @@
-import { ABROAD_OVR, CAPTAIN_AGE, ROTATION, STARTER, START_AGE } from "./constants.ts";
+import { ABROAD_OVR, CAPTAIN_AGE, MENTOR_AFFINITY, ROTATION, STARTER, START_AGE } from "./constants.ts";
 import type { CareerData } from "./data.ts";
 import { squadLevel } from "./divisions.ts";
 import { clamp, hashSeed, minutesShare, seasonForm } from "./engine.ts";
@@ -79,7 +79,8 @@ function seasonCredit(s: SeasonRecord, q: number, form: number, r: Relationship)
   const loyalty = (s.loyalty?.renewed ? 5 : 0) + (s.loyalty?.declinedClub ? 8 : 0) + (s.loyalty?.stayedDown ? 12 : 0);
   const service = regular ? (s.minutes >= STARTER ? 5 : 3) : s.apps >= 5 ? 1 : 0;
   // A treble and a renewal cannot produce a legend overnight.
-  const gain = Math.min(28, service + performance + achievement + Math.min(loyalty, 12) + (captain ? 5 : 0));
+  const mentoring = s.mentored ? MENTOR_AFFINITY : 0;
+  const gain = Math.min(28, service + performance + achievement + Math.min(loyalty, 12) + (captain ? 5 : 0) + mentoring);
   return gain > 0 && r.affinity >= 65 ? Math.round(gain * 0.7) : gain;
 }
 
