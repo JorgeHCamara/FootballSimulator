@@ -4,15 +4,21 @@ import sharp from "sharp";
 import { BrandLogo } from "../components/BrandMark.tsx";
 import { battleArtwork, battleSides, type Battle } from "../config/battles.ts";
 import { barlowFont, displayUnits } from "./barlowCard.ts";
+import { CARD_CACHE_HEADERS } from "./cardCache.ts";
+import { outlinedCrest } from "./outlinedCrest.ts";
 import { OG_SIZE } from "./ogImage.tsx";
 
-export async function renderBattleCard(battle: Battle, question: string, score?: string[]) {
-  const [background, font] = await Promise.all([
+const badgeSize = 222;
+
+export async function renderBattleCard(battle: Battle, question: string) {
+  const sides = battleSides(battle);
+  const [background, font, crests] = await Promise.all([
     // fileTracing.ts enumerates the artwork. A dynamic path otherwise traces all of public.
     readFile(/* turbopackIgnore: true */ process.cwd() + "/public" + battleArtwork(battle)),
     barlowFont(),
+    battle.kind === "players" || process.env.NEXT_PUBLIC_SHOW_CRESTS === "false"
+      ? [] : Promise.all(sides.map(side => outlinedCrest(String(side.id), badgeSize))),
   ]);
-  const sides = battleSides(battle);
   const nameSize = Math.min(74, Math.floor(500_000 / Math.max(...sides.map(s => displayUnits(s.name)))));
   const overlay = new ImageResponse(
     <div style={{ ...OG_SIZE, display: "flex", flexDirection: "column", alignItems: "center",
@@ -22,7 +28,10 @@ export async function renderBattleCard(battle: Battle, question: string, score?:
       <div style={{ display: "flex", marginTop: "auto", alignItems: "center", marginBottom: 24 }}>
         {sides.map((side, i) => (
           <div key={side.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 600 }}>
-            {score && <span style={{ fontSize: 94, color: side.color, textShadow: "0 4px 12px #040b18" }}>{score[i]}</span>}
+            {crests.length > 0 && <div style={{ display: "flex", width: badgeSize, height: badgeSize, marginBottom: 24,
+              alignItems: "center", justifyContent: "center", fontSize: 84, color: side.color }}>
+              {crests[i] ? <img alt="" src={crests[i]} width={badgeSize} height={badgeSize} /> : side.name.slice(0, 3)}
+            </div>}
             <span style={{ fontSize: nameSize, lineHeight: 1 }}>{side.name}</span>
           </div>
         ))}
@@ -38,6 +47,6 @@ export async function renderBattleCard(battle: Battle, question: string, score?:
   const jpeg = await sharp(background).resize(1200, 630).composite([{ input: Buffer.from(await overlay.arrayBuffer()) }])
     .jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer();
   return new Response(new Uint8Array(jpeg), { headers: {
-    "Content-Type": "image/jpeg", "Cache-Control": score ? "public, max-age=0, s-maxage=60" : "no-store",
+    "Content-Type": "image/jpeg", ...CARD_CACHE_HEADERS[crests.every(Boolean) ? "final" : "brief"],
   } });
 }

@@ -6,7 +6,7 @@ import { Flag } from "../components/Flag.tsx";
 import type { FlagCode } from "../config/leagues.ts";
 import { barlowFont, displayUnits } from "./barlowCard.ts";
 import { CARD_CACHE_HEADERS, type CardCache } from "./cardCache.ts";
-import { crestDataUri } from "./cardCrests.ts";
+import { outlinedCrest } from "./outlinedCrest.ts";
 import { interFonts } from "./cardFonts.ts";
 import type { Club } from "./clubRegistry.ts";
 import { lightType, matchColours } from "./matchColours.ts";
@@ -35,27 +35,7 @@ const badgeSize = 156;
 const masthead = 96;
 const printHeight = 404;
 
-// A narrow paper keyline keeps even a red badge legible on its own team's red.
-export async function matchCrest(url?: string) {
-  const uri = await crestDataUri(url);
-  if (!uri) return;
-  try {
-    const bytes = Buffer.from(uri.slice(uri.indexOf(",") + 1), "base64");
-    const badge = await sharp(bytes)
-      .resize(badgeSize - 16, badgeSize - 16, { fit: "contain", background: "#00000000" })
-      .extend({ top: 8, bottom: 8, left: 8, right: 8, background: "#00000000" })
-      .ensureAlpha().png().toBuffer();
-    const alpha = await sharp(badge).extractChannel("alpha").png().toBuffer();
-    const outline = await sharp(alpha).erode(5).blur(0.65).threshold(80).toColourspace("b-w").raw().toBuffer();
-    const size = { width: badgeSize, height: badgeSize };
-    const base = await sharp({ create: { ...size, channels: 3, background: paper } })
-      .joinChannel(outline, { raw: { ...size, channels: 1 } }).png().toBuffer();
-    const keyline = await sharp(base).composite([{ input: badge }]).png().toBuffer();
-    return `data:image/png;base64,${keyline.toString("base64")}`;
-  } catch {
-    return undefined;
-  }
-}
+export const matchCrest = (url?: string) => outlinedCrest(url, badgeSize);
 
 let artwork: Promise<Buffer> | undefined;
 function terraces() {
