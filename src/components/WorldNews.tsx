@@ -64,10 +64,6 @@ function Story({ story, world, lead }: { story: WorldStory; world: World; lead: 
       </div>
       <h3><span>{team.name}</span>{title}</h3>
       <p>{detail}</p>
-      {story.type !== "breakthrough" && <div className={styles.duration}>
-        <span aria-hidden>{Array.from({ length: story.total }, (_, i) => <i key={i} data-active={i < story.year} />)}</span>
-        {story.type === "start" ? t("news.start", { count: story.total }) : n("year", { year: story.year, total: story.total })}
-      </div>}
     </article>
   );
 }
