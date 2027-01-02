@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { BrandLogo } from "../components/BrandMark.tsx";
@@ -8,7 +8,8 @@ import { OG_SIZE } from "./ogImage.tsx";
 
 export async function renderBattleCard(battle: Battle, question: string, score?: string[]) {
   const [background, font] = await Promise.all([
-    sharp(join(process.cwd(), "public", battleArtwork(battle))).resize(1200, 630).toBuffer(),
+    // fileTracing.ts enumerates the artwork. A dynamic path otherwise traces all of public.
+    readFile(/* turbopackIgnore: true */ process.cwd() + "/public" + battleArtwork(battle)),
     barlowFont(),
   ]);
   const sides = battleSides(battle);
@@ -34,7 +35,7 @@ export async function renderBattleCard(battle: Battle, question: string, score?:
     </div>,
     { ...OG_SIZE, fonts: [{ name: "Barlow", data: font, weight: 800, style: "normal" }] },
   );
-  const jpeg = await sharp(background).composite([{ input: Buffer.from(await overlay.arrayBuffer()) }])
+  const jpeg = await sharp(background).resize(1200, 630).composite([{ input: Buffer.from(await overlay.arrayBuffer()) }])
     .jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer();
   return new Response(new Uint8Array(jpeg), { headers: {
     "Content-Type": "image/jpeg", "Cache-Control": score ? "public, max-age=0, s-maxage=60" : "no-store",

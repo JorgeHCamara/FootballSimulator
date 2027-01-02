@@ -26,8 +26,8 @@ const READERS: Record<string, TracedGroup[]> = {
   "src/lib/fanCover.tsx": ["fanLeader"],
   "src/lib/fanPoster.tsx": ["fanArt"],
   "src/lib/worldCover.tsx": ["worldArt"],
-  "src/lib/battleCover.tsx": ["battleArt"],
-  "src/lib/battleCard.tsx": ["matchupArt"],
+  "src/lib/battleCover.tsx": ["brazilArt", "battleArt"],
+  "src/lib/battleCard.tsx": ["brazilArt", "matchupArt"],
   "src/lib/unitedPollCard.tsx": ["unitedArt"],
   "src/lib/barlowCard.ts": ["barlow"],
   "src/lib/matchCardImage.tsx": ["matchArt"],
@@ -120,7 +120,8 @@ describe("files traced into the server functions", () => {
     it(`the ${mode} cover artwork only ships with its game preview`, () => {
       const routes = Object.keys(ROUTE_FILES).filter(route => ROUTE_FILES[route]!.includes(art));
       assert.deepEqual(routes, [`/[locale]/${mode}/opengraph-image/route`]);
-      assert.deepEqual(tracingIncludes()[routeGlob(routes[0]!)], [...TRACED_FILES.barlow, ...TRACED_FILES[art]]);
+      const shared = mode === "head-to-head" ? TRACED_FILES.brazilArt : [];
+      assert.deepEqual(tracingIncludes()[routeGlob(routes[0]!)], [...TRACED_FILES.barlow, ...shared, ...TRACED_FILES[art]]);
     });
   }
 
