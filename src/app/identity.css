@@ -289,7 +289,8 @@
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0s !important;
-    transition-duration: .01ms !important;
+    /* A positive duration starts transitions even on ordinary layout and crest changes. */
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }

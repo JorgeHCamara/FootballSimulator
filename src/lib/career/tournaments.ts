@@ -1,25 +1,46 @@
 import { samplePoisson } from "../../engine/match.ts";
-import { createRng } from "../../engine/rng.ts";
+import { createRng, firstDraw } from "../../engine/rng.ts";
 import { PROFILE, PROFILES, START_AGE } from "./constants.ts";
 import { clamp, hashSeed } from "./engine.ts";
 import type { CareerSetup } from "./game.ts";
 import type { PlayerLine } from "./progress.ts";
 
-// Strength order for seeded draws. England and Scotland have separate teams.
+// World Football Elo Ratings, 2026-12-31 (https://www.eloratings.net/World.tsv).
+// Career uses SC for Scotland (SQ) and PF for Tahiti (TI).
 const regions = {
-  euro: "ES FR EN PT DE NL IT BE HR CH DK AT TR NO SE RS PL UA CZ HU GR SC RO SK SI IE WA AL GE FI IS LU",
-  copa: "AR BR UY CO EC PY CL PE VE BO",
-  gold: "MX US CA PA CR JM HN GT SV TT CW HT SR NI DO GP MQ BZ CU GD",
-  africa: "MA SN NG EG CI DZ CM TN ML GH ZA CD BF CV GA AO ZM GN UG BJ GQ SD MZ KM KE TZ MG NA ZW GM",
-  asia: "JP IR KR AU SA QA UZ IQ AE JO OM BH CN SY TH PS VN LB IN ID KG TJ MY KP KW PH HK YE",
-  oceania: "NZ NC PF FJ SB VU PG WS TO CK",
+  euro: {
+    ES: 2258, FR: 2069, EN: 2182, PT: 2005, DE: 1953, NL: 1953, IT: 1925, BE: 1994,
+    HR: 1858, CH: 1976, DK: 1894, AT: 1838, TR: 1750, NO: 1934, SE: 1783, RS: 1653,
+    PL: 1664, UA: 1721, CZ: 1647, HU: 1746, GR: 1797, SC: 1715, RO: 1566, SK: 1652,
+    SI: 1751, IE: 1728, WA: 1664, AL: 1651, GE: 1584, FI: 1515, IS: 1639, LU: 1352,
+  },
+  copa: {
+    AR: 2158, BR: 1983, UY: 1870, CO: 1987, EC: 1856, PY: 1856, CL: 1726, PE: 1701, VE: 1723, BO: 1601,
+  },
+  gold: {
+    MX: 1842, US: 1816, CA: 1762, PA: 1649, CR: 1583, JM: 1565, HN: 1530, GT: 1501, SV: 1338, TT: 1326,
+    CW: 1484, HT: 1545, SR: 1459, NI: 1270, DO: 1330, GP: 1256, MQ: 1283, BZ: 990, CU: 1263, GD: 1010,
+  },
+  africa: {
+    MA: 1899, SN: 1812, NG: 1699, EG: 1703, CI: 1719, DZ: 1688, CM: 1636, TN: 1488, ML: 1652, GH: 1515,
+    ZA: 1593, CD: 1675, BF: 1551, CV: 1521, GA: 1396, AO: 1568, ZM: 1382, GN: 1479, UG: 1438, BJ: 1455,
+    GQ: 1365, SD: 1333, MZ: 1376, KM: 1381, KE: 1347, TZ: 1288, MG: 1348, NA: 1291, ZW: 1408, GM: 1473,
+  },
+  asia: {
+    JP: 1898, IR: 1743, KR: 1723, AU: 1773, SA: 1642, QA: 1455, UZ: 1645, IQ: 1539, AE: 1577, JO: 1644,
+    OM: 1448, BH: 1337, CN: 1354, SY: 1450, TH: 1394, PS: 1493, VN: 1378, LB: 1296, IN: 1156, ID: 1328,
+    KG: 1338, TJ: 1297, MY: 1327, KP: 1375, KW: 1301, PH: 1131, HK: 1114, YE: 1213,
+  },
+  oceania: {
+    NZ: 1563, NC: 1186, PF: 1151, FJ: 1135, SB: 1110, VU: 1153, PG: 1112, WS: 728, TO: 519, CK: 646,
+  },
 };
 type Region = keyof typeof regions;
 export type Tournament = Region | "world";
+// Keep strengths on the same scale as player OVR and retirement scoring.
 const teams = (Object.keys(regions) as Region[]).flatMap(region =>
-  regions[region].split(" ").map((code, i) => ({
-    code, region, strength: ({ euro: 90, copa: 90, gold: 78, africa: 82, asia: 80, oceania: 68 })[region]
-      - 1.05 * i - (region === "oceania" && i ? 12 : 0),
+  Object.entries(regions[region]).map(([code, elo]) => ({
+    code, region, strength: 80 + (elo - 1800) / 35,
   })));
 type Team = typeof teams[number];
 export const nationalCodes: Record<string, string> = {
@@ -32,9 +53,18 @@ export const nationalCodes: Record<string, string> = {
 };
 const teamsByCode = new Map(teams.map(team => [team.code, team]));
 
+// Each four-season generation varies by up to two OVR around the snapshot.
+// A separate draw per team keeps the drift independent of fixtures and player stats.
+function generationStrength(team: Team, seed: number, year: number) {
+  const cycle = Math.floor((year - 2026) / 4);
+  if (cycle <= 0) return team.strength;
+  return team.strength + 4 * (firstDraw(hashSeed(seed, "generation", cycle, team.code)) - 0.5);
+}
+
 /** Rating used by the tournament draw before the player's own contribution. */
-export function nationalStrength(country: string) {
-  return teamsByCode.get(nationalCodes[country]!)?.strength;
+export function nationalStrength(country: string, seed = 0, year = 2026) {
+  const team = teamsByCode.get(nationalCodes[country]!);
+  if (team) return generationStrength(team, seed, year);
 }
 
 export function nationalRegion(country: string) {
@@ -81,14 +111,27 @@ export function tournamentStage(setup: CareerSetup, age: number, ovr: number, pl
   return stage?.group ? stage : undefined;
 }
 
-function simulate(setup: CareerSetup, age: number, ovr: number, selected: boolean, played: number): TournamentStage | undefined {
+/** A pending save has already qualified, even if a ratings update changes the field. */
+export function resumeTournament(setup: CareerSetup, age: number, ovr: number, played: number) {
+  if (played !== Infinity && (!Number.isSafeInteger(played) || played < 0)) return;
+  return simulate(setup, age, ovr, true, played, true);
+}
+
+function simulate(setup: CareerSetup, age: number, ovr: number, selected: boolean, played: number, qualified = false): TournamentStage | undefined {
   const event = calendar(setup.country, age);
   if (!event) return;
-  const { team, cup, year } = event;
+  const { cup, year } = event;
+  const entrants = teams.map(t => ({ ...t, strength: generationStrength(t, setup.seed, year) }));
+  const team = entrants.find(t => t.code === event.team.code)!;
   const rng = createRng(hashSeed(setup.seed, cup, year));
   const rank = (list: Team[], spread: number) => list.map(t => ({ t, score: t.strength + spread * rng() }))
     .sort((a,b) => b.score - a.score).map(x => x.t);
-  const qualify = (region: Region, count: number) => rank(teams.filter(t => t.region === region), 18).slice(0, count);
+  const qualify = (region: Region, count: number) => {
+    // Limit qualifying noise to 350 Elo so elite sides rarely miss the finals.
+    const places = rank(entrants.filter(t => t.region === region), 10).slice(0, count);
+    if (qualified && team.region === region && !places.includes(team)) places[places.length - 1] = team;
+    return places;
+  };
   // Approximate qualifying with regional places, including playoff berths.
   const field = cup === "world" ? [...qualify("euro",16), ...qualify("copa",7), ...qualify("gold",6),
     ...qualify("africa",10), ...qualify("asia",8), ...qualify("oceania",1)] :
@@ -102,7 +145,8 @@ function simulate(setup: CareerSetup, age: number, ovr: number, selected: boolea
   const profile = PROFILES[PROFILE[setup.position]];
   const level = (t: Team) => t.strength + (selected && t === team ? clamp((ovr - t.strength + 5) / 5, 0, 4) : 0);
   function score(a: Team, b: Team) {
-    const edge = clamp((level(a) - level(b)) / 35, -1, 1);
+    // Double the effect of a strength gap on log goal rates, retaining the upset floor.
+    const edge = clamp((level(a) - level(b)) / 17.5, -1, 1);
     const x = samplePoisson(1.23 * Math.exp(edge), rng);
     const y = samplePoisson(1.23 * Math.exp(-edge), rng);
     return { x, y };

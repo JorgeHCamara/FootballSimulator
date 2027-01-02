@@ -289,7 +289,7 @@ async function playThrough(page, lang) {
       const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
       await page.goto(`${BASE_URL}/en/career`);
       // France wins the 2038 final on penalties.
-      const start = await internationalSave("France", 40, 28);
+      const start = await internationalSave("France", 2455, 28);
       const call = page.getByTestId("career-call-up");
       const tournament = page.getByTestId("career-tournament");
       const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("footsimu-career")));
@@ -388,7 +388,7 @@ async function playThrough(page, lang) {
     await step("a Gold Cup resumes across languages and shows elimination before the season recap", async () => {
       const page = await browser.newPage({ viewport: { width: 320, height: 740 }, reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/pt/career`);
-      await page.evaluate(save => localStorage.setItem("footsimu-career", save), await internationalSave("Canada", 6, 29));
+      await page.evaluate(save => localStorage.setItem("footsimu-career", save), await internationalSave("Canada", 11, 29));
       await page.reload();
       await page.getByTestId("career-resume").click();
       await page.getByTestId("career-option-stay").click();

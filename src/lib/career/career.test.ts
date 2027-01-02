@@ -1131,7 +1131,7 @@ describe("Career competitions", () => {
   it("uses the preseason field in the actual end-of-season ballot", () => {
     const world = careerDataForSave(data, state);
     // These draws fall between the domestic and continental estimates.
-    for (const [name, seed, award] of [["Celtic", 10927, "ballon"], ["Botafogo", 408, "fifa"]] as const) {
+    for (const [name, seed, award] of [["Celtic", 10847, "ballon"], ["Botafogo", 841, "fifa"]] as const) {
       const { id: club, league } = [...data.club.values()].find(c => c.name === name)!;
       const table = year.leagues![league]!.table;
       const previous = { ...year, league, table: [...table].sort((a,b) => Number(b[0] === club) - Number(a[0] === club)) };
@@ -3165,7 +3165,7 @@ describe("International finals", () => {
   });
 
   it("keeps international titles and caps out of club totals on resume", () => {
-    const start = newCareer(data, { ...setup, seed: 11, number: 10 });
+    const start = newCareer(data, { ...setup, seed: 31, number: 10 });
     delete start.youth;
     Object.assign(start, { age: 24, club: 134, league: "BL1", initialOvr: 90, potential: 93,
       dynamicPotential: 93, until: 30, signed: 21, decision: { kind: "continue", options: [{ kind: "stay" }] } });

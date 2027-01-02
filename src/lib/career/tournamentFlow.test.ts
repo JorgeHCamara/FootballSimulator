@@ -79,7 +79,7 @@ test("a data refresh during a tournament keeps the same draw and postpones the d
 });
 
 test("no tournament pause outside the calendar, after failed qualification or when omitted", () => {
-  for (const prior of [start("England", 17, 1), start("Canada", 16, 1), start("Canada", 17, 11)]) {
+  for (const prior of [start("England", 17, 1), start("Canada", 16, 46), start("Canada", 17, 11)]) {
     const next = choose(data, prior, 0, undefined, "interactive");
     assert.equal(next.pendingTournament, undefined);
     assert.ok(next.decision);

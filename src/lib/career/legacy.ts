@@ -33,7 +33,7 @@ function internationalRun(s: SeasonRecord, state: CareerState) {
   const share = cup.apps / cup.games.length;
   const form = unit(0.65 + outputAboveRole(state.setup.position, cup));
   const world = cup.cup === "world";
-  const strength = nationalStrength(state.setup.country) ?? 90;
+  const strength = nationalStrength(state.setup.country, state.setup.seed, cup.year) ?? 90;
   const upset = world ? unit((90 - strength) / 16) : 0;
   // International lines already include tournament appearances. Credit the run
   // separately for finishing deep, without adding those caps or goals again.

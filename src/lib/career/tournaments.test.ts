@@ -1,19 +1,53 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CareerSetup } from "./game.ts";
-import { tournament, tournamentStage } from "./tournaments.ts";
+import { nationalStrength, resumeTournament, tournament, tournamentStage } from "./tournaments.ts";
 
 function setup(country: string, seed: number, position: CareerSetup["position"] = "ST"): CareerSetup {
   return { name: "", number: 9, foot: "right", country, position, speed: "intense", seed };
 }
+
+test("Elo determines strength across regions, with bounded, repeatable generations", () => {
+  assert.ok(nationalStrength("England")! > nationalStrength("France")!);
+  assert.ok(nationalStrength("Colombia")! > nationalStrength("Brazil")!);
+  assert.equal(nationalStrength("Paraguay"), nationalStrength("Ecuador"));
+  assert.equal(nationalStrength("Germany"), nationalStrength("Netherlands"));
+  const rating = (year: number, seed = 7) => nationalStrength("England", seed, year)!;
+  assert.equal(rating(2026), nationalStrength("England"));
+  assert.equal(rating(2030), rating(2033));
+  assert.notEqual(rating(2030), rating(2034));
+  assert.notEqual(rating(2034), rating(2034, 8));
+  for (let year = 2030; year <= 2050; year += 4) assert.ok(Math.abs(rating(year) - rating(2026)) <= 2);
+});
+
+test("World Cup favourites usually win but outsiders can still lift the trophy", () => {
+  const favourites = new Set(["ES", "EN", "AR", "FR", "PT", "BE", "CO", "BR"]);
+  let titles = 0;
+  for (let seed = 1; seed <= 500; seed++) {
+    const cup = tournament(setup("Spain", seed), 24, 0, false)!;
+    assert.ok(cup.winner);
+    if (favourites.has(cup.winner)) titles++;
+  }
+  assert.ok(titles > 300 && titles < 450, `${titles} of 500 titles`);
+});
+
+test("an already qualified save can finish even when the new draw would exclude it", () => {
+  const player = setup("Canada", 36);
+  assert.equal(tournamentStage(player, 20, 91, 0), undefined);
+  const resumed = resumeTournament(player, 20, 91, 1)!;
+  assert.equal(resumed.record.games.length, 1);
+  const skipped = resumeTournament(player, 20, 91, Infinity)!;
+  assert.ok(skipped.done);
+  assert.deepEqual(resumeTournament(player, 20, 91, skipped.record.games.length)!.record, skipped.record);
+});
 
 test("international draw requires qualification and reveals only the three group opponents", () => {
   assert.equal(tournamentStage(setup("Luxembourg", 1), 20, 91, 0), undefined);
   assert.equal(tournamentStage(setup("England", 3), 21, 91, 0), undefined);
   const draw = tournamentStage(setup("England", 3), 20, 91, 0)!;
   assert.equal(draw.team, "EN");
-  assert.equal(draw.group, "E");
-  assert.deepEqual(draw.fixtures, ["PE", "CI", "BH"].map(opponent => ({ opponent, round: 0 })));
+  assert.equal(draw.group, "A");
+  assert.deepEqual(draw.fixtures, ["UY", "AU", "GM"].map(opponent => ({ opponent, round: 0 })));
   assert.deepEqual(draw.bracket, []);
   assert.deepEqual(draw.record, { cup: "world", year: 2030, games: [], winner: "", won: false,
     apps: 0, goals: 0, assists: 0, cleanSheets: 0 });
@@ -36,7 +70,7 @@ test("each matchday advances all four teams together, including a team in a lowe
 });
 
 test("a third-place finish can advance or eliminate the team on the final group matchday", () => {
-  for (const [country, age, through, out] of [["England", 20, 9, 48], ["Germany", 18, 6, 30]] as const) {
+  for (const [country, age, through, out] of [["Canada", 20, 2, 6], ["Germany", 18, 4, 30]] as const) {
     for (const seed of [through, out]) {
       const stage = tournamentStage(setup(country, seed), age, 91, 3)!;
       assert.equal(stage.table[2]!.code, stage.team);
@@ -50,8 +84,8 @@ test("a third-place finish can advance or eliminate the team on the final group 
 
 test("stepping through every format agrees with fast-forward without leaking later rounds or personal stats", () => {
   for (const [country, age, seed, draw] of [
-    ["England", 20, 3, 32], ["Germany", 18, 38, 16], ["Brazil", 18, 11, 8], ["Canada", 17, 11, 8],
-    ["Japan", 17, 3, 16], ["Morocco", 17, 2, 16], ["New Zealand", 18, 6, 4],
+    ["England", 20, 4, 32], ["Germany", 18, 5, 16], ["Brazil", 18, 8, 8], ["Canada", 17, 3, 8],
+    ["Japan", 17, 6, 16], ["Morocco", 17, 1, 16], ["New Zealand", 18, 1, 4],
   ] as const) {
     const player = setup(country, seed);
     const expected = tournament(player, age, 91, true)!;
@@ -90,21 +124,21 @@ test("stepping through every format agrees with fast-forward without leaking lat
   }
 });
 
-test("shootouts, unused substitutes and clean sheets retain their original seeded outcomes", () => {
-  const england = tournamentStage(setup("England", 3), 20, 91, 8)!;
+test("shootouts, unused substitutes and clean sheets retain their seeded outcomes", () => {
+  const england = tournamentStage(setup("England", 37), 20, 91, 8)!;
   assert.deepEqual(england.record.games.slice(5), [
-    { opponent: "CH", gf: 1, ga: 1, round: 8, pens: true },
-    { opponent: "ES", gf: 0, ga: 0, round: 4, pens: true },
-    { opponent: "CA", gf: 1, ga: 0, round: 2 },
+    { opponent: "TR", gf: 3, ga: 0, round: 8 },
+    { opponent: "ES", gf: 1, ga: 1, round: 4, pens: true },
+    { opponent: "AR", gf: 0, ga: 0, round: 2, pens: true },
   ]);
-  assert.equal(england.record.goals, 3);
-  assert.equal(england.record.assists, 2);
-  const germany = tournamentStage(setup("Germany", 3, "GK"), 18, 91, 5)!;
+  assert.equal(england.record.goals, 2);
+  assert.equal(england.record.assists, 1);
+  const germany = tournamentStage(setup("Germany", 31, "GK"), 18, 91, 5)!;
   assert.equal(germany.done, true);
   assert.equal(germany.fixtures[3]!.player!.cleanSheets, 1);
   assert.equal(germany.fixtures[4]!.pens, false);
-  assert.equal(germany.record.winner, "PT");
+  assert.equal(germany.record.winner, "CH");
   assert.equal(germany.record.won, false);
-  const missed = tournamentStage(setup("Germany", 5), 18, 91, 8)!.fixtures.find(f => f.player?.apps === 0)!;
+  const missed = tournamentStage(setup("Germany", 4), 18, 91, 8)!.fixtures.find(f => f.player?.apps === 0)!;
   assert.deepEqual(missed.player, { apps: 0, goals: 0, assists: 0, cleanSheets: 0 });
 });

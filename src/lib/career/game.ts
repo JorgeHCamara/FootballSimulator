@@ -5,7 +5,7 @@ import { youthAppearances, youthCareer, youthMinutes, youthTrust, type YouthSeas
 import { clubLegacy, loyaltyChoice, loyaltyOffer, canOfferCaptaincy, relationshipBids, type LoyaltyChoice } from "./supporters.ts";
 import { adaptation, managerMessage, nextPotential, type ManagerMessage } from "./development.ts";
 import { continentOf } from "../../config/continents.ts";
-import { tournamentStage, tournament, type TournamentRecord } from "./tournaments.ts";
+import { resumeTournament, type TournamentRecord } from "./tournaments.ts";
 import { completeSeason, finishInternational, type PendingTournament, qualifiers, type Cup, type Award } from "./competitions.ts";
 import { academyCountry, canadianClubs } from "./origins.ts";
 import { advanceDivisions, divisionOf, inactiveReserve, initialRosters, seasonData, squadLevel, type LeagueArchive, type Rosters } from "./divisions.ts";
@@ -1082,7 +1082,7 @@ export function currentTournament(state: CareerState) {
   const pending = state.pendingTournament;
   if (!pending) return;
   const year = lastSeason(state);
-  if (year) return tournamentStage(state.setup, year.age, year.ovr, pending.played);
+  if (year) return resumeTournament(state.setup, year.age, year.ovr, pending.played);
 }
 
 export function advanceTournament(state: CareerState, action: "next" | "skip" = "next"): CareerState {
@@ -1090,7 +1090,7 @@ export function advanceTournament(state: CareerState, action: "next" | "skip" = 
   const stage = currentTournament(state);
   if (!pending || !stage || stage.done) return state;
   const year = lastSeason(state)!;
-  const played = action === "skip" ? tournament(state.setup, year.age, year.ovr, true)!.games.length : pending.played + 1;
+  const played = action === "skip" ? resumeTournament(state.setup, year.age, year.ovr, Infinity)!.record.games.length : pending.played + 1;
   return { ...state, pendingTournament: { ...pending, played } };
 }
 
