@@ -8,7 +8,7 @@ export function ActiveProject({ events, id, year, offer }: {
   const e = activeEvent(events, id, year);
   if (!e) return null;
   return (
-    <span data-offer-news={offer ? "" : undefined} data-testid="active-club-event" className="block text-[11px] font-normal">
+    <span data-offer-news={offer ? "" : undefined} data-testid="active-club-event" className="club-event-label block text-[11px] font-normal">
       {t(e[3] ? "revival" : e[2])}
     </span>
   );
