@@ -18,6 +18,16 @@ const openContinent = async (menu, name) => {
 const LEAGUE = `${BASE_URL}/en/bundesliga`;
 const UNITED_POLL_ID = "manchester-united-2026-27-relegation";
 
+async function startWorldSeason(page, action = "click") {
+  await page.getByTestId("world-start-season")[action]();
+  await page.getByTestId("world-review").waitFor({ state: "detached" });
+  const news = page.getByTestId("world-news");
+  if (await news.count()) {
+    await news.getByTestId("world-news-story").first().waitFor();
+    await news.getByTestId("world-news-close")[action]();
+  }
+}
+
 async function totalPoints(page) {
   const values = await page.locator('[data-testid="standings-row"] [data-testid="points"]').allInnerTexts();
   return values.reduce((sum, text) => sum + Number.parseInt(text, 10), 0);
@@ -4085,7 +4095,7 @@ async function step(name, fn) {
       assert.equal(await p.getByTestId("world-actions").count(), 0);
       await p.getByTestId("world-review-open").click();
       await review.waitFor();
-      await start.click();
+      await startWorldSeason(p);
       assert.equal(await review.count(), 0);
       await p.getByTestId("world-tables").waitFor();
       assert.deepEqual(Object.values(await left()), [380, 559, 557, 557, 123, 93], "the new season's games, play-offs and cups included");
@@ -4141,7 +4151,7 @@ async function step(name, fn) {
       await playOut();
       await p.getByTestId("world-end-season").click();
       await review.waitFor();
-      await start.click();
+      await startWorldSeason(p);
       assert.deepEqual(await picker.locator("option").allInnerTexts(), [`${label(year + 2)} (this season)`, label(year + 1), label(year)]);
       await picker.selectOption(String(year));
       await p.locator('[data-testid="world-tabs"] [data-league="PL"]').click();
@@ -4304,7 +4314,7 @@ async function step(name, fn) {
             await q.getByTestId("world-end-season").tap();
             await q.getByTestId("world-review").waitFor();
             assert.match((await q.getByTestId("world-start-season").innerText()).trim(), next);
-            await q.getByTestId("world-start-season").tap();
+            await startWorldSeason(q, "tap");
             await q.getByTestId("world-season-select").selectOption(String(now));
             await q.locator('[data-testid="world-tabs"] [data-league="PL"]').tap();
             assert.equal(await q.locator('[data-testid="world-past-table"] [data-testid="world-row"]').count(), 20, "the Premier League's final table");
@@ -4412,7 +4422,7 @@ async function step(name, fn) {
       const segunda = await p.locator('[data-testid="world-moves"][data-upper="SD"]').innerText();
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="SD"] li').count(), 8, "four up from the Primera Federación, four down to it");
       assert.ok(segunda.includes("UP FROM THE PRIMERA FEDERACIÓN") && segunda.includes("DOWN TO THE PRIMERA FEDERACIÓN") && !segunda.includes("NEW"), "real Copa del Rey sides come up");
-      await p.getByTestId("world-start-season").click();
+      await startWorldSeason(p);
       await p.getByTestId("world-left-card").waitFor();
       assert.deepEqual(Object.values(await leftAll()), [380, 559, 557, 557, 123, 93, 380, 468, 137], "both countries' new seasons: leagues, play-offs and cups");
       // Last season's Segunda: its table (four relegated, the play-off final) and the club's seasons list.
@@ -4507,7 +4517,7 @@ async function step(name, fn) {
       const lower = await p.locator('[data-testid="world-moves"][data-upper="BL2"]').innerText();
       assert.ok(lower.includes("UP FROM THE 3. LIGA") && lower.includes("DOWN TO THE 3. LIGA"), lower);
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="BL2"] li').count(), 4);
-      await p.getByTestId("world-start-season").click();
+      await startWorldSeason(p);
       await p.getByTestId("world-tables").waitFor();
       assert.deepEqual(Object.values(await left()), [306, 308, 63], "the new season: 306 games each, the tie's two legs, the cup's 63");
       // Last season's 2. Bundesliga: the tie as its play-off, both legs scored, and its final line.
@@ -4573,7 +4583,7 @@ async function step(name, fn) {
       const lower = await p.locator('[data-testid="world-moves"][data-upper="SB"]').innerText();
       assert.ok(lower.includes("UP FROM SERIE C") && lower.includes("DOWN TO SERIE C"), lower);
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="SB"] li').count(), 8, "four each way: the bottom three and the play-out's loser, the four Serie C clubs up");
-      await p.getByTestId("world-start-season").click();
+      await startWorldSeason(p);
       await p.getByTestId("world-tables").waitFor();
       assert.deepEqual(Object.values(await left()), [380, 390, 45], "the new season: 380 games each, Serie B's eight play-off games and the play-out's two, the cup's 45");
       // Last season's Serie B: its play-off final, and its play-out under its own entry when it was played.
@@ -4657,7 +4667,7 @@ async function step(name, fn) {
       const lower = await p.locator('[data-testid="world-moves"][data-upper="BSC"]').innerText();
       assert.ok(lower.includes("UP FROM SÉRIE D") && lower.includes("DOWN TO SÉRIE D"), lower);
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="BSC"] li').count(), 8, "six up from Série D, two down");
-      await p.getByTestId("world-start-season").click();
+      await startWorldSeason(p);
       await p.getByTestId("world-tables").waitFor();
       assert.equal((await left()).BSC, 302, "24 clubs: one round robin's 276 games, the second stage's 24, the final's two legs");
       await p.locator('[data-testid="world-left"][data-league="BSC"]').click();
@@ -4784,7 +4794,7 @@ async function step(name, fn) {
       assert.equal(await p.locator('[data-testid="world-review-cup"][data-cup="CAR"]').count(), 1);
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="ARG"] li').count(), 4, "two each way");
       assert.equal(await p.locator('[data-testid="world-moves"][data-upper="PN"] li').count(), 8, "four each way");
-      await p.getByTestId("world-start-season").click();
+      await startWorldSeason(p);
       await p.getByTestId("world-tables").waitFor();
       assert.deepEqual(await left(), { ARG: 480 + 30, PN: 648 + 22, CAR: 63 }, "a new season: both tournaments, the zones, the play-offs, the cup");
       // Past Winners, in My World only: the Apertura's and the Clausura's champions, no real history yet.
