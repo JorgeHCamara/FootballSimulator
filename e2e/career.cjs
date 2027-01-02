@@ -586,6 +586,8 @@ async function playThrough(page, lang) {
         await checkRecord(row("Jonathan David"), "equal", 37);
         await checkRecord(row("Atiba Hutchinson"), "chasing", 84, 105);
         assert.equal(await row("Atiba Hutchinson").getAttribute("data-close"), "true");
+        assert.doesNotMatch(await row("Atiba Hutchinson").innerText(), /Within reach|Ao alcance|Al alcance/);
+        assert.match(await row("Atiba Hutchinson").innerText(), /21 (to match|para igualar)/);
         assert.equal(await row("Atiba Hutchinson").getByRole("progressbar").getAttribute("aria-valuenow"), "84");
         await active.press("End");
         await checkRecord(row("Lionel Messi"), "chasing", 0, 8);

@@ -56,7 +56,7 @@ function tabKey({ scope }: HistoricalRecord): TabKey {
   return "league";
 }
 
-function Comparison({ row, label }: { row: HistoricalRecord; label: string }) {
+function Comparison({ row, label, retired }: { row: HistoricalRecord; label: string; retired: boolean }) {
   const t = useTranslations("Career");
   const { status, reference, total, brokenAge, equalAge, bestAge } = row;
   const age = brokenAge ?? equalAge;
@@ -69,7 +69,7 @@ function Comparison({ row, label }: { row: HistoricalRecord; label: string }) {
         <strong>{label}</strong>
         <span>
           <Icon name={icon} size={16} />
-          {close && t("records.close") + " · "}
+          {close && !retired && t("records.close") + " · "}
           {status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}
         </span>
       </div>
@@ -166,7 +166,9 @@ export function HistoricalRecords({ view }: { view: CareerView }) {
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${active.key}`}>
         {visible.length ? <ul>
-          {visible.map(row => <Comparison key={recordKey(row.scope, row.stat)} row={row} label={label(row)} />)}
+          {visible.map(row => (
+            <Comparison key={recordKey(row.scope, row.stat)} row={row} label={label(row)} retired={view.state.retired} />
+          ))}
         </ul> : <p className={styles.empty}>{t("records.empty")}</p>}
       </div>
       <p className={styles.about}>{t("records.about")}</p>
