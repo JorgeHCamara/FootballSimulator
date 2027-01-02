@@ -187,7 +187,24 @@
 .world-ratings summary svg:last-child { margin-left: auto; }
 .world-ratings[open] summary svg:last-child { transform: rotate(180deg); }
 .world-ratings p { line-height: 1.6; }
-.world-ratings tbody th div { display: flex; gap: 8px; padding: 9px 12px; align-items: center; }
+.world-rating-club {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding: 9px 12px;
+  text-align: left;
+}
+.world-rating-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.world-rating-club .club-event-label {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fs-lime) 10%, transparent);
+  color: var(--fs-lime);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
 .world-ratings thead th { padding-block: 10px; font-size: 12px; background: var(--fs-raised); }
 .world-ratings tr:has(th[scope=row]):nth-child(2n) { box-shadow: inset 0 0 0 100vmax #ffffff03; }
 .world-timeline { margin-top: 18px; padding: 20px; border-radius: 16px; }
@@ -245,7 +262,9 @@
   .world-progress { min-width: 0; font-size: 12px; }
   .club-return { min-height: 38px; padding-inline: 10px; font-size: 12px; }
   .world-ratings { font-size: 12px; }
-  .world-ratings tbody th div { gap: 5px; padding-inline: 6px 2px; }
+  .world-rating-club { padding-inline: 6px 2px; }
+  .world-rating-name { gap: 5px; }
+  .world-rating-club .club-event-label { padding: 2px 5px; }
   .world-ratings thead th { font-size: 10px; overflow-wrap: anywhere; }
   .world-timeline { padding: 14px; }
 }

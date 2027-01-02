@@ -42,10 +42,13 @@ export function WorldProgress({ world, code, year, onNews }: { world: World; cod
           {rows.map(({ id, rating, predicted, next, finish }) => (
             <tr key={id} className={id === world.userClub ? "bg-pitch-50 font-bold dark:bg-pitch-950" : "border-t border-zinc-100 dark:border-zinc-800"}>
               <th scope="row" title={world.clubs[id]!.name}>
-                <div><TeamBadge team={world.clubs[id]!} size={20} textless />
-                  <span className="truncate">{world.clubs[id]!.shortName}</span>
+                <div className="world-rating-club">
+                  <span className="world-rating-name">
+                    <TeamBadge team={world.clubs[id]!} size={20} textless />
+                    <span className="truncate">{world.clubs[id]!.shortName}</span>
+                  </span>
+                  <ActiveProject events={world.evolution?.events} id={id} year={ordinal} />
                 </div>
-                <ActiveProject events={world.evolution?.events} id={id} year={ordinal} />
               </th>
               <td>{predicted}</td>
               <td>{finish}</td>
