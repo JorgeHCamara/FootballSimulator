@@ -67,11 +67,13 @@ function Comparison({ row, label, retired }: { row: HistoricalRecord; label: str
     <li data-testid="historical-row" data-status={status} data-close={close || undefined}>
       <div className={styles.heading}>
         <strong>{label}</strong>
-        <span>
-          <Icon name={icon} size={16} />
-          {close && !retired && t("records.close") + " · "}
-          {status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}
-        </span>
+        {(!retired || status !== "chasing") && (
+          <span>
+            <Icon name={icon} size={16} />
+            {close && t("records.close") + " · "}
+            {status === "chasing" ? t("records.toMatch", { count: reference.value - total }) : t(`records.${statusKey(row)}`)}
+          </span>
+        )}
       </div>
       <div className={styles.comparison}>
         <div>
