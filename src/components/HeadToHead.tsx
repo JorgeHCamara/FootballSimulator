@@ -221,6 +221,7 @@ export function HeadToHead({ battleId }: { battleId?: string }) {
           const [a, z] = battleSides(b);
           const players = b.kind === "players";
           const voted = state?.vote !== undefined;
+          const question = t("questions." + b.id);
           return <button className={players ? "card players" : "card clubs"} data-battle={b.id} key={b.id}
             data-voted={voted} onClick={() => select(b.id)}>
             <Photo className="poster" name={battlePhoto(b, "small")} draggable={false} />
@@ -230,11 +231,13 @@ export function HeadToHead({ battleId }: { battleId?: string }) {
                 state && state.total > 0 && <small><BattleIcon name="users" size={14} />{p("votes", { count: state.total })}</small>}
             </span>
             <span className="pair">
-              <span>{!players && <Crest club={a} />}<b className={players ? undefined : poster.strip}>{a.name}</b></span>
+              <span>{!players && <span className="crest-layer"><Crest club={a} /></span>}<b className={players ? undefined : poster.strip}>{a.name}</b></span>
               {players ? <i>VS</i> : <ClubStamp />}
-              <span>{!players && <Crest club={z} />}<b className={players ? undefined : poster.strip}>{z.name}</b></span>
+              <span>{!players && <span className="crest-layer"><Crest club={z} /></span>}<b className={players ? undefined : poster.strip}>{z.name}</b></span>
             </span>
-            <span className="topic">{t("questions." + b.id)}</span>
+            <span className="topic">
+              <span>{question}<span aria-hidden="true">{question}</span></span>
+            </span>
           </button>;
         })}
       </div>

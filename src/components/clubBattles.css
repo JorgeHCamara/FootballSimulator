@@ -102,7 +102,7 @@
   margin-top: 3.8cqw;
 }
 .battles .card.clubs .pair > span:nth-child(2) { translate: 0 -3cqw; }
-.battles .clubs .pair > span > :is(img, span) { margin: auto; }
+.battles .clubs .crest-layer { display: block; width: var(--crest); margin: auto; }
 .battles .clubs .pair b { width: fit-content; margin: .23em auto 0; text-shadow: none; }
 .battles .clubs .topic { padding-block: 4.5cqw 3.4cqw; color: white; }
 
