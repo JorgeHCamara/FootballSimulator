@@ -26,6 +26,14 @@
   margin: 2px 0 7px;
 }
 .club-id p { font-size: 13px; font-weight: 600; }
+.club-id .world-club-link {
+  min-height: 38px;
+  color: var(--fs-lime);
+  font-size: 14px;
+  font-weight: 700;
+  gap: 5px;
+}
+.world-club-link:hover { text-decoration: underline; }
 .club-record { gap: 0; font-variant-numeric: tabular-nums; }
 .club-record > div { display: grid; gap: 5px; min-width: clamp(58px, 5.3vw, 84px); padding-inline: 12px; text-align: center; }
 .club-record > div + div { border-left: 1px solid var(--club-line); }

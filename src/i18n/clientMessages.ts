@@ -41,7 +41,7 @@ export const SHARE_MENU_KEYS = [
 export const SHARE_MENU_SCOPE = [{ namespace: "Simulator", keys: SHARE_MENU_KEYS }] as const satisfies MessageScope;
 
 /** A club page: the share menu, and its tabs' and fixture planner's words (issue #254). */
-export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi"] as const satisfies MessageScope;
+export const CLUB_PAGE_SCOPE = [...SHARE_MENU_SCOPE, "ClubUi", "Squad"] as const satisfies MessageScope;
 
 /** The home page's "Next up" and its competition picker (the countries' and continents' names: a nested provider replaces the layout's). */
 export const HOME_NEXT_UP_SCOPE = [
@@ -68,7 +68,7 @@ export const SHARE_PAGE_SCOPE = ["Simulator", "Zones"] as const satisfies Messag
 export const PAST_WINNERS_SCOPE = ["PastWinners"] as const satisfies MessageScope;
 
 /** My World: the game's own words, the league simulator's (its fixtures and dice) and the cups'. */
-export const MY_WORLD_SCOPE = ["ClubNews", "World", "Simulator", "PastWinners", "Cup", "Zones"] as const satisfies MessageScope;
+export const MY_WORLD_SCOPE = ["ClubNews", "World", "Simulator", "PastWinners", "Cup", "Zones", "Squad"] as const satisfies MessageScope;
 
 /** FootSimu Career: the game's own words and the countries' names (a nested provider replaces the layout's). */
 export const CAREER_SCOPE = ["ClubNews", "Career", "Countries", "Continents"] as const satisfies MessageScope;

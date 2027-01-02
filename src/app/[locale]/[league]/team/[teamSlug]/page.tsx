@@ -8,6 +8,9 @@ import { AdSlot } from "../../../../../components/AdSlot.ts";
 import { ClientMessages } from "../../../../../components/ClientMessages.tsx";
 import { ClubFixtureRows, type ClubFixtureRow, type FixtureCompetition, type FixtureOpponent } from "../../../../../components/ClubFixtureRows.tsx";
 import { ClubTabs } from "../../../../../components/ClubTabs.tsx";
+import { PublicSquad } from "../../../../../components/ClubSquad.tsx";
+import { squadFile } from "../../../../../lib/squadFiles.ts";
+import { registryId, registrySeason, rosterTeams } from "../../../../../lib/clubRegistry.ts";
 import { ClubKeyGames, type KeyGameRow } from "../../../../../components/ClubKeyGames.tsx";
 import { DistChart } from "../../../../../components/DistChart.tsx";
 import { LocalKickoff } from "../../../../../components/LocalKickoff.tsx";
@@ -111,6 +114,11 @@ export default async function ClubPage({ params }: { params: Params }) {
   if (!loaded) notFound();
   const lang = langOf(locale);
   const { league, data, outlook, club, team, season } = loaded;
+  // football-data has its own ID space. Its registered names come from this roster.
+  const squadId = data.provider === "football-data"
+    ? rosterTeams(league.code, registrySeason).find(c => c.name === team.name)?.id
+    : registryId(league.code, team.id);
+  const file = data.source === "live" && squadId !== undefined ? squadFile(squadId) : undefined;
   const [t, tz, seo, chancesT, oddsT, countryT, cupT, stats, matchT, otherGames] = await Promise.all([
     getTranslations("Club"),
     getTranslations("Zones"),
@@ -440,6 +448,8 @@ export default async function ClubPage({ params }: { params: Params }) {
           )}
         </section>
       </div>
+
+      {file && squadId !== undefined && <PublicSquad file={file} clubId={squadId} />}
 
       {(keyGroups.length > 0 || trend) && (
         <div className="grid gap-4 lg:grid-cols-12">

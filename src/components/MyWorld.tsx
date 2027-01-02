@@ -13,6 +13,7 @@ import { WorldReview } from "./WorldReview.tsx";
 import { WorldNews } from "./WorldNews.tsx";
 import { worldNews } from "../lib/worldNews.ts";
 import { WorldProgress } from "./WorldProgress.tsx";
+import { WorldClubPage } from "./WorldClubPage.tsx";
 import {
   clubCountry,
   clubDivision,
@@ -212,7 +213,7 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
   // The country whose competitions the tabs show, and the competition shown.
   const [country, setCountry] = useState<WorldCountry>(myCountry);
   // The competition's season (its table and fixtures, or rounds), or the club's seasons (the strip's button).
-  const [tab, setTab] = useState<"main" | "seasons">("main");
+  const [tab, setTab] = useState<"main" | "seasons" | "club">("main");
   const [viewed, setViewed] = useState<DivisionCode | WorldCupCode>(opening(myCountry));
   // The matchday each league's fixtures show (else its next round).
   const [matchdays, setMatchdays] = useState<Partial<Record<DivisionCode, number>>>({});
@@ -357,6 +358,10 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
                 </span>
               </div>
               <h2 data-testid="world-my-club">{me.name}</h2>
+              <button type="button" className="world-club-link" data-testid="world-club-open" aria-pressed={tab === "club"}
+                onClick={() => { setTab("club"); openWorkspace(); }}>
+                <Icon name="shield" size={15} />{t("development.club")}<Icon name="chevron-right" size={14} />
+              </button>
               <p data-testid="world-season">
                 <Flag code={COUNTRY_FLAG[myCountry]} width={17} />
                 {finished ? `${name(finished.code)} · ${t("standing", { position: ordinal(finished.position, locale), points: finished.points })}`
@@ -485,7 +490,9 @@ function WorldScreen({ world, saved, locale, onChange, onCommit, onSet, canUndo,
         </div>
       </div>
       <section ref={workspace} tabIndex={-1} className="world-workspace" data-testid="world-tables">
-        {tab === "seasons" ? (
+        {tab === "club" ? (
+          <WorldClubPage world={world} onBack={() => { setTab("main"); openWorkspace(); }} />
+        ) : tab === "seasons" ? (
           <Path world={world} locale={locale} />
         ) : (
           <div className={`world-simulator ${cupShown ? "knockout" : "league-desk"}`}>
